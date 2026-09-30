@@ -18,7 +18,7 @@ if ($Mode -eq 'Install') {
     Write-Output "Installed: $Destination"
     exit 0
 }
-$Instruction = "Use the skill at $Skill\SKILL.md in $ProjectRoot. ControllerLauncher=gui_learning.ps1; the model settings are already applied, so do not dispatch this launcher recursively. Mode: $Mode. Requested run: $Run. Complete one bounded controller turn. GPU training must run in a background process with its native GUI visible. Do not wait for 500 updates in this controller turn. Do not change Git or send messages."
+$Instruction = "Use the skill at $Skill\SKILL.md in $ProjectRoot. ControllerLauncher=gui_learning.ps1; the model settings are already applied, so do not dispatch this launcher recursively. Mode: $Mode. Requested run: $Run. Complete one bounded controller turn. GPU training must run in a background process with its native GUI visible. Do not wait for 500 updates in this controller turn. Follow AGENTS.md and the project Trainlog skill; commit/push authorized training records, frozen 500-boundary pt/videos and related concrete corrections using Korean header/body messages. Verify publication before the next block. Do not stage unrelated work or send messages."
 $Arguments = @('exec','--model','gpt-6.1-sol','--config','model_reasoning_effort="high"','--config','service_tier="default"',
     '--config','approval_policy="never"','--sandbox','danger-full-access','--cd',$ProjectRoot,'--json')
 if ($Mode -eq 'DryRun') {
