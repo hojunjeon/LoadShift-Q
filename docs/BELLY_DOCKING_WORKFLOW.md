@@ -4,7 +4,7 @@
 
 사용자 단계 **1..9**는 내부 지형 level **0..8**에 대응한다. 평지인 단계 1부터 시작한다. 단계 2..9는 경사·블록·돌, 후반에는 계단·정적 rubble를 새 seed로 생성하고 높이·경사를 증가시킨다. 지형 severity는 .02/.05/.09/.14/.18/.22/.26/.30이다. 도착에는 1m 정적 평면 패치를 지형 위에 두어 안정적인 배 접촉이 가능하게 한다. 고난도 지각·동적 장애물·재난은 이 정적 단계와 별개이며 아직 잠금 상태다.
 
-누적 **500, 1000, 1500… 완료 PPO 업데이트**마다 정확히 같은 이름의 `model_500.pt` 등을 저장한다. 물리 timestep·에피소드 횟수와 구분한다. 한 업데이트는 현재 단일 환경의 24개 제어 전이를 사용한다. 중간 정지는 `interrupt_123.pt`로 구분한다.
+누적 **500, 1000, 1500… 완료 PPO 업데이트**마다 정확히 같은 이름의 `model_500.pt` 등을 저장한다. 물리 timestep·에피소드 횟수와 구분한다. 한 업데이트는 고정 프로필의 8192 환경 × 32개 제어 전이(262144개)를 사용한다. GUI에는 1개 환경을 표시하고 심사는 단일 환경으로 수행한다. 중간 정지는 `interrupt_123.pt`로 구분한다.
 
 그 pt를 동결해 **1→2→…→현재→1→2→…→현재**를 순서대로 심사한다. 단계 5에서는 10개 미션이다. 매 미션마다 새 평가 seed, 해당 난이도의 랜덤 맵·화물 초기 위치를 쓰며, 두 순회 사이에 가중치를 학습하지 않는다. 평지는 평면이고 화물 상태가 달라진다. 평가 시드는 학습과 별도 namespace다.
 
@@ -53,7 +53,7 @@ python scripts/delivery_workflow.py resume --gui --run runs/delivery/my-evaluati
 
 ## 실패 교정과 하트비트
 
-보행이 정상이고 도착 동작만 미학습이면 `continue --gui --run <source-run> --learning-rate .0001`로 **같은 난이도의 가중치·optimizer를 유지**해 보완한다. 보행이 퇴행하면 `correct --gui --run <source-run> --checkpoint <official-teacher-or-current-policy> --learning-rate .0001`로 롤백한다. 500 이전 진단 pt와 실패·보류 리뷰도 교정·재개에 사용하며, 영상/수치는 진단 근거로 남긴다. 롤백에는 검토된 기본 보행/정상 정책을 우선 선택한다.
+보행이 정상이고 도착 동작만 미학습이면 `continue --gui --run <source-run> `로 **같은 난이도의 가중치·optimizer를 유지**해 보완한다. 보행이 퇴행하면 `correct --gui --run <source-run> --checkpoint <official-teacher-or-current-policy> `로 롤백한다. 500 이전 진단 pt와 실패·보류 리뷰도 교정·재개에 사용하며, 영상/수치는 진단 근거로 남긴다. 롤백에는 검토된 기본 보행/정상 정책을 우선 선택한다.
 
 **2026-09-30 사용자 변경: 학습 중단 권한은 사용자에게만 있다.** 반복 낙상/이탈 8/10·목표 정체는 `correction_needed` 신호로 기록하며 학습 루프를 중단하지 않는다. 교정 횟수 제한은 없다. 승급에는 기존 두 순회 영상·수치 기준을 유지하고 실패하면 같은 단계에서 수정 후 재시작한다.
 
@@ -65,6 +65,16 @@ GUI save-stop, 사용자 stop 파일, Ctrl+C는 `user_stopped=true`로 보존하
 
 - 로봇 52.1kg, 고정 상자 1kg, 독립 화물 기본 8kg. 전체 바닥+4벽 collider와 FREE 화물이며 pose는 에피소드 초기화 때만 쓴다.
 - 공식 48입력 보행 가중치의 기존 열을 보존하고 도착 단계 입력 1열을 0으로 추가한다. 12관절 순서도 유지한다. 새 스키마 `delivery49-bellydock-v2`는 기존 운송 정책과 호환되지 않는다. 기존 무적재 보행 검토는 초기 보행 가중치의 근거로만 쓴다.
-- 단일 환경, 매 에피소드 실제 scene/model을 다시 만들어 새 충돌 맵을 쓰며 PPO/optimizer·종료 전이를 보존한다. 현재 단계 80%, 이전 열린 단계 20%. 병렬 환경별 교체는 미구현이다.
+- 독립 GPU 환경과 각각의 배 접촉 상태를 사용한다. 평지는 native 부분 reset으로 화물을 다시 무작위 배치한다. 험지는 매 batch reset에 실제 collision mesh를 새 seed로 재생성하고, 미완료 환경은 실패가 아닌 명시적 timeout truncation으로 처리한다. 전체 batch 재구성 비용이 크며 고난도 처리량은 UNVERIFIED다. 현재 단계 80%, 이전 열린 단계 20%를 유지한다.
 - simulator velocity를 사용하는 B0 기반이며 Proposed 센서 이력 추정기 완성을 뜻하지 않는다. 정적 rock/rubble는 붕괴·진흙·자갈 물리가 아니다.
 - 이전 무적재 보행 3/3, 이전 첫 500 운송 0/3, 정지 제어 수정 후 2/3은 **배 접촉 성공 근거가 아니다**. 새 실행 근거는 devlog의 새 번호를 따른다.
+
+## 2026-09-30 고정 설정과 GUI 수정
+
+`configs/gui_learning.json`: 8192 environments, rollout32, epochs4, minibatches4, LR .0001 fixed, clip .1, entropy .001, CPU threads8, nconmax64/njmax256. 새 checkpoint와 manifest에 값·SHA-256을 저장한다. 하트비트는 이 설정을 바꾸지 않으며 다른 LR은 CLI에서 거부한다. 사용자 지시 없이 재튜닝하지 않는다.
+
+새 scene의 visual shape 로딩을 명시해 재사용 GL 창에서 로봇이 사라지는 원인을 제거했다. 평지는 scene을 매번 만들지 않는다. optimizer minibatch마다 native render/event 처리를 하고, 이전 환경 UI callback을 제거하며 observation live plot은 비활성화했다. GUI 미리보기는 네이티브 framebuffer에서 얻는다.
+
+기본 보행 정책으로 퇴행한 정책을 교정하고 초기 탐색 표준편차 .15로 적용한다. 공식 보행 action과의 차이를 approach/brake에서만 벌점으로 준다. 굽힘/배 높이 보상은 잠재값의 변화량으로 바꿔 같은 자세에서 계속 받지 못한다. 평지 학습의25%는 목표까지 .1m에서 시작해 정지·굽힘·배 접촉을 연습하고 나머지는2m 미션을 수행한다. 심사는 전부2m이며 성공 기준은 완화하지 않았다. 성공 여부는 다음500 경계 영상과 접촉 시계열로 판단한다.
+
+시작 시 프로세스·첫 업데이트·GUI frame만 확인하고 반환한다. 이후500 경계 평가·수정·재시작·게시를 기존30분 하트비트가 수행한다.

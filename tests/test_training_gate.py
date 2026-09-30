@@ -135,3 +135,25 @@ def test_pretrained_columns_survive_new_phase_input():
     for key in ("actor_state_dict","critic_state_dict"):
         expanded=converted[key]["mlp.0.weight"]
         assert expanded.shape==(128,49) and torch.equal(expanded[:,:48],weights) and not expanded[:,48].any()
+
+
+def test_batched_docking_matches_scalar_and_resets_only_selected_worlds():
+    import torch
+    from loadshift_q.docking import BatchedDockingState
+    batch=BatchedDockingState(2,"cpu")
+    scalar=[DockingState(),DockingState()]
+    base=dict(distance=.1,speed=0.,linear_speed=0.,previous_linear_speed=.03,angular_speed=0.,roll_deg=0.,pitch_deg=0.,feet_supported=4,body_contact=False,belly_force_n=0.,belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,cargo_lost=False)
+    for step in range(80):
+        good=base if step<26 else {**base,"body_contact":True,"belly_force_n":100.,"belly_contact_position":[.05,0.,0.],"min_hfe_abs":1.4,"min_kfe_abs":2.8}
+        samples=[good,{**good,"distance":1.}]
+        tensor={k:torch.tensor([v[k] for v in samples]) for k in ('distance','speed','linear_speed','previous_linear_speed','angular_speed','feet_supported','body_contact','belly_force_n','goal','min_hfe_abs','min_kfe_abs','cargo_lost')}
+        tensor.update(tilt=torch.zeros(2),point=torch.tensor([v['belly_contact_position'] or [float('nan')]*3 for v in samples]),recent=torch.tensor([v['belly_force_n']>1 for v in samples]))
+        tensor['recent_point']=tensor['point']
+        batch.update(tensor,.02,torch.ones(2,dtype=torch.bool))
+        for i in range(2):
+            scalar[i].update(samples[i],.02)
+            assert int(batch.phase[i])==('approach','brake','lower','hold','done').index(scalar[i].phase)
+            assert bool(batch.failed[i])==scalar[i].failed
+    assert batch.phase.tolist()==[4,0] and batch.failed.tolist()==[False,True]
+    batch.reset(torch.tensor([1]))
+    assert batch.phase.tolist()==[4,0] and batch.failed.tolist()==[False,False]

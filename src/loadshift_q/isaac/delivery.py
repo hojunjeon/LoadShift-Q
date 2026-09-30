@@ -8,7 +8,7 @@ from isaaclab.assets import RigidObjectCfg
 from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg, ObservationTermCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
-from loadshift_q.docking import DockingState
+from loadshift_q.docking import BatchedDockingState
 import isaaclab.sim as sim_utils
 from isaaclab_tasks.contrib.velocity.config.anymal_c.flat_env_cfg import AnymalCFlatEnvCfg
 
@@ -35,23 +35,39 @@ def delivery_failure(env):
     return contact | cargo_lost(env) if env.cfg.cargo_enabled else contact
 
 def dock_phase(env):
-    phase=getattr(getattr(env,"dock",None),"phase","approach")
-    return torch.full((env.num_envs,1),float(phase in ("lower","hold","done")),device=env.device)
+    if not hasattr(env,"dock"):return torch.zeros(env.num_envs,1,device=env.device)
+    return (env.dock.phase>=2).float()[:,None]
+
 
 def unsafe_contact(env):
     env._command()
-    if not env.cfg.docking_required:
-        return mdp.illegal_contact(env,1.,env.base_sensor_cfg)
-    return torch.full((env.num_envs,),env.dock.failed,device=env.device,dtype=torch.bool)
+    if not env.cfg.docking_required:return mdp.illegal_contact(env,1.,env.base_sensor_cfg)
+    return env.dock.failed
 
-def docking_progress(env):
-    if not env.cfg.docking_required or env.dock.phase not in ("lower","hold","done"):
-        return torch.zeros(env.num_envs,device=env.device)
+
+def dock_potential(env):
     data=env.scene["robot"].data
-    # Reward folded legs; PPO still generates every joint action.
     target=data.default_joint_pos.torch[:,env.fold_ids]*3.6
     error=(data.joint_pos.torch[:,env.fold_ids]-target).square().mean(-1)
-    return torch.exp(-2.*error)*(not env.dock.failed)
+    height=data.root_link_pos_w.torch[:,2]-env.goal[:,2]
+    return torch.exp(-2.*error)+torch.exp(-25.*(height-.115).square())
+
+
+def docking_progress(env):
+    # Potential differences do not pay forever for hovering in a crouch above the floor.
+    active=(env.dock.phase>=2)&~env.dock.failed
+    return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25+2.*(env.dock.phase==3))*active
+
+
+def supported_stop(env):
+    d=env.scene["robot"].data
+    return -(d.root_lin_vel_w.torch.square().sum(-1)+.1*d.root_ang_vel_w.torch.square().sum(-1))*(env.dock.phase>=1)
+
+
+def gait_anchor(env):
+    if not hasattr(env,"teacher_actions"):return torch.zeros(env.num_envs,device=env.device)
+    return -(env.action_manager.action-env.teacher_actions).square().mean(-1)*(env.dock.phase<2)
+
 
 def arrival_reward(env):
     # RewardManager multiplies every term by dt; terminal bonuses must be per event.
@@ -117,6 +133,8 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.delivery_failure=RewardTermCfg(func=failure_reward,weight=-200.)
         self.rewards.cargo_motion=RewardTermCfg(func=cargo_motion,weight=-.05)
         self.rewards.docking_progress=RewardTermCfg(func=docking_progress,weight=8.)
+        self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
+        self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=.5)
         self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)
         self.terminations.arrived=TerminationTermCfg(func=arrived)
         self.terminations.cargo_lost=TerminationTermCfg(func=cargo_lost)
@@ -135,15 +153,17 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.completed_updates=0
         self.last_episode=None
         self.path=[]
-        self.dock=DockingState()
-        self.previous_linear_speed=0.
+        self.dock=BatchedDockingState(self.num_envs,self.device)
+        self.previous_linear_speed=torch.zeros(self.num_envs,device=self.device)
         self.dock_sample=None
-        self.last_belly_point=None
+        self.last_belly_point=torch.full((self.num_envs,3),float("nan"),device=self.device)
+        self.last_episodes=[]
         self.base_sensor_cfg=SceneEntityCfg("contact_forces",body_names="base")
         self.base_sensor_cfg.resolve(self.scene)
         self.fold_ids=self.scene["robot"].find_joints(".*(HFE|KFE)")[0]
         self.hfe_ids=self.scene["robot"].find_joints(".*HFE")[0]
         self.kfe_ids=self.scene["robot"].find_joints(".*KFE")[0]
+        self.previous_dock_potential=torch.zeros(self.num_envs,device=self.device)
         self.foot_sensor_ids=self.scene["contact_forces"].find_bodies(".*FOOT")[0]
         from isaaclab.markers import VisualizationMarkers,VisualizationMarkersCfg
         self.goal_marker=VisualizationMarkers(VisualizationMarkersCfg(prim_path="/Visuals/DeliveryGoal",
@@ -174,12 +194,12 @@ class DeliveryEnv(ManagerBasedRLEnv):
         cmd.vel_command_b[self.distance<.15]=0.
         speed=torch.linalg.vector_norm(data.root_lin_vel_w.torch[:,:2],dim=-1)
         if self.cfg.docking_required and hasattr(self,"dock"):
-            if bool((self.episode_length_buf!=self._arrival_tick).any()):
-                self.dock_sample=self._measure_dock()
-                done=self.dock.update(self.dock_sample,self.step_dt)
-                self.arrival_steps[:]=50 if done else 0
-                self.previous_linear_speed=self.dock_sample["linear_speed"]
-            if self.dock.phase in ("lower","hold","done"):cmd.vel_command_b[:]=0.
+            active=self.episode_length_buf!=self._arrival_tick
+            self.dock_sample=self._measure_dock()
+            done=self.dock.update(self.dock_sample,self.step_dt,active)
+            self.arrival_steps=done.long()*50
+            self.previous_linear_speed=torch.where(active,self.dock_sample["linear_speed"],self.previous_linear_speed)
+            cmd.vel_command_b[self.dock.phase>=2]=0.
         else:
             next_count=torch.where((self.distance<.25)&(speed<.05),self.arrival_steps+1,0)
             self.arrival_steps=torch.where(self.episode_length_buf!=self._arrival_tick,next_count,self.arrival_steps)
@@ -187,35 +207,31 @@ class DeliveryEnv(ManagerBasedRLEnv):
 
     def _measure_dock(self):
         d=self.scene["robot"].data
-        g=d.projected_gravity_b.torch[0].tolist()
+        g=d.projected_gravity_b.torch
         sensor=self.scene["belly_contact"].data
-        forces=sensor.normal_force_matrix_w.torch[0,0]
+        forces=sensor.normal_force_matrix_w.torch[:,0]
         magnitudes=torch.linalg.vector_norm(forces,dim=-1)
-        index=int(magnitudes.argmax())
-        point=sensor.contact_pos_w.torch[0,0,index]
-        if bool(torch.isfinite(point).all()) and float(magnitudes.sum())>1.:
-            self.last_belly_point=point.tolist()
-        recent=bool((torch.linalg.vector_norm(sensor.normal_force_matrix_w_history.torch[0],dim=-1)>1.).any())
-        if not recent:self.last_belly_point=None
-        return dict(distance=float(self.distance[0]),goal=self.goal[0].tolist(),
-            speed=float(torch.linalg.vector_norm(d.root_lin_vel_w.torch[0,:2])),
-            linear_speed=float(torch.linalg.vector_norm(d.root_lin_vel_w.torch[0])),
-            previous_linear_speed=self.previous_linear_speed,
-            angular_speed=float(torch.linalg.vector_norm(d.root_ang_vel_w.torch[0])),
-            roll_deg=math.degrees(math.atan2(-g[1],-g[2])),
-            pitch_deg=math.degrees(math.atan2(g[0],math.hypot(g[1],g[2]))),
-            body_contact=bool(mdp.illegal_contact(self,1.,self.base_sensor_cfg)[0]),
-            belly_force_n=float(magnitudes.sum()),
-            belly_contact_position=point.tolist() if bool(torch.isfinite(point).all()) else None,
-            belly_contact_recent=recent,recent_belly_contact_position=self.last_belly_point,
-            feet_supported=int((torch.linalg.vector_norm(self.scene["contact_forces"].data.net_normal_forces_w.torch[0,self.foot_sensor_ids],dim=-1)>1.).sum()),
-            min_hfe_abs=float(d.joint_pos.torch[0,self.hfe_ids].abs().min()),
-            min_kfe_abs=float(d.joint_pos.torch[0,self.kfe_ids].abs().min()),cargo_lost=bool(cargo_lost(self)[0]))
+        index=magnitudes.argmax(-1)
+        point=sensor.contact_pos_w.torch[torch.arange(self.num_envs,device=self.device),0,index]
+        current=torch.isfinite(point).all(-1)&(magnitudes.sum(-1)>1.)
+        recent=(torch.linalg.vector_norm(sensor.normal_force_matrix_w_history.torch,dim=-1)>1.).flatten(1).any(-1)
+        self.last_belly_point=torch.where(current[:,None],point,self.last_belly_point)
+        self.last_belly_point=torch.where(recent[:,None],self.last_belly_point,float("nan"))
+        roll=torch.atan2(-g[:,1],-g[:,2])*180/math.pi
+        pitch=torch.atan2(g[:,0],torch.linalg.vector_norm(g[:,1:],dim=-1))*180/math.pi
+        return dict(distance=self.distance,goal=self.goal,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
+            linear_speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch,dim=-1),previous_linear_speed=self.previous_linear_speed,
+            angular_speed=torch.linalg.vector_norm(d.root_ang_vel_w.torch,dim=-1),tilt=torch.maximum(roll.abs(),pitch.abs()),
+            body_contact=mdp.illegal_contact(self,1.,self.base_sensor_cfg),belly_force_n=magnitudes.sum(-1),point=point,
+            recent=recent,recent_point=self.last_belly_point,
+            feet_supported=(torch.linalg.vector_norm(self.scene["contact_forces"].data.net_normal_forces_w.torch[:,self.foot_sensor_ids],dim=-1)>1.).sum(-1),
+            min_hfe_abs=d.joint_pos.torch[:,self.hfe_ids].abs().amin(-1),min_kfe_abs=d.joint_pos.torch[:,self.kfe_ids].abs().amin(-1),cargo_lost=cargo_lost(self))
 
     def _reset_idx(self,env_ids):
         # Capture terminal evidence BEFORE the native reset overwrites robot/cargo state.
         if hasattr(self,"goal"):
-            self.last_episode=self.snapshot()
+            self.last_episodes=self.snapshots(env_ids[self.episode_length_buf[env_ids]>0])
+            self.last_episode=self.last_episodes[0] if self.last_episodes else None
             if self.cfg.evaluation and bool((self.episode_length_buf[env_ids]>0).any()):
                 return
         super()._reset_idx(env_ids)
@@ -223,7 +239,11 @@ class DeliveryEnv(ManagerBasedRLEnv):
             return
         data=self.scene["robot"].data
         self.goal[env_ids]=data.root_link_pos_w.torch[env_ids].clone()
-        self.goal[env_ids,0]+=self.cfg.mission_distance
+        distance=torch.full((len(env_ids),),self.cfg.mission_distance,device=self.device)
+        if not self.cfg.evaluation and self.cfg.level==0:
+            # Training-only near-goal samples teach lowering; every exam still walks the full mission.
+            distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,.1,distance)
+        self.goal[env_ids,0]+=distance
         self.goal[env_ids,2]=self.scene.env_origins[env_ids,2]+.02
         state=self.scene["cargo"].data.default_root_state.torch[env_ids].clone()
         offset=torch.zeros(len(env_ids),3,device=self.device)
@@ -236,7 +256,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
         state[:,7:]=0.
         self.scene["cargo"].write_root_state_to_sim(state,env_ids=env_ids)
         self.arrival_steps[env_ids]=0
-        self.dock=DockingState();self.previous_linear_speed=0.;self.dock_sample=None;self.last_belly_point=None
+        self.dock.reset(env_ids);self.previous_linear_speed[env_ids]=0.;self.last_belly_point[env_ids]=float("nan")
+        self.previous_dock_potential[env_ids]=dock_potential(self)[env_ids]
         self._arrival_tick[env_ids]=0
         self.path=[]
         self._command()
@@ -245,34 +266,67 @@ class DeliveryEnv(ManagerBasedRLEnv):
 
     def step(self,action):
         self.previous_distance=self.distance.clone()
+        self.previous_dock_potential=dock_potential(self)
         self._command()
         result=super().step(action)
         self._command()
         # Native observations were computed before our destination command update.
         self.obs_buf=self.observation_manager.compute()
         result=(self.obs_buf,*result[1:])
-        self.path.append(self.snapshot())
+        if self.cfg.evaluation:self.path.append(self.snapshot())
         if self.cfg.gui_training:
             self._camera()
         return result
 
-    def snapshot(self):
-        d=self.scene["robot"].data
-        g=d.projected_gravity_b.torch[0].tolist()
-        sample=dict(time_s=float(self.episode_length_buf[0])*self.step_dt,
-            position=d.root_link_pos_w.torch[0].tolist(),goal=self.goal[0].tolist(),
-            distance=float(self.distance[0]),speed=float(torch.linalg.vector_norm(d.root_lin_vel_w.torch[0,:2])),
-            roll_deg=math.degrees(math.atan2(-g[1],-g[2])),
-            pitch_deg=math.degrees(math.atan2(g[0],math.hypot(g[1],g[2]))),
-            body_contact=bool(mdp.illegal_contact(self,1.,self.base_sensor_cfg)[0]),
-            unsafe_body_contact=bool(self.termination_manager.get_term("base_contact")[0]),
-            cargo_relative=self.cargo_relative[0].tolist(),arrived=bool(self.arrival_steps[0]>=50),
-            cargo_lost=bool(cargo_lost(self)[0]))
-        sample.update(docking_required=self.cfg.docking_required,dock_phase=self.dock.phase,
-            hold_s=self.dock.held_s,docking_verified=self.dock.phase=="done" and not self.dock.failed,
+    def snapshots(self,ids):
+        if not len(ids):return []
+        d=self.scene["robot"].data;g=d.projected_gravity_b.torch
+        fields=dict(time_s=self.episode_length_buf*self.step_dt,position=d.root_link_pos_w.torch,goal=self.goal,
+            distance=self.distance,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
+            roll_deg=torch.atan2(-g[:,1],-g[:,2])*180/math.pi,
+            pitch_deg=torch.atan2(g[:,0],torch.linalg.vector_norm(g[:,1:],dim=-1))*180/math.pi,
+            body_contact=mdp.illegal_contact(self,1.,self.base_sensor_cfg),unsafe_body_contact=self.dock.failed,
+            cargo_relative=self.cargo_relative,arrived=self.arrival_steps>=50,cargo_lost=cargo_lost(self),
+            phase=self.dock.phase,hold_s=self.dock.held_s,docking_verified=(self.dock.phase==4)&~self.dock.failed,
             touchdown_speed=self.dock.touchdown_speed)
         if self.dock_sample:
-            sample.update({key:self.dock_sample[key] for key in ("belly_force_n","belly_contact_position","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed")})
+            for key in ("belly_force_n","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed"):fields[key]=self.dock_sample[key]
+            fields["belly_contact_position"]=self.dock_sample["point"]
+        widths=[v.shape[1] if v.ndim==2 else 1 for v in fields.values()]
+        rows=torch.cat([v.reshape(self.num_envs,-1).float() for v in fields.values()],-1)[ids].cpu().tolist()
+        output=[]
+        for index,row in zip(ids.tolist(),rows):
+            sample={};offset=0
+            for key,width in zip(fields,widths):
+                value=row[offset:offset+width] if width>1 else row[offset];offset+=width
+                if key in ("body_contact","unsafe_body_contact","arrived","cargo_lost","docking_verified"):value=bool(value)
+                if key=="belly_contact_position" and not all(math.isfinite(v) for v in value):value=None
+                sample[key]=value
+            sample["dock_phase"]=("approach","brake","lower","hold","done")[int(sample.pop("phase"))]
+            sample.update(env_index=index,docking_required=self.cfg.docking_required)
+            output.append(sample)
+        return output
+
+    def snapshot(self,index=0):
+        d=self.scene["robot"].data
+        g=d.projected_gravity_b.torch[index].tolist()
+        sample=dict(time_s=float(self.episode_length_buf[index])*self.step_dt,
+            position=d.root_link_pos_w.torch[index].tolist(),goal=self.goal[index].tolist(),
+            distance=float(self.distance[index]),speed=float(torch.linalg.vector_norm(d.root_lin_vel_w.torch[index,:2])),
+            roll_deg=math.degrees(math.atan2(-g[1],-g[2])),
+            pitch_deg=math.degrees(math.atan2(g[0],math.hypot(g[1],g[2]))),
+            body_contact=bool(mdp.illegal_contact(self,1.,self.base_sensor_cfg)[index]),
+            unsafe_body_contact=bool(self.termination_manager.get_term("base_contact")[index]),
+            cargo_relative=self.cargo_relative[index].tolist(),arrived=bool(self.arrival_steps[index]>=50),
+            cargo_lost=bool(cargo_lost(self)[index]))
+        sample.update(docking_required=self.cfg.docking_required,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],
+            hold_s=float(self.dock.held_s[index]),docking_verified=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),
+            touchdown_speed=float(self.dock.touchdown_speed[index]))
+        if self.dock_sample:
+            sample.update({key:float(self.dock_sample[key][index]) for key in ("belly_force_n","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed")})
+            point=self.dock_sample["point"][index]
+            sample["belly_contact_position"]=point.tolist() if bool(torch.isfinite(point).all()) else None
+        sample["env_index"]=index
         return sample
 
     def _camera(self):
@@ -288,8 +342,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
     def _ui(self, _imgui=None):
         from imgui_bundle import imgui
         if imgui.collapsing_header("LoadShift-Q Delivery",imgui.TreeNodeFlags_.default_open):
-            imgui.text(f"Completed PPO updates: {self.completed_updates} | Stage {self.cfg.level+1}")
-            imgui.text(f"Destination: {self.distance[0]:.2f} m | {self.dock.phase} | hold {self.dock.held_s:.2f}s")
+            imgui.text(f"Completed PPO updates: {self.completed_updates} | Stage {self.cfg.level+1} | Worlds {self.num_envs}")
+            phase=("approach","brake","lower","hold","done")[int(self.dock.phase[0])]
+            imgui.text(f"Destination: {self.distance[0]:.2f} m | {phase} | hold {float(self.dock.held_s[0]):.2f}s")
             imgui.text_wrapped("Walk to circle, stop, fold legs, gently touch belly to ground for 1s")
             imgui.text_wrapped("Green arrow: commanded velocity | Blue: actual velocity")
             imgui.text_wrapped("Cyan rims: clear collision walls | Orange: free cargo")

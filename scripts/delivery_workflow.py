@@ -15,6 +15,7 @@ from loadshift_q.training_gate import SCHEMA,STAGE_COUNT,next_boundary,digest,wr
 
 PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/IsaacLab/PretrainedCheckpoints/rsl_rl/Isaac-Velocity-Flat-Anymal-C-v0/checkpoint.pt"
 _shared_visualizer=None
+PROFILE=ROOT/"configs/gui_learning.json"
 
 def unlocked_level():
     path=ROOT/"runs/delivery/curriculum-state.json"
@@ -81,7 +82,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     from isaaclab_visualizers.newton import NewtonGLVisualizerCfg
     cfg=DeliveryCfg()
     cfg.seed=seed;cfg.level=args.level;cfg.gui_training=args.gui
-    if args.level>0 and record_dir is None:
+    if args.level>0 and record_dir is None and not getattr(args,"validation_family",None):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
     cfg.evaluation=record_dir is not None
@@ -98,8 +99,11 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         cfg.terminations.cargo_lost=None
     import copy
     cfg.sim.physics=copy.deepcopy(cfg.sim.physics.newton_mjwarp)
-    cfg.sim.physics.solver_cfg.nconmax=300;cfg.sim.physics.solver_cfg.njmax=1000
-    cfg.scene.num_envs=1
+    profile=json.loads(PROFILE.read_text())
+    cfg.sim.physics.solver_cfg.nconmax=profile["nconmax"];cfg.sim.physics.solver_cfg.njmax=profile["njmax"]
+    cfg.sim.physics.load_visual_shapes=bool(args.gui or record_dir)
+    cfg.scene.num_envs=1 if record_dir else getattr(args,"num_envs",profile["num_envs"])
+    cfg.sim.render_interval=8 if not record_dir else 4
     cfg.scene.robot.actuators["legs"].armature=.01
     cfg.scene.env_spacing=8.
     cfg.mission_distance=args.distance
@@ -141,13 +145,13 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         sub=LandingCfg(route_cfg=sub,landing_distance=args.distance)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
-        cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=1,num_cols=1,
+        cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=__import__("math").ceil(cfg.scene.num_envs**.5),num_cols=__import__("math").ceil(cfg.scene.num_envs/__import__("math").ceil(cfg.scene.num_envs**.5)),
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
             sub_terrains={family:sub},difficulty_range=(min(severity/.2,1.),min(severity/.2,1.)))
     if args.gui or record_dir:
         cfg.sim.visualizer_cfgs=[NewtonGLVisualizerCfg(headless=not args.gui,streaming_view=False,
             visible_env_indices=[0],randomly_sample_visible_envs=False,
-            window_width=1280,window_height=720,enable_picking=False,
+            window_width=1280,window_height=720,enable_picking=False,enable_live_plots=False,
             eye=(4.,-4.,3.),lookat=(1.,0.,.5))]
     else: cfg.sim.visualizer_cfgs=[]
     if record_dir:
@@ -157,8 +161,8 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     return cfg
 
 class EpisodeEnv:
-    """Single-env scene replacement preserves the OLD terminal transition and PPO state."""
-    # ponytail: rebuild at episode boundaries is slow; batch independent worlds after reset correctness is measured.
+    """Native parallel resets on flat ground; fresh collision meshes on rough resets."""
+    # ponytail: rough resets rebuild the batch; native per-world mesh mutation can remove this cost later.
     def __init__(self,args,folder,baseline=False,record_dir=None):
         self.args=args;self.folder=Path(folder);self.baseline=baseline;self.record_dir=record_dir
         self.episode=getattr(args,"episode_start",0);self.history=[];self.control=folder/"control.json"
@@ -188,7 +192,7 @@ class EpisodeEnv:
             viz._set_scene_data_provider(self.env.sim.get_scene_data_provider())
             viz._model=NewtonManager.get_model();viz._state=NewtonManager.get_state_0()
             viz._viewer.set_model(viz._model)
-            viz._viewer._register_isaaclab_ui_callbacks()
+            # The controls already belong to this same viewer; do not register duplicates.
             viz._viewer.set_visible_worlds([0])
             viz._viewer.picking_enabled=False
             viz._apply_model_visualization_options()
@@ -198,6 +202,9 @@ class EpisodeEnv:
             viz._viewer.register_ui_callback(self.env._ui,position="side")
         self.env.camera_mode=self.last_camera
         self.env.completed_updates=self.completed_updates
+        if cfg.level and cfg.scene.num_envs>1:
+            terrain=self.env.scene["terrain"]
+            terrain.env_origins[:]=terrain.terrain_origins.reshape(-1,3)[:cfg.scene.num_envs]
         self.wrapped=RslRlVecEnvWrapper(self.env)
         self.env.last_episode=None
         terrain_hash="flat-plane"
@@ -208,17 +215,18 @@ class EpisodeEnv:
             vertices=np.asarray(mesh.GetPointsAttr().Get(),dtype=np.float32)
             faces=np.asarray(mesh.GetFaceVertexIndicesAttr().Get(),dtype=np.int32)
             terrain_hash=hashlib.sha256(vertices.tobytes()+faces.tobytes()).hexdigest()
-            goal=self.env.goal[0].tolist()
-            self.env.goal[0,2]=surface_height(vertices,faces.reshape(-1,3),goal[0],goal[1])+.04
+            for i,goal in enumerate(self.env.goal.tolist()):
+                self.env.goal[i,2]=surface_height(vertices,faces.reshape(-1,3),goal[0],goal[1])+.04
             self.env.goal_marker.visualize(self.env.goal)
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash}
         if self.args.gui:
             self.scenario["gui"]={"is_rendering":bool(self.env.sim.is_rendering),
                 "viewer_steps":_shared_visualizer._step_counter,
-                "window_visible":bool(_shared_visualizer._viewer.renderer.window.visible)}
+                "window_visible":bool(_shared_visualizer._viewer.renderer.window.visible),
+                "visual_shapes":int(((_shared_visualizer._model.shape_flags.numpy() & 1)!=0).sum())}
         with (self.folder/"episodes.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(self.scenario)+"\n")
-        self.num_envs=1;self.num_actions=self.wrapped.num_actions;self.device=self.wrapped.device
+        self.num_envs=self.wrapped.num_envs;self.num_actions=self.wrapped.num_actions;self.device=self.wrapped.device
         self.max_episode_length=self.wrapped.max_episode_length;self.cfg=cfg
 
     @property
@@ -227,26 +235,36 @@ class EpisodeEnv:
     def episode_length_buf(self): return self.wrapped.episode_length_buf
     def get_observations(self): return self.wrapped.get_observations()
     def step(self,actions):
+        if hasattr(self,"teacher"):
+            import torch
+            with torch.inference_mode():self.env.teacher_actions=self.teacher(self.get_observations())
         result=self.wrapped.step(actions)
         if self.args.gui and not any(v.is_running() for v in self.env.sim.visualizers):
             raise KeyboardInterrupt("GUI window closed; preserve last completed PPO update")
         log=result[3].get("log",{})
         if "Metrics/success_rate" in log:
             log["Locomotion/velocity_tracking_rate"]=log.pop("Metrics/success_rate")
-        if bool(result[2][0]):
-            terminal=self.env.last_episode
-            terminal.update(self.scenario)
-            self.history.append(terminal)
-            result[3]["log"]["Delivery/mission_success"]=float(terminal["arrived"] and not terminal["cargo_lost"])
-            result[3]["log"]["Delivery/remaining_distance"]=terminal["distance"]
-            if self.record_dir is None:
+        if bool(result[2].any()):
+            for terminal in self.env.last_episodes:
+                terminal.update(self.scenario)
+                self.history.append(terminal)
+            self.episode+=int(result[2].sum())
+            if self.env.last_episodes:
+                result[3]["log"]["Delivery/mission_success"]=sum(t["arrived"] and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
+            if self.record_dir is None and self.cfg.level:
+                # Fresh rough geometry on every reset; other worlds are explicitly truncated, not failed.
                 reward=result[1].clone();dones=result[2].clone();extras=result[3].copy()
+                extras["time_outs"]=(~dones.bool()).clone();dones[:]=True
                 self.last_camera=self.env.camera_mode
-                stop=self.env.stop_requested
-                self.close();self.episode+=1;self.open();self.env.stop_requested=stop
+                stop=self.env.stop_requested;teacher=getattr(self,"teacher",None)
+                self.close();self.open();self.env.stop_requested=stop
+                if teacher is not None:self.teacher=teacher
                 result=(self.get_observations(),reward,dones,extras)
         return result
     def close(self):
+        if _shared_visualizer is not None and getattr(_shared_visualizer._viewer,"gui",None) is not None:
+            callbacks=_shared_visualizer._viewer.gui._ui_callbacks.get("side",[])
+            callbacks[:]=[cb for cb in callbacks if getattr(cb,"__self__",None) is not self.env]
         self.env.sim.visualizers.clear()
         self.env.close();self.context.__exit__(None,None,None)
 
@@ -257,7 +275,11 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     cfg=LoadShiftQPPORunnerCfg()
     cfg.actor.hidden_dims=cfg.critic.hidden_dims=[128,128,128]
     cfg.actor.obs_normalization=cfg.critic.obs_normalization=False
-    cfg.algorithm.learning_rate=learning_rate
+    profile=json.loads(PROFILE.read_text())
+    cfg.num_steps_per_env=profile["num_steps_per_env"]
+    for key in ("num_learning_epochs","num_mini_batches","learning_rate","schedule","entropy_coef","clip_param"):
+        setattr(cfg.algorithm,key,profile[key])
+    cfg.algorithm.desired_kl=None
     from importlib.metadata import version
     cfg=handle_deprecated_rsl_rl_cfg(cfg,version("rsl-rl-lib")).to_dict()
     return OnPolicyRunner(env,cfg,log_dir=str(folder) if folder else None,device=env.device)
@@ -362,22 +384,30 @@ def train(args,folder,checkpoint,pretrained=False):
     import torch
     from rsl_rl.utils import check_nan
     saved=torch.load(checkpoint,map_location="cpu",weights_only=True)
+    saved_profile=(saved.get("infos") or {}).get("profile_sha256")
+    if saved_profile and saved_profile!=digest(PROFILE):raise ValueError("Frozen training profile changed; restore the saved profile before recovery")
     if getattr(args,"episode_start",None) is None:
         args.episode_start=0 if pretrained else saved["infos"].get("next_episode",0)
     write_json(ROOT/"runs/delivery/active-run.json",{"schema":SCHEMA,"run":str(folder.resolve()),"pid":os.getpid(),"level":args.level})
+    torch.set_num_threads(json.loads(PROFILE.read_text())["cpu_threads"])
     env=EpisodeEnv(args,folder)
     try:
         write_json(folder/"manifest.json",{"schema":SCHEMA,"controller":"PPO initialized from reviewed ANYmal C gait",
-            "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":1,"level":args.level,
+            "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":env.num_envs,"level":args.level,"frozen_profile":json.loads(PROFILE.read_text()),"profile_sha256":digest(PROFILE),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":digest(checkpoint),
             "actor_observations":"48 legacy flat inputs + dock phase, simulator base velocity; B0 transfer, not sensor-only Proposed",
             "code_sha256":{str(p.relative_to(ROOT)):digest(p) for p in (Path(__file__),ROOT/"src/loadshift_q/isaac/delivery.py",ROOT/"src/loadshift_q/docking.py",ROOT/"src/loadshift_q/training_gate.py")}})
         runner=runner_for(env,folder,args.learning_rate);load_policy(runner,checkpoint,pretrained)
+        teacher=runner_for(env);load_policy(teacher,ROOT/"assets/pretrained/anymal-c-flat-official.pt",True)
+        teacher.alg.eval_mode();env.teacher=teacher.get_inference_policy(env.device)
+        if pretrained:
+            with torch.no_grad():runner.alg.actor.distribution.std_param.fill_(.15)
         if args.start_completed is not None:
             runner.current_learning_iteration=args.start_completed
-        if args.mode in ("correct","continue"):
-            runner.alg.learning_rate=args.learning_rate
-            for group in runner.alg.optimizer.param_groups:group["lr"]=args.learning_rate
+        runner.alg.learning_rate=args.learning_rate
+        for group in runner.alg.optimizer.param_groups:group["lr"]=args.learning_rate
+        if args.gui:
+            runner.alg.optimizer.register_step_post_hook(lambda *_:env.env.sim.render())
         source_hash=digest(checkpoint)
         runner.logger.init_logging_writer()
         completed=runner.current_learning_iteration
@@ -408,7 +438,11 @@ def train(args,folder,checkpoint,pretrained=False):
                     loss_dict=loss,learning_rate=runner.alg.learning_rate,action_std=runner.alg.get_policy().output_std,
                     rnd_weight=None)
                 env.completed_updates=env.env.completed_updates=completed
-                print(json.dumps({"completed_updates":completed,"boundary":boundary,"loss":loss}),flush=True)
+                if args.gui and (completed==(args.start_completed or 0)+1 or completed%50==0):
+                    import imageio.v2 as imageio
+                    frame=_shared_visualizer._viewer.get_frame().numpy()
+                    imageio.imwrite(folder/"gui-preview.png",frame)
+                print(json.dumps({"completed_updates":completed,"boundary":boundary,"loss":loss,"collect_s":collected,"learn_s":learned,"transitions_per_s":env.num_envs*runner.cfg["num_steps_per_env"]/(collected+learned),"vram_peak_mib":torch.cuda.max_memory_reserved()/2**20}),flush=True)
                 request=json.loads(env.control.read_text()) if env.control.exists() else {}
                 signal=training_signal(env.history,request.get("action",""),env.env.stop_requested)
                 write_json(folder/"state.json",{"status":"training","completed_updates":completed,"next_boundary":boundary,"schema":SCHEMA,"level":args.level,**signal})
@@ -426,7 +460,7 @@ def train(args,folder,checkpoint,pretrained=False):
         runner.save(str(checkpoint),infos={"schema":SCHEMA,"completed_updates":completed,"level":args.level,
             "recovery_attempts":args.recovery_attempts,
             "cargo_mass":args.cargo_mass,"mission_distance":args.distance,"next_episode":env.episode+1,
-            "master_seed":args.seed,
+            "master_seed":args.seed,"frozen_profile":json.loads(PROFILE.read_text()),"profile_sha256":digest(PROFILE),
             "asset_sha256":digest(ROOT/"assets/generated/anymal_c_box.usda"),"source_checkpoint_sha256":source_hash})
         runner.logger.stop_logging_writer()
         write_json(folder/"training-episodes.json",env.history)
@@ -450,10 +484,16 @@ def _main():
     p.add_argument("--cargo-mass",type=float,default=8.)
     p.add_argument("--distance",type=float,default=2.)
     p.add_argument("--smoke-updates",type=int,default=0,help="Verification only; never reported as a 500 boundary")
-    p.add_argument("--learning-rate",type=float,default=3.e-4)
+    p.add_argument("--learning-rate",type=float,default=None,help="Must match the frozen project profile")
+    p.add_argument("--num-envs",type=int,help="Benchmark override, allowed only with --smoke-updates")
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evaluations always run two complete stage sweeps")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=args.run.resolve();args.run.mkdir(parents=True,exist_ok=True)
+    profile=json.loads(PROFILE.read_text())
+    if args.learning_rate is not None and args.learning_rate!=profile["learning_rate"]:p.error("Learning rate is frozen in configs/gui_learning.json")
+    args.learning_rate=profile["learning_rate"]
+    if args.num_envs is not None and (not args.smoke_updates or args.num_envs<1):p.error("num-envs override is for positive-count smoke benchmarks only")
+    args.num_envs=args.num_envs or profile["num_envs"]
     args.start_completed=None
     args.recovery_attempts=0
     args.episode_start=None

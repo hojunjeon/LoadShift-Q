@@ -46,3 +46,39 @@ class DockingState:
             self.held_s = self.held_s + dt if holding else 0.
             self.phase = "done" if self.held_s >= 1. else ("hold" if holding else "lower")
         return self.phase == "done" and not self.failed
+
+
+class BatchedDockingState:
+    """The same measured contract on independent GPU worlds; 0..4 are the phases above."""
+    def __init__(self, count, device):
+        import torch
+        self.phase=torch.zeros(count,device=device,dtype=torch.long)
+        self.stopped_s=torch.zeros(count,device=device,dtype=torch.float64)
+        self.held_s=torch.zeros(count,device=device,dtype=torch.float64)
+        self.failed=torch.zeros(count,device=device,dtype=torch.bool)
+        self.touchdown_speed=torch.zeros(count,device=device)
+
+    def reset(self, ids):
+        for value in vars(self).values(): value[ids]=0
+
+    def update(self, s, dt, active):
+        import torch
+        stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
+        approach=self.phase<2
+        phase=torch.where(approach,torch.where(s['distance']<.15,1,0),self.phase)
+        stopped=torch.where(approach&(phase==1)&stable&(s['feet_supported']>=3),self.stopped_s+dt,0.)
+        phase=torch.where(approach&(stopped>=.5),2,phase)
+        contact=s['belly_force_n']>1.
+        inside=s['distance']<RADIUS
+        folded=(s['min_hfe_abs']>=HFE_MIN)&(s['min_kfe_abs']>=KFE_MIN)
+        point_inside=torch.isfinite(s['point']).all(-1)&(torch.linalg.vector_norm(s['point'][:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)
+        recent_inside=torch.isfinite(s['recent_point']).all(-1)&(torch.linalg.vector_norm(s['recent_point'][:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)
+        allowed=(phase>=2)&inside&stable&folded&s['recent']&recent_inside
+        touchdown=torch.where(contact&(phase==2),torch.maximum(self.touchdown_speed,s['previous_linear_speed']),self.touchdown_speed)
+        failed=self.failed|((contact&(phase==2))&(touchdown>TOUCHDOWN_SPEED))|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|(s['body_contact']&~allowed)
+        holding=allowed&contact&point_inside&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed
+        held=torch.where(phase>=2,torch.where(holding,self.held_s+dt,0.),self.held_s)
+        phase=torch.where(phase>=2,torch.where(held>=1.,4,torch.where(holding,3,2)),phase)
+        for name,value in [('phase',phase),('stopped_s',stopped),('held_s',held),('failed',failed),('touchdown_speed',touchdown)]:
+            setattr(self,name,torch.where(active,value,getattr(self,name)))
+        return (self.phase==4)&~self.failed
