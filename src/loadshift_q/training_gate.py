@@ -28,6 +28,24 @@ def next_boundary(completed: int) -> int:
     if completed < 0: raise ValueError("completed updates must be nonnegative")
     return (completed//500+1)*500
 
+def training_signal(episodes, action="", user_stop=False):
+    """Failures request correction; only a user stop ends learning."""
+    return {"user_stopped":user_stop or action=="stop", "maintenance":action=="repair",
+        "correction_needed":needs_correction(episodes)}
+
+def recovery_metadata(state, infos, resume_user_stop=False):
+    """Continue/correct any saved v2 update without a boundary or retry-count gate."""
+    completed=infos.get("completed_updates")
+    if infos.get("schema")!=SCHEMA or not isinstance(completed,int) or completed<0:
+        raise ValueError("Recovery requires a valid current-schema checkpoint count")
+    if state.get("completed_updates")!=completed or state.get("level")!=infos.get("level"):
+        raise ValueError("Recovery state/count/level does not match saved checkpoint")
+    if (state.get("user_stopped") or state.get("stop_reason")=="User requested safe stop") and not resume_user_stop:
+        raise ValueError("A user-stopped run requires an explicit user resume request")
+    return {"start_completed":completed,"level":infos["level"],"episode_start":infos.get("next_episode",0),
+        "cargo_mass":infos["cargo_mass"],"distance":infos["mission_distance"],
+        "seed":infos.get("master_seed",20260930),"recovery_attempts":infos.get("recovery_attempts",0)+1}
+
 def digest(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 

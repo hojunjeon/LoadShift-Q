@@ -53,9 +53,11 @@ python scripts/delivery_workflow.py resume --gui --run runs/delivery/my-evaluati
 
 ## 실패 교정과 하트비트
 
-보행이 정상이고 도착 동작만 미학습이면 `continue --gui --run <failed-evaluation> --learning-rate .0001`로 **같은 난이도의 가중치·optimizer를 유지**해 보완한다. 보행이 퇴행하면 `correct --gui --run <failed-run> --checkpoint <reviewed-policy> --learning-rate .0001`로 롤백한다. `continue`는 실제 실패 리뷰와 현재 스키마의 500 경계 시험만 받는다. 롤백은 검토 통과 기본 보행 또는 새 승급 심사 통과 정책만 받는다.
+보행이 정상이고 도착 동작만 미학습이면 `continue --gui --run <source-run> --learning-rate .0001`로 **같은 난이도의 가중치·optimizer를 유지**해 보완한다. 보행이 퇴행하면 `correct --gui --run <source-run> --checkpoint <official-teacher-or-current-policy> --learning-rate .0001`로 롤백한다. 500 이전 진단 pt와 실패·보류 리뷰도 교정·재개에 사용하며, 영상/수치는 진단 근거로 남긴다. 롤백에는 검토된 기본 보행/정상 정책을 우선 선택한다.
 
-두 방식의 복구 횟수는 실패 계보에서 합산해 최대 2회다. 그 후는 중단·보고한다. 통과 후에는 횟수를 초기화한다. 최근 반복 낙상/이탈 8/10 또는 10/10 목표 정체를 자동 중단하며 GUI save-stop, stop 파일, Ctrl+C, 오류는 마지막 완료 업데이트를 보존한다.
+**2026-09-30 사용자 변경: 학습 중단 권한은 사용자에게만 있다.** 반복 낙상/이탈 8/10·목표 정체는 `correction_needed` 신호로 기록하며 학습 루프를 중단하지 않는다. 교정 횟수 제한은 없다. 승급에는 기존 두 순회 영상·수치 기준을 유지하고 실패하면 같은 단계에서 수정 후 재시작한다.
+
+GUI save-stop, 사용자 stop 파일, Ctrl+C는 `user_stopped=true`로 보존하고 명시적 사용자 재개 전에는 다시 시작하지 않는다. 코드/물리 교체는 `repair --run <run>`으로 마지막 완료 업데이트를 저장해 `awaiting_correction`으로 넘기고 수정 후 재시작한다. 오류도 복구 요청이며 다음 하트비트가 처리한다. `continue`는 심사 실패 확정·500 배수·최대 2회 조건 없이 현재 저장 정책을 이어간다. `correct`는 원본의 실제 완료 수·시드·episode·질량·단계를 보존해 롤백한다. 사용자 중단을 명시적으로 재개할 때만 `--resume-user-stop`을 사용한다.
 
 기존 30분 하트비트는 위 실행기로 영상·전체 시계열을 검토하고 도착 미학습·보행 퇴행·물리/관측 오류를 구분해 교정한다. 변화가 없으면 조용히 대기한다. 예약 설정과 첫 실제 예약 실행 성공은 구분한다. 코드·물리·asset 교정은 GPU 종료 후에만 한다.
 

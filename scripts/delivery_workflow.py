@@ -11,7 +11,7 @@ import time
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
-from loadshift_q.training_gate import SCHEMA,STAGE_COUNT,next_boundary,digest,write_json,combined_gate,convert_legacy_flat,promotion_gate,scenario_seed,needs_correction,exam_schedule
+from loadshift_q.training_gate import SCHEMA,STAGE_COUNT,next_boundary,digest,write_json,combined_gate,convert_legacy_flat,promotion_gate,scenario_seed,training_signal,recovery_metadata,exam_schedule
 
 PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/IsaacLab/PretrainedCheckpoints/rsl_rl/Isaac-Velocity-Flat-Anymal-C-v0/checkpoint.pt"
 _shared_visualizer=None
@@ -378,6 +378,7 @@ def train(args,folder,checkpoint,pretrained=False):
         import copy
         safe_state=copy.deepcopy(runner.alg.save())
         stop_reason=None
+        user_stopped=False
         try:
             while completed<limit:
                 start=time.monotonic()
@@ -399,12 +400,15 @@ def train(args,folder,checkpoint,pretrained=False):
                     rnd_weight=None)
                 env.completed_updates=env.env.completed_updates=completed
                 print(json.dumps({"completed_updates":completed,"boundary":boundary,"loss":loss}),flush=True)
-                write_json(folder/"state.json",{"status":"training","completed_updates":completed,"next_boundary":boundary,"schema":SCHEMA})
                 request=json.loads(env.control.read_text()) if env.control.exists() else {}
-                stop_reason=needs_correction(env.history)
-                if env.env.stop_requested or request.get("action")=="stop":stop_reason="User requested safe stop"
-                if stop_reason:break
+                signal=training_signal(env.history,request.get("action",""),env.env.stop_requested)
+                write_json(folder/"state.json",{"status":"training","completed_updates":completed,"next_boundary":boundary,"schema":SCHEMA,"level":args.level,**signal})
+                if signal["user_stopped"]:
+                    user_stopped=True;stop_reason="User requested safe stop";break
+                if signal["maintenance"]:
+                    stop_reason="Repair handoff; automatic correction/restart required";break
         except (KeyboardInterrupt,ValueError,RuntimeError) as exc:
+            user_stopped=isinstance(exc,KeyboardInterrupt)
             stop_reason=f"Interrupted/error: {type(exc).__name__}: {exc}"
             runner.alg.load(safe_state,{"actor":True,"critic":True,"optimizer":True},strict=True)
             runner.current_learning_iteration=completed
@@ -419,15 +423,15 @@ def train(args,folder,checkpoint,pretrained=False):
         write_json(folder/"training-episodes.json",env.history)
         write_json(folder/"lineage.json",{"source_checkpoint":str(args.checkpoint or ROOT/"assets/pretrained/anymal-c-flat-official.pt"),
             "source_sha256":source_hash,"completed_updates":completed,"level":args.level,"learning_rate":args.learning_rate,"operation":args.mode})
-        write_json(folder/"state.json",{"status":"awaiting_evaluation" if completed>0 and completed%500==0 else "stopped",
+        write_json(folder/"state.json",{"status":"stopped" if user_stopped else ("awaiting_evaluation" if completed>0 and completed%500==0 else "awaiting_correction"),
             "completed_updates":completed,"checkpoint":str(checkpoint.resolve()),"stop_reason":stop_reason,"schema":SCHEMA,
-            "level":args.level,"recovery_attempts":args.recovery_attempts})
+            "level":args.level,"recovery_attempts":args.recovery_attempts,"user_stopped":user_stopped})
         return checkpoint,completed
     finally:env.close()
 
 def _main():
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument("mode",choices=("train","evaluate","baseline","review","stop","resume","continue","correct","promote"))
+    p.add_argument("mode",choices=("train","evaluate","baseline","review","stop","repair","resume","continue","correct","promote"))
     p.add_argument("--run",type=Path,default=ROOT/"runs/delivery"/time.strftime("%Y%m%d-%H%M%S"))
     p.add_argument("--checkpoint",type=Path)
     p.add_argument("--gui",action="store_true")
@@ -439,6 +443,7 @@ def _main():
     p.add_argument("--smoke-updates",type=int,default=0,help="Verification only; never reported as a 500 boundary")
     p.add_argument("--learning-rate",type=float,default=3.e-4)
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evaluations always run two complete stage sweeps")
+    p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=args.run.resolve();args.run.mkdir(parents=True,exist_ok=True)
     args.start_completed=None
     args.recovery_attempts=0
@@ -448,7 +453,7 @@ def _main():
     args.level=args.stage-1 if args.stage is not None else (args.level or 0)
     if args.mode=="train" and (args.run/"state.json").exists():p.error("Run already contains state; use resume/correct or a fresh run")
     if not (0<args.cargo_mass<float('inf') and 0<args.distance<float('inf') and 0<args.learning_rate<=.001) or args.smoke_updates<0:p.error("finite positive mass/distance and learning rate <=0.001 required")
-    if args.mode=="stop":write_json(args.run/"control.json",{"action":"stop"});return
+    if args.mode in ("stop","repair"):write_json(args.run/"control.json",{"action":args.mode});return
     if args.mode in ("review","promote"):
         report=json.loads((args.run/"evaluation.json").read_text());review=json.loads((args.run/"visual-review.json").read_text())
         passed=combined_gate(report,review) if report.get("baseline") else promotion_gate(report,review)
@@ -504,72 +509,26 @@ def _main():
         args.seed=report.get("master_seed",args.seed)
         args.run=args.run/f"next-{next_boundary(report['completed_updates'])}"
         args.run.mkdir(exist_ok=False)
-    if args.mode=="continue":
-        report=json.loads((args.run/"evaluation.json").read_text());review=json.loads((args.run/"visual-review.json").read_text())
-        if report.get("schema")!=SCHEMA or report.get("gate_scope")!="boundary-promotion":p.error("Remedial learning requires a current-schema boundary exam")
-        if review.get("verdict")!="fail" or combined_gate(report,review):p.error("Record an evidenced failed review before remedial learning")
-        if review.get("checkpoint_sha256")!=report["checkpoint_sha256"] or review.get("evaluation_sha256")!=report["evaluation_sha256"] or not review.get("reviewer") or not review.get("evidence"):p.error("Failed review evidence/hash is missing")
-        content={k:v for k,v in report.items() if k!="evaluation_sha256"}
-        if hashlib.sha256(json.dumps(content,sort_keys=True).encode()).hexdigest()!=report["evaluation_sha256"]:p.error("Failed exam report changed")
-        args.checkpoint=Path(report["checkpoint"])
-        if digest(args.checkpoint)!=report["checkpoint_sha256"]:p.error("Examined checkpoint changed")
+    if args.mode in ("continue","correct"):
+        state_path=args.run/"state.json"
+        state=json.loads((state_path if state_path.exists() else args.run/"evaluation.json").read_text())
+        failed_checkpoint=Path(state["checkpoint"])
         import torch
-        infos=torch.load(args.checkpoint,map_location="cpu",weights_only=True)["infos"]
-        if infos["completed_updates"]!=report["completed_updates"] or infos["level"]!=report["level"]:p.error("Exam count/level does not match checkpoint")
-        args.recovery_attempts=infos.get("recovery_attempts",0)+1
-        if args.recovery_attempts>2:p.error("Two remedial blocks used; stop and diagnose")
-        if requested_level and args.level!=report["level"]:p.error("Failed exam cannot advance difficulty")
-        args.level=report["level"];args.cargo_mass=infos["cargo_mass"];args.distance=infos["mission_distance"]
-        args.seed=infos.get("master_seed",args.seed)
-        args.run=args.run/f"remedy-{next_boundary(infos['completed_updates'])}";args.run.mkdir(exist_ok=False)
-    if args.mode=="correct":
-        if not args.checkpoint:p.error("correct requires an approved rollback --checkpoint")
-        state=json.loads((args.run/"state.json").read_text())
-        import torch
-        failed_checkpoint=Path(state.get("checkpoint",""))
-        failed_infos=torch.load(failed_checkpoint,map_location="cpu",weights_only=True).get("infos") or {} if failed_checkpoint.is_file() else {}
-        args.episode_start=failed_infos.get("next_episode",0)
-        args.cargo_mass=failed_infos.get("cargo_mass",args.cargo_mass);args.distance=failed_infos.get("mission_distance",args.distance)
-        args.seed=failed_infos.get("master_seed",args.seed)
-        args.recovery_attempts=state.get("recovery_attempts",0)+1
-        if args.recovery_attempts>2:p.error("Two remedial blocks used; stop and diagnose")
-        if not requested_level:args.level=state.get("level",0)
-        if len(list(args.run.glob("correction-*")))>=2:p.error("Two correction attempts used; stop and diagnose before further training")
-        approved=False
-        for gate_file in (ROOT/"runs/delivery").rglob("gate.json"):
-            gate=json.loads(gate_file.read_text())
-            report_path=gate_file.parent/"evaluation.json"
-            review_path=gate_file.parent/"visual-review.json"
-            if report_path.exists() and review_path.exists():
-                report=json.loads(report_path.read_text());review=json.loads(review_path.read_text())
-                valid=combined_gate(report,review) if report.get("baseline") else promotion_gate(report,review)
-                if gate.get("passed") and valid and report["checkpoint_sha256"]==digest(args.checkpoint):approved=True
-        if not approved:p.error("Rollback checkpoint has no passing video+metrics gate")
-        args.start_completed=int(state["completed_updates"])
-        args.run=args.run/f"correction-{time.strftime('%H%M%S')}"
+        infos=torch.load(failed_checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
+        try:metadata=recovery_metadata(state,infos,args.resume_user_stop)
+        except ValueError as exc:p.error(str(exc))
+        if requested_level and args.level!=metadata["level"]:p.error("Correction/continuation cannot change difficulty")
+        for key,value in metadata.items():setattr(args,key,value)
+        if args.mode=="continue":args.checkpoint=failed_checkpoint
+        elif not args.checkpoint:p.error("correct requires a rollback --checkpoint")
+        if digest(args.checkpoint)!=digest(pretrained):
+            source_infos=torch.load(args.checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
+            if source_infos.get("schema")!=SCHEMA:p.error("Rollback policy must be the official teacher or current-schema policy")
+        args.run=args.run/f"{args.mode}-{next_boundary(args.start_completed)}-{time.time_ns()}"
         args.run.mkdir(exist_ok=False)
-    if args.mode=="train" and args.checkpoint and not args.smoke_updates:
-        import torch
-        saved=torch.load(args.checkpoint,map_location="cpu",weights_only=True)
-        count=(saved.get("infos") or {}).get("completed_updates",0)
-        if digest(args.checkpoint)!=digest(pretrained) and (count<=0 or count%500):p.error("Unreviewed intermediate checkpoint; use an approved rollback with correct")
-        if count>0 and count%500==0:
-            source_run=args.checkpoint.parent
-            report=json.loads((source_run/"evaluation.json").read_text())
-            review=json.loads((source_run/"visual-review.json").read_text())
-            if not promotion_gate(report,review) or digest(args.checkpoint)!=report["checkpoint_sha256"]:
-                p.error("Boundary checkpoint has not passed visual+numerical evaluation")
-    if args.checkpoint is None:
-        # A failed/unreviewed source transfer must not silently fall back to random initialization.
-        reference=ROOT/"runs/delivery/baseline-reference.json"
-        baseline=Path(json.loads(reference.read_text())["run"]) if reference.exists() else ROOT/"runs/delivery"/time.strftime("baseline-%Y%m%d-%H%M%S")
-        if not (baseline/"evaluation.json").exists():
-            evaluate(args,pretrained,baseline,True,True)
-            write_json(reference,{"run":str(baseline)})
-        report=json.loads((baseline/"evaluation.json").read_text());review=json.loads((baseline/"visual-review.json").read_text())
-        if not combined_gate(report,review):p.error("Pretrained baseline must pass video+metrics first; see runs/delivery/baseline")
     source=args.checkpoint or pretrained
     checkpoint,completed=train(args,args.run,source,digest(source)==digest(pretrained))
+    if json.loads((args.run/"state.json").read_text()).get("user_stopped"):return
     if completed>0 and completed%500==0:
         write_json(ROOT/"runs/delivery/active-run.json",{"schema":SCHEMA,"run":str(args.run),"evaluation":str(args.run),"pid":os.getpid(),"level":args.level})
         evaluate(args,checkpoint,args.run)

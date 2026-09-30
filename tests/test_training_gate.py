@@ -2,7 +2,7 @@
 import hashlib
 import json
 import pytest
-from loadshift_q.training_gate import SCHEMA,next_boundary,combined_gate,digest,scenario_seed,promotion_gate,needs_correction,exam_schedule,convert_legacy_flat
+from loadshift_q.training_gate import SCHEMA,next_boundary,combined_gate,digest,scenario_seed,promotion_gate,needs_correction,exam_schedule,convert_legacy_flat,training_signal,recovery_metadata
 from loadshift_q.docking import DockingState
 
 def test_boundaries_are_absolute():
@@ -14,6 +14,56 @@ def test_boundaries_are_absolute():
     assert needs_correction([dict(distance=2.,arrived=False)]*10)
     assert needs_correction([dict(distance=.2,arrived=True)]*10) is None
     assert needs_correction([dict(distance=.2,arrived=False,body_contact=True,roll_deg=20)]*10)
+
+def test_failures_request_repair_without_stopping_and_recovery_has_no_retry_limit():
+    failures=[dict(distance=2.,arrived=False,unsafe_body_contact=True)]*100
+    assert training_signal(failures)==dict(user_stopped=False,maintenance=False,
+        correction_needed="Repeated cargo loss/falls in 8 of the last 10 episodes")
+    assert training_signal(failures,"repair")["maintenance"]
+    assert not training_signal(failures,"repair")["user_stopped"]
+    assert training_signal(failures,"stop")["user_stopped"]
+    assert training_signal(failures,user_stop=True)["user_stopped"]
+    state=dict(completed_updates=320,level=0,stop_reason="Repeated cargo loss/falls in 8 of the last 10 episodes")
+    infos=dict(schema=SCHEMA,completed_updates=320,level=0,recovery_attempts=27,
+        cargo_mass=8.,mission_distance=2.,next_episode=16,master_seed=42)
+    recovered=recovery_metadata(state,infos)
+    assert recovered["start_completed"]==320 and next_boundary(recovered["start_completed"])==500
+    assert recovered["recovery_attempts"]==28 and recovered["episode_start"]==16 and recovered["seed"]==42
+    with pytest.raises(ValueError):recovery_metadata({**state,"completed_updates":500},infos)
+    with pytest.raises(ValueError):recovery_metadata({**state,"user_stopped":True},infos)
+    assert recovery_metadata({**state,"user_stopped":True},infos,True)["start_completed"]==320
+
+@pytest.mark.parametrize("mode",["continue","correct"])
+def test_recovery_command_reaches_training_from_update_320_without_exam(mode,tmp_path,monkeypatch):
+    """CPU command routing only; train is replaced, no simulated GPU success claim."""
+    import sys
+    import torch
+    from pathlib import Path
+    monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]/"scripts"))
+    import delivery_workflow as workflow
+    run=tmp_path/"runs/delivery/source";run.mkdir(parents=True)
+    checkpoint=run/"interrupt_320.pt"
+    infos=dict(schema=SCHEMA,completed_updates=320,level=0,recovery_attempts=27,
+        cargo_mass=8.,mission_distance=2.,next_episode=16,master_seed=42)
+    torch.save(dict(infos=infos),checkpoint)
+    (run/"state.json").write_text(json.dumps(dict(completed_updates=320,level=0,checkpoint=str(checkpoint))))
+    teacher=tmp_path/"teacher.pt";teacher.write_bytes(b"teacher fixture")
+    monkeypatch.setattr(workflow,"ROOT",tmp_path)
+    monkeypatch.setattr(workflow,"setup",lambda:teacher)
+    observed={}
+    def fake_train(args,folder,source,pretrained=False):
+        observed.update(vars(args));observed.update(source=source,pretrained=pretrained)
+        (folder/"state.json").write_text(json.dumps(dict(user_stopped=False)))
+        return checkpoint,320
+    monkeypatch.setattr(workflow,"train",fake_train)
+    arguments=["delivery_workflow.py",mode,"--run",str(run),"--learning-rate",".0001"]
+    if mode=="correct":arguments += ["--checkpoint",str(teacher)]
+    monkeypatch.setattr(sys,"argv",arguments)
+    workflow._main()
+    assert observed["start_completed"]==320 and observed["episode_start"]==16
+    assert observed["recovery_attempts"]==28 and observed["seed"]==42
+    assert observed["source"]==(teacher if mode=="correct" else checkpoint)
+    assert observed["learning_rate"]==.0001 and observed["run"].parent==run
 
 def test_video_cannot_override_failure_or_wrong_checkpoint(tmp_path):
     video=tmp_path/"test.mp4";video.write_bytes(b"evidence fixture, not a real simulation")
