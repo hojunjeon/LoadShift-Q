@@ -9,7 +9,7 @@ def main() -> None:
     from isaaclab_rl.entrypoints.backends.train_rsl_rl import run
     argv = [
         "--task", "LoadShift-Q-Rough-Anymal-C-v0",
-        "--physics", "newton_mjwarp",
+        "physics=newton_mjwarp",
         *sys.argv[1:],
     ]
     run(argv)

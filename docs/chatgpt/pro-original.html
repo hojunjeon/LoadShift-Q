@@ -1,0 +1,520 @@
+<p><strong><span>입력 파일:</span></strong><span> </span><code dir="ltr">PROJECT_BRIEF.md</code><br><strong><span>source_revision:</span></strong><span> </span><code dir="ltr">147b6d05-9805-4ab5-8fe8-f0cd76856eda</code><br><strong><span>자료 전달 방식:</span></strong><span> 사용자 메시지에 포함된 </span><strong><span>전체 원문 스냅샷</span></strong><br><strong><span>원문에 제시된 SHA-256:</span></strong><span> </span><code dir="ltr">2690a460e2a55275d2c60d3b44c171aa5f6c54d180cdd88b59b31e6c76da838e</code><br><strong><span>설계 기준일:</span></strong><span> 2026-09-30</span><br><strong><span>문서 상태:</span></strong><span> 상세설계 제안. 구현·학습·시뮬레이션 실행·실물 실험은 수행하지 않았다.</span></p><h1><span>LoadShift-Q 상세설계서</span></h1><p><span>이 문서는 위 </span><code dir="ltr">source_revision</code><span>의 원문을 직접 분석하여 새로 작성한 설계다. 로컬 파일시스템이나 MCP로 프로젝트 파일을 읽은 것이 아니며, 제시된 해시의 파일 바이트 일치 여부를 별도로 검증하지 않았다.</span></p><h2><span>확정된 프로젝트 개요</span></h2><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>확정 내용</span></th></tr></thead><tbody><tr><td><span>프로젝트명</span></td><td><strong><span>LoadShift-Q</span></strong></td></tr><tr><td><span>플랫폼</span></td><td><span>등에 적재함을 장착한 4족 로봇</span></td></tr><tr><td><span>운용 상황</span></td><td><span>적재함 안에 무거운 물체를 싣고 험지를 이동한다.</span></td></tr><tr><td><span>핵심 문제</span></td><td><span>이동 중 짐의 위치와 무게중심이 변해도 균형과 보행을 유지할 수 있는가?</span></td></tr><tr><td><span>주제</span></td><td><span>동적 적재물의 무게중심 변화에 적응하는 4족 로봇의 험지 운송</span></td></tr><tr><td><span>핵심 검증 질문</span></td><td><span>질량·CoM 무작위화만 적용한 강건 정책보다, 센서 이력으로 현재 적재 상태를 추정해 행동을 바꾸는 정책이 유리한가?</span></td></tr><tr><td><span>필수 비교 관점</span></td><td><span>일반 보행, 강건 보행, 실제 적재 상태를 받는 Oracle, 센서 이력 기반 적응 방식의 비교</span></td></tr><tr><td><span>검증 원칙</span></td><td><span>학습·평가 조건을 분리하고, 미관측 지형·하중 조합과 Oracle 정보 누출을 관리한다.</span></td></tr><tr><td><span>현재 성능</span></td><td><span>확인된 실험 결과가 없다.</span></td></tr></tbody></table></div></div></div><h3><span>문서의 구분 규칙</span></h3><p><span>**[확정]**은 원문에서 확정된 요구다. **[권고]**는 이 문서에서 새로 선택한 구현안이다. **[가정·미정]**은 실제 자산·장비·자원 확인 후 결정해야 하는 사항이다.</span></p><p><span>이하 별도 표시가 없는 구성·파라미터·허용오차·학습 예산·성공 기준은 모두 </span><strong><span>[권고] 초기 설계값</span></strong><span>이다. 제품 사양이나 실험 결과를 뜻하지 않는다.</span></p><hr><h1><span>1. 문제 정의, 요구사항, MVP 범위</span></h1><h2><span>1.1 제어 문제의 정의</span></h2><p><span>로봇의 관절 상태를 </span><span data-math-source="q_r,\dot q_r" data-math-display="false">\(q_r,\dot q_r\)</span><span>, 적재물의 레일 방향 위치와 속도를 </span><span data-math-source="s,\dot s" data-math-display="false">\(s,\dot s\)</span><span>, 적재물 질량을 </span><span data-math-source="m_p" data-math-display="false">\(m_p\)</span><span>로 정의한다.</span></p><p><span>로봇은 이동 중 실제 </span><span data-math-source="m_p,s,\dot s" data-math-display="false">\(m_p,s,\dot s\)</span><span>를 직접 읽지 못한다. 대신 최근의 IMU, 관절 위치·속도, 과거 제어 명령을 이용한다.</span></p><span data-math-source="\mathcal H_t=\{o_{t-H+1},\ldots,o_t\}" data-math-display="true">\[
+\mathcal H_t=\{o_{t-H+1},\ldots,o_t\}
+\]</span><span data-math-source="\hat z_t=E_\phi(\mathcal H_t), \qquad
+a_t=\pi_\theta(o_t,\hat z_t)" data-math-display="true">\[
+\hat z_t=E_\phi(\mathcal H_t), \qquad
+a_t=\pi_\theta(o_t,\hat z_t)
+\]</span><p><span>여기서 </span><span data-math-source="E_\phi" data-math-display="false">\(E_\phi\)</span><span>는 적재 상태 추정기, </span><span data-math-source="\pi_\theta" data-math-display="false">\(\pi_\theta\)</span><span>는 보행 정책이다. 추정할 </span><span data-math-source="z_t" data-math-display="false">\(z_t\)</span><span>의 정확한 정의는 5절에서 제시한다.</span></p><p><span>목표는 단순히 넘어지지 않는 것이 아니다.</span></p><blockquote><p><strong><span>정해진 이동 명령을 수행하면서, 적재물 이동으로 발생하는 자세 교란·발 미끄러짐·구동기 부담을 관리하고 운송을 완료하는 것</span></strong><span>이 목표다.</span></p></blockquote><p><span>멈춰 서서 적재물을 덜 흔드는 정책은 운송 목표를 충족하지 못하면 실패로 판정한다.</span></p><h2><span>1.2 핵심 설계 판단</span></h2><p><strong><span>적재물 이동을 몸체의 CoM 속성 변경으로 구현하지 않는다.</span></strong></p><p><span>MVP의 적재물은 질량과 관성을 가진 독립 강체이며, 로봇에 연결된 수동 프리즘 관절을 따라 움직인다. 이동·마찰·끝단 충돌에서 발생하는 반력이 로봇에 전달되어야 한다.</span></p><p><span>몸체 질량이나 CoM 값을 시간에 따라 덮어쓰는 방식은 별도 단순화 실험에는 사용할 수 있지만, </span><strong><span>동적 적재물 운송을 검증하는 주 실험의 물리 모델로 사용하지 않는다.</span></strong></p><h2><span>1.3 요구사항</span></h2><div><div><div><table><thead><tr><th><span>ID</span></th><th><span>요구사항</span></th><th><span>검증 방법</span></th></tr></thead><tbody><tr><td><span>R1</span></td><td><span>적재물 이동과 로봇 운동이 양방향으로 결합되어야 한다.</span></td><td><span>운동량·에너지·정적 지지력 시험</span></td></tr><tr><td><span>R2</span></td><td><span>제안 정책의 추론 입력에 실제 적재 상태가 없어야 한다.</span></td><td><span>입력 스키마 검사, 정보 누출 단위시험</span></td></tr><tr><td><span>R3</span></td><td><span>현재 적재 상태를 센서 이력으로 추정하고 보행에 반영해야 한다.</span></td><td><span>추정값 개입·제거 실험</span></td></tr><tr><td><span>R4</span></td><td><span>적재물 상태와 무관하게 같은 이동 명령을 수행해야 한다.</span></td><td><span>속도 추종과 운송 완료율</span></td></tr><tr><td><span>R5</span></td><td><span>지형·하중의 미관측 조합에서 평가해야 한다.</span></td><td><span>고정된 학습·검증·평가 manifest</span></td></tr><tr><td><span>R6</span></td><td><span>강건 정책과 학습 예산·센서·행동 조건을 비교할 수 있어야 한다.</span></td><td><span>비교군 설정 차이 자동 출력</span></td></tr><tr><td><span>R7</span></td><td><span>넘어짐, 정지, 수치 오류를 구분해야 한다.</span></td><td><span>종료 원인별 집계</span></td></tr><tr><td><span>R8</span></td><td><span>센서와 제어의 시각 정합성이 유지되어야 한다.</span></td><td><span>타임스탬프·지연·리셋 시험</span></td></tr></tbody></table></div></div></div><h2><span>1.4 MVP에 포함할 범위</span></h2><div><div><div><table><thead><tr><th><span>구분</span></th><th><span>MVP</span></th></tr></thead><tbody><tr><td><span>로봇</span></td><td><span>시뮬레이션상의 ANYmal C 한 종류</span></td></tr><tr><td><span>적재함</span></td><td><span>몸체에 강체로 고정된 박스형 구조</span></td></tr><tr><td><span>적재물</span></td><td><span>앞뒤 방향 1축 레일 위의 단일 강체</span></td></tr><tr><td><span>질량 변화</span></td><td><span>에피소드 사이에서 변경한다. 에피소드 중 질량은 일정하다.</span></td></tr><tr><td><span>위치 변화</span></td><td><span>중력, 몸체 가감속, 회전, 레일 저항에 따라 물리적으로 발생한다.</span></td></tr><tr><td><span>지형</span></td><td><span>평지, 완만한 경사, 낮은 높이의 불규칙 지형</span></td></tr><tr><td><span>이동</span></td><td><span>직진 중심의 속도 명령 추종. 가속·감속·정지를 포함한다.</span></td></tr><tr><td><span>적응</span></td><td><span>센서 이력 → 명시적 적재 상태 추정 → 조건부 보행 정책</span></td></tr><tr><td><span>검증</span></td><td><span>물리 모델 검증, 비교 학습, 미관측 조건 평가</span></td></tr></tbody></table></div></div></div><p><strong><span>MVP 제외 범위:</span></strong><span> 2축 이동, 적재물 회전·전도·자유 충돌, 진자·매달린 하중, 계단·도약, 물체 적재·하역, 경로 계획·우회, 카메라 기반 지형 인지, 지형 외란과 적재물 외란의 완전한 분리 추정, JEV를 포함한 상위 모드 선택, 실물 성능 보장.</span></p><p><span>좌우로 움직이는 적재물을 구현하지 않으므로, </span><strong><span>좌우 적재 CoM 이동량의 추정 성공을 MVP 성과로 주장하지 않는다.</span></strong><span> 경사나 불규칙 지면에 의한 roll 안정성은 평가한다.</span></p><hr><h1><span>2. 최소 구성, 선택 근거, 전체 구조와 모듈 계약</span></h1><h2><span>2.1 권고하는 최소 구성</span></h2><div><div><div><table><thead><tr><th><span>구성</span></th><th><span>선택</span></th><th><span>선택 이유</span></th></tr></thead><tbody><tr><td><span>시뮬레이터</span></td><td><span>Isaac Sim 5.1.0 + PhysX</span></td><td><span>하나의 물리 백엔드로 고정하여 모델·정책 오류를 분리한다.</span></td></tr><tr><td><span>학습 환경</span></td><td><span>Isaac Lab </span><code dir="ltr">v2.3.2</code></td><td><span>새 주요 버전으로의 이전보다 고정된 환경 재현을 우선한다.</span></td></tr><tr><td><span>Python</span></td><td><span>3.11</span></td><td><span>선택한 Isaac Sim 5.x 설치 조건에 맞춘다.</span></td></tr><tr><td><span>로봇</span></td><td><span>ANYmal C</span></td><td><span>공식 rough-terrain 보행 환경과 로봇 설정을 출발점으로 사용할 수 있다.</span></td></tr><tr><td><span>강화학습</span></td><td><span>RSL-RL PPO</span></td><td><span>기존 학습 루프를 활용하고 추정기 연결 부분만 추가한다.</span></td></tr><tr><td><span>RSL-RL 버전</span></td><td><code dir="ltr">rsl-rl-lib==3.1.2</code></td><td><span>Isaac Lab </span><code dir="ltr">v2.3.2</code><span> 의존성 설정에 맞춘다.</span></td></tr><tr><td><span>환경 구조</span></td><td><span>Manager-based 환경 + 사용자 정의 레일 힘 계산부</span></td><td><span>관측·보상·종료 조건을 명시적으로 분리한다.</span></td></tr><tr><td><span>구동기</span></td><td><span>명시적 PD 기반 DC motor 모델</span></td><td><span>구동기 신경망 파일 의존성을 줄이고 토크 계산을 추적한다.</span></td></tr><tr><td><span>적응 정책</span></td><td><span>적재 상태 조건부 관절 위치 정책</span></td><td><span>residual 구조를 추가하지 않고 적재 정보의 기여부터 검증한다.</span></td></tr></tbody></table></div></div></div><p><span>공식 릴리스 목록에는 이미 Isaac Lab 3.0 계열의 EA 릴리스가 존재하지만, 이 설계에서는 </span><strong><span>최신 버전 추종보다 버전 고정</span></strong><span>을 선택한다. 공식 호환성 표는 Isaac Lab 2.3.x와 Isaac Sim 5.1의 조합을 제시하며, 5.x 설치에는 Python 3.11을 요구한다. </span><code dir="ltr">v2.3.2</code><span>의 RSL-RL 의존성은 3.1.2로 지정되어 있다. </span><span><span><a href="https://github.com/isaac-sim/IsaacLab/releases"><span><span><span>GitHub</span></span></span></a></span></span></p><p><span>ANYmal C rough-terrain 환경과 PPO 설정은 공식 자료에서 확인했다. 다만 </span><strong><span>LoadShift-Q의 적재함·레일을 추가한 자산이 이 환경에서 실제로 동작하는지는 아직 실행 검증하지 않았다.</span></strong><span> </span><span><span><a href="https://isaac-sim.github.io/IsaacLab/v2.3.0/source/overview/environments.html"><span><span><span><span></span></span><span>Isaac Sim</span></span></span></a></span></span></p><h3><span>residual policy를 MVP 기본안으로 선택하지 않은 이유</span></h3><p><span>원문에서 residual policy는 미확정 제안이다. 이번 설계에서는 기존 보행 정책의 구조를 재사용하되, 적재 상태를 추가 입력으로 받는 정책을 학습한다.</span></p><p><span>이렇게 하면 “추정기가 나쁜가”, “기본 정책이 적재 상태에서 이미 한계에 도달했는가”, “residual 제한이 너무 작은가”라는 세 문제를 동시에 다루지 않아도 된다. residual 방식은 직접 조건부 정책의 기준 성능을 확보한 뒤 비교할 수 있다.</span></p><h2><span>2.2 전체 구성도</span></h2><div><pre dir="ltr"><code>```mermaid
+flowchart LR
+    CMD["이동 명령"] --&gt; PRE["센서 전처리·시간 정합"]
+    SIM["로봇 + 적재함 + 수동 레일 + 지형"] --&gt; SENSOR["IMU·관절 센서 모사"]
+    SENSOR --&gt; PRE
+    PRE --&gt; HIST["최근 1초 이력"]
+    HIST --&gt; EST["적재 상태 추정기"]
+    PRE --&gt; ACTOR["조건부 보행 정책"]
+    EST --&gt; ACTOR
+    ACTOR --&gt; GUARD["관절 범위·명령 변화율 제한"]
+    GUARD --&gt; MOTOR["다리 PD/DC motor"]
+    MOTOR --&gt; SIM
+
+    SIM --&gt; RAIL["레일 저항·완충력 계산"]
+    RAIL --&gt; SIM
+
+    SIM -. "학습·평가 전용 실제 상태" .-&gt; PRIV["분리된 privileged 데이터"]
+    HIST -. "학습 데이터" .-&gt; TRAIN["추정기 학습"]
+    PRIV -. "지도학습 정답" .-&gt; TRAIN
+    TRAIN -. "학습 시에만 가중치 갱신" .-&gt; EST
+    PRIV -. "critic·보상·평가" .-&gt; RL["PPO 및 평가기"]
+    RL -. "학습 시에만" .-&gt; ACTOR
+```</code></pre></div><p><strong><span>B2 Oracle에서만</span></strong><span> 추정기의 출력 대신 실제 적재 상태를 정책의 적재 입력 포트에 연결한다. 제안 방식의 실행 그래프에는 이 연결을 두지 않는다.</span></p><h2><span>2.3 모듈별 입출력과 시간 주기</span></h2><div><div><div><table><thead><tr><th><span>모듈</span></th><th><span>입력</span></th><th><span>출력</span></th><th><span>권고 주기</span></th></tr></thead><tbody><tr><td><span>시나리오 생성기</span></td><td><span>split, seed, 지형·하중 범위</span></td><td><span>지형, 질량, 레일 파라미터, 명령 시퀀스</span></td><td><span>에피소드 시작 시</span></td></tr><tr><td><span>물리 엔진</span></td><td><span>다리 토크, 레일 일반화 힘, 접촉</span></td><td><span>강체·관절 상태, 접촉 결과</span></td><td><strong><span>200 Hz</span></strong><span>, 5 ms</span></td></tr><tr><td><span>레일 힘 계산부</span></td><td><span data-math-source="s,\dot s,m_p,c,F_c" data-math-display="false">\(s,\dot s,m_p,c,F_c\)</span><span>, 끝단 위치</span></td><td><span>프리즘 관절 힘 </span><span data-math-source="Q_s" data-math-display="false">\(Q_s\)</span><span>, 단위 N</span></td><td><span>200 Hz</span></td></tr><tr><td><span>센서 모사</span></td><td><span>물리 상태, 센서 장착 위치</span></td><td><span>노이즈·바이어스·지연이 있는 센서 패킷</span></td><td><span>200 Hz</span></td></tr><tr><td><span>자세 추정·필터</span></td><td><span>IMU, 타임스탬프</span></td><td><span>추정 중력 방향, 필터링된 IMU</span></td><td><span>200 Hz</span></td></tr><tr><td><span>관측 조립기</span></td><td><span>최신 센서, 명령, 이전 실행 행동</span></td><td><span data-math-source="o_t\in\mathbb R^{48}" data-math-display="false">\(o_t\in\mathbb R^{48}\)</span></td><td><strong><span>50 Hz</span></strong><span>, 20 ms</span></td></tr><tr><td><span>이력 버퍼</span></td><td><span data-math-source="o_t" data-math-display="false">\(o_t\)</span><span>, 유효성</span></td><td><span data-math-source="50\times49" data-math-display="false">\(50\times49\)</span><span> 배열</span></td><td><span>50 Hz</span></td></tr><tr><td><span>적재 추정기</span></td><td><span>이력 버퍼</span></td><td><span data-math-source="\hat z_t\in\mathbb R^3" data-math-display="false">\(\hat z_t\in\mathbb R^3\)</span></td><td><span>50 Hz</span></td></tr><tr><td><span>보행 actor</span></td><td><span data-math-source="o_t,\hat z_t" data-math-display="false">\(o_t,\hat z_t\)</span></td><td><span>다리 행동 12개</span></td><td><span>50 Hz</span></td></tr><tr><td><span>행동 제한기</span></td><td><span>행동, 이전 관절 목표</span></td><td><span>실행 관절 목표 12개</span></td><td><span>50 Hz</span></td></tr><tr><td><span>다리 구동기</span></td><td><span>관절 목표·현재 위치·속도</span></td><td><span>다리 토크 12개</span></td><td><span>200 Hz</span></td></tr><tr><td><span>보상·종료 계산</span></td><td><span>현재·이전 상태, 명령, 접촉</span></td><td><span>reward, terminated, truncated, 원인</span></td><td><span>50 Hz, 위험 감지는 200 Hz</span></td></tr><tr><td><span>학습기</span></td><td><span>rollout, 별도 지도학습 데이터</span></td><td><span>actor·critic·추정기 가중치</span></td><td><span>rollout 이후</span></td></tr><tr><td><span>평가 로거</span></td><td><span>상태·행동·종료 사유</span></td><td><span>에피소드 지표·진단 시계열</span></td><td><span>기본 50 Hz, 충돌 진단 200 Hz</span></td></tr></tbody></table></div></div></div><p><strong><span>물리 timestep 5 ms, 제어 decimation 4</span></strong><span>를 기준으로 한다. 수치 안정성이 부족하면 물리를 2.5 ms로 줄이되 제어 주기는 20 ms로 유지하고, 모든 비교군에 동일하게 적용한다.</span></p><p><span>실시간 추론의 초기 목표는 </span><strong><span>전처리 이후 추정기+actor+행동 제한기의 p95 지연 10 ms 이하</span></strong><span>다. 이는 측정된 성능이 아니라, 20 ms 제어 주기를 위한 설계 목표다.</span></p><hr><h1><span>3. 적재물 물리 모델, 파라미터, 접촉·제약 및 검증</span></h1><h2><span>3.1 좌표계와 질량 정의</span></h2><p><span>세계 좌표계 </span><span data-math-source="W" data-math-display="false">\(W\)</span><span>는 </span><span data-math-source="z" data-math-display="false">\(z\)</span><span>축이 위쪽이다. 몸체 좌표계 </span><span data-math-source="B" data-math-display="false">\(B\)</span><span>는 </span><span data-math-source="x" data-math-display="false">\(x\)</span><span> 앞쪽, </span><span data-math-source="y" data-math-display="false">\(y\)</span><span> 왼쪽, </span><span data-math-source="z" data-math-display="false">\(z\)</span><span> 위쪽으로 정의한다.</span></p><ul><li><span data-math-source="m_0" data-math-display="false">\(m_0\)</span><span>: 로봇과 고정 적재함·레일의 총질량. 이동 적재물은 제외한다.</span></li><li><span data-math-source="m_p" data-math-display="false">\(m_p\)</span><span>: 이동 적재물 질량.</span></li><li><span data-math-source="\rho=m_p/m_0" data-math-display="false">\(\rho=m_p/m_0\)</span><span>: 적재 질량비.</span></li><li><span data-math-source="r_0^B" data-math-display="false">\(r_0^B\)</span><span>: 레일 중앙에 있을 때 적재물 CoM의 몸체 좌표.</span></li><li><span data-math-source="s" data-math-display="false">\(s\)</span><span>: 레일 중앙 기준 앞뒤 변위.</span></li><li><span data-math-source="e_x=[1,0,0]^T" data-math-display="false">\(e_x=[1,0,0]^T\)</span><span>.</span></li></ul><span data-math-source="r_p^B=r_0^B+s e_x" data-math-display="true">\[
+r_p^B=r_0^B+s e_x
+\]</span><p><span data-math-source="m_0" data-math-display="false">\(m_0\)</span><span>, 링크별 질량, 관성, 실제 몸체 상면 높이는 </span><strong><span>선택한 USD 자산을 로드한 후 산출해야 한다.</span></strong><span> 제조사 명목 질량이나 다른 모델의 값을 임의로 대입하지 않는다.</span></p><h2><span>3.2 강체와 관절 구성</span></h2><div><pre dir="ltr"><code>floating robot base
+├── 기존 12개 다리 관절
+└── fixed joint → tray / rail frame
+    └── prismatic joint, axis X → payload</code></pre></div><p><span>관절 자유도는 기존 다리 12개와 수동 레일 1개다. </span><strong><span>정책이 제어하는 자유도는 여전히 다리 12개뿐이다.</span></strong></p><p><span>PhysX articulation은 링크와 관절의 연결 관계로 구성되며, 공식 문서에 프리즘 관절을 포함한 articulation 예제가 제공된다. 또한 articulation의 비루트 링크 자세를 매 프레임 직접 설정하는 방식은 피해야 한다. 따라서 payload 위치는 링크 pose를 덮어쓰지 않고 관절 동역학으로 갱신한다. </span><span><span><a href="https://docs.omniverse.nvidia.com/kit/docs/omni_physics/latest/dev_guide/rigid_bodies_articulations/articulations.html"><span><span><span></span><span>NVIDIA Docs</span></span></span></a></span></span></p><h2><span>3.3 초기 파라미터</span></h2><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>초기 권고값</span></th><th><span>의미·주의</span></th></tr></thead><tbody><tr><td><span>적재 질량비 </span><span data-math-source="\rho" data-math-display="false">\(\rho\)</span></td><td><span>0.05–0.30</span></td><td><span>정격 적재량을 뜻하지 않는다.</span></td></tr><tr><td><span>적재함 외형</span></td><td><span>길이 0.50 m, 폭 0.32 m, 높이 0.12 m</span></td><td><span>자산과 다리의 간섭 검사 후 수정한다.</span></td></tr><tr><td><span>이동 적재물 외형</span></td><td><span data-math-source="0.12\times0.12\times0.10" data-math-display="false">\(0.12\times0.12\times0.10\)</span><span> m</span></td><td><span>형상 고정, 질량에 따라 관성을 함께 바꾼다.</span></td></tr><tr><td><span>고정 적재함·레일 질량</span></td><td><span>빈 로봇 질량의 3%</span></td><td><span>실제 장치 중량이 없는 상태의 모델링 가정이다.</span></td></tr><tr><td><span>레일 중심 위치</span></td><td><span>몸체 중앙의 등 위</span></td><td><span data-math-source="z" data-math-display="false">\(z\)</span><span> 위치는 USD 몸체 상면에서 계산한다.</span></td></tr><tr><td><span>하드 이동 한계</span></td><td><span data-math-source="s\in[-0.15,0.15]" data-math-display="false">\(s\in[-0.15,0.15]\)</span><span> m</span></td><td><span>총 이동 거리 0.30 m</span></td></tr><tr><td><span>초기 위치</span></td><td><span data-math-source="s_0\sim U(-0.10,0.10)" data-math-display="false">\(s_0\sim U(-0.10,0.10)\)</span><span> m</span></td><td><span>에피소드 시작 시만 설정한다.</span></td></tr><tr><td><span>초기 상대 속도</span></td><td><span data-math-source="\dot s_0=0" data-math-display="false">\(\dot s_0=0\)</span></td><td><span>기본 평가에서 불필요한 초기 충격을 없앤다.</span></td></tr><tr><td><span>중앙 복원 스프링</span></td><td><span>없음, </span><span data-math-source="k=0" data-math-display="false">\(k=0\)</span></td><td><span>짐이 항상 중앙으로 돌아오는 문제로 바꾸지 않는다.</span></td></tr><tr><td><span>점성 저항</span></td><td><span data-math-source="c/m_p\in[0.2,2.0]\ {\rm s^{-1}}" data-math-display="false">\(c/m_p\in[0.2,2.0]\ {\rm s^{-1}}\)</span></td><td><span>에피소드 동안 고정한다.</span></td></tr><tr><td><span>매끄러운 마찰 항</span></td><td><span data-math-source="F_c/(m_pg)\in[0,0.03]" data-math-display="false">\(F_c/(m_pg)\in[0,0.03]\)</span></td><td><span>실제 정지 마찰을 정확히 재현하는 값은 아니다.</span></td></tr><tr><td><span>마찰 평활 속도</span></td><td><span data-math-source="v_\epsilon=0.01" data-math-display="false">\(v_\epsilon=0.01\)</span><span> m/s</span></td><td><span>부호함수의 수치적 불연속을 피한다.</span></td></tr><tr><td><span>끝단 완충 시작</span></td><td><span>(</span></td><td><span>s</span></td></tr><tr><td><span>완충 강성</span></td><td><span data-math-source="k_b/m_p=400\ {\rm s^{-2}}" data-math-display="false">\(k_b/m_p=400\ {\rm s^{-2}}\)</span></td><td><span>timestep 수렴 시험 대상으로 둔다.</span></td></tr><tr><td><span>완충 감쇠비</span></td><td><span data-math-source="\zeta_b=0.7" data-math-display="false">\(\zeta_b=0.7\)</span></td><td><span data-math-source="c_b=2\zeta_b\sqrt{k_bm_p}" data-math-display="false">\(c_b=2\zeta_b\sqrt{k_bm_p}\)</span></td></tr><tr><td><span>접촉 반발계수</span></td><td><span>0</span></td><td><span>초기 모델에서 불필요한 반발을 줄인다.</span></td></tr><tr><td><span>지면 유효 정지 마찰</span></td><td><span>0.7–1.0</span></td><td><span>재질 조합 후 실제 유효 계수를 확인한다.</span></td></tr><tr><td><span>지면 유효 동마찰</span></td><td><span>정지 마찰의 0.8배</span></td><td><span>레일 저항과 별개다.</span></td></tr></tbody></table></div></div></div><p><span>적재물의 질량 변경은 관성을 함께 변경해야 한다. 직육면체 중심 관성은 다음과 같다.</span></p><span data-math-source="I_p=\frac{m_p}{12}
+\begin{bmatrix}
+b^2+h^2&amp;0&amp;0\\
+0&amp;l^2+h^2&amp;0\\
+0&amp;0&amp;l^2+b^2
+\end{bmatrix}" data-math-display="true">\[
+I_p=\frac{m_p}{12}
+\begin{bmatrix}
+b^2+h^2&amp;0&amp;0\\
+0&amp;l^2+h^2&amp;0\\
+0&amp;0&amp;l^2+b^2
+\end{bmatrix}
+\]</span><p><span>고정 적재함을 몸체와 병합할 때도 질량만 더하지 않고, CoM과 평행축 정리를 반영한 관성을 계산한다.</span></p><h2><span>3.4 레일 동역학과 힘 적용</span></h2><p><span>몸체 좌표계에서 적재물 위치를 </span><span data-math-source="r=r_0+s e_x" data-math-display="false">\(r=r_0+s e_x\)</span><span>라 하면, 레일 방향 동역학은 다음 형태다.</span></p><span data-math-source="m_p\ddot s=
+m_p e_x^T
+\left[
+g_B-a_B
+-\dot\omega_B\times r
+-\omega_B\times(\omega_B\times r)
+-2\omega_B\times(\dot s e_x)
+\right]+Q_s" data-math-display="true">\[
+m_p\ddot s=
+m_p e_x^T
+\left[
+g_B-a_B
+-\dot\omega_B\times r
+-\omega_B\times(\omega_B\times r)
+-2\omega_B\times(\dot s e_x)
+\right]+Q_s
+\]</span><p><span>이는 몸체의 병진·회전 운동이 적재물 운동에 영향을 준다는 것을 표현한다. </span><strong><span>이 식으로 payload 궤적을 따로 적분하여 강제로 이동시키지 않는다.</span></strong><span> 결합 운동은 물리 엔진이 계산하고, 사용자 계산부는 레일 저항과 완충력만 제공한다.</span></p><span data-math-source="Q_s=-c\dot s-F_c\tanh\left(\frac{\dot s}{v_\epsilon}\right)+Q_{\rm bumper}" data-math-display="true">\[
+Q_s=-c\dot s-F_c\tanh\left(\frac{\dot s}{v_\epsilon}\right)+Q_{\rm bumper}
+\]</span><p><span>완충력은 침투량에 비례하는 복원력과 접근 속도에 대한 감쇠력으로 구성하되, 끝단이 적재물을 당기는 힘은 발생하지 않도록 단방향으로 제한한다.</span></p><p><span>예를 들어 오른쪽 끝단에서는 다음과 같이 계산한다.</span></p><span data-math-source="Q_{\rm right}
+=
+-\max\left(0,\ k_b(s-s_b)+c_b\dot s\right),
+\qquad s&gt;s_b" data-math-display="true">\[
+Q_{\rm right}
+=
+-\max\left(0,\ k_b(s-s_b)+c_b\dot s\right),
+\qquad s&gt;s_b
+\]</span><p><span>왼쪽은 부호를 반대로 적용한다.</span></p><p><strong><span>힘 적용 원칙</span></strong></p><p><span>프리즘 관절의 일반화 힘으로 </span><span data-math-source="Q_s" data-math-display="false">\(Q_s\)</span><span>를 적용한다. 별도로 몸체에 같은 반력을 다시 더하지 않는다. 중복 적용 여부는 운동량 보존 시험으로 확인한다.</span></p><p><span>레일의 위치·속도 추종 drive는 제거하거나 명시적으로 0으로 설정한다. 레일 저항을 사용자 계산부에서 구현하므로 관절의 기본 마찰·감쇠가 같은 효과를 중복 적용하지 않도록 한다. Isaac Lab actuator 설정에서 </span><code dir="ltr">None</code><span>은 0이 아니라 USD 값을 사용하는 의미일 수 있으므로, 수동 관절에는 의도한 0을 명시한다. </span><span><span><a href="https://isaac-sim.github.io/IsaacLab/main/source/api/lab/isaaclab.actuators.html"><span><span><span><span></span></span><span>Isaac Sim</span></span></span></a></span></span></p><h2><span>3.5 접촉과 제약조건</span></h2><div><div><div><table><thead><tr><th><span>대상</span></th><th><span>설정</span></th></tr></thead><tbody><tr><td><span>다리–지면</span></td><td><span>접촉을 활성화한다.</span></td></tr><tr><td><span>몸체·적재함–지면</span></td><td><span>접촉을 활성화하고 운송 실패 감지에 사용한다.</span></td></tr><tr><td><span>적재물–지면</span></td><td><span>활성화한다. 정상 운송 중 발생하면 안 된다.</span></td></tr><tr><td><span>적재물–레일·적재함 내부</span></td><td><span>기본적으로 충돌을 끈다. 레일 제약과 마찰 모델로 대체한다.</span></td></tr><tr><td><span>레일 끝단</span></td><td><span>완충력과 프리즘 관절 한계로 처리한다. 같은 위치에 중복 충돌벽을 두지 않는다.</span></td></tr><tr><td><span>적재함–몸체</span></td><td><span>고정 결합한다. 상호 충돌은 제거한다.</span></td></tr><tr><td><span>로봇 자기 충돌</span></td><td><span>기존 자산 설정을 점검하고 적재함 추가로 생긴 간섭을 제거한다.</span></td></tr></tbody></table></div></div></div><p><span>이 모델은 </span><strong><span>레일에 구속된 적재물</span></strong><span>이다. 박스 안에서 자유롭게 굴러다니는 물체 전체를 재현했다고 설명하지 않는다.</span></p><p><span>또한 매끄러운 마찰 항은 미끄럼 저항의 근사다. 정확한 정지 마찰·stick-slip 모델이 아니므로, 실제 장치가 정지 마찰에 지배된다면 후속 모델 수정이 필요하다.</span></p><h2><span>3.6 동적 이동과 진단용 외란</span></h2><p><span>주 실험에서는 적재물에 추진 명령을 주지 않는다. 몸체의 가감속과 지형 경사로 적재물이 움직인다.</span></p><p><span>회복 시간의 비교를 위한 </span><strong><span>별도 진단 실험</span></strong><span>에서는 레일에 짧은 내부 힘 펄스를 적용한다.</span></p><span data-math-source="Q_{\rm kick}(t)=
+\frac{\pi J}{2T_p}
+\sin\left(\frac{\pi(t-t_0)}{T_p}\right),
+\quad t_0\le t\le t_0+T_p" data-math-display="true">\[
+Q_{\rm kick}(t)=
+\frac{\pi J}{2T_p}
+\sin\left(\frac{\pi(t-t_0)}{T_p}\right),
+\quad t_0\le t\le t_0+T_p
+\]</span><span data-math-source="T_p=0.2\ {\rm s},\qquad
+J=m_p v_{\rm kick},\qquad
+v_{\rm kick}\in\{0.2,0.4\}\ {\rm m/s}" data-math-display="true">\[
+T_p=0.2\ {\rm s},\qquad
+J=m_p v_{\rm kick},\qquad
+v_{\rm kick}\in\{0.2,0.4\}\ {\rm m/s}
+\]</span><p><span data-math-source="v_{\rm kick}" data-math-display="false">\(v_{\rm kick}\)</span><span>은 충격량을 정하는 기준값이지, 실제 상대 속도 변화가 정확히 그 값이라는 뜻은 아니다. 펄스는 모든 비교군에 동일한 규칙으로 적용하고, 주 수동 운송 실험과 구분하여 보고한다.</span></p><h2><span>3.7 물리 모델 검증</span></h2><p><span>다음 시험을 통과하기 전에는 대규모 정책 학습을 시작하지 않는다. 표의 허용오차는 초기 제안이며, 변경 시 이유와 변경 전 결과를 남긴다.</span></p><div><div><div><table><thead><tr><th><span>시험</span></th><th><span>방법</span></th><th><span>초기 완료 조건</span></th></tr></thead><tbody><tr><td><span>질량·관성 검사</span></td><td><span>모든 링크의 질량·CoM·관성 출력</span></td><td><span>질량 양수, 관성 양의 정부호, 총질량 계산 일치</span></td></tr><tr><td><span>관절 선택 검사</span></td><td><span>모든 관절 이름과 actuator 소속 출력</span></td><td><span>레일 1개와 다리 12개가 정확히 분리됨</span></td></tr><tr><td><span>고정 경사 레일</span></td><td><span>몸체를 고정하고 저항이 알려진 레일에서 낙하 방향 이동</span></td><td><span>끝단 접촉 전 해석해와 위치·속도 오차 2% 이내</span></td></tr><tr><td><span>내부 반력 검사</span></td><td><span>중력·접촉 없는 부유 2-body 시험에서 내부 힘 적용</span></td><td><span>총 선운동량 상대 오차 0.5% 이내</span></td></tr><tr><td><span>수동성 검사</span></td><td><span>외력 없는 수평 레일에서 초기 속도 부여</span></td><td><span>마찰·감쇠가 지속적인 에너지 증가를 만들지 않음</span></td></tr><tr><td><span>끝단 검사</span></td><td><span>여러 속도로 완충부 진입</span></td><td><span>한계 초과 2 mm 이하, 발산·비정상 에너지 생성 없음</span></td></tr><tr><td><span>정적 하중 검사</span></td><td><span>평지 정지 상태에서 질량·위치 변경</span></td><td><span>수직 지지력 합의 중량 대비 오차 3% 이내, 모멘트 평형 확인</span></td></tr><tr><td><span>timestep 수렴</span></td><td><span>5 ms와 2.5 ms 비교</span></td><td><span>비충돌 위치·속도 지표 차이 2% 이내, 충돌 지표 차이 별도 기록</span></td></tr><tr><td><span>병렬 환경 검사</span></td><td><span>단일 환경과 16개 복제 환경 비교</span></td><td><span>환경 간 접촉·힘 혼입 없음</span></td></tr><tr><td><span>리셋 검사</span></td><td><span>서로 다른 적재·위치 조건을 연속 재설정</span></td><td><span>이전 힘·센서 필터·이력이 다음 에피소드에 남지 않음</span></td></tr></tbody></table></div></div></div><hr><h1><span>4. 관측·행동 공간, 센서 이력과 정보 경계</span></h1><h2><span>4.1 실제 추론에 사용할 관측</span></h2><p><span>MVP의 관측은 48차원이다.</span></p><div><div><div><table><thead><tr><th><span>관측</span></th><th><span>차원</span></th><th><span>정규화</span></th><th><span>실제 사용 전 확인 사항</span></th></tr></thead><tbody><tr><td><span>몸체 각속도 </span><span data-math-source="\omega_B" data-math-display="false">\(\omega_B\)</span></td><td><span>3</span></td><td><span>5 rad/s로 나눔</span></td><td><span>IMU 축·바이어스·지연</span></td></tr><tr><td><span>추정 중력 방향 </span><span data-math-source="\hat g_B" data-math-display="false">\(\hat g_B\)</span></td><td><span>3</span></td><td><span>단위벡터</span></td><td><span>자세 추정기를 통해 계산</span></td></tr><tr><td><span>가속도계 specific force </span><span data-math-source="f_B" data-math-display="false">\(f_B\)</span></td><td><span>3</span></td><td><span data-math-source="g=9.81" data-math-display="false">\(g=9.81\)</span><span> m/s²로 나눔</span></td><td><span>중력 포함 의미와 장착 위치</span></td></tr><tr><td><span>다리 관절 위치 </span><span data-math-source="q_r-q_{\rm nom}" data-math-display="false">\(q_r-q_{\rm nom}\)</span></td><td><span>12</span></td><td><span>0.5 rad로 나눔</span></td><td><span>관절 순서·영점</span></td></tr><tr><td><span>다리 관절 속도 </span><span data-math-source="\dot q_r" data-math-display="false">\(\dot q_r\)</span></td><td><span>12</span></td><td><span>10 rad/s로 나눔</span></td><td><span>직접 측정인지 미분값인지</span></td></tr><tr><td><span>이전 실행 행동 </span><span data-math-source="u_{t-1}" data-math-display="false">\(u_{t-1}\)</span></td><td><span>12</span></td><td><span>실행 범위 기준 </span><span data-math-source="[-1,1]" data-math-display="false">\([-1,1]\)</span></td><td><span>clipping·변화율 제한 이후 값</span></td></tr><tr><td><span>이동 명령 </span><span data-math-source="(v_x^*,v_y^*,\omega_z^*)" data-math-display="false">\((v_x^*,v_y^*,\omega_z^*)\)</span></td><td><span>3</span></td><td><span>각각 1 m/s, 1 m/s, 1 rad/s</span></td><td><span>MVP 주 실험에서는 </span><span data-math-source="v_y^*=\omega_z^*=0" data-math-display="false">\(v_y^*=\omega_z^*=0\)</span></td></tr><tr><td><strong><span>합계</span></strong></td><td><strong><span>48</span></strong></td><td></td><td></td></tr></tbody></table></div></div></div><p><span>정규화 후 비정상적인 극단값만 </span><span data-math-source="[-5,5]" data-math-display="false">\([-5,5]\)</span><span>로 제한한다. 관측별 clipping 발생률을 저장하여 센서 포화나 설정 오류를 감추지 않는다.</span></p><p><strong><span>레일 관절 위치·속도는 위 관절 관측에 포함하지 않는다.</span></strong><span> 관절 전체에 </span><code dir="ltr">.*</code><span>를 사용하는 기본 설정을 그대로 상속하면 레일 정보가 누출될 수 있으므로 다리 관절 이름을 명시적으로 선택한다.</span></p><p><span>공식 기본 보행 설정에는 몸체 선속도, 시뮬레이션 자세에서 계산한 중력 방향, 지형 height scan이 포함되어 있다. 또한 기본 관절 행동 선택이 전체 관절 정규식이다. LoadShift-Q에서는 이 설정을 그대로 사용하지 않고 관측과 관절 선택을 교체한다. </span><span><span><a href="https://raw.githubusercontent.com/isaac-sim/IsaacLab/v2.3.2/source/isaaclab_tasks/isaaclab_tasks/manager_based/locomotion/velocity/velocity_env_cfg.py"><span><span><span></span><span>GitHub</span></span></span></a></span></span></p><h2><span>4.2 MVP 기본 입력에서 제외하는 정보</span></h2><div><div><div><table><thead><tr><th><span>정보</span></th><th><span>기본 actor·추정기에 사용하지 않는 이유</span></th></tr></thead><tbody><tr><td><span>실제 적재물 질량·위치·속도</span></td><td><span>추정해야 하는 대상이다.</span></td></tr><tr><td><span>실제 전체 CoM</span></td><td><span>적재물 및 링크 질량 정보를 직접 포함한다.</span></td></tr><tr><td><span>simulator의 몸체 선속도</span></td><td><span>실제 로봇에서 별도 속도 추정기가 필요하다.</span></td></tr><tr><td><span>실제 지형 높이·경사·마찰계수</span></td><td><span>지형 센서를 채택하지 않았기 때문이다.</span></td></tr><tr><td><span>정확한 발 접촉력</span></td><td><span>실제 센서 가용성이 미정이다.</span></td></tr><tr><td><span>정확한 관절 토크</span></td><td><span>실측·추정·명령 토크의 구분이 미정이다.</span></td></tr><tr><td><span>레일 엔코더</span></td><td><span>사용하면 핵심 적재 위치 추정 문제를 우회한다.</span></td></tr><tr><td><span>미래 센서·명령 시퀀스</span></td><td><span>인과적 추론 조건을 위반한다.</span></td></tr></tbody></table></div></div></div><p><span>관절 토크와 접촉 신호는 실제 가용성이 확인되면 </span><strong><span>추가 센서 ablation</span></strong><span>으로 평가한다. 시뮬레이터에서 값을 얻을 수 있다는 이유만으로 실제 사용 가능한 센서로 분류하지 않는다.</span></p><h2><span>4.3 IMU 처리</span></h2><p><span>가속도계 입력의 의미는 다음과 같이 통일한다.</span></p><span data-math-source="f_B=R_{WB}^{T}(a_W-g_W)" data-math-display="true">\[
+f_B=R_{WB}^{T}(a_W-g_W)
+\]</span><p><span>수평 정지 상태에서는 대략 </span><span data-math-source="[0,0,g]" data-math-display="false">\([0,0,g]\)</span><span>를 나타낸다. 시뮬레이터 센서 설정이 이미 중력 바이어스를 포함한다면 중력을 다시 더하거나 빼지 않는다.</span></p><p><span>Isaac Lab의 IMU는 속도 차분으로 가속도를 계산하며 중력 바이어스 설정을 제공한다. 따라서 정지·자유낙하·일정 가속도 시험으로 축과 부호를 확인한다. IMU 객체가 제공하는 </span><code dir="ltr">lin_vel_b</code><span>를 실제 IMU 측정값처럼 actor에 전달하지 않는다. </span><span><span><a href="https://isaac-sim.github.io/IsaacLab/v2.3.0/source/overview/core-concepts/sensors/imu.html"><span><span><span><span></span></span><span>Isaac Sim</span></span></span></a></span></span></p><p><span>자세 추정기는 다음의 최소 구조로 구현한다.</span></p><ul><li><span>200 Hz 자이로 적분으로 자세를 예측한다.</span></li><li><span>가속도 크기가 중력 크기와 충분히 가까울 때만 roll/pitch 보정을 적용한다.</span></li><li><span>초기 자세는 정지 상태의 첫 가속도 관측으로 초기화한다.</span></li><li><span>빠른 병진 가속도를 기울기로 오인하지 않도록 가속도 보정의 시정수를 초기 2초로 둔다.</span></li></ul><p><span>입력 필터는 200 Hz에서 동작하는 1차 저역통과 필터를 출발점으로 하며, 차단 주파수는 15 Hz로 둔다. 필터 지연은 학습과 평가에서 동일하게 적용한다.</span></p><h2><span>4.4 초기 센서 오차 가정</span></h2><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>초기 학습 가정</span></th></tr></thead><tbody><tr><td><span>각속도 백색잡음 표준편차</span></td><td><span>0.01 rad/s</span></td></tr><tr><td><span>각속도 에피소드 바이어스</span></td><td><span>축별 </span><span data-math-source="\pm0.02" data-math-display="false">\(\pm0.02\)</span><span> rad/s</span></td></tr><tr><td><span>가속도 백색잡음 표준편차</span></td><td><span>0.1 m/s²</span></td></tr><tr><td><span>가속도 에피소드 바이어스</span></td><td><span>축별 </span><span data-math-source="\pm0.1" data-math-display="false">\(\pm0.1\)</span><span> m/s²</span></td></tr><tr><td><span>관절 위치 잡음 표준편차</span></td><td><span>0.002 rad</span></td></tr><tr><td><span>관절 속도 잡음 표준편차</span></td><td><span>0.05 rad/s</span></td></tr><tr><td><span>센서 전달 지연</span></td><td><span>0–20 ms, 5 ms 단위</span></td></tr></tbody></table></div></div></div><p><span>이 값은 특정 실물 센서의 사양이 아니다. 실제 센서 로그를 확보하면 대체한다. 노이즈는 샘플 주기와 함께 정의하고, 에피소드 바이어스와 매 샘플 잡음을 혼동하지 않는다.</span></p><h2><span>4.5 이력 구성과 시간 정합</span></h2><span data-math-source="\mathcal H_t\in\mathbb R^{50\times49}" data-math-display="true">\[
+\mathcal H_t\in\mathbb R^{50\times49}
+\]</span><p><span>각 행은 48차원 관측과 유효성 마스크 1개다. 50 Hz에서 현재와 과거 49개 샘플을 사용하므로 약 1초의 이력이다.</span></p><p><span>리셋 직후 부족한 이력은 0으로 채우고 마스크를 0으로 설정한다. 다른 에피소드의 이력을 이어 붙이지 않는다.</span></p><p><span data-math-source="o_t" data-math-display="false">\(o_t\)</span><span>에는 </span><span data-math-source="u_{t-1}" data-math-display="false">\(u_{t-1}\)</span><span>까지만 포함한다. 아직 계산하지 않은 </span><span data-math-source="u_t" data-math-display="false">\(u_t\)</span><span>, 다음 상태 </span><span data-math-source="o_{t+1}" data-math-display="false">\(o_{t+1}\)</span><span>, 보상 계산 후의 적재 상태를 현재 입력에 섞지 않는다.</span></p><p><span>센서 지연이 있으면 추정기는 과거 측정으로 </span><strong><span>현재 제어 시각의 적재 상태</span></strong><span>를 추정한다. 지도학습 정답의 시각도 이 현재 제어 시각에 맞춘다.</span></p><h2><span>4.6 행동 공간과 구동기</span></h2><p><span>정책은 12차원 원시 행동 </span><span data-math-source="a_t" data-math-display="false">\(a_t\)</span><span>를 출력한다.</span></p><span data-math-source="q_t^{\rm raw}
+=
+q_{\rm nom}
++
+0.5\operatorname{clip}(a_t,-1,1)" data-math-display="true">\[
+q_t^{\rm raw}
+=
+q_{\rm nom}
++
+0.5\operatorname{clip}(a_t,-1,1)
+\]</span><p><span>다음 순서로 실행 목표를 만든다.</span></p><ol start="1"><li><span>자산의 soft joint limit으로 제한한다.</span></li><li><span>이전 실행 목표 대비 변화율을 초기 4 rad/s로 제한한다.</span></li><li><span>200 Hz 구동기에 목표를 유지하여 전달한다.</span></li></ol><span data-math-source="\tau_r
+=
+\operatorname{DCMotorLimit}
+\left[
+K_p(q_t^{\rm cmd}-q_r)-K_d\dot q_r
+\right]" data-math-display="true">\[
+\tau_r
+=
+\operatorname{DCMotorLimit}
+\left[
+K_p(q_t^{\rm cmd}-q_r)-K_d\dot q_r
+\right]
+\]</span><p><span>초기 구동기 설정은 공식 ANYdrive simple actuator 설정의 </span><span data-math-source="K_p=40" data-math-display="false">\(K_p=40\)</span><span>, </span><span data-math-source="K_d=5" data-math-display="false">\(K_d=5\)</span><span>, effort limit 80 N·m, velocity limit 7.5 rad/s를 출발점으로 사용한다. </span><strong><span>이는 시뮬레이션 설정이며, 보유 실물의 인증된 운용 한계라는 의미가 아니다.</span></strong><span> 공식 ANYmal C 기본 설정은 LSTM actuator를 사용하므로, simple actuator로의 교체를 명시적으로 기록한다. </span><span><span><a href="https://raw.githubusercontent.com/isaac-sim/IsaacLab/v2.3.2/source/isaaclab_assets/isaaclab_assets/robots/anymal.py"><span><span><span></span><span>GitHub</span></span></span></a></span></span></p><p><span>PPO가 Gaussian 원시 행동을 샘플링한다면 rollout에는 </span><strong><span>clipping 이전 행동과 그 log-probability</span></strong><span>를 저장한다. clipping된 실행값의 확률을 원시 Gaussian 확률로 잘못 다시 계산하지 않는다.</span></p><hr><h1><span>5. 추정기·정책, 식별 가능성, 손실·보상·안전 종료</span></h1><h2><span>5.1 추정 상태의 정의</span></h2><p><span>MVP는 다음 세 값을 추정한다.</span></p><span data-math-source="z_t=
+\begin{bmatrix}
+\rho\\
+d_x\\
+\dot d_x
+\end{bmatrix},
+\qquad
+\rho=\frac{m_p}{m_0}" data-math-display="true">\[
+z_t=
+\begin{bmatrix}
+\rho\\
+d_x\\
+\dot d_x
+\end{bmatrix},
+\qquad
+\rho=\frac{m_p}{m_0}
+\]</span><span data-math-source="d_x=\frac{m_p}{m_0+m_p}s,\qquad
+\dot d_x=\frac{m_p}{m_0+m_p}\dot s" data-math-display="true">\[
+d_x=\frac{m_p}{m_0+m_p}s,\qquad
+\dot d_x=\frac{m_p}{m_0+m_p}\dot s
+\]</span><p><span data-math-source="d_x" data-math-display="false">\(d_x\)</span><span>는 </span><strong><span>같은 다리 자세에서 적재물을 레일 중앙에 고정한 경우 대비, 적재물 이동만으로 발생한 전체 CoM의 앞뒤 변화량</span></strong><span>이다.</span></p><p><span>전체 로봇 CoM은 다리 운동에도 영향을 받는다.</span></p><span data-math-source="c_{\rm sys}^B
+=
+\frac{
+\sum_{i\in\text{robot+tray}}m_i r_i^B(q_r)
++
+m_p(r_0^B+s e_x)
+}{
+m_0+m_p
+}" data-math-display="true">\[
+c_{\rm sys}^B
+=
+\frac{
+\sum_{i\in\text{robot+tray}}m_i r_i^B(q_r)
++
+m_p(r_0^B+s e_x)
+}{
+m_0+m_p
+}
+\]</span><p><span>따라서 </span><span data-math-source="d_x" data-math-display="false">\(d_x\)</span><span>를 “전체 CoM의 절대 위치”라고 부르지 않는다. </span><span data-math-source="\dot d_x" data-math-display="false">\(\dot d_x\)</span><span> 역시 세계 좌표계의 전체 CoM 속도가 아니라, 적재물의 상대 이동에 의한 변화율이다.</span></p><p><span>정규화는 다음과 같이 고정한다.</span></p><span data-math-source="z^{\rm norm}
+=
+\left[
+\rho/0.30,\ 
+d_x/0.05{\rm m},\
+\dot d_x/0.20{\rm m/s}
+\right]" data-math-display="true">\[
+z^{\rm norm}
+=
+\left[
+\rho/0.30,\ 
+d_x/0.05{\rm m},\
+\dot d_x/0.20{\rm m/s}
+\right]
+\]</span><h2><span>5.2 추정기 구조</span></h2><div><div><div><table><thead><tr><th><span>부분</span></th><th><span>구성</span></th></tr></thead><tbody><tr><td><span>입력</span></td><td><span data-math-source="50\times49" data-math-display="false">\(50\times49\)</span><span> 인과적 이력</span></td></tr><tr><td><span>시간 인코더</span></td><td><span>causal 1D convolution 4층</span></td></tr><tr><td><span>채널</span></td><td><span>각 층 64</span></td></tr><tr><td><span>kernel</span></td><td><span>5</span></td></tr><tr><td><span>dilation</span></td><td><span>1, 2, 4, 8</span></td></tr><tr><td><span>출력 선택</span></td><td><span>마지막 시각의 특징</span></td></tr><tr><td><span>출력 head</span></td><td><span>64차원 MLP → 3차원 상태</span></td></tr><tr><td><span>질량비 출력</span></td><td><span>softplus 등으로 음수가 되지 않게 처리</span></td></tr><tr><td><span>위치·속도 출력</span></td><td><span>선형 출력</span></td></tr><tr><td><span>추론 주기</span></td><td><span>50 Hz</span></td></tr></tbody></table></div></div></div><p><span>이 구조의 시간 수용 범위는 입력 50샘플을 덮도록 구성한다. 미래 방향 padding은 사용하지 않는다.</span></p><p><span>MVP에서는 불확실성 출력까지 기본 구조에 넣지 않는다. 검증되지 않은 confidence 값을 안전 보증처럼 사용하는 것을 피하고, 추정 오차를 조건별로 직접 분석한다.</span></p><h2><span>5.3 식별 가능성의 한계</span></h2><p><strong><span>센서 이력만으로 질량·위치·속도를 모든 순간에 유일하게 복원할 수 있다고 가정하지 않는다.</span></strong></p><div><div><div><table><thead><tr><th><span>상황</span></th><th><span>구분이 어려운 이유</span></th><th><span>설계 대응</span></th></tr></thead><tbody><tr><td><span>정지 또는 거의 일정한 운동</span></td><td><span>적재물 운동이 센서에 남기는 변화가 작다.</span></td><td><span>정지 구간을 별도 집계하고 초기 prior 의존을 표시한다.</span></td></tr><tr><td><span>비슷한 하중 모멘트</span></td><td><span>서로 다른 질량·위치가 비슷한 효과를 낼 수 있다.</span></td><td><span>질량 오차와 CoM 변화량 오차를 따로 보고한다.</span></td></tr><tr><td><span>구동기 gain·마찰 오차</span></td><td><span>같은 관절 오차가 하중 변화나 구동기 변화로 설명될 수 있다.</span></td><td><span>초기에는 로봇 고유 질량을 고정하고 구동기 오차 범위를 좁힌다.</span></td></tr><tr><td><span>지형 경사·접촉 변화</span></td><td><span>지형 외란과 적재 외란의 센서 반응이 겹친다.</span></td><td><span>완전 분리 추정을 주장하지 않고 조합 일반화를 평가한다.</span></td></tr><tr><td><span>가벼운 적재·짧은 이동</span></td><td><span>신호 크기가 센서 잡음보다 작을 수 있다.</span></td><td><span>질량·이동량·운동 강도별로 오차를 분해한다.</span></td></tr><tr><td><span>발의 동시 미끄러짐</span></td><td><span>관절 운동이 실제 몸체 이동을 정확히 나타내지 않는다.</span></td><td><span>simulator의 실제 몸체 속도로 이를 몰래 보완하지 않는다.</span></td></tr></tbody></table></div></div></div><p><span>행동 이력을 통한 적응이라는 방향은 RMA와 관련되지만, </span><strong><span>RMA의 존재가 본 센서 구성에서 세 물리량의 식별 가능성을 보장하지는 않는다.</span></strong><span> 본 설계는 잠재 환경 특징 대신 명시적 적재 상태를 추정하고, 그 기여를 별도로 시험한다. </span><span><span><a href="https://arxiv.org/abs/2107.04034"><span><span><span></span><span>arXiv</span></span></span></a></span></span></p><p><span>실험에서 질량은 잘 추정되지 않지만 </span><span data-math-source="d_x,\dot d_x" data-math-display="false">\(d_x,\dot d_x\)</span><span>가 유효할 수 있다. 이 경우 결과를 그대로 보고하고, 질량 head 제거 실험으로 정책에 필요한 정보가 무엇인지 확인한다.</span></p><h2><span>5.4 추정기 손실</span></h2><p><span>기본 지도학습 손실은 정규화된 상태의 Huber loss다.</span></p><span data-math-source="\mathcal L_{\rm state}
+=
+\sum_{j=1}^{3}
+\operatorname{Huber}
+(\hat z_j^{\rm norm}-z_j^{\rm norm})" data-math-display="true">\[
+\mathcal L_{\rm state}
+=
+\sum_{j=1}^{3}
+\operatorname{Huber}
+(\hat z_j^{\rm norm}-z_j^{\rm norm})
+\]</span><p><span>보조적으로 위치·속도 일관성을 약하게 부여한다.</span></p><span data-math-source="\mathcal L_{\rm kin}
+=
+\operatorname{Huber}
+\left(
+\frac{
+(\hat d_t-\hat d_{t-1})/\Delta t
+-
+(\hat{\dot d}_t+\hat{\dot d}_{t-1})/2
+}{
+0.20\ {\rm m/s}
+}
+\right)" data-math-display="true">\[
+\mathcal L_{\rm kin}
+=
+\operatorname{Huber}
+\left(
+\frac{
+(\hat d_t-\hat d_{t-1})/\Delta t
+-
+(\hat{\dot d}_t+\hat{\dot d}_{t-1})/2
+}{
+0.20\ {\rm m/s}
+}
+\right)
+\]</span><p><span>에피소드 내에서 질량이 일정하다는 조건도 약하게 사용한다.</span></p><span data-math-source="\mathcal L_{\rho}
+=
+(\hat\rho_t-\hat\rho_{t-1})^2" data-math-display="true">\[
+\mathcal L_{\rho}
+=
+(\hat\rho_t-\hat\rho_{t-1})^2
+\]</span><span data-math-source="\mathcal L_E
+=
+\mathcal L_{\rm state}
++0.1\mathcal L_{\rm kin}
++0.01\mathcal L_{\rho}" data-math-display="true">\[
+\mathcal L_E
+=
+\mathcal L_{\rm state}
++0.1\mathcal L_{\rm kin}
++0.01\mathcal L_{\rho}
+\]</span><p><span>리셋 경계를 넘는 샘플에는 시간 일관성 손실을 적용하지 않는다. 급격한 움직임을 지나치게 평활화한다면 보조 손실을 줄이고, 변경은 검증 세트에서만 결정한다.</span></p><p><span>추정기는 실제 물리량 label로 학습하되, </span><strong><span>제안 방식의 PPO gradient는 추정기로 통과시키지 않는다.</span></strong><span> 출력이 정책 편의를 위한 임의 latent로 변하는 것을 우선 방지한다.</span></p><h2><span>5.5 actor와 critic</span></h2><div><div><div><table><thead><tr><th><span>구성</span></th><th><span>입력</span></th><th><span>구조</span></th></tr></thead><tbody><tr><td><span>Actor</span></td><td><span>현재 관측 48 + 적재 조건 3 = </span><strong><span>51차원</span></strong></td><td><span>MLP 256–256–128, ELU, 행동 12</span></td></tr><tr><td><span>Critic</span></td><td><span>아래의 62차원 privileged 입력</span></td><td><span>별도 MLP 256–256–128</span></td></tr><tr><td><span>추정기</span></td><td><span>최근 이력</span></td><td><span>앞서 정의한 causal CNN</span></td></tr></tbody></table></div></div></div><p><span>critic의 입력은 다음으로 고정한다.</span></p><span data-math-source="s^V=
+[
+o_t^{48},
+v_B^{3},
+z_t^{3},
+f_n^{4},
+h_B^{1},
+n_{\rm terrain}^{3}
+]" data-math-display="true">\[
+s^V=
+[
+o_t^{48},
+v_B^{3},
+z_t^{3},
+f_n^{4},
+h_B^{1},
+n_{\rm terrain}^{3}
+]
+\]</span><p><span>발 수직 지지력 </span><span data-math-source="f_n" data-math-display="false">\(f_n\)</span><span>은 총중량으로 정규화한다. actor와 critic의 trunk를 공유하지 않으며, critic의 입력·특징을 export하지 않는다. 모든 적재 학습 비교군에 동일한 critic 정보를 허용한다.</span></p><p><span>Oracle은 </span><span data-math-source="z_t" data-math-display="false">\(z_t\)</span><span>만 정확하게 받는다. 마찰계수·미래 적재 궤적·미래 지형까지 아는 전지적 정책이 아니다. </span><strong><span>정보상의 비교 기준이지만, 학습 결과가 언제나 모든 정책보다 우수하다는 수학적 상한은 아니다.</span></strong></p><h2><span>5.6 PPO와 추정기 갱신 순서</span></h2><p><span>PPO는 다음 clipped objective를 사용한다.</span></p><span data-math-source="L^{\rm clip}
+=
+\mathbb E
+\left[
+\min
+\left(
+r_t(\theta)\hat A_t,\ 
+\operatorname{clip}(r_t(\theta),1-\epsilon,1+\epsilon)\hat A_t
+\right)
+\right]" data-math-display="true">\[
+L^{\rm clip}
+=
+\mathbb E
+\left[
+\min
+\left(
+r_t(\theta)\hat A_t,\ 
+\operatorname{clip}(r_t(\theta),1-\epsilon,1+\epsilon)\hat A_t
+\right)
+\right]
+\]</span><p><span>추정기 변화가 PPO의 rollout 조건을 불명확하게 만들지 않도록 갱신 순서를 고정한다.</span></p><p><strong><span>rollout 동안 추정기 고정 → 해당 추정값으로 PPO 갱신 → 추정기 지도학습 갱신 → 다음 rollout 수집</span></strong></p><p><span>PPO 갱신 중에는 rollout에 저장된 추정 입력을 사용한다. 추정기를 먼저 바꾼 뒤 이전 rollout의 old log-probability와 무심코 혼용하지 않는다.</span></p><h2><span>5.7 보상</span></h2><p><span>연속 항과 종료 항을 구분한다.</span></p><span data-math-source="r_t
+=
+\Delta t_{\rm ctrl}
+\sum_k w_k f_k(t)
+-
+10\,\mathbf 1_{\rm failure}" data-math-display="true">\[
+r_t
+=
+\Delta t_{\rm ctrl}
+\sum_k w_k f_k(t)
+-
+10\,\mathbf 1_{\rm failure}
+\]</span><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>정의 예시</span></th><th><span>초기 가중치</span></th></tr></thead><tbody><tr><td><span>평면 속도 추종</span></td><td><span data-math-source="\exp[-|v^B_{xy}-v^*_{xy}|^2/0.25^2]" data-math-display="false">\(\exp[-|v^B_{xy}-v^*_{xy}|^2/0.25^2]\)</span></td><td><span>+2.0</span></td></tr><tr><td><span>회전 속도 추종</span></td><td><span data-math-source="\exp[-(\omega_z^B-\omega_z^*)^2/0.5^2]" data-math-display="false">\(\exp[-(\omega_z^B-\omega_z^*)^2/0.5^2]\)</span></td><td><span>+0.5</span></td></tr><tr><td><span>몸체 기울기</span></td><td><span>실제 중력 단위벡터의 </span><span data-math-source="g_x^2+g_y^2" data-math-display="false">\(g_x^2+g_y^2\)</span></td><td><span>−0.2</span></td></tr><tr><td><span>roll/pitch 각속도</span></td><td><span data-math-source="|\omega^B_{xy}/(1\,{\rm rad/s})|^2" data-math-display="false">\(|\omega^B_{xy}/(1\,{\rm rad/s})|^2\)</span></td><td><span>−0.05</span></td></tr><tr><td><span>높이 오차</span></td><td><span data-math-source="((h_B-h_{\rm ref})/0.10{\rm m})^2" data-math-display="false">\(((h_B-h_{\rm ref})/0.10{\rm m})^2\)</span></td><td><span>−0.05</span></td></tr><tr><td><span>토크 부담</span></td><td><span data-math-source="\frac1{12}\sum_j(\tau_j/\tau_{j,\rm lim})^2" data-math-display="false">\(\frac1{12}\sum_j(\tau_j/\tau_{j,\rm lim})^2\)</span></td><td><span>−0.02</span></td></tr><tr><td><span>행동 변화</span></td><td><span data-math-source="|u_t-u_{t-1}|^2/12" data-math-display="false">\(|u_t-u_{t-1}|^2/12\)</span></td><td><span>−0.02</span></td></tr><tr><td><span>발 미끄러짐</span></td><td><span>접촉 중 접선 속도의 정규화 제곱평균</span></td><td><span>−0.1</span></td></tr><tr><td><span>적재물 상대 운동</span></td><td><span data-math-source="(\dot s/0.5{\rm m/s})^2" data-math-display="false">\((\dot s/0.5{\rm m/s})^2\)</span></td><td><span>0 → −0.1</span></td></tr><tr><td><span>끝단 충격 접근</span></td><td><span>완충부에서 바깥 방향 상대 속도의 제곱</span></td><td><span>−0.2</span></td></tr></tbody></table></div></div></div><p><span data-math-source="h_{\rm ref}" data-math-display="false">\(h_{\rm ref}\)</span><span>는 자산의 정상 기립 높이에서 정의한다. 적재물 위치가 중앙에서 멀다는 이유만으로 큰 벌점을 주지 않는다. 경사에서는 한쪽 끝에 안정적으로 정착하는 것이 물리적으로 자연스러울 수 있기 때문이다.</span></p><p><span>적재물 운동 벌점은 초기 보행 확보 후 증가시킨다. 과도한 벌점으로 정지 정책이 생기는지 반드시 확인한다.</span></p><p><span>Isaac Lab의 RewardManager는 보상 항에 timestep을 곱한다. 따라서 종료 벌점 −10을 독립적인 1회 벌점으로 처리하거나, manager 안에서 timestep을 정확히 보정해야 한다. </span><strong><span>dt를 두 번 곱하거나 종료 벌점을 의도보다 작게 만들지 않는 단위시험</span></strong><span>을 둔다. </span><span><span><a href="https://raw.githubusercontent.com/isaac-sim/IsaacLab/v2.3.2/source/isaaclab/isaaclab/managers/reward_manager.py"><span><span><span></span><span>GitHub</span></span></span></a></span></span></p><h2><span>5.8 안전 종료와 실패 분류</span></h2><div><div><div><table><thead><tr><th><span>조건</span></th><th><span>초기 판정 규칙</span></th><th><span>분류</span></th></tr></thead><tbody><tr><td><span>몸체·적재함 지면 충돌</span></td><td><span>접촉력 30 N 초과가 물리 2 step 지속</span></td><td><span>넘어짐·운송 실패</span></td></tr><tr><td><span>큰 자세 붕괴</span></td><td><span>(</span></td><td><span>roll</span></td></tr><tr><td><span>몸체 높이 붕괴</span></td><td><span>지면 기준 높이 </span><span data-math-source="&lt;0.55h_{\rm ref}" data-math-display="false">\(&lt;0.55h_{\rm ref}\)</span><span>가 0.1초 지속</span></td><td><span>넘어짐·운송 실패</span></td></tr><tr><td><span>장시간 정지</span></td><td><span>명령 </span><span data-math-source="v_x^*&gt;0.2" data-math-display="false">\(v_x^*&gt;0.2\)</span><span> m/s에서 진행 속도 0.05 m/s 미만이 3초 지속</span></td><td><span>정체 실패</span></td></tr><tr><td><span>필수 센서 stale</span></td><td><span>새 측정 없이 100 ms 초과</span></td><td><span>센서·운송 실패</span></td></tr><tr><td><span>관절 위치 한계 위반</span></td><td><span>하드 한계 0.05 rad 초과가 지속</span></td><td><span>제어·운송 실패</span></td></tr><tr><td><span>레일 한계 초과·NaN</span></td><td><span>물리 허용오차 초과 또는 비정상 상태</span></td><td><span>수치 오류</span></td></tr><tr><td><span>20초 경과</span></td><td><span>물리적 실패 없이 평가 종료</span></td><td><span>시간 제한, 운송 완료 여부는 별도 계산</span></td></tr><tr><td><span>지형 영역 이탈</span></td><td><span>평가 코스의 유효 영역을 벗어남</span></td><td><span>경로·운송 실패</span></td></tr></tbody></table></div></div></div><p><span>수치 오류를 평범한 넘어짐과 섞지 않는다. 원인 해결 전 결과에서 임의로 제외하지도 않는다. 오류 발생률과 영향받은 run을 표시하고 재검증한다.</span></p><p><span>시뮬레이션 종료 판정에는 ground truth를 사용할 수 있지만, 그것을 실물 안전 제어기라고 설명하지 않는다. 실물에서는 독립 비상정지, 제조사 정지 절차, 기계적 적재물 이탈 방지가 별도로 필요하다.</span></p><hr><h1><span>6. 보행 정책 확보부터 적재 적응까지의 학습 단계</span></h1><h2><span>6.1 기본 보행 정책 확보</span></h2><p><span>공식 ANYmal C 환경의 학습 절차를 출발점으로 삼되, 관측·구동기·행동 선택이 달라지므로 기본 정책을 다시 학습한다.</span></p><p><span>외부 사전학습 checkpoint는 다음 항목이 모두 일치할 때만 대체할 수 있다.</span></p><p><span>관절 순서, 기준 자세, 행동 스케일, 제어 주기, 구동기 모델, 관측 의미, 정규화, 지연 조건이 일치해야 한다. 현재 이 일치 여부를 확인한 checkpoint는 없다.</span></p><h2><span>6.2 학습 단계와 예산</span></h2><p><span>예산 단위는 </span><strong><span>환경 하나에서 실행한 20 ms 제어 전이 1개</span></strong><span>다. 병렬 환경 수를 곱한 총 전이 수를 사용하며 물리 substep 수와 혼동하지 않는다.</span></p><div><div><div><table><thead><tr><th><span>단계</span></th><th><span>내용</span></th><th><span>초기 예산·조건</span></th><th><span>다음 단계 판단</span></th></tr></thead><tbody><tr><td><span>S0</span></td><td><span>물리·센서·입력 검증</span></td><td><span>강화학습 없음</span></td><td><span>3·4절 시험 통과</span></td></tr><tr><td><span>S1</span></td><td><span>빈 적재함 기본 보행 B0</span></td><td><span>seed당 5천만 전이</span></td><td><span>평지·기본 험지 속도 추종 확보</span></td></tr><tr><td><span>S2</span></td><td><span>적재 조건 warm-up 수집</span></td><td><span>적재 비교군당 1천만 전이</span></td><td><span>actor를 B0로 고정하고 적재 상태 데이터를 수집</span></td></tr><tr><td><span>S3</span></td><td><span>저·중간 적재 적응</span></td><td><span>추가 3천만 전이</span></td><td><span>추정기와 적재 조건부 정책의 안정적 갱신 확인</span></td></tr><tr><td><span>S4</span></td><td><span>전체 학습 범위 적응</span></td><td><span>추가 3천만 전이</span></td><td><span>복합 조건·센서 지연 포함</span></td></tr><tr><td><span>S5</span></td><td><span>최종 안정화</span></td><td><span>추가 3천만 전이</span></td><td><span>제안 방식의 추정기는 고정하고 정책만 학습</span></td></tr><tr><td><span>S6</span></td><td><span>고정 평가·export</span></td><td><span>평가 전용</span></td><td><span>학습 업데이트 금지</span></td></tr></tbody></table></div></div></div><p><span>각 적재 비교군의 총예산은 </span><strong><span>1억 전이</span></strong><span>다. S2의 데이터 수집 비용도 포함한다. B0는 공통 출발점으로 공유하되, seed별로 독립 학습한다.</span></p><h2><span>6.3 커리큘럼</span></h2><div><div><div><table><thead><tr><th><span>적재 학습 진행 구간</span></th><th><span>질량비</span></th><th><span>경사</span></th><th><span>불규칙 높이</span></th><th><span>학습 상태</span></th></tr></thead><tbody><tr><td><span>0–10%</span></td><td><span>0.05–0.10</span></td><td><span>0–3°</span></td><td><span>최대 ±0.005 m</span></td><td><span>B0 고정 수집, 추정기 초기 학습</span></td></tr><tr><td><span>10–40%</span></td><td><span>최대 0.20</span></td><td><span>최대 6°</span></td><td><span>최대 ±0.02 m</span></td><td><span>조건부 보행 학습</span></td></tr><tr><td><span>40–70%</span></td><td><span>전체 학습 범위</span></td><td><span>최대 10°</span></td><td><span>최대 ±0.03 m</span></td><td><span>복합 조건과 센서 오차</span></td></tr><tr><td><span>70–100%</span></td><td><span>전체 학습 범위</span></td><td><span>최대 10°</span></td><td><span>최대 ±0.03 m</span></td><td><span>추정기 고정, 정책 안정화</span></td></tr></tbody></table></div></div></div><p><span>비교군마다 성능에 따라 다른 난이도를 제공하지 않는다. </span><strong><span>학습 전이 수에 따른 동일한 커리큘럼</span></strong><span>을 적용한다. 초기 설계가 너무 어렵다면 pilot에서 전체 비교군 공통 설정을 수정하고 본 실험 전에 고정한다.</span></p><p><span>이동 명령은 직진 속도 0–0.8 m/s를 사용하고, 4초 정도의 구간별 명령을 가속도 제한으로 연결한다. 정지 구간도 포함하되, 평가에서는 모든 정책에 같은 명령 시퀀스를 제공한다.</span></p><h2><span>6.4 초기 학습 설정</span></h2><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>초기값</span></th></tr></thead><tbody><tr><td><span>병렬 환경</span></td><td><span>1,024개, 메모리 부족 시 256/512로 조정</span></td></tr><tr><td><span>rollout 길이</span></td><td><span>환경당 32 control step</span></td></tr><tr><td><span>PPO epoch</span></td><td><span>5</span></td></tr><tr><td><span>minibatch 수</span></td><td><span>4</span></td></tr><tr><td><span>학습률</span></td><td><span data-math-source="10^{-3}" data-math-display="false">\(10^{-3}\)</span><span>, KL 기반 조절</span></td></tr><tr><td><span>PPO clip</span></td><td><span>0.2</span></td></tr><tr><td><span>discount </span><span data-math-source="\gamma" data-math-display="false">\(\gamma\)</span></td><td><span>0.99</span></td></tr><tr><td><span>GAE </span><span data-math-source="\lambda" data-math-display="false">\(\lambda\)</span></td><td><span>0.95</span></td></tr><tr><td><span>entropy coefficient</span></td><td><span>0.005</span></td></tr><tr><td><span>목표 KL</span></td><td><span>0.01</span></td></tr><tr><td><span>gradient norm 제한</span></td><td><span>1.0</span></td></tr><tr><td><span>추정기 optimizer</span></td><td><span>Adam</span></td></tr><tr><td><span>추정기 학습률</span></td><td><span>초기 </span><span data-math-source="10^{-3}" data-math-display="false">\(10^{-3}\)</span><span>, 온라인 단계 </span><span data-math-source="10^{-4}" data-math-display="false">\(10^{-4}\)</span></td></tr><tr><td><span>검증 checkpoint 간격</span></td><td><span>약 200만 전이</span></td></tr></tbody></table></div></div></div><p><span>PPO 수치는 공식 ANYmal C 설정을 출발점으로 하며, 병렬 환경 수와 rollout 길이는 본 설계의 자원 가정에 맞춘 값이다. </span><span><span><a href="https://raw.githubusercontent.com/isaac-sim/IsaacLab/v2.3.2/source/isaaclab_tasks/isaaclab_tasks/manager_based/locomotion/velocity/config/anymal_c/agents/rsl_rl_ppo_cfg.py"><span><span><span></span><span>GitHub</span></span></span></a></span></span></p><p><span>추정기 데이터는 겹치는 이력 창 전체를 중복 저장하지 않는다. 에피소드별 원시 프레임과 label을 저장하고 학습 시 창을 구성한다. replay에 이전 정책의 데이터만 남지 않도록 최근 데이터와 과거 데이터를 혼합한다.</span></p><hr><h1><span>7. 공정한 비교, 데이터 분리, ablation과 재현성</span></h1><h2><span>7.1 비교군</span></h2><p><span>원문의 B1을 정적 무작위화와 동적 적재 노출로 나누어 해석상의 혼동을 줄인다.</span></p><div><div><div><table><thead><tr><th><span>비교군</span></th><th><span>학습 중 적재 조건</span></th><th><span>정책의 적재 입력</span></th><th><span>센서 이력</span></th><th><span>역할</span></th></tr></thead><tbody><tr><td><strong><span>B0</span></strong></td><td><span>이동 적재물 없음</span></td><td><span>0</span></td><td><span>사용하지 않음</span></td><td><span>일반 보행 기준</span></td></tr><tr><td><strong><span>B1-S</span></strong></td><td><span>질량·CoM이 에피소드별로 바뀌지만 에피소드 중 고정</span></td><td><span>0</span></td><td><span>사용하지 않음</span></td><td><span>정적 mass/CoM DR 기준</span></td></tr><tr><td><strong><span>B1-D</span></strong></td><td><span>실제 수동 이동 적재물</span></td><td><span>0</span></td><td><span>사용하지 않음</span></td><td><span>동적 외란에 노출된 강건 정책</span></td></tr><tr><td><strong><span>B1-H</span></strong></td><td><span>제안 방식과 같은 동적 적재물</span></td><td><span>이력 encoder의 3차원 latent</span></td><td><span>제안 방식과 동일</span></td><td><span>이력·모델 용량을 맞춘 강건 정책</span></td></tr><tr><td><strong><span>B2 Oracle</span></strong></td><td><span>제안 방식과 같음</span></td><td><span>실제 </span><span data-math-source="z_t" data-math-display="false">\(z_t\)</span></td><td><span>불필요</span></td><td><span>적재 상태 정보가 주는 이점</span></td></tr><tr><td><strong><span>제안 방식 P</span></strong></td><td><span>제안 방식과 같음</span></td><td><span>추정한 </span><span data-math-source="\hat z_t" data-math-display="false">\(\hat z_t\)</span></td><td><span>최근 1초</span></td><td><span>명시적 추정과 적응</span></td></tr></tbody></table></div></div></div><p><span>B1-H는 제안 방식과 같은 크기의 시간 encoder를 쓰되, 적재 상태 지도학습 없이 PPO로 학습한다.</span></p><blockquote><p><strong><span>P가 B1-D보다 좋아도 B1-H와 차이가 없다면, 이력의 이점은 보여도 명시적인 적재 상태 추정의 추가 이점은 입증하지 못한 것이다.</span></strong></p></blockquote><p><span>B1-S는 적재물의 질량·위치에 맞는 등가 CoM과 관성을 구성한다. 질량만 더하고 관성을 그대로 두는 불일치 모델을 사용하지 않는다. 동적 평가에서는 모든 정책을 동일한 이동 적재물 환경에서 실행한다.</span></p><h2><span>7.2 공정성 규칙</span></h2><p><span>동적 주 비교인 B1-D/B1-H/B2/P에는 다음을 동일하게 적용한다.</span></p><div><div><div><table><thead><tr><th><span>통제 항목</span></th><th><span>규칙</span></th></tr></thead><tbody><tr><td><span>초기 정책</span></td><td><span>같은 seed의 B0 checkpoint</span></td></tr><tr><td><span>actor 구조</span></td><td><span>51차원 입력, 같은 hidden layer, 행동 12개</span></td></tr><tr><td><span>행동 제약</span></td><td><span>같은 관절 범위·속도 제한·구동기</span></td></tr><tr><td><span>센서</span></td><td><span>같은 측정 의미·노이즈·필터·지연</span></td></tr><tr><td><span>환경</span></td><td><span>같은 적재·지형 분포와 커리큘럼</span></td></tr><tr><td><span>보상·종료</span></td><td><span>동일</span></td></tr><tr><td><span>critic</span></td><td><span>같은 privileged 입력과 구조</span></td></tr><tr><td><span>예산</span></td><td><span>같은 환경 전이 수</span></td></tr><tr><td><span>모델 선택</span></td><td><span>같은 검증 시점과 선택 규칙</span></td></tr><tr><td><span>최종 평가</span></td><td><span>같은 시나리오 ID·명령·외란 seed</span></td></tr></tbody></table></div></div></div><p><span>Oracle의 정확한 적재 입력은 의도된 차이다. 추정기 지도학습 연산량과 B1-H의 encoder 역전파 비용은 GPU 시간으로 별도 기록한다. </span><strong><span>전이 수가 같다는 이유만으로 계산비용까지 같다고 주장하지 않는다.</span></strong></p><p><span>B0와 B1-S는 문제 설정상 약한 기준일 수 있으므로, 이 둘에 대한 개선만으로 핵심 가설이 검증되었다고 결론 내리지 않는다.</span></p><h2><span>7.3 학습·검증·평가 분리</span></h2><p><span>데이터 분리는 프레임이 아니라 </span><strong><span>지형 생성 seed, 에피소드, 하중 조합, 명령 시퀀스 단위</span></strong><span>로 수행한다.</span></p><p><span>기본 조합 격자는 다음과 같이 구성한다.</span></p><div><div><div><table><thead><tr><th><span>축</span></th><th><span>구간</span></th></tr></thead><tbody><tr><td><span>질량비</span></td><td><span>L: 0.05–0.125, M: 0.125–0.20, H: 0.20–0.30</span></td></tr><tr><td><span>절대 경사</span></td><td><span>F: 0–3°, M: 3–7°, S: 7–10°</span></td></tr><tr><td><span>불규칙 높이</span></td><td><span>낮음: 최대 ±0.015 m, 높음: ±0.015–0.03 m</span></td></tr></tbody></table></div></div></div><p><span>총 18개 조합에서 다음 두 조합을 제외하고 나머지 16개를 학습에 사용한다.</span></p><div><div><div><table><thead><tr><th><span>분리</span></th><th><span>구성</span></th></tr></thead><tbody><tr><td><span>Train</span></td><td><span>16개 조합, 학습 전용 지형·명령·노이즈 seed</span></td></tr><tr><td><span>Validation-ID</span></td><td><span>학습 조합이지만 새로운 seed</span></td></tr><tr><td><span>Validation-combination</span></td><td><span>M 질량 × S 경사 × 높은 불규칙성</span></td></tr><tr><td><span>Test-combination</span></td><td><span>H 질량 × S 경사 × 높은 불규칙성</span></td></tr><tr><td><span>Test-ID</span></td><td><span>학습 조합의 새로운 seed</span></td></tr><tr><td><span>Test-OOD</span></td><td><span>질량비 0.30–0.35, 경사 10–15°, 높이 ±0.03–0.05 m를 별도 분리 평가</span></td></tr></tbody></table></div></div></div><p><span>상승·하강·횡경사 방향은 각 split 안에서 별도 seed로 생성한다. 개별 OOD 축을 먼저 평가하고, 모든 OOD 축을 동시에 높인 조건은 추가 스트레스 시험으로 구분한다.</span></p><p><span>최종 Test-combination은 보상 조정·모델 선택·추정기 학습에 사용하지 않는다. 평가 결과를 본 뒤 변경한 모델은 새 실험 버전으로 분리한다.</span></p><h2><span>7.4 평가 프로토콜</span></h2><p><span>학습 seed는 최소 3개, 최종 확증 실험에서는 5개를 권고한다. 3개만 사용하면 seed 간 변동 추정이 약하다는 제한을 명시한다.</span></p><p><span>각 사전 정의 평가 cell에서 최소 50개 시나리오를 사용한다. 정책별로 동일한 시나리오 ID를 실행하며, 실패로 조기 종료되더라도 다음 에피소드의 난수가 달라지지 않게 시나리오별 seed를 독립화한다.</span></p><p><span>같은 외란을 주더라도 정책에 따라 몸체와 적재물의 실제 궤적은 달라질 수 있다. 이는 자연스러운 폐루프 결과다. </span><strong><span>서로 다른 정책에 적재물 위치 궤적까지 강제로 같게 만들지 않는다.</span></strong></p><p><span>회복 진단에서는 공통 초기화 제어기로 만든 동일한 물리 상태와 최근 이력을 복제한 뒤, 각 정책으로 전환하고 같은 힘 펄스를 적용한다. 정책 전환 자체의 영향을 확인하기 위해 무펄스 대조도 함께 수행한다.</span></p><p><span>통계는 학습 seed와 시나리오의 계층을 보존한 paired bootstrap으로 95% 신뢰구간을 계산한다. 시간 프레임 수를 독립 표본 수처럼 사용하지 않는다.</span></p><h2><span>7.5 필수 ablation</span></h2><div><div><div><table><thead><tr><th><span>실험</span></th><th><span>검증 목적</span></th></tr></thead><tbody><tr><td><span>이력 1 / 25 / 50샘플</span></td><td><span>시간 정보가 필요한가?</span></td></tr><tr><td><span>질량 head 제거</span></td><td><span>질량 추정이 정책에 실제로 기여하는가?</span></td></tr><tr><td><span data-math-source="\dot d_x" data-math-display="false">\(\dot d_x\)</span><span> 제거</span></td><td><span>이동 방향·속도 정보가 필요한가?</span></td></tr><tr><td><span>가속도계 입력 제거</span></td><td><span>가속도 신호의 효과와 오차 민감도는 무엇인가?</span></td></tr><tr><td><span>P에 실제 </span><span data-math-source="z_t" data-math-display="false">\(z_t\)</span><span> 대입</span></td><td><span>추정 오차가 현재 정책의 병목인가?</span></td></tr><tr><td><span>P의 추정 입력을 에피소드 간 섞기</span></td><td><span>정책이 적재 추정을 실제로 사용하는가?</span></td></tr><tr><td><span>적재물 고정 vs 수동 이동</span></td><td><span>동적 적재물 때문에 생기는 추가 난이도는 무엇인가?</span></td></tr><tr><td><span>센서 지연 증가</span></td><td><span>적응 지연에 얼마나 민감한가?</span></td></tr></tbody></table></div></div></div><p><span>모든 ablation을 본 실험과 동일 예산으로 수행할 자원이 없으면 축소 예산임을 표시한다. 축소 실험과 완전 학습 결과를 같은 의미로 비교하지 않는다.</span></p><h2><span>7.6 정보 누출 방지와 재현성</span></h2><p><span>actor 입력 생성 함수에는 허용된 센서 키만 전달한다. </span><code dir="ltr">payload_joint_pos</code><span>, </span><code dir="ltr">payload_mass</code><span>, </span><code dir="ltr">root_lin_vel</code><span>, </span><code dir="ltr">terrain_height</code><span> 같은 키가 actor 입력 생성 경로에 들어오면 테스트를 실패시킨다.</span></p><p><span>같은 센서 이력을 고정한 상태에서 </span><strong><span>분리된 ground-truth label 버퍼만 바꿔도 P의 행동이 바뀌지 않는지</span></strong><span> 검사한다. 물리 질량 자체를 바꾸는 시험과 혼동하지 않는다.</span></p><p><span>각 run에는 다음을 저장한다.</span></p><div><div><div><table><thead><tr><th><span>종류</span></th><th><span>저장 항목</span></th></tr></thead><tbody><tr><td><span>입력 근거</span></td><td><span>원문 snapshot, source_revision, 사용자 제시 SHA-256, 전달 방식</span></td></tr><tr><td><span>코드</span></td><td><span>Git commit, 수정 diff, 실험 설정</span></td></tr><tr><td><span>환경</span></td><td><span>Isaac Lab·Sim·Python·PyTorch·RSL-RL 버전, 드라이버</span></td></tr><tr><td><span>자산</span></td><td><span>로봇·적재 USD 및 지형 생성 설정의 해시</span></td></tr><tr><td><span>학습</span></td><td><span>seed, 실제 전이 수, optimizer 상태, checkpoint</span></td></tr><tr><td><span>추론</span></td><td><span>관절 순서, 관측 스키마, 필터·정규화, 행동 제한</span></td></tr><tr><td><span>평가</span></td><td><span>시나리오 manifest, 원시 에피소드 지표, 종료 사유</span></td></tr></tbody></table></div></div></div><hr><h1><span>8. 평가 지표 계산과 제안 성공 기준</span></h1><h2><span>8.1 평가 단위와 운송 성공</span></h2><p><span>평가 에피소드의 목표 길이는 20초다. 직진 코스의 초기 진행 방향을 </span><span data-math-source="e_{\rm route}" data-math-display="false">\(e_{\rm route}\)</span><span>로 정의한다.</span></p><span data-math-source="D=e_{\rm route}^T(p_T-p_0)" data-math-display="true">\[
+D=e_{\rm route}^T(p_T-p_0)
+\]</span><span data-math-source="D_{\rm ref}=\int_0^{T_{\rm target}}v_x^*(t)\,dt" data-math-display="true">\[
+D_{\rm ref}=\int_0^{T_{\rm target}}v_x^*(t)\,dt
+\]</span><p><span>운송 성공은 다음 조건을 모두 만족할 때로 정의한다.</span></p><ul><li><span>넘어짐·안전 종료·정체 실패가 없다.</span></li><li><span data-math-source="D\ge0.8D_{\rm ref}" data-math-display="false">\(D\ge0.8D_{\rm ref}\)</span><span>다.</span></li><li><span>지정 코스의 측방 허용 범위, 초기 권고 ±1 m를 벗어나지 않는다.</span></li></ul><p><span>시간 제한까지 생존했다는 사실만으로 성공 처리하지 않는다.</span></p><h2><span>8.2 넘어짐·운송 실패·생존 시간</span></h2><span data-math-source="p_{\rm fall}
+=
+\frac{N_{\rm fall}}{N_{\rm attempted}}" data-math-display="true">\[
+p_{\rm fall}
+=
+\frac{N_{\rm fall}}{N_{\rm attempted}}
+\]</span><span data-math-source="p_{\rm fail}
+=
+1-\frac{N_{\rm delivered}}{N_{\rm attempted}}" data-math-display="true">\[
+p_{\rm fail}
+=
+1-\frac{N_{\rm delivered}}{N_{\rm attempted}}
+\]</span><p><span>넘어짐, 정체, 코스 이탈, 센서 실패, 수치 오류의 개수를 각각 보고한다. 생존 시간은 에피소드 시작부터 물리적 실패까지의 시간이며, 끝까지 생존한 경우 20초에서 우측 절단된 값으로 취급한다.</span></p><h2><span>8.3 속도 추종</span></h2><span data-math-source="{\rm RMSE}_v
+=
+\sqrt{
+\frac{\sum_t\|v^B_{xy,t}-v^*_{xy,t}\|^2\Delta t}
+{\sum_t\Delta t}
+}" data-math-display="true">\[
+{\rm RMSE}_v
+=
+\sqrt{
+\frac{\sum_t\|v^B_{xy,t}-v^*_{xy,t}\|^2\Delta t}
+{\sum_t\Delta t}
+}
+\]</span><span data-math-source="{\rm RMSE}_{\omega}
+=
+\sqrt{
+\frac{\sum_t(\omega^B_{z,t}-\omega^*_{z,t})^2\Delta t}
+{\sum_t\Delta t}
+}" data-math-display="true">\[
+{\rm RMSE}_{\omega}
+=
+\sqrt{
+\frac{\sum_t(\omega^B_{z,t}-\omega^*_{z,t})^2\Delta t}
+{\sum_t\Delta t}
+}
+\]</span><p><span>유효 생존 구간의 값이며, 전체 시도에 대한 실패율과 함께 제시한다. 조기 실패 정책이 짧은 구간의 좋은 RMSE만으로 유리해지지 않도록 </span><strong><span>실패율을 주 지표로 우선한다.</span></strong></p><h2><span>8.4 몸체 roll/pitch</span></h2><span data-math-source="{\rm RMS}_{roll}
+=
+\sqrt{\frac1T\int_0^T roll(t)^2dt}" data-math-display="true">\[
+{\rm RMS}_{roll}
+=
+\sqrt{\frac1T\int_0^T roll(t)^2dt}
+\]</span><p><span>pitch도 같은 방식으로 계산한다.</span></p><p><span>중력 기준 절대 RMS와, 지형 경사 또는 에피소드 평균 자세를 제거한 변동 지표를 구분해 보고한다. 경사면에서의 정상적인 지속 pitch와 불안정한 흔들림을 같은 현상으로 설명하지 않는다.</span></p><h2><span>8.5 발 미끄러짐</span></h2><p><span>발 </span><span data-math-source="i" data-math-display="false">\(i\)</span><span>의 접촉 상태는 지면 법선 힘이 초기 임계값 10 N을 넘는지로 정의한다.</span></p><span data-math-source="c_i(t)=\mathbf1[f_{n,i}(t)&gt;10{\rm N}]" data-math-display="true">\[
+c_i(t)=\mathbf1[f_{n,i}(t)&gt;10{\rm N}]
+\]</span><p><span>접촉점 속도에서 지면 법선 방향을 제거한다.</span></p><span data-math-source="v_{{\rm tan},i}
+=
+v_{{\rm contact},i}
+-
+n_i(n_i^Tv_{{\rm contact},i})" data-math-display="true">\[
+v_{{\rm tan},i}
+=
+v_{{\rm contact},i}
+-
+n_i(n_i^Tv_{{\rm contact},i})
+\]</span><span data-math-source="{\rm RMS}_{slip}
+=
+\sqrt{
+\frac{
+\sum_i\int c_i(t)\|v_{{\rm tan},i}(t)\|^2dt
+}{
+\sum_i\int c_i(t)dt
+}
+}" data-math-display="true">\[
+{\rm RMS}_{slip}
+=
+\sqrt{
+\frac{
+\sum_i\int c_i(t)\|v_{{\rm tan},i}(t)\|^2dt
+}{
+\sum_i\int c_i(t)dt
+}
+}
+\]</span><p><span>접촉점 속도를 직접 얻지 못하면 발 강체 속도로 계산한 </span><strong><span>대리지표</span></strong><span>라고 표시한다. 발의 회전이 큰 경우 강체 원점 속도와 실제 접촉점 속도는 구분해야 한다.</span></p><p><span>Isaac Lab의 접촉 센서는 강체별 순접촉력과 필터링된 접촉 정보를 제공하므로, 발별 센서와 지면 대상 필터를 구성한다. 센서의 body 순서도 저장한다. </span><span><span><a href="https://isaac-sim.github.io/IsaacLab/v2.3.0/source/overview/core-concepts/sensors/contact_sensor.html"><span><span><span><span></span></span><span>Isaac Sim</span></span></span></a></span></span></p><h2><span>8.6 관절 토크와 에너지</span></h2><p><span>정규화 토크 RMS:</span></p><span data-math-source="{\rm RMS}_{\tau,n}
+=
+\sqrt{
+\frac1{12T}
+\sum_{j=1}^{12}\int
+\left(\frac{\tau_j(t)}{\tau_{j,\rm lim}}\right)^2dt
+}" data-math-display="true">\[
+{\rm RMS}_{\tau,n}
+=
+\sqrt{
+\frac1{12T}
+\sum_{j=1}^{12}\int
+\left(\frac{\tau_j(t)}{\tau_{j,\rm lim}}\right)^2dt
+}
+\]</span><p><span>함께 기록할 항목은 관절별 peak torque, 95백분위 토크, 구동기 clipping 발생 비율이다.</span></p><p><span>양의 기계적 일:</span></p><span data-math-source="E_+
+=
+\int_0^T
+\sum_{j=1}^{12}
+\max(\tau_j\dot q_j,0)\,dt" data-math-display="true">\[
+E_+
+=
+\int_0^T
+\sum_{j=1}^{12}
+\max(\tau_j\dot q_j,0)\,dt
+\]</span><p><span>절대 기계적 일:</span></p><span data-math-source="E_{\rm abs}
+=
+\int_0^T
+\sum_{j=1}^{12}
+|\tau_j\dot q_j|\,dt" data-math-display="true">\[
+E_{\rm abs}
+=
+\int_0^T
+\sum_{j=1}^{12}
+|\tau_j\dot q_j|\,dt
+\]</span><p><span>이 값은 배터리 전력이나 실제 전기에너지와 다르다. 감속 시 에너지 회수, 구동기 손실, 전자장치 소비전력을 측정하지 않았기 때문이다.</span></p><span data-math-source="{\rm CoT}_+
+=
+\frac{E_+}{(m_0+m_p)gD}" data-math-display="true">\[
+{\rm CoT}_+
+=
+\frac{E_+}{(m_0+m_p)gD}
+\]</span><p><span data-math-source="D&lt;0.5" data-math-display="false">\(D&lt;0.5\)</span><span> m이면 CoT를 정상 운송 지표로 해석하지 않고 미정의 또는 운송 실패로 표시한다. 성공 에피소드 CoT뿐 아니라 </span><strong><span>실패를 포함한 시도당 에너지</span></strong><span>도 보고하여 생존자 편향을 드러낸다.</span></p><h2><span>8.7 적재물 운동</span></h2><div><div><div><table><thead><tr><th><span>지표</span></th><th><span>계산</span></th></tr></thead><tbody><tr><td><span>상대 속도 RMS</span></td><td><span data-math-source="\sqrt{\frac1T\int\dot s^2dt}" data-math-display="false">\(\sqrt{\frac1T\int\dot s^2dt}\)</span></td></tr><tr><td><span>위치 변동</span></td><td><span data-math-source="s(t)" data-math-display="false">\(s(t)\)</span><span>의 표준편차</span></td></tr><tr><td><span>총 이동량</span></td><td><span>(</span><span>\int</span></td></tr><tr><td><span>상대 가속도 RMS</span></td><td><span data-math-source="\sqrt{\frac1T\int\ddot s^2dt}" data-math-display="false">\(\sqrt{\frac1T\int\ddot s^2dt}\)</span></td></tr><tr><td><span>완충부 진입 횟수</span></td><td><span>(</span></td></tr><tr><td><span>하드 끝단 도달 횟수</span></td><td><span>관절 한계에 도달한 별도 event 수</span></td></tr><tr><td><span>끝단 충돌 직전 속도</span></td><td><span>event 직전 </span><span>(</span></td></tr></tbody></table></div></div></div><p><span>평균 위치가 한쪽에 있다는 사실만으로 흔들림이 크다고 판정하지 않는다. 경사면에서 한쪽 끝에 정착한 적재물은 위치 편향은 크지만 상대 운동은 작을 수 있다.</span></p><h2><span>8.8 추정 오차</span></h2><span data-math-source="{\rm MAE}_m
+=
+\frac1N\sum_t|m_0\hat\rho_t-m_p|" data-math-display="true">\[
+{\rm MAE}_m
+=
+\frac1N\sum_t|m_0\hat\rho_t-m_p|
+\]</span><span data-math-source="{\rm MAE}_{d}
+=
+\frac1N\sum_t|\hat d_{x,t}-d_{x,t}|" data-math-display="true">\[
+{\rm MAE}_{d}
+=
+\frac1N\sum_t|\hat d_{x,t}-d_{x,t}|
+\]</span><span data-math-source="{\rm MAE}_{\dot d}
+=
+\frac1N\sum_t|\hat{\dot d}_{x,t}-\dot d_{x,t}|" data-math-display="true">\[
+{\rm MAE}_{\dot d}
+=
+\frac1N\sum_t|\hat{\dot d}_{x,t}-\dot d_{x,t}|
+\]</span><p><span>질량비·경사·적재 속도·센서 지연별로 분리한다. 리셋 후 첫 1초와 이후 구간도 따로 제시하되, 초기 구간을 전체 결과에서 숨기지 않는다.</span></p><p><span>평가 시 추정 시계열을 사후에 시간 이동시켜 오차를 줄이지 않는다. 지연 보정 후 오차를 추가로 보여줄 수는 있지만, </span><strong><span>실제 제어 시각의 오차가 주 지표</span></strong><span>다.</span></p><h2><span>8.9 적재물 이동 후 회복 시간</span></h2><p><span>진단 펄스 시작 시각을 </span><span data-math-source="t_0" data-math-display="false">\(t_0\)</span><span>로 둔다. 다음 조건이 연속 0.5초 유지되는 최초 시각까지의 시간을 회복 시간으로 정의한다.</span></p><span data-math-source="\|v^B_{xy}-v^*_{xy}\|&lt;0.15{\rm m/s}" data-math-display="true">\[
+\|v^B_{xy}-v^*_{xy}\|&lt;0.15{\rm m/s}
+\]</span><span data-math-source="|roll-roll_{\rm ref}|&lt;0.15{\rm rad},
+\quad
+|pitch-pitch_{\rm ref}|&lt;0.15{\rm rad}" data-math-display="true">\[
+|roll-roll_{\rm ref}|&lt;0.15{\rm rad},
+\quad
+|pitch-pitch_{\rm ref}|&lt;0.15{\rm rad}
+\]</span><span data-math-source="\|\omega^B_{xy}\|&lt;0.5{\rm rad/s}" data-math-display="true">\[
+\|\omega^B_{xy}\|&lt;0.5{\rm rad/s}
+\]</span><p><span data-math-source="roll_{\rm ref},pitch_{\rm ref}" data-math-display="false">\(roll_{\rm ref},pitch_{\rm ref}\)</span><span>는 공통 초기화 상태 또는 동일 지형의 무외란 기준에서 정한다.</span></p><p><span>5초 안에 회복하지 못하거나 넘어지면 미회복으로 기록한다. 비교용 capped score에서는 5초를 부여하되, 이것이 실제 회복 시간이라는 의미는 아니라고 표시한다. </span><strong><span>회복 성공률과 capped 평균을 함께 보고한다.</span></strong></p><h2><span>8.10 다리별 지지력 분배</span></h2><span data-math-source="\eta_i
+=
+\frac{\int f_{n,i}(t)dt}
+{\sum_{k=1}^{4}\int f_{n,k}(t)dt}" data-math-display="true">\[
+\eta_i
+=
+\frac{\int f_{n,i}(t)dt}
+{\sum_{k=1}^{4}\int f_{n,k}(t)dt}
+\]</span><p><span>앞·뒤, 좌·우 지지력 비율과 peak force를 보고한다. 적재물 위치가 바뀌면 지지력 분배가 달라지는 것이 자연스러우므로, 네 다리에 25%씩 분배되는 것을 최적 목표로 강제하지 않는다.</span></p><h2><span>8.11 제안 성공 기준</span></h2><p><span>아래 기준은 본 실험 전에 고정할 </span><strong><span>판정안</span></strong><span>이다.</span></p><div><div><div><table><thead><tr><th><span>구분</span></th><th><span>제안 기준</span></th><th><span>해석</span></th></tr></thead><tbody><tr><td><span>물리적 타당성</span></td><td><span>3.7절 검증 통과</span></td><td><span>학습 결과를 해석하기 위한 전제</span></td></tr><tr><td><span>기본 운송 가능성</span></td><td><span>Test-ID 운송 성공률 90% 이상</span></td><td><span>최소 기능 기준</span></td></tr><tr><td><span>핵심 연구 기준</span></td><td><span>Test-combination에서 P의 운송 실패율이 B1-H보다 </span><strong><span>5%p 이상 낮고</span></strong><span>, paired 95% CI가 개선 방향</span></td><td><span>명시적 추정의 추가 가치</span></td></tr><tr><td><span>속도 추종 보호 조건</span></td><td><span>같은 평가군에서 P의 RMSE가 B1-H 대비 5% 넘게 악화되지 않음</span></td><td><span>느리게 움직여 얻은 이득 방지</span></td></tr><tr><td><span>에너지 보호 조건</span></td><td><span>공통 성공 시나리오에서 CoT 증가 10% 이하, 전체 시도 에너지도 보고</span></td><td><span>과도한 힘 사용 여부</span></td></tr><tr><td><span>CoM 추정 목표</span></td><td><span>첫 1초 이후 </span><span data-math-source="{\rm MAE}_d\le5" data-math-display="false">\({\rm MAE}_d\le5\)</span><span> mm</span></td><td><span>상태 추정의 공학적 목표</span></td></tr><tr><td><span>질량 추정 목표</span></td><td><span>적재 상태에서 평균 상대 질량 오차 20% 이하</span></td><td><span>식별 한계를 함께 해석</span></td></tr><tr><td><span>회복 목표</span></td><td><span>진단 시험의 capped 평균 2초 이하, 미회복률 5% 이하</span></td><td><span>별도 동적 적응 목표</span></td></tr><tr><td><span>실행 시간</span></td><td><span>추정기+actor+제한기 p95 10 ms 이하</span></td><td><span>50 Hz 제어 여유</span></td></tr></tbody></table></div></div></div><p><span>B1-H의 실패율이 이미 매우 낮으면 5%p 개선을 입증하기 어려울 수 있다. 이 경우 사후에 유리한 지표로 주 지표를 바꾸지 않는다. </span><strong><span>현재 평가 범위에서는 추가 이점이 확인되지 않았다고 결론 내리고</span></strong><span>, 더 어려운 새 평가를 별도 사전등록한다.</span></p><hr><h1><span>9. 구현 순서, 산출물, 완료 조건과 디렉터리</span></h1><h2><span>9.1 단계별 구현 계획</span></h2><div><div><div><table><thead><tr><th><span>단계</span></th><th><span>구현 작업</span></th><th><span>산출물</span></th><th><span>완료 조건</span></th></tr></thead><tbody><tr><td><span>G0</span></td><td><span>원문·버전·자산 출처 고정</span></td><td><span>source manifest, 환경 lock</span></td><td><span>버전과 입력 근거를 재구성할 수 있음</span></td></tr><tr><td><span>G1</span></td><td><span>적재함·레일 자산 제작</span></td><td><code dir="ltr">anymal_c_load.usd</code><span>, 질량 보고서</span></td><td><span>관절·질량·충돌 구조 검사 통과</span></td></tr><tr><td><span>G2</span></td><td><span>레일 힘과 물리 시험</span></td><td><span>물리 시험 스크립트·결과</span></td><td><span>3.7절 완료 조건 충족</span></td></tr><tr><td><span>G3</span></td><td><span>센서·이력·행동 경로 구현</span></td><td><span>관측 스키마, 필터, 단위시험</span></td><td><span>48차원 입력, 레일 누출 없음, 리셋 정합</span></td></tr><tr><td><span>G4</span></td><td><span>B0 학습</span></td><td><span>빈 적재함 정책</span></td><td><span>제안한 기본 운송 검증 통과</span></td></tr><tr><td><span>G5</span></td><td><span>B1-D/B1-H/B2 pilot</span></td><td><span>정보 이점·난이도 진단</span></td><td><span>본 학습 범위와 보상 설정 동결</span></td></tr><tr><td><span>G6</span></td><td><span>추정기 학습·연결</span></td><td><span>추정기 checkpoint, 오차 보고서</span></td><td><span>held-out validation에서 오류·지연 분석 완료</span></td></tr><tr><td><span>G7</span></td><td><span>전체 비교 학습</span></td><td><span>seed별 checkpoint·학습 로그</span></td><td><span>동일 예산의 본 실험 완료</span></td></tr><tr><td><span>G8</span></td><td><span>고정 평가·ablation</span></td><td><span>지표 CSV, 통계 보고서, 실패 영상</span></td><td><span>실패 포함 전체 시나리오 집계</span></td></tr><tr><td><span>G9</span></td><td><span>추론 패키징</span></td><td><span>추정기+actor export, IO manifest</span></td><td><span>학습 코드 없이 센서 이력으로 실행 가능</span></td></tr></tbody></table></div></div></div><p><span>표의 완료 조건은 앞으로 확인할 기준이며, 현재 완료되었다는 뜻이 아니다.</span></p><p><span>G5에서 Oracle도 강건 정책보다 이점이 없다면 곧바로 추정기 규모를 키우지 않는다. 먼저 적재물이 실제로 충분히 움직이는지, 물리 반력이 전달되는지, 행동 한계 때문에 모든 정책이 포화되는지를 점검한다. 그 후에도 차이가 없으면 중요한 부정적 결과로 남긴다.</span></p><h2><span>9.2 반드시 교체할 기본 설정</span></h2><div><div><div><table><thead><tr><th><span>기본 설정 요소</span></th><th><span>LoadShift-Q 변경</span></th></tr></thead><tbody><tr><td><span>전체 관절 관측·행동 정규식</span></td><td><span>다리 12개만 명시적으로 선택</span></td></tr><tr><td><span>실제 몸체 선속도 관측</span></td><td><span>actor에서 제거</span></td></tr><tr><td><span>ground-truth 중력 방향</span></td><td><span>센서 기반 자세 추정값으로 교체</span></td></tr><tr><td><span>height scan</span></td><td><span>actor에서 제거</span></td></tr><tr><td><span>기본 base mass/CoM randomization</span></td><td><span>실제 적재물과 중복되지 않도록 재정의</span></td></tr><tr><td><span>속도를 직접 덮어쓰는 push event</span></td><td><span>주 실험에서 제거</span></td></tr><tr><td><span>기본 actuator</span></td><td><span>선택한 simple DC motor 모델로 명시</span></td></tr><tr><td><span>기본 종료·보상</span></td><td><span>본 문서의 정의로 교체</span></td></tr></tbody></table></div></div></div><h2><span>9.3 제어 루프 계약</span></h2><p><span>아래는 구현 순서를 설명하는 의사코드다. 이미 존재하는 실행 코드가 아니다.</span></p><div><pre dir="ltr"><code># 제어 시각 t: 직전 물리 step까지 도착한 센서만 사용한다.
+packet_t = sensor_pipeline.latest_available()
+obs_t = build_actor_observation(
+    packet=packet_t,
+    command=command_t,
+    previous_executed_action=u_prev,
+)
+history.append(obs_t, valid=True)
+
+# 실제 적재 상태는 별도 경로에서 label/평가용으로만 읽는다.
+label_t = privileged_logger.capture_payload_state()
+
+z_hat_t = estimator(history)
+raw_action_t = actor(obs_t, z_hat_t)
+joint_target_t, executed_action_t = action_guard(raw_action_t)
+
+for _ in range(4):
+    leg_torque = leg_actuator.compute(joint_target_t)
+    rail_force = passive_rail.compute_force()  # 물리 모델 내부 전용
+    physics.apply_joint_efforts(leg_torque, rail_force)
+    physics.step()
+    sensor_pipeline.update()
+    diagnostics.update()
+
+reward, terminated, truncated, reason = evaluate_transition()
+store_transition_and_separate_labels()
+u_prev = executed_action_t</code></pre></div><p><span>추정기 정답 </span><code dir="ltr">label_t</code><span>는 행동 적용 전 현재 시각 상태다. 행동 적용 후 상태를 같은 시각의 정답처럼 저장하는 한 step 오차를 방지한다.</span></p><h2><span>9.4 최소 디렉터리 구성</span></h2><div><pre dir="ltr"><code>loadshift_q/
+├── pyproject.toml
+├── requirements.lock
+├── README.md
+├── docs/
+│   ├── PROJECT_BRIEF.snapshot.md
+│   ├── source_manifest.yaml
+│   └── design.md
+├── assets/
+│   ├── anymal_c_empty_tray.usd
+│   ├── anymal_c_load.usd
+│   └── asset_manifest.json
+├── configs/
+│   ├── env.yaml
+│   ├── payload.yaml
+│   ├── sensors.yaml
+│   ├── train.yaml
+│   └── eval.yaml
+├── loadshift_q/
+│   ├── env.py
+│   ├── scene.py
+│   ├── rail.py
+│   ├── observations.py
+│   ├── sensor_pipeline.py
+│   ├── actions.py
+│   ├── rewards.py
+│   ├── terminations.py
+│   ├── estimator.py
+│   ├── policy.py
+│   └── metrics.py
+├── scripts/
+│   ├── inspect_asset.py
+│   ├── validate_physics.py
+│   ├── train.py
+│   ├── evaluate.py
+│   └── export.py
+├── tests/
+│   ├── test_physics.py
+│   ├── test_observation_schema.py
+│   ├── test_no_privileged_leak.py
+│   ├── test_reset_and_timestamps.py
+│   └── test_metrics.py
+└── runs/
+    └── &lt;run_id&gt;/
+        ├── manifest.json
+        ├── checkpoints/
+        ├── train_metrics.csv
+        ├── eval_episodes.csv
+        └── diagnostics/</code></pre></div><p><span>원문 스냅샷을 파일로 저장할 때는 </span><code dir="ltr">sha256_user_provided</code><span>와 저장된 파일의 </span><code dir="ltr">sha256_computed</code><span>를 별도 필드로 둔다. 개행·메타데이터 차이로 두 값이 다를 수 있으므로 자동으로 같은 값이라고 기록하지 않는다.</span></p><h2><span>9.5 추론 패키지</span></h2><p><span>최소 export 대상은 </span><strong><span>추정기와 actor</span></strong><span>다. 입력은 정규화된 현재 관측 및 이력이고, 출력은 12개 다리 행동이다.</span></p><p><span>필터 상태, 이력 버퍼, 관절 순서, 기준 자세, 행동 제한은 함께 버전 관리한다. critic, 적재 상태 label, 지형 정보는 추론 패키지에 포함하지 않는다.</span></p><p><span>공식 PPO 연결은 확인했지만, 본 사용자 정의 CNN 추정기와 actor를 결합한 export는 구현해야 한다. 해당 export의 실제 실행 성공은 아직 확인하지 않았다.</span></p><hr><h1><span>10. 위험, 비용·계산 자원, 미정 사항</span></h1><h2><span>10.1 주요 실패 위험</span></h2><div><div><div><table><thead><tr><th><span>위험</span></th><th><span>증상</span></th><th><span>우선 대응</span></th></tr></thead><tbody><tr><td><span>적재물이 사실상 움직이지 않음</span></td><td><span>정적 하중과 차이가 없음</span></td><td><span>질량보다 레일 저항·가감속·이동량 분포부터 점검</span></td></tr><tr><td><span>비물리적 에너지 생성</span></td><td><span>끝단에서 튀거나 무한 진동</span></td><td><span>이중 힘·drive·중복 접촉 제거, timestep 수렴 시험</span></td></tr><tr><td><span>전체 관절 선택으로 정보 누출</span></td><td><span>비정상적으로 낮은 추정 오차</span></td><td><span>레일 관측 제거, 입력 whitelist 시험</span></td></tr><tr><td><span>기본 관측의 특권 정보 누출</span></td><td><span>실제 속도·height scan 의존</span></td><td><span>관측 조립부 교체 및 export 검사</span></td></tr><tr><td><span>질량·위치 식별 불충분</span></td><td><span>평균값만 예측하거나 상태가 서로 보상</span></td><td><span>조건별 오차, head 제거, 더 단순한 상태 표현 검토</span></td></tr><tr><td><span>강건 비교군이 부당하게 약함</span></td><td><span>정적 DR 대비만 큰 개선</span></td><td><span>B1-D와 B1-H를 핵심 비교군으로 유지</span></td></tr><tr><td><span>추정기 분포 이동</span></td><td><span>초기 데이터에서는 좋지만 적응 정책에서 악화</span></td><td><span>새 rollout 데이터 수집, 최종 추정기 고정</span></td></tr><tr><td><span>정책이 이동을 포기함</span></td><td><span>흔들림은 줄지만 진행 거리 감소</span></td><td><span>운송 완료 조건·정체 실패·속도 보호 기준 적용</span></td></tr><tr><td><span>구동기 한계 초과</span></td><td><span>모든 정책이 큰 하중에서 동시에 실패</span></td><td><span>정적 지지 가능 범위와 토크 여유부터 확인</span></td></tr><tr><td><span>끝단 정착을 흔들림으로 오해</span></td><td><span>위치 편향만 보고 불안정 판정</span></td><td><span>위치 평균과 상대 운동 지표 분리</span></td></tr><tr><td><span>시뮬레이션에만 맞음</span></td><td><span>실제 센서·구동기에서 재현되지 않음</span></td><td><span>실물 단계 전 별도 센서·구동기 식별</span></td></tr><tr><td><span>연구 가설이 성립하지 않음</span></td><td><span>B1-H와 P가 비슷하거나 B1-H가 우수</span></td><td><span>결과를 유지하고 명시적 추정의 한계를 결론으로 기록</span></td></tr></tbody></table></div></div></div><h2><span>10.2 계산 자원 가정</span></h2><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>개발·학습 계획용 가정</span></th></tr></thead><tbody><tr><td><span>OS</span></td><td><span>Ubuntu 22.04</span></td></tr><tr><td><span>GPU</span></td><td><span>선택한 Isaac Sim 버전을 지원하는 RT Core 보유 NVIDIA GPU</span></td></tr><tr><td><span>VRAM</span></td><td><span>개발 시작 16 GB급, 본 학습은 24 GB 이상을 계획값으로 검토</span></td></tr><tr><td><span>RAM</span></td><td><span>64 GB 권고</span></td></tr><tr><td><span>저장장치</span></td><td><span>NVMe 여유 200–500 GB</span></td></tr><tr><td><span>병렬 실행</span></td><td><span>단일 GPU에서 시작</span></td></tr><tr><td><span>렌더링</span></td><td><span>학습은 headless, 영상은 평가 일부만 저장</span></td></tr><tr><td><span>환경 수</span></td><td><span>256 → 512 → 1,024 순으로 메모리·처리량 확인</span></td></tr></tbody></table></div></div></div><p><span>Isaac Sim 5.1 공식 요구사항은 16 GB VRAM과 32 GB RAM을 기본 범주로 제시하고, Isaac Lab 학습에는 추가 메모리가 필요할 수 있다고 설명한다. 또한 RT Core가 없는 A100/H100은 해당 Isaac Sim 구성에서 지원하지 않는다고 명시한다. 따라서 “GPU 메모리만 크면 된다”는 기준으로 자원을 선택하지 않는다. </span><span><span><a href="https://docs.isaacsim.omniverse.nvidia.com/5.1.0/installation/requirements.html"><span><span><span></span><span>Isaac Sim Documentation</span></span></span></a></span></span></p><p><span>이 프로젝트에서 1,024개 환경이 실제로 들어가는지, 목표 속도로 학습되는지는 아직 측정하지 않았다.</span></p><h2><span>10.3 학습량과 비용 산정</span></h2><p><span>3개 학습 seed와 다섯 적재 학습군을 모두 수행하면 계획 전이 수는 다음과 같다.</span></p><span data-math-source="N_{\rm total}
+=
+3\times5\times10^8
++
+3\times5\times10^7
+=
+1.65\times10^9" data-math-display="true">\[
+N_{\rm total}
+=
+3\times5\times10^8
++
+3\times5\times10^7
+=
+1.65\times10^9
+\]</span><p><span>앞 항은 B1-S/B1-D/B1-H/B2/P, 뒤 항은 공통 B0다. ablation, pilot, 재학습, 평가 비용은 별도다.</span></p><p><span>실제 측정한 종단간 처리량을 </span><span data-math-source="R" data-math-display="false">\(R\)</span><span> 환경 전이/초라 하면:</span></p><span data-math-source="{\rm GPU\ hours}
+=
+\frac{N_{\rm total}}{3600R}" data-math-display="true">\[
+{\rm GPU\ hours}
+=
+\frac{N_{\rm total}}{3600R}
+\]</span><span data-math-source="{\rm 비용}
+=
+{\rm GPU\ hours}\times{\rm 확인된\ 시간당\ 단가}
++
+{\rm 저장·전송비}" data-math-display="true">\[
+{\rm 비용}
+=
+{\rm GPU\ hours}\times{\rm 확인된\ 시간당\ 단가}
++
+{\rm 저장·전송비}
+\]</span><p><span>예를 들어 </span><strong><span>처리량을 가정하여 산술만 수행하면</span></strong><span>, </span><span data-math-source="R=1{,}000" data-math-display="false">\(R=1{,}000\)</span><span>일 때 약 458 GPU시간, </span><span data-math-source="R=10{,}000" data-math-display="false">\(R=10{,}000\)</span><span>일 때 약 46 GPU시간이다. 이는 LoadShift-Q의 측정 처리량이나 완료 시간 예측이 아니다.</span></p><p><span>첫 pilot에서 물리 step, 센서 처리, 추정기, PPO update, 데이터 저장을 모두 포함한 처리량을 측정해 비용표를 갱신한다. 실제 클라우드 단가·GPU 구매비·실물 로봇 및 레일 제작비는 확인하지 않았으므로 금액을 확정하지 않는다.</span></p><p><span>자원이 부족하면 </span><strong><span>물리 검증 → B0 → B1-D/B2 pilot → B1-H/P 본 비교</span></strong><span> 순으로 진행한다. 비교군별 예산을 다르게 줄인 결과를 공정한 최종 비교라고 제시하지 않는다.</span></p><h2><span>10.4 실물 전환 전 필요한 별도 관문</span></h2><p><span>실물 검증 여부는 미정이다. 진행한다면 다음을 먼저 확정한다.</span></p><div><div><div><table><thead><tr><th><span>관문</span></th><th><span>확인 내용</span></th></tr></thead><tbody><tr><td><span>로봇</span></td><td><span>모델, 실제 허용 적재량, 저수준 제어 접근 권한</span></td></tr><tr><td><span>적재 장치</span></td><td><span>고정부 강도, 레일 한계, 적재물 이탈 방지, 완충부</span></td></tr><tr><td><span>센서</span></td><td><span>IMU·관절 신호 주기·지연·축·단위</span></td></tr><tr><td><span>구동기</span></td><td><span>명령 형식, 토크·속도 한계, 정지 동작</span></td></tr><tr><td><span>안전</span></td><td><span>독립 비상정지, 보호 구역, 안전 지지 장치, 운영자</span></td></tr><tr><td><span>검증 순서</span></td><td><span>무적재 기립 → 고정 하중 → 저중량 수동 이동 → 평지 보행 → 완만한 경사</span></td></tr></tbody></table></div></div></div><p><span>시뮬레이션에서 설정한 토크 제한이나 종료 각도를 실제 장비의 안전 기준으로 그대로 사용하지 않는다.</span></p><h2><span>10.5 현재 미정 사항과 결정 시점</span></h2><div><div><div><table><thead><tr><th><span>미정 사항</span></th><th><span>현재 문서의 임시 선택</span></th><th><span>확정 시점</span></th></tr></thead><tbody><tr><td><span>실제 사용할 로봇</span></td><td><span>시뮬레이션 ANYmal C</span></td><td><span>실물 전환 검토 전</span></td></tr><tr><td><span>자산의 총질량·몸체 치수</span></td><td><span>실행 시 USD에서 산출</span></td><td><span>G1</span></td></tr><tr><td><span>적재함 실제 형상·중량</span></td><td><span>비율·치수 기반 초기 가정</span></td><td><span>G1 또는 제작 전</span></td></tr><tr><td><span>실질적으로 운송 가능한 질량 범위</span></td><td><span data-math-source="\rho=0.05" data-math-display="false">\(\rho=0.05\)</span><span>–0.30</span></td><td><span>정적 하중·구동기 시험 후</span></td></tr><tr><td><span>센서 가용성</span></td><td><span>IMU·관절 위치·속도만 기본 입력</span></td><td><span>실물 인터페이스 확인 시</span></td></tr><tr><td><span>레일 마찰 모델</span></td><td><span>점성+매끄러운 마찰 근사</span></td><td><span>장치 로그 확보 후</span></td></tr><tr><td><span>계산 장비·클라우드 비용</span></td><td><span>단일 GPU 계획</span></td><td><span>G0 및 pilot</span></td></tr><tr><td><span>최종 seed 수</span></td><td><span>최소 3, 권고 5</span></td><td><span>본 실험 시작 전</span></td></tr><tr><td><span>일정·인력</span></td><td><span>미정</span></td><td><span>구현 착수 시</span></td></tr><tr><td><span>성공 기준 최종 승인</span></td><td><span>8.11절 제안</span></td><td><span>Test 공개 전</span></td></tr></tbody></table></div></div></div><h2><span>10.6 자료 확인 범위</span></h2><div><div><div><table><thead><tr><th><span>항목</span></th><th><span>확인 상태</span></th></tr></thead><tbody><tr><td><span>Isaac Lab/Isaac Sim 버전 호환성</span></td><td><span>공식 문서·저장소 확인</span></td></tr><tr><td><span>ANYmal C rough 환경 및 PPO 설정</span></td><td><span>공식 문서·고정 태그 소스 확인</span></td></tr><tr><td><span>simple actuator와 기본 관측 구성</span></td><td><span>고정 태그 소스 확인</span></td></tr><tr><td><span>articulation·프리즘 관절·IMU·접촉 센서 기능</span></td><td><span>공식 문서 확인</span></td></tr><tr><td><span>LoadShift-Q 커스텀 USD의 실제 실행</span></td><td><strong><span>미확인</span></strong></td></tr><tr><td><span>추가 관절을 포함한 GPU 병렬 학습 안정성</span></td><td><strong><span>미확인</span></strong></td></tr><tr><td><span>추정기 식별 정확도와 정책 성능</span></td><td><strong><span>미확인</span></strong></td></tr><tr><td><span>보유 장비의 센서·제어 권한·적재 한계</span></td><td><strong><span>미확인</span></strong></td></tr><tr><td><span>사용자 정의 추론 export</span></td><td><strong><span>미구현·미확인</span></strong></td></tr><tr><td><span>실제 운송 성능</span></td><td><strong><span>실험 결과 없음</span></strong></td></tr></tbody></table></div></div></div><hr><h1><span>최종 요청 항목 점검</span></h1><p><span>아래 표는 </span><strong><span>설계서 작성 범위의 완료 여부</span></strong><span>이며, 구현·실험 완료 여부가 아니다.</span></p><div><div><div><table><thead><tr><th><span>원문 요청</span></th><th><span>작성 위치</span></th><th><span>문서 점검</span></th></tr></thead><tbody><tr><td><span>1. 문제 정의·요구사항·MVP·제외 범위</span></td><td><span>1절</span></td><td><span>완료</span></td></tr><tr><td><span>2. 최소 구성·선택 근거·전체 구성·모듈 입출력</span></td><td><span>2절</span></td><td><span>시간 주기 포함 완료</span></td></tr><tr><td><span>3. 적재물 물리 모델·파라미터·접촉·제약·검증</span></td><td><span>3절</span></td><td><span>반력·관성·수동성 시험 포함 완료</span></td></tr><tr><td><span>4. 관측·행동·센서 이력·정규화·정보 구분</span></td><td><span>4절</span></td><td><span>차원·지연·리셋·실물 구분 포함 완료</span></td></tr><tr><td><span>5. 추정기·정책·식별 한계·손실·보상·종료</span></td><td><span>5절</span></td><td><span>정보 경계와 안전 한계 포함 완료</span></td></tr><tr><td><span>6. 기본 보행부터 적재 적응까지 학습 단계</span></td><td><span>6절</span></td><td><span>예산·커리큘럼·갱신 순서 포함 완료</span></td></tr><tr><td><span>7. 공정한 비교·데이터 분리·ablation·재현성</span></td><td><span>7절</span></td><td><span>이력 대조군과 조합 holdout 포함 완료</span></td></tr><tr><td><span>8. 지표 계산·성공 기준</span></td><td><span>8절</span></td><td><span>운송 실패·CoT·회복·추정 오차 포함 완료</span></td></tr><tr><td><span>9. 구현 순서·산출물·완료 조건·디렉터리</span></td><td><span>9절</span></td><td><span>실행 루프와 export 계약 포함 완료</span></td></tr><tr><td><span>10. 위험·비용·계산 자원·미정 사항</span></td><td><span>10절</span></td><td><span>공식 확인 범위와 미확인 항목 포함 완료</span></td></tr></tbody></table></div></div></div><p><strong><span>작성 범위: 1–10절 및 최종 점검까지 완료. 다음 미작성 절은 없다. 이 문서의 수치는 설계값·판정 기준·예산 가정이며, 실제 구현 또는 실험 성과로 제시한 수치는 없다.</span></strong></p>

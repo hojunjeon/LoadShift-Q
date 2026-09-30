@@ -3,8 +3,7 @@ from __future__ import annotations
 import torch
 from isaaclab.envs import ManagerBasedRLEnv
 
-from loadshift_q.config import HISTORY_LEN, HISTORY_WIDTH, RailConfig
-from loadshift_q.physics import rail_force
+from loadshift_q.config import HISTORY_LEN, HISTORY_WIDTH
 
 class LoadShiftQEnv(ManagerBasedRLEnv):
     """Manager env that injects only passive generalized force into payload_slide."""
@@ -12,33 +11,33 @@ class LoadShiftQEnv(ManagerBasedRLEnv):
     cfg: object
 
     def __init__(self, cfg, render_mode=None, **kwargs):
+        if cfg.gui_training:
+            from isaaclab_visualizers.newton import NewtonGLVisualizerCfg
+            cfg.sim.visualizer_cfgs = [NewtonGLVisualizerCfg(
+                visible_env_indices=[0], randomly_sample_visible_envs=False, streaming_view=False,
+            )]
         super().__init__(cfg=cfg, render_mode=render_mode, **kwargs)
-        self._rail_cfg = RailConfig()
-        self._rail_joint_ids = self.scene["robot"].find_joints("payload_slide")[0]
-        if len(self._rail_joint_ids) != 1:
+        self._rail_joint_ids = (self.scene["robot"].find_joints("payload_slide")[0]
+                                if getattr(cfg.actions, "passive_rail", None) is not None else [])
+        if getattr(cfg.actions, "passive_rail", None) is not None and len(self._rail_joint_ids) != 1:
             raise RuntimeError("generated asset must contain exactly one payload_slide joint")
         self._history = torch.zeros(
             self.num_envs, HISTORY_LEN, HISTORY_WIDTH, device=self.device
         )
-
-    def _apply_passive_payload_force(self) -> None:
-        robot = self.scene["robot"]
-        jid = self._rail_joint_ids
-        q = robot.data.joint_pos[:, jid].squeeze(-1)
-        qd = robot.data.joint_vel[:, jid].squeeze(-1)
-
-        # Payload mass is privileged simulation state and is never put in policy obs.
-        # The generated asset uses body name payload.
-        payload_body_ids = robot.find_bodies("payload")[0]
-        mass = robot.data.body_mass[:, payload_body_ids].squeeze(-1)
-        force = rail_force(q, qd, mass, self._rail_cfg)
-        robot.set_joint_effort_target(force.unsqueeze(-1), joint_ids=jid)
+        self._follow_gui_robot()
 
     def step(self, action: torch.Tensor):
         if action.shape[-1] != 12:
             raise ValueError("policy action must contain only 12 leg targets")
-        self._apply_passive_payload_force()
-        return super().step(action)
+        # PassiveRailAction applies the force at every physics substep, before scene writes.
+        result = super().step(action)
+        self._follow_gui_robot()
+        return result
+
+    def _follow_gui_robot(self):
+        if self.cfg.gui_training:
+            x, y, z = self.scene["robot"].data.root_link_pos_w.torch[0].tolist()
+            self.sim.set_camera_view(eye=(x+2.5, y-3.0, z+1.8), target=(x, y, z+0.15))
 
     def _reset_idx(self, env_ids):
         super()._reset_idx(env_ids)
