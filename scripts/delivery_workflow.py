@@ -179,6 +179,9 @@ class EpisodeEnv:
         self.env=DeliveryEnv(cfg)
         if _shared_visualizer is None and self.env.sim.visualizers:
             _shared_visualizer=self.env.sim.visualizers[0]
+            if self.args.gui:
+                window=_shared_visualizer._viewer.renderer.window
+                window.set_visible(True);window.set_location(80,80);window.activate()
         elif _shared_visualizer is not None:
             from isaaclab_newton.physics.newton_manager import NewtonManager
             viz=_shared_visualizer
@@ -190,6 +193,8 @@ class EpisodeEnv:
             viz._viewer.picking_enabled=False
             viz._apply_model_visualization_options()
             self.env.sim.visualizers.append(viz)
+            # Native is_rendering resolves cfg types; retain it when reusing the existing window.
+            self.env.sim.cfg.visualizer_cfgs=[viz.cfg]
             viz._viewer.register_ui_callback(self.env._ui,position="side")
         self.env.camera_mode=self.last_camera
         self.env.completed_updates=self.completed_updates
@@ -208,6 +213,10 @@ class EpisodeEnv:
             self.env.goal_marker.visualize(self.env.goal)
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash}
+        if self.args.gui:
+            self.scenario["gui"]={"is_rendering":bool(self.env.sim.is_rendering),
+                "viewer_steps":_shared_visualizer._step_counter,
+                "window_visible":bool(_shared_visualizer._viewer.renderer.window.visible)}
         with (self.folder/"episodes.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(self.scenario)+"\n")
         self.num_envs=1;self.num_actions=self.wrapped.num_actions;self.device=self.wrapped.device
         self.max_episode_length=self.wrapped.max_episode_length;self.cfg=cfg
