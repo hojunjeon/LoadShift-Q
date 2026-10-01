@@ -230,7 +230,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.cargo_motion=RewardTermCfg(func=cargo_motion,weight=-.05)
         self.rewards.docking_progress=RewardTermCfg(func=docking_progress,weight=8.)
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
-        self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=.5)
+        self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
         self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)
         self.terminations.arrived=TerminationTermCfg(func=arrived)
