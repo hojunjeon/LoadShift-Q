@@ -89,3 +89,9 @@ The runtime has **nine stages of static terrain** (level 0..8) and privileged si
 - 사용자 지시(2026-10-01): 별도 검토 에이전트를 호출하지 않는다. 총괄이 변경 연결부와 실제 GUI를 한 번 확인한다. 필요한 오류 수정 외에 반복 평가·검토·검증 루프를 늘리지 않는다. 500/10000 산출물의 외부 하트비트 판정은 총괄이 직접 수행한다.
 
 - 2026-10-01 미리보기 정정: 20ms 표시 물리에서 NaN이 실제로 발생했다. 현재 CPU 미리보기는 학습과 같은5ms/4substeps이며 비유한 관측·위치는 새 세계로 복구한다. 이전25.87FPS 측정은 안정성 보장이 아니다.
+
+## 실제 학습 GUI 정정 (2026-10-01, 최우선)
+
+`--gui`는 실제 GPU 배치의 선택된 env(기본0)를 native renderer로 표시한다. CPU 물리/정책 재생은 비활성화했으며 `live_viewer.py`를 실행하지 않는다. 물리5ms/control20ms와고정8192PPO설정은유지한다. 화면에actual env번호/전체환경수/단계/완료PPO/rollout step/PPO최적화/경계영상생성을표시한다. 최적화중물리가정지해도현재GPUstate를렌더링하며정지이유를표시한다. 경계영상구간은frozen증거생성임을표시하고rollout으로오인시키지않는다.
+
+실제연결확인은run/viewer-status.json의kind=actual-gpu-learning-env, GPU학습PID와동일PID, same_training_state=true, separate_physics=false, policy_replay=false, selected env sample과native frame을한번확인한다. CPU표시와25.87FPS이전기록은현재GUI의근거가아니다. GUI수정은repair저장후실제완료수/최신가중치/optimizer/단계/seed/episode/질량계보를유지한continue --gui로재개한다. 사용자가수정후재개를명시했으면승인을다시묻지않는다.

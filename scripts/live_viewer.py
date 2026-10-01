@@ -327,6 +327,7 @@ def execute(run,parent_pid,parent_created):
         lock.release()
 
 def main(argv=None):
+    raise SystemExit("CPU policy replay is disabled. Use delivery_workflow.py --gui for actual GPU batch state.")
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--run",type=Path,required=True,help="The learner's run folder (its gui/live-policy.pt is what is shown)")
     p.add_argument("--parent-pid",type=int,required=True,help="The learner process; the viewer ends when it does")

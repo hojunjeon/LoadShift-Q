@@ -535,6 +535,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             else:
                 imgui.text(f"Completed PPO updates: {self.completed_updates} | Stage {self.cfg.level+1} | Worlds {self.num_envs}")
             shown=self.gui_env_index
+            imgui.text(f"Actual GPU env {shown} / {self.num_envs} | Stage {getattr(self,'training_stage',self.cfg.level+1)} | PPO completed {self.completed_updates}")
+            imgui.text(f"State: {getattr(self,'training_phase','rollout')} | Rollout step {getattr(self,'rollout_step',0)}/32")
             index=int(self.dock.phase[shown])
             phase=("approach","brake","lower","hold","done")[index]
             imgui.text(f"Destination: {self.distance[shown]:.2f} m | {phase} | hold {float(self.dock.held_s[shown]):.2f}s")

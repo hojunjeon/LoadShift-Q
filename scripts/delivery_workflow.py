@@ -165,7 +165,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if device:
         cfg.sim.device=device  # Warp CPU supports the contact API; native MuJoCo CPU does not
     cfg.scene.num_envs=1 if record_dir or preview else getattr(args,"num_envs",profile["num_envs"])
-    cfg.sim.render_interval=8 if not record_dir else 4
+    cfg.sim.render_interval=4  # actual GPU state, one rendered frame per control step; physics remains 5ms
     if preview:
         cfg.sim.dt=.02;cfg.decimation=1;cfg.sim.render_interval=1  # display-only CPU approximation; learner/evidence keep 5ms physics
     cfg.scene.robot.actuators["legs"].armature=.01
@@ -458,8 +458,10 @@ class EpisodeEnv:
             # Recorded clips need an exactly canonical native framebuffer; pin the window before the first captured frame.
             self.window_report=pin_recording_window(_shared_visualizer)
             self.audit.window=self.window_report
-        if _shared_visualizer is not None and (self.record_dir or getattr(self.args,"preview",False)):self.attach_glass()
+        if _shared_visualizer is not None and shows:self.attach_glass()
         self.env.camera_mode=self.last_camera
+        self.env.training_phase=getattr(self.args,"display_phase","initializing GPU batch")
+        self.env.training_stage=self.args.level+1
         self.env.completed_updates=self.completed_updates
         if cfg.level and cfg.scene.num_envs>1:
             terrain=self.env.scene["terrain"]
@@ -679,6 +681,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     import imageio.v2 as imageio
     trial.mkdir(parents=True,exist_ok=False)
     env=EpisodeEnv(local,trial,baseline=baseline,record_dir=trial)
+    env.env.completed_updates=getattr(local,"display_completed",0)
     try:
         runner=runner_for(env);load_policy(runner,checkpoint,pretrained)
         policy=runner.get_inference_policy(env.device)
@@ -766,6 +769,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
             for index,(round_index,level) in enumerate(missions):
                 if abort is not None and abort():raise KeyboardInterrupt("Stop requested during evidence generation")
                 local=argparse.Namespace(**vars(args));local.seed=seeds[index];local.level=level;local.episode_start=0
+                local.display_phase=f"boundary video: {kind} frozen {completed}; rollout paused";local.display_completed=completed
                 trials.append(run_trial(local,partial/f"trial-{index}",checkpoint,pretrained,baseline,round_index,abort))
         finally:release_recording_window()
         report=jsonable({"schema":SCHEMA,"pipeline":PIPELINE,"evidence_scope":kind,
@@ -843,7 +847,9 @@ class Trainer:
         self.completed=self.window_from=self.runner.current_learning_iteration
         self.runner.alg.train_mode();self.obs=self.env.get_observations()
         self.snapshot_safe()
-        self.start_preview()
+        if args.gui:
+            self.gui_hook=self.runner.alg.optimizer.register_step_post_hook(lambda *_:self.render_actual_gui("PPO optimization (physics held)"))
+            self.render_actual_gui("rollout",capture=True)
 
     def write_manifest(self):
         args=self.args;fixed=provenance();run=self.folder.resolve()
@@ -854,8 +860,7 @@ class Trainer:
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "retry_episode":getattr(args,"retry_episode",None),
             "artifact_paths":str(run/"artifact-paths.json"),"evidence_index":str(run/"evidence-index.json"),
-            "live_preview":{"requested":bool(getattr(args,"viewer",False)),"gpu_jobs":1,"viewer":"one independent CPU process (MuJoCo CPU, 1 world, Torch 2 threads, no CUDA)",
-                "policy":"gui/live-policy.pt","nonboundary":True},
+            "live_gui":{"requested":bool(args.gui),"gpu_jobs":1,"source":"actual GPU learning batch state","selected_env":0,"separate_physics":False,"policy_replay":False},
             "locked_stage_smoke":bool(getattr(args,"smoke_allow_locked_stage",False)),
             "asset_sha256":fixed["asset_sha256"],"code_drift":provenance_drift(),
             "evidence":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep,"smoke":self.schedule.smoke,
@@ -871,7 +876,10 @@ class Trainer:
         from rsl_rl.utils import check_nan
         runner=self.runner;start=time.monotonic()
         with torch.inference_mode():
-            for _ in range(runner.cfg["num_steps_per_env"]):
+            for rollout_index in range(runner.cfg["num_steps_per_env"]):
+                if self.args.gui:
+                    self.env.env.training_phase="rollout"
+                    self.env.env.rollout_step=rollout_index+1
                 actions=runner.alg.act(self.obs)
                 self.obs,reward,dones,extras=self.env.step(actions)
                 check_nan(self.obs,reward,dones)
@@ -879,6 +887,7 @@ class Trainer:
                 self.log_step(reward,dones,extras)
             collected=time.monotonic()-start
             runner.alg.compute_returns(self.obs)
+        self.render_actual_gui("PPO optimization (physics held)")
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
         return loss,collected,learned
@@ -903,10 +912,23 @@ class Trainer:
         runner.logger.log(it=completed,start_it=0,total_it=self.schedule.next(completed),collect_time=collected,learn_time=learned,
             loss_dict=loss,learning_rate=runner.alg.learning_rate,action_std=runner.alg.get_policy().output_std,rnd_weight=None)
         env.completed_updates=env.env.completed_updates=completed
-        if getattr(self.args,"viewer",False) and completed%live_viewer.PUBLISH_EVERY==0:self.publish_live()
+        self.render_actual_gui("rollout",capture=True)
         print(json.dumps({"completed_updates":completed,"boundary":self.schedule.next(completed),"next_sweep":self.schedule.next(completed,FULL_SWEEP),
             "loss":loss,"collect_s":collected,"learn_s":learned,"transitions_per_s":env.num_envs*runner.cfg["num_steps_per_env"]/(collected+learned),
             "vram_peak_mib":torch.cuda.max_memory_reserved()/2**20}),flush=True)
+
+    def render_actual_gui(self,phase,capture=False):
+        if not self.args.gui or self.env is None:return
+        env=self.env.env
+        env.training_phase=phase;env.training_stage=self.args.level+1;env.completed_updates=self.completed
+        env.sim.render()  # render only: never step physics or infer a second policy
+        if capture:
+            index=int(env.gui_env_index);sample=env.snapshot(index)
+            preview_frame(self.folder)
+            write_json(self.folder/"viewer-status.json",{"schema":SCHEMA,"kind":"actual-gpu-learning-env","state":"running","pid":os.getpid(),
+                "learner_updates":self.completed,"stage":self.args.level+1,"env_index":index,"worlds":env.num_envs,"phase":phase,
+                "rollout_step":getattr(env,"rollout_step",0),"physics_dt":.005,"control_dt":.02,"same_training_state":True,
+                "policy_replay":False,"separate_physics":False,"first_frame":"gui-preview.png","updated_at":stamp(),"sample":sample})
 
     def publish_live_policy(self):
         """The learner's newest weights for the CPU viewer: a NONBOUNDARY snapshot (save_checkpoint, temporary name, rename) and then its version record
@@ -958,9 +980,7 @@ class Trainer:
             "next_boundary":{"stage_updates":following,"checkpoint":str(run/f"model_{following}.pt"),"current_stage_dir":str(run/f"model_{following}"/CURRENT_STAGE),
                 "full_sweep_dir":str(run/f"model_{self.schedule.next(start,FULL_SWEEP)}"/FULL_SWEEP)},
             "state":str(run/"state.json"),"manifest":str(run/"manifest.json"),"evidence_index":str(run/"evidence-index.json"),
-            "gui":{"nonboundary":True,"live_policy":str(gui/live_viewer.POLICY),"live_policy_version":str(gui/live_viewer.VERSION),
-                "viewer_status":str(run/live_viewer.STATUS),"first_frame":str(run/live_viewer.FRAME),"viewer_dir":str(gui),
-                "note":"A snapshot for the CPU viewer: not a frozen model_N, never evidence, promotion or a recovery source"},
+            "gui":{"source":"actual GPU batch","selected_env":0,"viewer_status":str(run/"viewer-status.json"),"first_frame":str(run/"gui-preview.png"),"separate_physics":False,"policy_replay":False},
             "git_archive":str(ROOT/"artifacts/training"/run.name/f"stage_{args.level+1}"/"model_{N}")+os.sep,
             "git_archive_relative":f"artifacts/training/{run.name}/stage_{args.level+1}/model_{{N}}/",
             "formal_evidence_root":"model_{N}/<scope> of this one run root; no other default folder receives boundary evidence"}
@@ -1380,7 +1400,7 @@ def _main():
     p.add_argument("mode",choices=("train","evaluate","baseline","review","verify","stop","repair","resume","continue","correct","promote"))
     p.add_argument("--run",type=Path,default=ROOT/"runs/delivery"/time.strftime("%Y%m%d-%H%M%S"))
     p.add_argument("--checkpoint",type=Path)
-    p.add_argument("--gui",action="store_true",help="Training runs: add one independent CPU live preview window (GPU learning and evidence always run headless)")
+    p.add_argument("--gui",action="store_true",help="Display the selected actual GPU batch environment; no CPU policy replay")
     p.add_argument("--seed",type=int,default=20260930)
     p.add_argument("--level",type=int,choices=range(STAGE_COUNT),help="Internal 0..8; user-facing stages are 1..9")
     p.add_argument("--stage",type=int,choices=range(1,STAGE_COUNT+1),help="User-facing static terrain difficulty 1..9")
@@ -1396,9 +1416,8 @@ def _main():
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evidence scopes are selected by --scope")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=args.run.resolve()
-    # The GPU job owns no window: its rollouts, PPO updates and evidence would stall the visible one. --gui adds the independent CPU viewer instead.
-    args.viewer=args.gui and args.mode in VIEWER_MODES
-    if args.viewer:args.gui=False
+    # --gui shows the selected actual GPU learning environment. CPU replay is disabled.
+    args.viewer=False
     # Only modes that create a run may create its folder; a mistyped --run must not silently become a new empty run.
     # `evaluate` writes beside its checkpoint, or creates --run itself when the result is diagnostic: no empty default folder.
     if args.mode in ("train","baseline"):args.run.mkdir(parents=True,exist_ok=True)

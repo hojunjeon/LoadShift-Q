@@ -11,8 +11,8 @@
 | 시계열·수치 | 같은 trial의 `timeseries.json`, scope의 `evaluation.json` |
 | 완료 표지·해시 | scope의 `READY.json` — 없으면 아직 완성된 증거가 아니다 |
 | 10000n 이전 단계 두 순회 | `model_<N>/full-sweep/trial-<i>/` — 단계 1..현재, 다시 1..현재 |
-| 실시간 GUI용 정책 | `gui/live-policy.pt` — 비경계 미리보기, 정식 500n으로 취급하지 않는다 |
-| GUI 상태·첫 프레임 | `viewer-status.json`, `gui-preview.png` |
+| 실제 GPU GUI | `viewer-status.json`, `gui-preview.png` — 학습PID·선택env 상태·native frame |
+| 폐기된 CPU 재생 파일 | 기존 `gui/live-policy.pt`는 과거 기록이며 현재 실행·심사·복구에 사용하지 않는다 |
 | 교정·중단 저장 | `interrupt_<N>.pt` — 경계 파일로 이름을 바꾸지 않는다 |
 | Git 보관 | `artifacts/training/<run-name>/stage_<S>/model_<N>/` + `publication.json` |
 
