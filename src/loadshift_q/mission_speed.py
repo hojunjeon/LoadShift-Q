@@ -7,7 +7,7 @@ Applied values:
   walking command    speed_for_level(level) = .55/(1+.08*level) m/s toward the destination (was .35 m/s on every stage)
   approach deadline  approach_deadline(level) = 8+1.5*level s for the full 2 m mission, from episode start to the first
                      supported stop (dock phase >= 2: same >= 3 feet, stable .5 s); lowering and the 1 s hold are not counted
-  time cost          -2 reward per second while the dock phase is below lower (approach and brake); outweighs idle tracking
+  time cost          -4 reward per second while the dock phase is below lower (approach and brake); outweighs idle tracking
                      sooner, never a stop, an abort or a PPO change
 Arrival (the arrived termination and its reward) needs the existing belly hold AND an on-time approach. A late arrival keeps
 playing out; nothing ends the run early.
@@ -15,7 +15,7 @@ Stage 1 training also draws 25 % of its worlds .1 m from the goal (DeliveryEnv._
 practice, not speed evidence: evidence and the CPU preview always walk the full 2 m.
 """
 
-APPROACH_TIME_COST_PER_S = 2.
+APPROACH_TIME_COST_PER_S = 4.
 STOP_COMMAND_RADIUS = .05  # Settle 2.5cm inside the unchanged supported-stop radius; avoid command chatter at its edge.
 
 

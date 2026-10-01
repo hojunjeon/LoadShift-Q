@@ -73,7 +73,7 @@ def test_height_potential_is_ground_referenced_and_peaks_at_level_pad_contact():
 def test_approach_speed_contract_fast_passes_slow_fails_and_the_clock_resets_per_world():
     from types import SimpleNamespace
     from loadshift_q.docking import BatchedDockingState
-    from loadshift_q.isaac.delivery import approach_time_cost
+    from loadshift_q.isaac.delivery import DeliveryCfg, approach_time_cost
     from loadshift_q.mission_speed import ApproachClock, approach_deadline, speed_for_level
     # commands helper: stage 1 walks at .55 m/s, later stages slower; the deadline grows with the stage
     assert speed_for_level(0) == .55 and [speed_for_level(n) for n in (1, 5, 8)] == pytest.approx([.55 / 1.08, .55 / 1.4, .55 / 1.64])
@@ -101,6 +101,9 @@ def test_approach_speed_contract_fast_passes_slow_fails_and_the_clock_resets_per
     assert clock.time_s.tolist() == pytest.approx([.6, slow, .6])  # A records its new episode; B keeps its first stop
     # the time cost applies only while approaching or braking
     assert approach_time_cost(SimpleNamespace(dock=SimpleNamespace(phase=torch.tensor([0, 1, 2, 3, 4])))).tolist() == [1., 1., 0., 0., 0.]
+    cfg = DeliveryCfg()
+    cost = cfg.rewards.approach_time.weight * approach_time_cost(SimpleNamespace(dock=SimpleNamespace(phase=torch.tensor([0, 1, 2, 3, 4]))))
+    assert cost.tolist() == [-4., -4., 0., 0., 0.], 'strengthen late approach without penalizing learned lowering/hold'
 
 
 @pytest.fixture(scope="module")
