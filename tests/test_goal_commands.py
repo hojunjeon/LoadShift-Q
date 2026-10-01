@@ -20,14 +20,27 @@ def test_deceleration_turn_first_and_lowering_position_feedback():
 
 def test_approach_command_does_not_stall_before_brake():
     from loadshift_q.mission_speed import goal_velocity, speed_for_level
-    distance=torch.tensor([.074,.076,.138,.155,.25,2.])
+    distance=torch.tensor([.049,.074,.076,.138,.155,.25,2.])
     local=torch.stack((distance,torch.zeros_like(distance)),dim=1)
     for level in range(9):
         command=goal_velocity(local,distance,level)
-        assert command[0].norm()==0, 'stop inside the original7.5cm radius'
-        assert torch.all(command[1:4,0]>=.20-1e-6)
+        assert command[0].norm()==0, 'stop at5cm, inside the unchanged7.5cm supported-stop radius'
+        assert torch.all(command[1:5,0]>=.20-1e-6), 'no0/.2 command chatter around7.5cm'
         assert torch.all(command[:,0]<=speed_for_level(level)+1e-6)
-        assert command[4,0]<command[5,0], 'retain deceleration from the full approach'
+        assert command[5,0]<command[6,0], 'retain deceleration from the full approach'
+
+
+def test_brake_margin_uses_shared_command_and_preserves_lowering_stop():
+    n=2;cmd=NS(vel_command_b=torch.zeros(n,3));zero=torch.zeros(n)
+    d=NS(root_link_pos_w=NS(torch=torch.zeros(n,3)),root_link_quat_w=NS(torch=torch.tensor([[1.,0.,0.,0.]]*n)),root_lin_vel_w=NS(torch=torch.zeros(n,3)))
+    dock=NS(phase=torch.tensor([0,2]),update=lambda *_:torch.zeros(n,dtype=torch.bool))
+    env=NS(goal=torch.tensor([[.074,0.,.02],[.06,0.,.02]]),scene={'robot':NS(data=d)},cfg=NS(level=0,docking_required=True),
+           command_manager=NS(get_term=lambda _:cmd),episode_length_buf=torch.ones(n,dtype=torch.long),_arrival_tick=torch.zeros(n,dtype=torch.long),
+           arrival_steps=torch.zeros(n,dtype=torch.long),dock=dock,step_dt=.02,previous_linear_speed=zero,
+           approach=NS(update=lambda *_:None,verified=lambda _:torch.zeros(n,dtype=torch.bool)),_measure_dock=lambda:{'linear_speed':zero})
+    DeliveryEnv._command(env)
+    assert abs(float(cmd.vel_command_b[0,0])-.20)<1e-6, 'no sibling7.5cm zero override'
+    assert cmd.vel_command_b[1].norm()==0, 'lowering keeps the original7.5cm stop'
 
 
 def test_near_practice_does_not_hide_full_mission_stagnation():

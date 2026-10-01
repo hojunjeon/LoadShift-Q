@@ -357,9 +357,6 @@ class DeliveryEnv(ManagerBasedRLEnv):
         local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
         cmd=self.command_manager.get_term("base_velocity")
         cmd.vel_command_b[:]=goal_velocity(local[:,:2],self.distance,self.cfg.level)
-        # Keep walking toward the destination until the base is inside the inner stop radius; the belly contact point can sit
-        # ~.16 m from the base centre, so the stop must be well inside the .25 m circle for a gentle touch to land in it.
-        cmd.vel_command_b[self.distance<BRAKE_RADIUS]=0.
         speed=torch.linalg.vector_norm(data.root_lin_vel_w.torch[:,:2],dim=-1)
         if self.cfg.docking_required and hasattr(self,"dock"):
             active=self.episode_length_buf!=self._arrival_tick
@@ -376,6 +373,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             correction=correction*(.04/torch.linalg.vector_norm(correction,dim=-1).clamp_min(.04))[:,None]
             cmd.vel_command_b[:,:2]=torch.where(lower[:,None],correction,cmd.vel_command_b[:,:2])
             cmd.vel_command_b[lower,2]=0.
+            cmd.vel_command_b[lower&(self.distance<BRAKE_RADIUS)]=0.  # Preserve the existing lowering correction radius.
         else:
             next_count=torch.where((self.distance<.25)&(speed<.05),self.arrival_steps+1,0)
             self.arrival_steps=torch.where(self.episode_length_buf!=self._arrival_tick,next_count,self.arrival_steps)

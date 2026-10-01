@@ -16,6 +16,7 @@ practice, not speed evidence: evidence and the CPU preview always walk the full 
 """
 
 APPROACH_TIME_COST_PER_S = 2.
+STOP_COMMAND_RADIUS = .05  # Settle 2.5cm inside the unchanged supported-stop radius; avoid command chatter at its edge.
 
 
 def speed_for_level(level):
@@ -33,7 +34,7 @@ def goal_velocity(local_xy, distance, level):
     xy=torch.where(((angle.abs()>.6)&(distance>.3))[:,None],0.,xy)
     yaw=(angle*1.5).clamp(-1.2,1.2)*((distance-BRAKE_RADIUS)/.3).clamp(0.,1.)
     velocity=torch.cat((xy,yaw[:,None]),dim=-1)
-    velocity[distance<BRAKE_RADIUS]=0.
+    velocity[distance<STOP_COMMAND_RADIUS]=0.
     return velocity
 
 

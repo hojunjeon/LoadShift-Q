@@ -1,0 +1,88 @@
+{
+  "passed": null,
+  "scope": "current-stage",
+  "gate_scope": "current-stage-evidence",
+  "promotion_eligible_scope": false,
+  "evidence_verified": true,
+  "evidence_reason": "",
+  "checkpoint_intact": true,
+  "metrics_and_review_pass": false,
+  "checkpoint_sha256": "a2c7cbfa99ab1fd46b30b4b492d7d037e39ee04cf0da2966971127261a3f534a",
+  "evaluation_sha256": "5de22450812a9d386a3d05e78d51ade89a60c52805e37d27aa53ce0924af1d4b",
+  "review": {
+    "checkpoint_sha256": "a2c7cbfa99ab1fd46b30b4b492d7d037e39ee04cf0da2966971127261a3f534a",
+    "evaluation_sha256": "5de22450812a9d386a3d05e78d51ade89a60c52805e37d27aa53ce0924af1d4b",
+    "scope": "current-stage",
+    "verdict": "fail",
+    "reviewer": "Codex root",
+    "method": "All1200 rows per trial and25 native video samples covering0..23.96s per trial; sampled frames, not continuous playback.",
+    "evidence": [
+      {
+        "trial": 0,
+        "seed": 954934513,
+        "verdict": "fail",
+        "observations": [
+          {
+            "time_s": [
+              0,
+              6
+            ],
+            "finding": "Goal-directed full2m walking; distance2.0001->.161m; no fall/cargo loss."
+          },
+          {
+            "time_s": [
+              8.12,
+              24
+            ],
+            "finding": "493 brake samples meet speed/tilt/4feet but interrupted by approach samples around7.5cm; no continuous .5s stop, no lowering. Final belly47.559cm, hold0."
+          },
+          {
+            "time_s": [
+              0,
+              24
+            ],
+            "finding": "No fall/cargo loss in all1200 samples and full-span sampled video."
+          }
+        ]
+      },
+      {
+        "trial": 1,
+        "seed": 1983432474,
+        "verdict": "fail",
+        "observations": [
+          {
+            "time_s": [
+              0,
+              9.44
+            ],
+            "finding": "Rear-goal turn then full2m walk; no fall/cargo loss."
+          },
+          {
+            "time_s": [
+              9.46,
+              10.66
+            ],
+            "finding": "Supported stop completes10.66s, exceeding8s deadline."
+          },
+          {
+            "time_s": [
+              10.66,
+              13.1
+            ],
+            "finding": "Actual folding; HFE1.15/KFE2.26, belly within10cm;1s hold completes13.1s."
+          },
+          {
+            "time_s": [
+              13.1,
+              24
+            ],
+            "finding": "Stable4feet low pose, belly5.811cm, hold11.9s; physical docking demonstrated but late mission fails."
+          }
+        ]
+      }
+    ],
+    "decision": "repair",
+    "reason": "Concrete approach/brake command chatter resets supported-stop accumulation; tighten command-zero radius from7.5cm to5cm while retaining7.5cm stop eligibility, .5s support and all success/speed criteria.",
+    "promotion": false
+  }
+}

@@ -6,7 +6,7 @@ import math
 RADIUS = .25
 # The base must stop this close to the destination centre. The belly contact point can sit ~.16 m from the base centre
 # (pad half length .15), so only a stop well inside RADIUS keeps a gentle touch inside it. Phase entry and the walking
-# command's stop share this one value. Tightening the stop does not relax any success clause.
+# command stops further inside this radius to prevent boundary chatter. Tightening the stop does not relax any success clause.
 BRAKE_RADIUS = .075
 TILT_DEG = 10.
 TOUCHDOWN_SPEED = .15
