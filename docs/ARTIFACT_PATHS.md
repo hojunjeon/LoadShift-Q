@@ -17,3 +17,5 @@
 | Git 보관 | `artifacts/training/<run-name>/stage_<S>/model_<N>/` + `publication.json` |
 
 원본은 실행 폴더에 보존한다. 동결 pt는 먼저 pending으로 게시할 수 있고, 영상·시계열은 READY와 원본 SHA-256을 확인한 뒤 추가 게시한다. `.partial-*` 실패 기록도 원본에 보존하며 성공으로 포장하지 않는다. 현재 실제 학습은 사용자 중단 상태이므로 이번 수정으로 새 정식 500n 산출물이 생긴 것은 아니다.
+
+0m낮추기진단은 `<run>/diagnostic-warm-lowering/current-stage`와 `artifacts/training/<run-name>/stage_1/diagnostic-warm-lowering`다. 경계pt/정식2m/승급증거가아니다. 현재학습은active-run.json의correct-3000 실행이며 위의과거중단문구는현재상태가아니다.

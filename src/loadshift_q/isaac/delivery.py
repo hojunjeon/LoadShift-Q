@@ -9,7 +9,7 @@ from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg,
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
 from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT
-from loadshift_q.goals import goal_offsets
+from loadshift_q.goals import goal_offsets,DOCK_PRACTICE_DISTANCE
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
 import isaaclab.sim as sim_utils
 from isaaclab_tasks.contrib.velocity.config.anymal_c.flat_env_cfg import AnymalCFlatEnvCfg
@@ -425,7 +425,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         distance=torch.full((len(env_ids),),self.cfg.mission_distance,device=self.device)
         if not self.cfg.evaluation and self.cfg.level==0:
             # Training-only near-goal samples teach lowering; every exam still walks the full mission.
-            distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,.1,distance)
+            distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,DOCK_PRACTICE_DISTANCE,distance)
         self.episode_distance[env_ids]=distance
         self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)
         self.goal_ground[env_ids]=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
@@ -557,12 +557,15 @@ class DeliveryEnv(ManagerBasedRLEnv):
             shown=self.gui_env_index
             imgui.text(f"Actual GPU env {shown} / {self.num_envs} | Stage {getattr(self,'training_stage',self.cfg.level+1)} | PPO completed {self.completed_updates}")
             imgui.text(f"State: {getattr(self,'training_phase','rollout')} | Rollout step {getattr(self,'rollout_step',0)}/32")
+            distance=float(self.episode_distance[shown])
+            imgui.text("Lowering practice at goal (0m), not a full mission" if distance<.01 else f"Mission initial distance: {distance:.2f} m")
             index=int(self.dock.phase[shown])
             phase=("approach","brake","lower","hold","done")[index]
             imgui.text(f"Destination: {self.distance[shown]:.2f} m | {phase} | hold {float(self.dock.held_s[shown]):.2f}s")
             stopped,deadline=float(self.approach.time_s[shown]),approach_deadline(self.cfg.level)
             elapsed=stopped if math.isfinite(stopped) else float(self.episode_length_buf[shown])*self.step_dt
-            intent=INTENT[index] if index else f"{INTENT[0]} at {speed_for_level(self.cfg.level):.2f} m/s"
+            command=self.command_manager.get_term("base_velocity").vel_command_b[shown]
+            intent=INTENT[index] if index else f"command {float(command[:2].norm()):.2f} m/s, turn {float(command[2]):.2f} rad/s"
             imgui.text(f"Approach {elapsed:.1f} s of {deadline:g} s{' (late)' if elapsed>deadline else ''} | {intent}")
             imgui.text_wrapped(f"Walk to circle, stop, fold legs, hold belly within {BELLY_CLEARANCE_MAX*100:g}cm of ground for 1s; contact optional")
             if self.dock_sample:imgui.text(f"Belly clearance: {float(self.dock_sample['belly_clearance_m'][shown])*100:.1f} cm")

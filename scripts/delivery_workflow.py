@@ -776,12 +776,13 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
             for index,(round_index,level) in enumerate(missions):
                 if abort is not None and abort():raise KeyboardInterrupt("Stop requested during evidence generation")
                 local=argparse.Namespace(**vars(args));local.seed=seeds[index];local.level=level;local.episode_start=0
-                local.display_phase=f"boundary video: {kind} frozen {completed}; rollout paused";local.display_completed=completed
+                local.display_phase=(f"diagnostic {args.distance:g}m, source policy {completed}; not training" if getattr(args,"diagnostic_distance",None) is not None else f"boundary video: {kind} frozen {completed}; rollout paused");local.display_completed=completed
                 trials.append(run_trial(local,partial/f"trial-{index}",checkpoint,pretrained,baseline,round_index,abort))
         finally:release_recording_window()
         report=jsonable({"schema":SCHEMA,"pipeline":PIPELINE,"evidence_scope":kind,
             "gate_scope":"manual-full-sweep" if getattr(args,"manual_promotion_exam",False) else gate_scope(schedule,scope,completed,frozen=freeze_path is not None,baseline=baseline),
             "manual_promotion_exam":bool(getattr(args,"manual_promotion_exam",False)),
+            "diagnostic_distance_m":getattr(args,"diagnostic_distance",None),
             "checkpoint":str(checkpoint.resolve()),"checkpoint_name":checkpoint.name,"checkpoint_sha256":sha,"freeze_sha256":freeze_sha,
             "level":args.level,"stage":args.level+1,"baseline":baseline,"trials":trials,"cargo_mass":args.cargo_mass,
             "mission_distance":args.distance,"master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
@@ -1414,6 +1415,7 @@ def _main():
     p.add_argument("--stage",type=int,choices=range(1,STAGE_COUNT+1),help="User-facing static terrain difficulty 1..9")
     p.add_argument("--cargo-mass",type=float,default=8.)
     p.add_argument("--distance",type=float,default=2.)
+    p.add_argument("--diagnostic-distance",type=float,help="evaluate/current-stage only: near-goal lowering test, never promotion evidence")
     p.add_argument("--smoke-updates",type=int,default=0,help="Verification only; the run ends after N updates and is never promotion evidence")
     p.add_argument("--smoke-boundary",type=int,help="Verification only, needs --smoke-updates: evidence every N updates, a sweep every 2N")
     p.add_argument("--learning-rate",type=float,default=None,help="Must match the frozen project profile")
@@ -1425,6 +1427,9 @@ def _main():
     p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 10000 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=args.run.resolve()
+    if args.diagnostic_distance is not None:
+        if args.mode!="evaluate" or args.scope!=CURRENT_STAGE or args.manual_promotion_exam or not math.isfinite(args.diagnostic_distance) or not 0<=args.diagnostic_distance<=.25:
+            p.error("diagnostic-distance requires evaluate/current-stage, 0..0.25m, and cannot be promotion evidence")
     if args.manual_promotion_exam and (args.mode not in ("evaluate","review","promote") or args.smoke_updates):p.error("Manual promotion exams are for evaluate/review/promote only, never smoke training")
     # --gui shows the selected actual GPU learning environment. CPU replay is disabled.
     args.viewer=False
@@ -1514,11 +1519,14 @@ def _main():
         if not requested_level:args.level=infos.get("level",0)
         args.cargo_mass=infos.get("cargo_mass",args.cargo_mass)
         args.distance=infos.get("mission_distance",args.distance)
+        if args.diagnostic_distance is not None:
+            args.distance=args.diagnostic_distance;args.schedule=Schedule(smoke=True)
         try:completed=stage_counter(infos,args.legacy_stage_updates)["stage_updates"]
         except ValueError as exc:p.error(str(exc))
         scopes={"both":(CURRENT_STAGE,FULL_SWEEP),CURRENT_STAGE:(CURRENT_STAGE,),FULL_SWEEP:(FULL_SWEEP,)}.get(args.scope) or args.schedule.scopes(completed) or (CURRENT_STAGE,)
         freeze_path=args.checkpoint.parent/f"model_{completed}"/"freeze.json";freeze=read_json(freeze_path) or {}
         frozen=args.checkpoint.name==f"model_{completed}.pt" and freeze.get("checkpoint_sha256")==digest(args.checkpoint)
+        if args.diagnostic_distance is not None:frozen=False
         if args.manual_promotion_exam:
             if args.scope!=FULL_SWEEP or args.distance!=2.:p.error("Manual promotion exam requires full-sweep and the complete 2m mission")
             args.run.mkdir(parents=True,exist_ok=True);freeze_path=args.run/"freeze.json"

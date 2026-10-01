@@ -1,5 +1,6 @@
 """Horizontal mission destinations; full missions keep their configured distance."""
 import math
+DOCK_PRACTICE_DISTANCE = 0.0  # arrived lowering practice, never formal evidence
 
 
 def goal_offsets(distance, heading=None):
