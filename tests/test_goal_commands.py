@@ -13,9 +13,21 @@ def test_deceleration_turn_first_and_lowering_position_feedback():
            arrival_steps=torch.zeros(n,dtype=torch.long),dock=dock,step_dt=.02,previous_linear_speed=zero,
            approach=NS(update=lambda *_:None,verified=lambda _:torch.zeros(n,dtype=torch.bool)),_measure_dock=lambda:{'linear_speed':zero})
     DeliveryEnv._command(env)
-    assert 0<float(cmd.vel_command_b[0,0])<=.06, '7.6cm near-stop command must slow down'
+    assert abs(float(cmd.vel_command_b[0,0])-.20)<1e-6, 'keep walking up to the unchanged brake radius'
     assert cmd.vel_command_b[1,:2].norm()==0 and .6<float(cmd.vel_command_b[1,2])<=1.200001, 'behind goal: turn before walking'
     assert 0<float(cmd.vel_command_b[2,:2].norm())<=.040001 and cmd.vel_command_b[2,2]==0, 'lowering retains bounded position feedback'
+
+
+def test_approach_command_does_not_stall_before_brake():
+    from loadshift_q.mission_speed import goal_velocity, speed_for_level
+    distance=torch.tensor([.074,.076,.138,.155,.25,2.])
+    local=torch.stack((distance,torch.zeros_like(distance)),dim=1)
+    for level in range(9):
+        command=goal_velocity(local,distance,level)
+        assert command[0].norm()==0, 'stop inside the original7.5cm radius'
+        assert torch.all(command[1:4,0]>=.20-1e-6)
+        assert torch.all(command[:,0]<=speed_for_level(level)+1e-6)
+        assert command[4,0]<command[5,0], 'retain deceleration from the full approach'
 
 
 def test_near_practice_does_not_hide_full_mission_stagnation():

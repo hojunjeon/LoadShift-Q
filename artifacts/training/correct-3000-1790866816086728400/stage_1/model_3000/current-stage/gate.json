@@ -1,0 +1,94 @@
+{
+  "passed": null,
+  "scope": "current-stage",
+  "gate_scope": "current-stage-evidence",
+  "promotion_eligible_scope": false,
+  "evidence_verified": true,
+  "evidence_reason": "",
+  "checkpoint_intact": true,
+  "metrics_and_review_pass": false,
+  "checkpoint_sha256": "371da9c12fa1de98676ea0f401e251c095b7447ccd40fae6c59d2d8f0209fe81",
+  "evaluation_sha256": "14fcb276c541381df7dccb1849a194b45ec60ba35ccd85b2db95001214c2d695",
+  "review": {
+    "checkpoint_sha256": "371da9c12fa1de98676ea0f401e251c095b7447ccd40fae6c59d2d8f0209fe81",
+    "evaluation_sha256": "14fcb276c541381df7dccb1849a194b45ec60ba35ccd85b2db95001214c2d695",
+    "scope": "current-stage",
+    "verdict": "fail",
+    "reviewer": "Codex root heartbeat",
+    "evidence": [
+      {
+        "trial": 0,
+        "seed": 1064527006,
+        "verdict": "fail",
+        "video": "trial-0/mission-labeled.mp4",
+        "video_sha256": "41cf94e72499ec790b247d554f1b13a4d4d2a35f3f6d755900cb37f2981f70e3",
+        "timeseries_sha256": "c8e3df128cf4d7cb6ac134c2a5e3c0fecf0f71575771375e3dba4b6b316aee62",
+        "intervals": [
+          {
+            "time_s": [
+              0,
+              8
+            ],
+            "observation": "Goal-directed approach, trial0 begins with rear-goal turn; supported stop not completed by8s"
+          },
+          {
+            "time_s": [
+              8,
+              14
+            ],
+            "observation": "Approaches circle but remains outside .075m brake radius; no lower entry"
+          },
+          {
+            "time_s": [
+              14,
+              24
+            ],
+            "observation": "Stable stationary crouch,4feet, no fall/cargo loss; final goal distance0.155475m, belly clearance0.216425m, hold0, approach phase throughout"
+          }
+        ]
+      },
+      {
+        "trial": 1,
+        "seed": 780743383,
+        "verdict": "fail",
+        "video": "trial-1/mission-labeled.mp4",
+        "video_sha256": "b2c918427b11c0d2fb3a561caea7b2906d90ed840226ae43778e6871ea7235a3",
+        "timeseries_sha256": "cdd6757f45d0575e172303d10c27d64dd83d3933f5612e1c985c7a69717ec23c",
+        "intervals": [
+          {
+            "time_s": [
+              0,
+              8
+            ],
+            "observation": "Goal-directed approach, trial0 begins with rear-goal turn; supported stop not completed by8s"
+          },
+          {
+            "time_s": [
+              8,
+              14
+            ],
+            "observation": "Approaches circle but remains outside .075m brake radius; no lower entry"
+          },
+          {
+            "time_s": [
+              14,
+              24
+            ],
+            "observation": "Stable stationary crouch,4feet, no fall/cargo loss; final goal distance0.138220m, belly clearance0.229035m, hold0, approach phase throughout"
+          }
+        ]
+      }
+    ],
+    "criteria": [
+      "goal-directed walking",
+      "supported stop before lowering",
+      "controlled leg folding; measured belly clearance within 10cm inside circle",
+      "cargo retention",
+      "stable near-ground hold for 1s; contact optional"
+    ],
+    "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+    "method": "25 sampled native video frames per mission spanning0..23.96s; all1200 synchronized samples per mission; not continuous playback",
+    "decision": "repair",
+    "reason": "Both fresh full2m missions stall before brake at .138/.155m with .095/.121m/s command. Raise approach command floor .04->.20m/s outside unchanged .075m stop radius; preserve current trained folding policy and optimizer, fixed PPO/physics/contract."
+  }
+}
