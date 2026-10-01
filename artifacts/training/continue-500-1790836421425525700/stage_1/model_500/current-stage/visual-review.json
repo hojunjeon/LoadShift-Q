@@ -1,0 +1,167 @@
+{
+  "checkpoint_sha256": "15d38e6ad4565bb72ca7689f3035ab6384ace5fcc1bbd16c32ec6d62113acd25",
+  "evaluation_sha256": "bb8757eee33e75571dc5ad0b1527e83afa0ef77ab859658737e380fd2b73b89c",
+  "scope": "current-stage",
+  "verdict": "fail",
+  "reviewer": "Codex primary controller",
+  "evidence": [
+    {
+      "trial": 0,
+      "seed": 1069560614,
+      "verdict": "fail",
+      "video": "trial-0/mission-labeled.mp4",
+      "video_sha256": "bd113ea1b53e0e39ad9d2f00392ff9088515ffcfbe36224269333771b7326497",
+      "timeseries_sha256": "79a727541c244c38afab4dd4831fd9a9d9763a547385699c083cbcc690ffd1ba",
+      "sample_times_s": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        23.96
+      ],
+      "all_timeseries_samples_read": 1200,
+      "phase_intervals_s": {
+        "approach": [
+          0.02,
+          5.26
+        ],
+        "brake": [
+          5.28,
+          5.92
+        ],
+        "lower": [
+          5.94,
+          24.0
+        ]
+      },
+      "approach_supported_stop": {
+        "completed_s": 5.940000057220459,
+        "deadline_s": 8.0,
+        "lower_entry_feet": 4.0,
+        "lower_entry_distance_m": 0.05683029815554619
+      },
+      "visual_observations": [
+        "0..5s: purposeful walking toward yellow circle, upright robot and retained cargo",
+        "6..9s: controlled lowering with backward/lateral displacement",
+        "10..23.96s: stationary folded pose with retained cargo; belly ground contact cannot be visually certified from this camera"
+      ],
+      "failure": {
+        "no_belly_contact_all_24s": true,
+        "max_hold_s": 0.0,
+        "final_distance_m": 0.26836642622947693,
+        "final_base_height_m": 0.238521009683609,
+        "final_min_hfe_abs": 0.8239284157752991,
+        "final_min_kfe_abs": 2.0260584354400635,
+        "unsafe_contact_seen": false,
+        "cargo_lost_seen": false,
+        "timeout_s": 24.0
+      },
+      "assessment": "Docking unlearned; gait not degraded in these two missions. No successful touchdown/hold; no promotion."
+    },
+    {
+      "trial": 1,
+      "seed": 943281761,
+      "verdict": "fail",
+      "video": "trial-1/mission-labeled.mp4",
+      "video_sha256": "31be9a4324be1ea88afb43ac5f5b964b1ef61be2ce30980e8344b3999f90192f",
+      "timeseries_sha256": "3fc986ac5dd09ab2b4e8651e40c2b7ab9b19b539eb8c1b24a63ae5d3d2bacb1d",
+      "sample_times_s": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        23.96
+      ],
+      "all_timeseries_samples_read": 1200,
+      "phase_intervals_s": {
+        "approach": [
+          0.02,
+          5.3
+        ],
+        "brake": [
+          5.32,
+          6.0
+        ],
+        "lower": [
+          6.0200000000000005,
+          24.0
+        ]
+      },
+      "approach_supported_stop": {
+        "completed_s": 6.019999980926514,
+        "deadline_s": 8.0,
+        "lower_entry_feet": 4.0,
+        "lower_entry_distance_m": 0.0582667738199234
+      },
+      "visual_observations": [
+        "0..5s: purposeful walking toward yellow circle, upright robot and retained cargo",
+        "6..9s: controlled lowering with backward/lateral displacement",
+        "10..23.96s: stationary folded pose with retained cargo; belly ground contact cannot be visually certified from this camera"
+      ],
+      "failure": {
+        "no_belly_contact_all_24s": true,
+        "max_hold_s": 0.0,
+        "final_distance_m": 0.2477799355983734,
+        "final_base_height_m": 0.24937468767166138,
+        "final_min_hfe_abs": 0.8644856810569763,
+        "final_min_kfe_abs": 1.9784096479415894,
+        "unsafe_contact_seen": false,
+        "cargo_lost_seen": false,
+        "timeout_s": 24.0
+      },
+      "assessment": "Docking unlearned; gait not degraded in these two missions. No successful touchdown/hold; no promotion."
+    }
+  ],
+  "criteria": [
+    "goal-directed walking",
+    "supported stop before lowering",
+    "controlled leg folding and gentle belly touchdown inside circle",
+    "cargo retention",
+    "stable belly contact for 1s"
+  ],
+  "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+  "reviewed_at": "2026-10-01T16:38:33.727146+09:00",
+  "method": "25 native video frame samples per mission: every 1s from 0 to 23s plus 23.96s; all 1200 synchronized 20ms samples per mission. Sampled full time span, not continuous playback.",
+  "decision": "maintain",
+  "reason": "Both missions approach and stop within deadline with retained cargo and no fall. Lowering stalls without any belly contact; no concrete code/control/physics defect established. Same-stage autonomous learning continues."
+}
