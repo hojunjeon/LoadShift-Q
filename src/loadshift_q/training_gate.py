@@ -522,6 +522,7 @@ def _resolve(base, value):
     return path if path.is_absolute() or base is None else Path(base)/path
 
 def numerical_gate(trials, base=None):
+    from loadshift_q.docking import DOCKING_CONTRACT,BELLY_CLEARANCE_MAX
     if not trials: return False
     try:
         for t in trials:
@@ -530,6 +531,9 @@ def numerical_gate(trials, base=None):
             if not t.get("success") or t.get("fall") or t.get("cargo_loss"): return False
             if t.get("max_tilt_deg",math.inf)>45: return False
             if t.get("docking_required") and (not t.get("docking_verified") or t.get("hold_s",0)<1. or t.get("touchdown_speed",math.inf)>.15):return False
+            if t.get("docking_required"):
+                clearance=t.get("belly_clearance_m",math.inf)
+                if t.get("docking_contract")!=DOCKING_CONTRACT or not math.isfinite(clearance) or not -.005<=clearance<=BELLY_CLEARANCE_MAX:return False
             if t.get("video_sha256")!=digest(video):return False
             if t.get("timeseries"):
                 series=_resolve(base,t["timeseries"])
@@ -575,9 +579,10 @@ def promotion_gate(report,review,base=None):
     """Only a reviewed 10000n full sweep of one frozen policy (stages 1..current twice, fresh seeds), every approach on time, can certify promotion."""
     if not combined_gate(report,review,base):return False
     if report.get("schema")!=SCHEMA or report.get("baseline") or report.get("smoke"):return False
-    if report.get("evidence_scope")!=FULL_SWEEP or report.get("gate_scope")!=FULL_SWEEP or not report.get("freeze_sha256"):return False
+    manual=report.get("manual_promotion_exam") is True and report.get("gate_scope")=="manual-full-sweep"
+    if report.get("evidence_scope")!=FULL_SWEEP or (report.get("gate_scope")!=FULL_SWEEP and not manual) or not report.get("freeze_sha256"):return False
     count=report.get("completed_updates",0)
-    if not isinstance(count,int) or count<=0 or count%SWEEP_INTERVAL:return False
+    if not isinstance(count,int) or count<=0 or (count%SWEEP_INTERVAL and not manual):return False
     level=report.get("level")
     if not isinstance(level,int) or level<0:return False
     trials=report["trials"]

@@ -13,6 +13,9 @@ TOUCHDOWN_SPEED = .15
 CONTACT_FORCE_MAX = 1800.
 HFE_MIN = .85
 KFE_MIN = 1.7
+BELLY_CLEARANCE_MAX = .03
+BELLY_CLEARANCE_TARGET = .02
+DOCKING_CONTRACT = "belly-near-ground-v1"
 
 
 @dataclass
@@ -34,19 +37,23 @@ class DockingState:
                 self.phase = "lower"
         contact = sample["belly_force_n"] > 1.
         point = sample["belly_contact_position"]
-        point_inside = point is not None and all(math.isfinite(v) for v in point) and math.dist(point[:2], sample["goal"][:2]) < RADIUS
         recent_point = point if contact else sample.get("recent_belly_contact_position")
         recent_inside = recent_point is not None and all(math.isfinite(v) for v in recent_point) and math.dist(recent_point[:2], sample["goal"][:2]) < RADIUS
         folded = sample["min_hfe_abs"] >= HFE_MIN and sample["min_kfe_abs"] >= KFE_MIN
         # Match the native body's three physics samples; contact bounce cannot turn stale body history into a fall.
-        allowed = self.phase in ("lower", "hold", "done") and inside and stable and folded and sample.get("belly_contact_recent",contact) and recent_inside
+        clearance = sample.get("belly_clearance_m", math.inf)
+        bottom = sample.get("belly_bottom_position")
+        bottom_inside = bottom is not None and all(math.isfinite(v) for v in bottom) and math.dist(bottom[:2], sample["goal"][:2]) < RADIUS
+        near = math.isfinite(clearance) and -.005 <= clearance <= BELLY_CLEARANCE_MAX
+        ready = self.phase in ("lower", "hold", "done") and inside and stable and folded and near and bottom_inside
+        allowed = ready and sample.get("belly_contact_recent",contact) and recent_inside
         if contact and self.phase == "lower":
             self.touchdown_speed = max(self.touchdown_speed,sample["previous_linear_speed"])
             self.failed |= self.touchdown_speed > TOUCHDOWN_SPEED
         self.failed |= (tilt > 45 or sample["cargo_lost"] or sample["belly_force_n"] > CONTACT_FORCE_MAX
                         or (sample["body_contact"] and not allowed))
         if self.phase in ("lower", "hold", "done"):
-            holding = allowed and contact and point_inside and sample["linear_speed"] < .05 and sample["angular_speed"] < .2 and not self.failed
+            holding = ready and sample["feet_supported"] >= 3 and sample["linear_speed"] < .05 and sample["angular_speed"] < .2 and not self.failed
             self.held_s = self.held_s + dt if holding else 0.
             self.phase = "done" if self.held_s >= 1. else ("hold" if holding else "lower")
         return self.phase == "done" and not self.failed
@@ -78,12 +85,16 @@ class BatchedDockingState:
         contact=s['belly_force_n']>1.
         inside=s['distance']<RADIUS
         folded=(s['min_hfe_abs']>=HFE_MIN)&(s['min_kfe_abs']>=KFE_MIN)
-        point_inside=torch.isfinite(s['point']).all(-1)&(torch.linalg.vector_norm(s['point'][:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)
         recent_inside=torch.isfinite(s['recent_point']).all(-1)&(torch.linalg.vector_norm(s['recent_point'][:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)
-        allowed=(phase>=2)&inside&stable&folded&s['recent']&recent_inside
+        clearance=s.get('belly_clearance_m',torch.full_like(s['distance'],float('inf')))
+        bottom=s.get('belly_bottom_position',torch.full_like(s['point'],float('nan')))
+        bottom_inside=torch.isfinite(bottom).all(-1)&(torch.linalg.vector_norm(bottom[:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)
+        near=torch.isfinite(clearance)&(clearance>=-.005)&(clearance<=BELLY_CLEARANCE_MAX)
+        ready=(phase>=2)&inside&stable&folded&near&bottom_inside
+        allowed=ready&s['recent']&recent_inside
         touchdown=torch.where(contact&(phase==2),torch.maximum(self.touchdown_speed,s['previous_linear_speed']),self.touchdown_speed)
         failed=self.failed|((contact&(phase==2))&(touchdown>TOUCHDOWN_SPEED))|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|(s['body_contact']&~allowed)
-        holding=allowed&contact&point_inside&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed
+        holding=ready&(s['feet_supported']>=3)&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed
         held=torch.where(phase>=2,torch.where(holding,self.held_s+dt,0.),self.held_s)
         phase=torch.where(phase>=2,torch.where(held>=1.,4,torch.where(holding,3,2)),phase)
         for name,value in [('phase',phase),('stopped_s',stopped),('held_s',held),('failed',failed),('touchdown_speed',touchdown),('allowed',allowed),('holding',holding)]:

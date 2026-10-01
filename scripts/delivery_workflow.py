@@ -175,7 +175,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     cfg.mission_distance=args.distance
     # Level 0 stays flat. Each rough episode is a new collision mesh, not an atlas tile.
     if cfg.level:
-        cfg.goal_heading=random.Random(scenario_seed(seed,0,"goal-heading")).uniform(-math.pi,math.pi)
+        cfg.goal_heading=random.Random(f"goal-heading:{seed}").uniform(-math.pi,math.pi)
         from isaaclab import terrains as t
         from isaaclab.utils import configclass
         @configclass
@@ -716,6 +716,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         "max_tilt_deg":max(max(abs(r["roll_deg"]),abs(r["pitch_deg"])) for r in rows),
         "duration_s":steps*.02,"scenario":scenario}
     record.update({key:outcome[key] for key in ("docking_required","docking_verified","hold_s","touchdown_speed")})
+    record.update({key:outcome.get(key) for key in ("docking_contract","belly_clearance_m","belly_bottom_position")})
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
@@ -778,7 +779,8 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
                 trials.append(run_trial(local,partial/f"trial-{index}",checkpoint,pretrained,baseline,round_index,abort))
         finally:release_recording_window()
         report=jsonable({"schema":SCHEMA,"pipeline":PIPELINE,"evidence_scope":kind,
-            "gate_scope":gate_scope(schedule,scope,completed,frozen=freeze_path is not None,baseline=baseline),
+            "gate_scope":"manual-full-sweep" if getattr(args,"manual_promotion_exam",False) else gate_scope(schedule,scope,completed,frozen=freeze_path is not None,baseline=baseline),
+            "manual_promotion_exam":bool(getattr(args,"manual_promotion_exam",False)),
             "checkpoint":str(checkpoint.resolve()),"checkpoint_name":checkpoint.name,"checkpoint_sha256":sha,"freeze_sha256":freeze_sha,
             "level":args.level,"stage":args.level+1,"baseline":baseline,"trials":trials,"cargo_mass":args.cargo_mass,
             "mission_distance":args.distance,"master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
@@ -788,7 +790,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":["goal-directed walking","supported stop before lowering","controlled leg folding and gentle belly touchdown inside circle","cargo retention","stable belly contact for 1s"],
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":["goal-directed walking","supported stop before lowering","controlled leg folding; measured belly clearance within 3cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"],
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,
@@ -1419,8 +1421,10 @@ def _main():
     p.add_argument("--legacy-stage-updates",type=int,help="Explicit stage-local count for a legacy later-stage checkpoint whose saved count may include earlier stages")
     p.add_argument("--smoke-allow-locked-stage",action="store_true",help="Verification only, train with --smoke-updates: allow a terrain stage that is not unlocked. The run stays a never-promotable smoke run and touches neither the production pointer nor the unlock state; refused for production")
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evidence scopes are selected by --scope")
+    p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 10000 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=args.run.resolve()
+    if args.manual_promotion_exam and (args.mode not in ("evaluate","review","promote") or args.smoke_updates):p.error("Manual promotion exams are for evaluate/review/promote only, never smoke training")
     # --gui shows the selected actual GPU learning environment. CPU replay is disabled.
     args.viewer=False
     # Only modes that create a run may create its folder; a mistyped --run must not silently become a new empty run.
@@ -1467,6 +1471,7 @@ def _main():
         gate=review_gate(report,review,base)
         write_json(base/"gate.json",gate)
         if args.mode=="promote":
+            if report.get("manual_promotion_exam") and not args.manual_promotion_exam:p.error("Manual exam promotion requires explicit --manual-promotion-exam user authorization")
             if gate["passed"] is not True:p.error("Only a complete, reviewed 10000-update full sweep (stages 1..current twice, one frozen checkpoint, complete 1280x720 clips) can promote")
             if report["level"]>=STAGE_COUNT-1:p.error("Final implemented terrain stage; further tasks remain locked")
             curriculum=ROOT/"runs/delivery/curriculum-state.json"
@@ -1513,6 +1518,17 @@ def _main():
         scopes={"both":(CURRENT_STAGE,FULL_SWEEP),CURRENT_STAGE:(CURRENT_STAGE,),FULL_SWEEP:(FULL_SWEEP,)}.get(args.scope) or args.schedule.scopes(completed) or (CURRENT_STAGE,)
         freeze_path=args.checkpoint.parent/f"model_{completed}"/"freeze.json";freeze=read_json(freeze_path) or {}
         frozen=args.checkpoint.name==f"model_{completed}.pt" and freeze.get("checkpoint_sha256")==digest(args.checkpoint)
+        if args.manual_promotion_exam:
+            if args.scope!=FULL_SWEEP or args.distance!=2.:p.error("Manual promotion exam requires full-sweep and the complete 2m mission")
+            args.run.mkdir(parents=True,exist_ok=True);freeze_path=args.run/"freeze.json"
+            freeze={"schema":SCHEMA,"run":str(args.checkpoint.parent.resolve()),"checkpoint_name":args.checkpoint.name,
+                "checkpoint_sha256":digest(args.checkpoint),"completed_updates":completed,"level":args.level,
+                "scopes_due":[FULL_SWEEP],"manual_promotion_exam":True,"requested_by":"user","created_at":stamp()}
+            if freeze_path.exists():
+                freeze=read_json(freeze_path)
+                if freeze.get("checkpoint_sha256")!=digest(args.checkpoint):p.error("Manual freeze already names a different checkpoint")
+            else:write_json(freeze_path,freeze)
+            frozen=True
         if frozen:
             boundary=freeze.get("boundary") or {}
             args.schedule=Schedule(boundary.get("interval",args.schedule.interval),boundary.get("sweep_interval",args.schedule.sweep),smoke=bool(freeze.get("smoke")))

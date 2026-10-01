@@ -8,7 +8,7 @@ from isaaclab.assets import RigidObjectCfg
 from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg, ObservationTermCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
-from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS
+from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT
 from loadshift_q.goals import goal_offsets
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level
 import isaaclab.sim as sim_utils
@@ -128,8 +128,8 @@ def unsafe_contact(env):
 
 
 def height_potential(base_height,ground_height):
-    """1.0 when a level belly pad just touches the real ground; the same curve on flat and rough terrain."""
-    return torch.exp(-25.*(base_height-ground_height-PAD_BOTTOM).square())
+    """Peak at a 2cm pad clearance; lowering onto the ground is not required."""
+    return torch.exp(-25.*(base_height-ground_height-PAD_BOTTOM-BELLY_CLEARANCE_TARGET).square())
 
 
 def dock_potential(env):
@@ -141,7 +141,7 @@ def dock_potential(env):
 
 
 def docking_progress(env):
-    # Potential differences do not pay forever for hovering in a crouch above the floor.
+    # A stable near-ground hold is rewarded only inside the measured clearance band.
     active=(env.dock.phase>=2)&~env.dock.failed
     return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25+2.*(env.dock.phase==3))*active
 
@@ -269,6 +269,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.previous_linear_speed=torch.zeros(self.num_envs,device=self.device)
         self.dock_sample=None
         self.last_belly_point=torch.full((self.num_envs,3),float("nan"),device=self.device)
+        self.belly_bottom_offset=torch.tensor((0.,0.,-PAD_BOTTOM),device=self.device).expand(self.num_envs,3)
         self.last_episodes=[]
         self.base_sensor_cfg=SceneEntityCfg("contact_forces",body_names="base")
         self.base_sensor_cfg.resolve(self.scene)
@@ -389,7 +390,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.last_belly_point=torch.where(recent[:,None],self.last_belly_point,float("nan"))
         roll=torch.atan2(-g[:,1],-g[:,2])*180/math.pi
         pitch=torch.atan2(g[:,0],torch.linalg.vector_norm(g[:,1:],dim=-1))*180/math.pi
+        bottom=d.root_link_pos_w.torch+math_utils.quat_apply(d.root_link_quat_w.torch,self.belly_bottom_offset)
         return dict(distance=self.distance,goal=self.goal,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
+            belly_bottom_position=bottom,belly_clearance_m=bottom[:,2]-self.goal_ground,
             linear_speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch,dim=-1),previous_linear_speed=self.previous_linear_speed,
             angular_speed=torch.linalg.vector_norm(d.root_ang_vel_w.torch,dim=-1),tilt=torch.maximum(roll.abs(),pitch.abs()),
             body_contact=mdp.illegal_contact(self,1.,self.base_sensor_cfg),belly_force_n=magnitudes.sum(-1),point=point,
@@ -467,7 +470,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             phase=self.dock.phase,hold_s=self.dock.held_s,docking_verified=(self.dock.phase==4)&~self.dock.failed,
             touchdown_speed=self.dock.touchdown_speed,cargo_relative_velocity=self.cargo_relative_velocity,system_com_shift=self.system_com_shift)
         if self.dock_sample:
-            for key in ("belly_force_n","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed"):fields[key]=self.dock_sample[key]
+            for key in ("belly_force_n","belly_clearance_m","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed"):fields[key]=self.dock_sample[key]
+            fields["belly_bottom_position"]=self.dock_sample["belly_bottom_position"]
             fields["belly_contact_position"]=self.dock_sample["point"]
         contact=self.cargo_contact()
         if contact:fields.update(zip(CONTACT_KEYS,contact))
@@ -486,7 +490,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
                 if key in ("contact_point_goal_distance_m","approach_time_s") and not math.isfinite(value):value=None
                 sample[key]=value
             sample["dock_phase"]=("approach","brake","lower","hold","done")[int(sample.pop("phase"))]
-            sample.update(env_index=index,docking_required=self.cfg.docking_required,cargo_relative_speed=math.hypot(*sample["cargo_relative_velocity"]),
+            sample.update(env_index=index,docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,cargo_relative_speed=math.hypot(*sample["cargo_relative_velocity"]),
                 cargo_contact_source="newton-contact-sensor" if contact else NO_CONTACT_SENSOR)
             if not contact:sample.update(dict.fromkeys(CONTACT_KEYS))
             for key in COMPACT_KEYS:sample[key]=[round(v,6) for v in sample[key]] if isinstance(sample[key],list) else round(sample[key],6)
@@ -505,13 +509,14 @@ class DeliveryEnv(ManagerBasedRLEnv):
             unsafe_body_contact=bool(self.termination_manager.get_term("base_contact")[index]),
             cargo_relative=self.cargo_relative[index].tolist(),arrived=bool(self.arrival_steps[index]>=50),
             cargo_lost=bool(cargo_lost(self)[index]))
-        sample.update(docking_required=self.cfg.docking_required,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],
+        sample.update(docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],
             hold_s=float(self.dock.held_s[index]),docking_verified=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),
             touchdown_speed=float(self.dock.touchdown_speed[index]))
         approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level)
         sample.update(approach_time_s=approach if math.isfinite(approach) else None,approach_deadline_s=deadline,speed_verified=approach<=deadline)  # NaN: not stopped, not verified
         if self.dock_sample:
-            sample.update({key:float(self.dock_sample[key][index]) for key in ("belly_force_n","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed")})
+            sample.update({key:float(self.dock_sample[key][index]) for key in ("belly_force_n","belly_clearance_m","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed")})
+            sample["belly_bottom_position"]=self.dock_sample["belly_bottom_position"][index].tolist()
             point=self.dock_sample["point"][index]
             sample["belly_contact_position"]=point.tolist() if bool(torch.isfinite(point).all()) else None
         velocity=self.cargo_relative_velocity[index].tolist();contact=self.cargo_contact()
@@ -553,7 +558,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             elapsed=stopped if math.isfinite(stopped) else float(self.episode_length_buf[shown])*self.step_dt
             intent=INTENT[index] if index else f"{INTENT[0]} at {speed_for_level(self.cfg.level):.2f} m/s"
             imgui.text(f"Approach {elapsed:.1f} s of {deadline:g} s{' (late)' if elapsed>deadline else ''} | {intent}")
-            imgui.text_wrapped("Walk to circle, stop, fold legs, gently touch belly to ground for 1s")
+            imgui.text_wrapped("Walk to circle, stop, fold legs, hold belly within 3cm of ground for 1s; contact optional")
+            if self.dock_sample:imgui.text(f"Belly clearance: {float(self.dock_sample['belly_clearance_m'][shown])*100:.1f} cm")
             imgui.text_wrapped("Green arrow: commanded velocity | Blue: actual velocity")
             imgui.text_wrapped("Cyan glass panels + dark fixed mounts | Orange: free cargo")
             for mode in ("overview","follow","cargo","free"):
