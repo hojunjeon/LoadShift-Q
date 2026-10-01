@@ -22,17 +22,22 @@ powershell -ExecutionPolicy Bypass -File scripts\setup_local.ps1   # 최초 1회
 Isaac Lab은 `vendor/IsaacLab`에 `v3.0.0-EA`로 고정된다. 상세 내용과 검증 결과는 [docs/LOCAL_SETUP.md](docs/LOCAL_SETUP.md).
 
 ## 운송 학습
-```powershell
-python scripts/checkpoint_workflow.py train --gui
-```
-공식 ANYmal C 보행 정책에서 시작해 누적 500·1000·1500 경계마다 저장·영상·수치 평가를 진행한다. 매 에피소드 scene 재생성을 위한 현재 기본은 단일 환경이다. [중단·재개·자동 교정과 검증 범위](docs/DELIVERY_WORKFLOW.md).
 
-최신 승급은 **1→…→현재 단계**를 새 맵으로 두 번 순회하고, 원 안에 정지한 뒤 다리를 굽혀 배를 지면에 1초 안정적으로 대야 통과한다. `$loadshift-gui-learning`과 GPT 6.1 Sol high 기본 속도 컨트롤러는 [새 실행 계약](docs/BELLY_DOCKING_WORKFLOW.md)을 따른다.
+학습은 중단 없이 이어지는 **하나의 GUI 파이프라인**이다. 공식 ANYmal C 보행 정책에서 시작해 사용자 단계 **1..9**(정적 지형 level 0..8)를 차례로 학습하며, 500·10000 경계에서 끝나거나 하트비트·승인을 기다리지 않는다. 완료 PPO 업데이트는 **단계별(stage-local)** 로만 센다. 전체 누적 카운터는 없고, 승급하면 새 단계의 카운터가 0에서 시작한다. 한 업데이트는 고정 프로필의 8192 환경 × 32 전이이며 GUI에는 환경 1개만 보인다. 최신 실행 계약은 [GUI 학습과 배 접촉 도착 심사](docs/BELLY_DOCKING_WORKFLOW.md)다.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/gui_learning.ps1 -Mode Install
 powershell -ExecutionPolicy Bypass -File scripts/gui_learning.ps1 -Mode Start
 ```
+
+직접 실행은 `python scripts/delivery_workflow.py train --gui --run runs/delivery/my-run --stage 1`이다. `python scripts/checkpoint_workflow.py train --gui`도 같은 실행기로 전달된다.
+
+- **증거는 파이프라인이 만들고 판정하지 않는다.** 단계별 완료 업데이트가 500의 배수일 때마다 정확한 동결 `model_<N>.pt`와 그 정책의 현재 단계 새 시드 전체 2m 미션 2개(전체 영상·시계열·수치)를 남긴다. 10000의 배수에는 같은 pt로 단계 1..현재를 두 번씩 평가한 증거를 더한다. 평가는 새 시드와 랜덤 맵이며 평가 중 가중치를 학습하지 않는다.
+- **판정은 외부 30분 하트비트가 한다.** 가장 최근 *완료된* 500 증거는 현재 단계의 유지(maintain)/교정(repair)에만 쓴다. 가장 최근 *완료된* 10000 증거만 유지/교정/승급(promote)에 쓰며, 승급에는 단계 1..현재 두 순회의 전 미션이 영상과 수치를 모두 통과해야 한다. 실패·보류·불확실이면 같은 단계에서 계속 학습한다. 승급 뒤 파이프라인이 `awaiting_stage_change`로 핸드오프하면 `resume --gui`로 새 단계를 시작하고, 단계 9에서는 승급 없이 교육과정 완료로 보고하며 학습을 이어 간다.
+- **성공 기준:** 목표 원 안에서 발 3개 이상 지지로 0.5초 정지, 다리 굽힘, 원 안의 실제 부드러운 배 패드 지면 접촉, 화물 보존 1초 안정 유지.
+- **중단은 사용자만 한다.** 낙상·정체·실패·심사 보류·교정 횟수·게시 오류는 수정 후 재시작할 사유이며 교정 횟수 제한은 없다.
+
+**현재 상태 (2026-10-01):** 사용자 stop이 활성이다(`runs/delivery/active-run.json`이 가리키는 마지막 run의 `state.json`: `user_stopped=true`, 2026-10-01 08:15 기록). 명시적 사용자 재개 요청 전까지 학습을 재시작하지 않는다. 이 계약으로 학습한 배 접촉 도착의 성공은 아직 확인하지 못했다(UNVERIFIED). 이전 계약("누적 500·1000·1500 경계에서 저장·평가 후 정지, 단일 환경")의 절차와 실행 근거는 [과거 문서](docs/DELIVERY_WORKFLOW.md)에 그대로 보존한다. 과거 실행은 모두 단계 1이었으므로 그 누적 수는 단계 1의 단계별 카운터와 같다. 배 접촉 정지 반경(.15m→.075m), 지면 기준 높이 잠재값, 보정된 상대 속도 보상, 트레이 마찰(1.0→.08) 같은 코드·자산 수정과 험지 동기 reset은 계약으로 정리됐지만 production run이 이 수정으로 학습한 결과는 없다(효과 UNVERIFIED, Trainlog는 적용 시점에 기록).
 
 ## 연구 비교군
 
@@ -44,6 +49,8 @@ powershell -ExecutionPolicy Bypass -File scripts/gui_learning.ps1 -Mode Start
 - Proposed: sensor-history payload estimator + conditioned PPO actor
 
 ## 로컬 전략
+초기 계획이며 1~3번의 환경 수 확장 순서는 현재 GUI 학습에 적용하지 않는다. 현재 GUI 학습은 `configs/gui_learning.json`의 고정 8192 환경 프로필이다. 사용자가 승인한 자원 측정 도구는 평지 단계 1에서 8192와 12288을 비교하는 `scripts/resource_probe.py`이다(유휴·독점 GPU가 아니면 거부하고, 외부 compute 프로세스·사람 stop·코드 드리프트에서는 추천하지 않는다). 실제 GPU 측정 결과는 아직 없고 추천은 root의 최종 측정을 기다린다. 험지 단계의 처리량과 VRAM 최대치는 측정하지 않았다(UNVERIFIED).
+
 1. 1 env physics smoke test
 2. 8/16/32 env benchmark
 3. VRAM/throughput 기반으로 64/128 env 확장
@@ -79,6 +86,9 @@ docs/
 - [단계별 지형·적재 균형 실험](docs/BALANCE_EXPERIMENTS.md): 새 랜덤 험지 생성, GPU 정지 균형 기준 실험, 실제 결과와 재현 명령.
 - [초기 체크포인트 미션·영상](docs/INITIAL_MISSION.md): 8kg 적재·전방 2m 목표, 평지·랜덤 요철의 실제 GPU 재생 결과.
 - [GUI 학습·체크포인트 실행](docs/CHECKPOINT_WORKFLOW.md): 실시간 PPO 학습, 화면 없는 학습, 저장 정책 재생·녹화 명령과 확인 결과.
-- [상자 운송·500 경계 평가](docs/DELIVERY_WORKFLOW.md): 새 기본 경로, 사전학습 이식, 자유 화물, 목적지, 영상·수치 gate와 자동 개입.
+- [GUI 학습과 배 접촉 도착 심사](docs/BELLY_DOCKING_WORKFLOW.md): **최신 실행 계약.** 지속 파이프라인, 단계별 카운터, 500·10000 증거, 30분 하트비트 판정, 사용자 전용 중단, 배 접촉 성공 기준.
+- [상자 운송·500 경계 평가 (과거 계약)](docs/DELIVERY_WORKFLOW.md): 이전 500 경계 정지·3-trial 계약과 2026-09-30 실행 근거를 보존한 문서. 사전학습 이식, 자유 화물, 목적지 설명 포함. 현재 성공·승급 규칙이 아니다.
 - [상자 내부 화물·험지 조사](docs/TERRAIN_AND_CARGO_RESEARCH.md): 사용자 정정에 따른 주 물리 모델, 논문·공식 구현 근거와 geometry/contact 검증.
-- [난이도 통과 기반 학습 설계](docs/CURRICULUM_DESIGN.md): 지정 YouTube 레퍼런스, L0–L8 구성, 랜덤 맵·화물·재난 조건과 승급 gate.
+- [난이도 통과 기반 학습 설계 (초기 연구 설계)](docs/CURRICULUM_DESIGN.md): 지정 YouTube 레퍼런스, L0–L8 구성, 랜덤 맵·화물·재난 조건과 초기 승급 gate 초안. 현재 승급 규칙은 최신 실행 계약이 우선한다.
+
+현재 GUI·속도·상자 수정 결과: [수정 보고](docs/CONTINUOUS_PIPELINE_CHANGE_REPORT.md). 실제 산출물 위치: [경로](docs/ARTIFACT_PATHS.md), 실행별 `artifact-paths.json`.

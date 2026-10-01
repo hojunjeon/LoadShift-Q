@@ -4,6 +4,10 @@ import math
 
 # Calibration knobs for the simulated belly touchdown, in SI units.
 RADIUS = .25
+# The base must stop this close to the destination centre. The belly contact point can sit ~.16 m from the base centre
+# (pad half length .15), so only a stop well inside RADIUS keeps a gentle touch inside it. Phase entry and the walking
+# command's stop share this one value. Tightening the stop does not relax any success clause.
+BRAKE_RADIUS = .075
 TILT_DEG = 10.
 TOUCHDOWN_SPEED = .15
 CONTACT_FORCE_MAX = 1800.
@@ -24,7 +28,7 @@ class DockingState:
         stable = sample["speed"] < .05 and tilt <= TILT_DEG
         inside = sample["distance"] < RADIUS
         if self.phase in ("approach", "brake"):
-            self.phase = "brake" if sample["distance"] < .15 else "approach"
+            self.phase = "brake" if sample["distance"] < BRAKE_RADIUS else "approach"
             self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stable and sample["feet_supported"] >= 3 else 0.
             if self.stopped_s >= .5:
                 self.phase = "lower"
@@ -57,6 +61,9 @@ class BatchedDockingState:
         self.held_s=torch.zeros(count,device=device,dtype=torch.float64)
         self.failed=torch.zeros(count,device=device,dtype=torch.bool)
         self.touchdown_speed=torch.zeros(count,device=device)
+        # Read-only telemetry of the last update: which worlds currently satisfy `allowed` / `holding`. Never used in the logic.
+        self.allowed=torch.zeros(count,device=device,dtype=torch.bool)
+        self.holding=torch.zeros(count,device=device,dtype=torch.bool)
 
     def reset(self, ids):
         for value in vars(self).values(): value[ids]=0
@@ -65,7 +72,7 @@ class BatchedDockingState:
         import torch
         stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
         approach=self.phase<2
-        phase=torch.where(approach,torch.where(s['distance']<.15,1,0),self.phase)
+        phase=torch.where(approach,torch.where(s['distance']<BRAKE_RADIUS,1,0),self.phase)
         stopped=torch.where(approach&(phase==1)&stable&(s['feet_supported']>=3),self.stopped_s+dt,0.)
         phase=torch.where(approach&(stopped>=.5),2,phase)
         contact=s['belly_force_n']>1.
@@ -79,6 +86,6 @@ class BatchedDockingState:
         holding=allowed&contact&point_inside&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed
         held=torch.where(phase>=2,torch.where(holding,self.held_s+dt,0.),self.held_s)
         phase=torch.where(phase>=2,torch.where(held>=1.,4,torch.where(holding,3,2)),phase)
-        for name,value in [('phase',phase),('stopped_s',stopped),('held_s',held),('failed',failed),('touchdown_speed',touchdown)]:
+        for name,value in [('phase',phase),('stopped_s',stopped),('held_s',held),('failed',failed),('touchdown_speed',touchdown),('allowed',allowed),('holding',holding)]:
             setattr(self,name,torch.where(active,value,getattr(self,name)))
         return (self.phase==4)&~self.failed

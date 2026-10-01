@@ -1,19 +1,84 @@
 """Small, dependency-free boundary and evidence gate contract."""
+from dataclasses import dataclass
 from pathlib import Path
 import hashlib
+from datetime import datetime
 import json
 import math
+import os
+import time
+from loadshift_q.mission_speed import approach_deadline
 
 SCHEMA = "delivery49-bellydock-v2"
+PIPELINE = "continuous-stage-v1"
 STAGE_COUNT = 9
+BOUNDARY_INTERVAL = 500
+SWEEP_INTERVAL = 10000
+CURRENT_STAGE = "current-stage"
+FULL_SWEEP = "full-sweep"
+FRAME_SIZE = (1280,720)
+RETRY_UPDATES = (10,25,50,100,250,500)
+CONTROL_RANK = {"promote":1,"repair":2,"stop":3}
+MUTABLE_FILES = ("READY.json","WRITING.json","FAILED.json","INTERRUPTED.json","visual-review.json","gate.json")
+
+def stamp():
+    return datetime.now().astimezone().isoformat(timespec="seconds")
+
+@dataclass(frozen=True)
+class Schedule:
+    """Stage-local evidence boundaries. They generate evidence; they never end, judge or promote training."""
+    interval: int = BOUNDARY_INTERVAL
+    sweep: int = SWEEP_INTERVAL
+    smoke: bool = False
+
+    def __post_init__(self):
+        if not (isinstance(self.interval,int) and isinstance(self.sweep,int) and 0<self.interval<=self.sweep and self.sweep%self.interval==0):
+            raise ValueError("Sweep interval must be a positive multiple of the evidence interval")
+
+    def scopes(self, completed):
+        """Evidence kinds due at exactly this stage-local update count."""
+        if completed<=0 or completed%self.interval:return ()
+        return (CURRENT_STAGE,FULL_SWEEP) if completed%self.sweep==0 else (CURRENT_STAGE,)
+
+    def next(self, completed, scope=CURRENT_STAGE):
+        if completed<0:raise ValueError("completed updates must be nonnegative")
+        step=self.sweep if scope==FULL_SWEEP else self.interval
+        return (completed//step+1)*step
+
+def gate_scope(schedule, scope, completed, frozen=True, baseline=False):
+    """Label evidence by what it may later support; only a full sweep is promotion-eligible after review."""
+    if baseline:return "baseline-gait"
+    if schedule.smoke:return "smoke-diagnostic"
+    if not frozen or scope not in schedule.scopes(completed):return "diagnostic"
+    return FULL_SWEEP if scope==FULL_SWEEP else "current-stage-evidence"
 
 def exam_schedule(level):
     if not isinstance(level,int) or level < 0:raise ValueError("Nonnegative terrain level required")
     return [(round_index,stage) for round_index in range(2) for stage in range(level+1)]
 
+def mission_schedule(scope, level):
+    """Current-stage evidence is two missions of this stage; a full sweep is stages 1..current twice, in order."""
+    if scope==FULL_SWEEP:return exam_schedule(level)
+    if scope==CURRENT_STAGE:
+        if not isinstance(level,int) or level < 0:raise ValueError("Nonnegative terrain level required")
+        return [(round_index,level) for round_index in range(2)]
+    raise ValueError("Unknown evidence scope")
+
 def scenario_seed(master,episode,split):
     if split not in ("train","evaluation"):raise ValueError("Unknown scenario split")
     return int.from_bytes(hashlib.sha256(f"LoadShift-Q:{split}:{master}:{episode}".encode()).digest()[:4],"little")%2**31
+
+def evidence_seeds(checkpoint_sha256, master, completed, scope, count):
+    """Distinct per mission, per scope and per frozen checkpoint; independent of the training episode counter."""
+    seeds=[]
+    for index in range(count):
+        attempt=0
+        while True:
+            seed=int.from_bytes(hashlib.sha256(f"belly-evidence:{scope}:{checkpoint_sha256}:{master}:{completed}:{index}:{attempt}".encode()).digest()[:4],"little")%2**31
+            if seed not in seeds:break
+            attempt+=1
+        seeds.append(seed)
+    return seeds
 
 def needs_correction(episodes):
     recent=episodes[-10:]
@@ -24,54 +89,460 @@ def needs_correction(episodes):
         return "No meaningful goal progress in the last 10 episodes"
     return None
 
-def next_boundary(completed: int) -> int:
+def next_boundary(completed: int, interval: int = BOUNDARY_INTERVAL) -> int:
     if completed < 0: raise ValueError("completed updates must be nonnegative")
-    return (completed//500+1)*500
+    return (completed//interval+1)*interval
 
 def training_signal(episodes, action="", user_stop=False):
     """Failures request correction; only a user stop ends learning."""
     return {"user_stopped":user_stop or action=="stop", "maintenance":action=="repair",
         "correction_needed":needs_correction(episodes)}
 
-def recovery_metadata(state, infos, resume_user_stop=False):
-    """Continue/correct any saved v2 update without a boundary or retry-count gate."""
-    completed=infos.get("completed_updates")
-    if infos.get("schema")!=SCHEMA or not isinstance(completed,int) or completed<0:
+def read_json(path, default=None):
+    try:return json.loads(Path(path).read_text(encoding="utf-8"))
+    except (OSError,ValueError):return default
+
+def merge_control(existing, new):
+    """Human stop is sticky and repair outranks a pending promotion; a lower request never replaces a higher one."""
+    rank=CONTROL_RANK.get(new.get("action"),0)
+    if not rank:raise ValueError("Unknown control action")
+    existing=existing if isinstance(existing,dict) else {}
+    return existing if CONTROL_RANK.get(existing.get("action"),0)>rank else new
+
+def write_control(run, action, **payload):
+    path=Path(run)/"control.json";existing=read_json(path)
+    merged=merge_control(existing,{"action":action,"requested_at":stamp(),**payload})
+    if merged is not existing:write_json(path,merged)
+    return merged
+
+def stage_counter(infos, asserted=None):
+    """Stage-local completed updates for any saved v2 checkpoint.
+
+    Stage 1 legacy counts were never shared with another stage and migrate as saved. A legacy later-stage count may
+    include earlier stages, so it is refused unless the operator asserts the stage-local count explicitly.
+    """
+    count=infos.get("completed_updates");level=infos.get("level")
+    if (infos.get("schema")!=SCHEMA or not isinstance(count,int) or isinstance(count,bool) or count<0
+            or not isinstance(level,int) or isinstance(level,bool) or not 0<=level<STAGE_COUNT):
         raise ValueError("Recovery requires a valid current-schema checkpoint count")
-    if state.get("completed_updates")!=completed or state.get("level")!=infos.get("level"):
-        raise ValueError("Recovery state/count/level does not match saved checkpoint")
-    if (state.get("user_stopped") or state.get("stop_reason")=="User requested safe stop") and not resume_user_stop:
+    if infos.get("counter_scope")=="stage":
+        if asserted is not None:raise ValueError("Stage-local checkpoints need no legacy count assertion")
+        return {"stage_updates":count,"migration":infos.get("migration")}
+    if level==0:
+        if asserted is not None and asserted!=count:raise ValueError("Stage 1 legacy counts migrate as saved; the assertion differs")
+        updates,kind=count,"legacy-stage1"
+    else:
+        if asserted is None:raise ValueError("A legacy later-stage count may include earlier stages; pass the explicit stage-local count")
+        if not isinstance(asserted,int) or isinstance(asserted,bool) or not 0<=asserted<=count:raise ValueError("Asserted stage-local count must lie within the legacy count")
+        updates,kind=asserted,"legacy-asserted"
+    return {"stage_updates":updates,"migration":{"kind":kind,"legacy_completed_updates":count,"legacy_level":level,"stage_updates":updates}}
+
+def effective_status(state):
+    """Run status before a late human stop was stamped on it: a crash stays a crash."""
+    return state.get("status_before_user_stop") if state.get("status")=="stopped" and "status_before_user_stop" in state else state.get("status")
+
+def human_stop(state, control=None):
+    """A human stop is in the run state, or in its control file even if the process had already ended."""
+    return bool(state.get("user_stopped") or state.get("status")=="stopped" or state.get("stop_reason")=="User requested safe stop"
+        or (isinstance(control,dict) and control.get("action")=="stop"))
+
+def unfinished(state):
+    """No final state was written: crash, kill, power loss, or a start that failed. The caller holds the GPU lock, so nothing is alive."""
+    return effective_status(state) in ("training","starting") or bool(state.get("bootstrap_failed"))
+
+def crash_recovery(state):
+    """Recovery of an unfinished run. Its own state, not a checkpoint, is the authority on the actual count and lineage.
+
+    The durable checkpoint can be older than the last recorded count; those updates are lost weights. The completed count is
+    never reset: the last recorded actual count continues, and the restored policy count is recorded beside it.
+    """
+    lineage=state.get("lineage");actual=state.get("completed_updates");restored=state.get("restored_policy_count")
+    needed=("level","cargo_mass","mission_distance","master_seed","recovery_attempts","next_episode")
+    if not isinstance(lineage,dict) or any(key not in lineage for key in needed) or not isinstance(state.get("checkpoint"),str):
+        raise ValueError("The unfinished run recorded no durable checkpoint and lineage (state written by older code); recover it by hand")
+    if lineage["level"]!=state.get("level") or not all(isinstance(v,int) and not isinstance(v,bool) for v in (actual,restored)) or not 0<=restored<=actual:
+        raise ValueError("The unfinished run's recorded level or counts are inconsistent")
+    lost=actual-restored
+    rollback=None if not lost else {"kind":"crash-rollback" if effective_status(state) in ("training","starting") else "bootstrap-rollback",
+        "actual_count":actual,"restored_policy_count":restored,"lost_policy_updates":lost,"checkpoint":state["checkpoint"],
+        "recorded_status":effective_status(state),"note":"Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."}
+    return {"start_completed":actual,"level":lineage["level"],"episode_start":lineage["next_episode"],"cargo_mass":lineage["cargo_mass"],
+        "distance":lineage["mission_distance"],"seed":lineage["master_seed"],"recovery_attempts":lineage["recovery_attempts"]+1,
+        "migration":lineage.get("migration"),"stage_entry":lineage.get("stage_entry"),"rollback":rollback}
+
+def recovery_metadata(state, infos, resume_user_stop=False, asserted_stage_updates=None, control=None):
+    """Continue/correct any saved v2 update in the SAME stage without a boundary or retry-count gate."""
+    if human_stop(state,control) and not resume_user_stop:
         raise ValueError("A user-stopped run requires an explicit user resume request")
-    return {"start_completed":completed,"level":infos["level"],"episode_start":infos.get("next_episode",0),
+    if unfinished(state):return crash_recovery(state)
+    counter=stage_counter(infos,asserted_stage_updates)
+    if state.get("completed_updates")!=infos["completed_updates"] or state.get("level")!=infos.get("level"):
+        raise ValueError("Recovery state/count/level does not match saved checkpoint")
+    return {"start_completed":counter["stage_updates"],"level":infos["level"],"episode_start":infos.get("next_episode",0),
         "cargo_mass":infos["cargo_mass"],"distance":infos["mission_distance"],
-        "seed":infos.get("master_seed",20260930),"recovery_attempts":infos.get("recovery_attempts",0)+1}
+        "seed":infos.get("master_seed",20260930),"recovery_attempts":infos.get("recovery_attempts",0)+1,
+        "migration":counter["migration"],"stage_entry":infos.get("stage_entry"),"rollback":infos.get("rollback")}
 
-def digest(path):
-    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
-
-def write_json(path, value):
-    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
-    temporary=path.with_suffix(path.suffix+".tmp")
-    temporary.write_text(json.dumps(value,indent=2,ensure_ascii=False,allow_nan=False),encoding="utf-8")
-    temporary.replace(path)
-
-def numerical_gate(trials):
-    if not trials: return False
-    for t in trials:
-        if not t.get("video") or not Path(t["video"]).is_file(): return False
-        if not t.get("success") or t.get("fall") or t.get("cargo_loss"): return False
-        if t.get("max_tilt_deg",math.inf)>45: return False
-        if t.get("docking_required") and (not t.get("docking_verified") or t.get("hold_s",0)<1. or t.get("touchdown_speed",math.inf)>.15):return False
-        if t.get("video_sha256")!=digest(t["video"]):return False
-        if t.get("timeseries") and (not Path(t["timeseries"]).is_file() or t.get("timeseries_sha256")!=digest(t["timeseries"])):return False
-        if not all(math.isfinite(float(t[k])) for k in ("final_distance","max_tilt_deg","duration_s")): return False
+def stamp_user_stop(run):
+    """Record a human stop on a run whose process already ended, so recovery honors it from state alone. False if nothing changed."""
+    path=Path(run)/"state.json";state=read_json(path)
+    if not isinstance(state,dict) or state.get("user_stopped"):return False
+    state.update(status_before_user_stop=state.get("status"),status="stopped",user_stopped=True,user_stop_recorded_at=stamp(),
+        stop_reason="User requested safe stop (the stop arrived after the process ended)")
+    write_json(path,state)
     return True
 
-def combined_gate(report,review):
+def digest(path):
+    h=hashlib.sha256()
+    with Path(path).open("rb") as f:
+        for block in iter(lambda:f.read(1<<20),b""):h.update(block)
+    return h.hexdigest()
+
+def optional_digest(path):
+    try:return digest(path)
+    except OSError:return None
+
+def jsonable(value):
+    """Plain JSON data; non-finite floats become null so a diverged rollout cannot erase its own evidence."""
+    if isinstance(value,float):return value if math.isfinite(value) else None
+    if isinstance(value,dict):return {str(k):jsonable(v) for k,v in value.items()}
+    if isinstance(value,(list,tuple)):return [jsonable(v) for v in value]
+    if isinstance(value,Path):return str(value)
+    return value
+
+def replace(source, target, attempts=8):
+    """os.replace that rides out the transient sharing violations readers and scanners cause on Windows."""
+    for attempt in range(attempts):
+        try:os.replace(source,target);return
+        except PermissionError:
+            if attempt==attempts-1:raise
+            time.sleep(.05*2**attempt)
+
+def write_json(path, value, indent=2, sanitize=False):
+    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+    temporary=path.with_suffix(path.suffix+".tmp")
+    temporary.write_text(json.dumps(jsonable(value) if sanitize else value,indent=indent,ensure_ascii=False,allow_nan=False,
+        separators=None if indent else (",",":")),encoding="utf-8")
+    replace(temporary,path)
+
+def retry_delay(attempts):
+    """Updates to wait after the nth consecutive evidence failure; capped at one boundary."""
+    return RETRY_UPDATES[min(max(attempts,1),len(RETRY_UPDATES))-1]
+
+@dataclass
+class EvidenceJob:
+    scope: str
+    freeze: str
+    checkpoint: str
+    stage_updates: int
+    due_at: int = 0
+    attempts: int = 0
+    last_error: str = ""
+
+class EvidenceQueue:
+    """Frozen checkpoints awaiting evidence. A failed job is rescheduled, never dropped and never fatal."""
+    def __init__(self):self.jobs=[]
+    def add(self, job):
+        if not any((j.freeze,j.scope)==(job.freeze,job.scope) for j in self.jobs):self.jobs.append(job)
+    def due(self, completed):return [j for j in self.jobs if j.due_at<=completed]
+    def done(self, job):self.jobs.remove(job)
+    def failed(self, job, completed, error):
+        job.attempts+=1;job.last_error=str(error)[:500];job.due_at=completed+retry_delay(job.attempts)
+    def summary(self):
+        return [{"scope":j.scope,"stage_updates":j.stage_updates,"attempts":j.attempts,"due_at":j.due_at,"last_error":j.last_error} for j in self.jobs]
+
+def drain_evidence(queue, completed, generate, suspend, resume, record):
+    """Run every due job serially on the shared GPU. Evidence errors are recorded and rescheduled, never raised.
+
+    Afterwards resume() rebinds the training world. A human stop (KeyboardInterrupt) propagates at once and leaves the
+    world released: the caller saves the last completed update and exits, so no rebuild is wasted. A resume() failure
+    propagates too; learning cannot continue without its world.
+    """
+    due=queue.due(completed)
+    if not due:return []
+    results=[];suspended=suspend()
+    for job in due:
+        try:
+            generate(job);queue.done(job);results.append((job,None))
+        except Exception as exc:
+            queue.failed(job,completed,f"{type(exc).__name__}: {exc}");results.append((job,exc))
+            try:record(job,exc)
+            except Exception:pass
+    resume(suspended)
+    return results
+
+def file_manifest(root):
+    root=Path(root)
+    return [{"path":p.relative_to(root).as_posix(),"bytes":p.stat().st_size,"sha256":digest(p)}
+        for p in sorted(root.rglob("*")) if p.is_file() and p.name not in MUTABLE_FILES and not p.name.endswith(".tmp")]
+
+def _json_hash(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True).encode()).hexdigest()
+
+def write_ready(root, **fields):
+    """Last write of an evidence directory: the hashed file manifest that makes it complete and consumable."""
+    files=file_manifest(root)
+    marker={"schema":SCHEMA,"pipeline":PIPELINE,"kind":"evidence-ready","complete":True,**fields,
+        "files":files,"files_sha256":_json_hash(files),"created_at":stamp()}
+    write_json(Path(root)/"READY.json",marker)
+    return marker
+
+def verify_ready(root):
+    root=Path(root);marker=read_json(root/"READY.json")
+    if not isinstance(marker,dict) or marker.get("complete") is not True or marker.get("kind")!="evidence-ready":
+        return False,"readiness marker missing or incomplete"
+    files=marker.get("files")
+    if not isinstance(files,list) or not files or _json_hash(files)!=marker.get("files_sha256"):return False,"readiness manifest changed"
+    for entry in files:
+        relative=Path(entry["path"])
+        if relative.is_absolute() or ".." in relative.parts:return False,f"unsafe path in manifest: {entry['path']}"
+        path=root/relative
+        if not path.is_file() or path.stat().st_size!=entry["bytes"] or digest(path)!=entry["sha256"]:return False,f"changed or missing: {entry['path']}"
+    return True,""
+
+def locate_checkpoint(report, base):
+    """The exact frozen policy by recorded path, or by name and hash beside a relocated copy of the evidence."""
+    want=report.get("checkpoint_sha256");recorded=report.get("checkpoint")
+    name=report.get("checkpoint_name") or (Path(recorded).name if recorded else None)
+    candidates=([Path(recorded)] if recorded else [])+([Path(base)/name,Path(base).parent/name,Path(base).parent.parent/name] if name else [])
+    for path in candidates:
+        if path.is_file() and digest(path)==want:return path
+    return None
+
+def verify_frozen_evidence(base, report):
+    """Complete evidence of exactly the frozen policy: marker+hashes, freeze record, checkpoint and counts agree."""
+    base=Path(base)
+    ok,reason=verify_ready(base)
+    if not ok:return False,reason
+    freeze_path=base.parent/"freeze.json";freeze=read_json(freeze_path)
+    if not report.get("freeze_sha256") or not isinstance(freeze,dict) or digest(freeze_path)!=report["freeze_sha256"]:
+        return False,"frozen-checkpoint record missing or changed"
+    checkpoint=locate_checkpoint(report,base)
+    if checkpoint is None:return False,"frozen checkpoint missing or changed"
+    if (freeze.get("checkpoint_sha256")!=report.get("checkpoint_sha256") or freeze.get("completed_updates")!=report.get("completed_updates")
+            or freeze.get("level")!=report.get("level")):
+        return False,"frozen-checkpoint record disagrees with the evidence"
+    return True,""
+
+def scan_evidence(run, verify=False):
+    """Derive evidence status from disk: complete only with a readiness marker; partial directories are never consumable."""
+    run=Path(run);items=[]
+    for freeze_path in run.glob("model_*/freeze.json"):
+        freeze=read_json(freeze_path)
+        if not isinstance(freeze,dict) or not isinstance(freeze.get("completed_updates"),int):continue
+        folder=freeze_path.parent;scopes={}
+        for scope in freeze.get("scopes_due",()):
+            if (folder/scope/"READY.json").is_file():
+                ok,reason=verify_ready(folder/scope) if verify else (True,"")
+                scopes[scope]={"status":"complete" if ok else "invalid","dir":f"{folder.name}/{scope}","reason":reason}
+                continue
+            partial=sorted(folder.glob(scope+".partial-*"))
+            writing=[p for p in partial if not any((p/n).is_file() for n in ("FAILED.json","INTERRUPTED.json"))]
+            status="writing" if writing else ("interrupted" if any((p/"INTERRUPTED.json").is_file() for p in partial)
+                else ("failed" if partial else "pending"))
+            scopes[scope]={"status":status,"attempts":len(partial)}
+        items.append({"name":freeze.get("checkpoint_name"),"completed_updates":freeze["completed_updates"],"level":freeze.get("level"),
+            "checkpoint_sha256":freeze.get("checkpoint_sha256"),"freeze_sha256":digest(freeze_path),"scopes":scopes})
+    items.sort(key=lambda e:e["completed_updates"])
+    latest={scope:next(({"completed_updates":e["completed_updates"],**e["scopes"][scope]} for e in reversed(items)
+        if e["scopes"].get(scope,{}).get("status")=="complete"),None) for scope in (CURRENT_STAGE,FULL_SWEEP)}
+    return {"schema":SCHEMA,"pipeline":PIPELINE,"run":str(run),"checkpoints":items,"latest_complete":latest,"scanned_at":stamp()}
+
+def promotion_request(report, base, review):
+    """What a reviewed full sweep certifies: exactly its tested policy, with the hashes that prove it."""
+    base=Path(base)
+    return {"schema":SCHEMA,"kind":"promotion-request","from_level":report["level"],"to_level":report["level"]+1,
+        "certified":{"checkpoint_name":report.get("checkpoint_name"),"checkpoint_sha256":report["checkpoint_sha256"],
+            "stage_updates":report["completed_updates"],"evaluation_sha256":report["evaluation_sha256"],
+            "freeze_sha256":report["freeze_sha256"],"ready_sha256":digest(base/"READY.json"),
+            "review_sha256":_json_hash(review),"reviewer":review.get("reviewer"),"evidence_dir":str(base.resolve())},
+        "policy":"The tested checkpoint certifies only itself. The next stage starts from the latest actual saved checkpoint.",
+        "requested_at":stamp()}
+
+def run_operation(folder):
+    """How a run was started. Finished runs record it in lineage.json, a crashed one in manifest.json; restarts are also named <operation>-<boundary>-<time>."""
+    for name in ("lineage.json","manifest.json"):
+        record=read_json(Path(folder)/name)
+        if isinstance(record,dict) and record.get("operation"):return record["operation"]
+    return Path(folder).name.split("-")[0]
+
+def descends(certified_run, live_run, live_operation):
+    """True when `live_run` continues the policy certified in `certified_run`: the same run, or nested `continue` runs.
+
+    Restarts nest inside the run they continue. A `correct` rollback (or a run of unknown origin) in between means the live
+    policy is not a descendant of the tested one, so its certificate cannot start the next stage.
+    """
+    certified=Path(certified_run).resolve();live=Path(live_run).resolve()
+    if live==certified:return True
+    if certified not in live.parents:return False
+    operations=[live_operation]
+    for ancestor in live.parents:
+        if ancestor==certified:break
+        operations.append(run_operation(ancestor))
+    return all(operation=="continue" for operation in operations)
+
+RESTARTS = ("continue","correct")
+
+def same_stage_descendants(run):
+    """Restart runs (continue-*/correct-*) nested below `run`, oldest first. stage-* folders are the next stage, not descendants."""
+    found=[]
+    def walk(folder):
+        for child in sorted(p for p in Path(folder).iterdir() if p.is_dir() and p.name.split("-")[0] in RESTARTS):
+            if (child/"state.json").is_file() or (child/"manifest.json").is_file():
+                found.append(child);walk(child)
+    walk(run)
+    def created(path):
+        tail=path.name.rsplit("-",1)[-1]
+        return int(tail) if tail.isdigit() else path.stat().st_mtime_ns
+    return sorted(found,key=created)
+
+def newest_same_stage_run(run):
+    """(newest run of this stage at or below `run`, whether its policy continues the certified one)."""
+    found=same_stage_descendants(run)
+    if not found:return Path(run),True
+    return found[-1],descends(run,found[-1],run_operation(found[-1]))
+
+def lineage_runs(source_run):
+    """The source run and the same-stage runs it restarted from, nearest first: where earlier frozen checkpoints and their evidence live."""
+    runs=[];folder=Path(source_run).resolve()
+    while (folder/"state.json").is_file() or (folder/"manifest.json").is_file():
+        runs.append(folder)
+        if folder.name.split("-")[0] not in RESTARTS:break
+        folder=folder.parent
+    return runs
+
+def pending_evidence(runs, level, smoke=False):
+    """Frozen same-stage checkpoints whose due scope has no READY evidence yet: [(freeze path, scope, checkpoint, stage_updates)], oldest first.
+
+    A checkpoint whose file no longer matches its freeze record is skipped, never evaluated as if it were the frozen one.
+    """
+    order={CURRENT_STAGE:0,FULL_SWEEP:1};jobs=[]
+    for run in runs:
+        for freeze_path in Path(run).glob("model_*/freeze.json"):
+            freeze=read_json(freeze_path)
+            if not isinstance(freeze,dict) or freeze.get("level")!=level or bool(freeze.get("smoke"))!=bool(smoke) or not isinstance(freeze.get("completed_updates"),int):continue
+            missing=[scope for scope in freeze.get("scopes_due",()) if not (freeze_path.parent/scope/"READY.json").is_file()]
+            checkpoint=Path(run)/str(freeze.get("checkpoint_name"))
+            if missing and checkpoint.is_file() and digest(checkpoint)==freeze.get("checkpoint_sha256"):
+                jobs+=[(freeze_path,scope,checkpoint,freeze["completed_updates"]) for scope in missing]
+    return sorted(jobs,key=lambda job:(job[3],order.get(job[1],2)))
+
+def combined_latest(runs):
+    """Latest complete evidence per scope across several runs (a restart plus the runs it continues), each entry naming its run."""
+    best={CURRENT_STAGE:None,FULL_SWEEP:None}
+    for run in runs:
+        for scope,entry in scan_evidence(run)["latest_complete"].items():
+            if entry and (best[scope] is None or entry["completed_updates"]>best[scope]["completed_updates"]):best[scope]={**entry,"run":str(run)}
+    return best
+
+def run_has_progress(run):
+    """Whether a run completed any PPO update, by its own state or by a restart nested in it."""
+    state=read_json(Path(run)/"state.json")
+    return bool(isinstance(state,dict) and isinstance(state.get("completed_updates"),int) and state["completed_updates"]>0) or bool(same_stage_descendants(run))
+
+def handoff_consumer(run, handoff):
+    """The stage run that already consumed this handoff (recorded, or any stage-* folder), else None."""
+    consumed=(handoff or {}).get("consumed_by")
+    if consumed and Path(consumed).is_dir():return Path(consumed)
+    children=sorted(p for p in Path(run).glob("stage-*") if p.is_dir())
+    return children[-1] if children else None
+
+def mark_consumed(run, handoff, child):
+    """Write consumed_by into the handoff before the next stage starts; earlier consumers that made no progress stay listed."""
+    record=dict(handoff);previous=list(record.pop("previous_consumers",[]))
+    if record.get("consumed_by"):previous.append(record["consumed_by"])
+    record["consumed_by"]=str(child);record["consumed_at"]=stamp()
+    if previous:record["previous_consumers"]=previous
+    write_json(Path(run)/"stage-handoff.json",record)
+    return record
+
+def unlock_level(state):
+    """Terrain level that may be trained: stage 1, a level a human unlocked, or one committed by a resumed full-sweep promotion.
+
+    Older records, such as unlocks that historical 500-boundary promotions wrote, are no certificate and count as stage 1 only.
+    """
+    if not isinstance(state,dict) or state.get("schema")!=SCHEMA:return 0
+    level=state.get("unlocked_level",0)
+    if not isinstance(level,int) or isinstance(level,bool) or not 0<=level<STAGE_COUNT:return 0
+    committed=state.get("evidence_scope")==FULL_SWEEP and bool(state.get("certified_evaluation_sha256")) and bool(state.get("committed_by"))
+    return level if level==0 or state.get("requested_by")=="user" or committed else 0
+
+def curriculum_with_pending(state, request, request_path):
+    """A promotion is recorded as pending: nothing is unlocked until a valid handoff is resumed."""
+    record={k:v for k,v in (state or {}).items() if k!="pending"}
+    record.setdefault("schema",SCHEMA);record.setdefault("unlocked_level",0)
+    cert=request["certified"]
+    record["pending"]={"from_level":request["from_level"],"to_level":request["to_level"],"certified_checkpoint_sha256":cert["checkpoint_sha256"],
+        "certified_evaluation_sha256":cert["evaluation_sha256"],"promotion_request":str(request_path),"requested_at":stamp()}
+    return record
+
+def curriculum_committed(state, handoff, child, request_path):
+    """The unlock a resumed promotion commits, with the tested snapshot and the started policy named separately."""
+    cert=handoff["certified"]
+    previous={k:v for k,v in (state or {}).items() if k!="previous"}
+    return {"schema":SCHEMA,"unlocked_level":max(unlock_level(state),handoff["to_level"]),"evidence_scope":FULL_SWEEP,
+        "certified_checkpoint_sha256":cert["checkpoint_sha256"],"certified_stage_updates":cert["stage_updates"],"certified_evaluation_sha256":cert["evaluation_sha256"],
+        "start_checkpoint_sha256":handoff["start"]["checkpoint_sha256"],"promotion_request":str(request_path),"committed_by":str(child),"committed_at":stamp(),
+        "note":"The certificate covers only the tested snapshot. The stage started from the newest saved policy. This is not a training counter.","previous":previous}
+
+def stage_handoff(request, latest, lineage):
+    """Explicit next-stage provenance. `latest` is the newest saved checkpoint of the promoted stage.
+
+    Optional `actual_updates` (the last recorded completed count, when the run ended without saving it) and `restored_updates`
+    (how many updates the saved weights embody, after a crash or rollback) make the gap between count and weights explicit.
+    """
+    cert=request["certified"]
+    if latest["level"]!=request["from_level"]:raise ValueError("Latest checkpoint is not from the certified stage")
+    if latest["stage_updates"]<cert["stage_updates"]:raise ValueError("Latest checkpoint predates the certified checkpoint")
+    same=latest["checkpoint_sha256"]==cert["checkpoint_sha256"]
+    if same!=(latest["stage_updates"]==cert["stage_updates"]):raise ValueError("Latest checkpoint count and hash contradict the certified lineage")
+    actual=latest.get("actual_updates",latest["stage_updates"]);restored=latest.get("restored_updates",latest["stage_updates"])
+    if not (isinstance(actual,int) and isinstance(restored,int) and not isinstance(actual,bool) and not isinstance(restored,bool) and 0<=restored<=actual):
+        raise ValueError("Recorded actual and restored update counts are inconsistent")
+    return {"schema":SCHEMA,"kind":"stage-handoff","from_level":request["from_level"],"to_level":request["to_level"],
+        "certified":dict(cert),
+        "start":{"checkpoint":str(latest["checkpoint"]),"checkpoint_sha256":latest["checkpoint_sha256"],"stage_updates":latest["stage_updates"],
+            "certified":same,"relation":"same-as-certified" if same else "later-than-certified",
+            "updates_after_certified":latest["stage_updates"]-cert["stage_updates"]},
+        "lineage":{key:lineage[key] for key in ("master_seed","next_episode","cargo_mass","mission_distance")},
+        "stage_counter":{"reset_to":0,"previous_stage_updates":latest["stage_updates"],"actual_stage_updates":actual,"lost_policy_updates":actual-restored},
+        "created_at":stamp()}
+
+def stage_entry(handoff):
+    """Compact provenance carried by every checkpoint of the new stage."""
+    return {"from_level":handoff["from_level"],"to_level":handoff["to_level"],
+        "certified_checkpoint_sha256":handoff["certified"]["checkpoint_sha256"],"certified_stage_updates":handoff["certified"]["stage_updates"],
+        "evaluation_sha256":handoff["certified"]["evaluation_sha256"],"start_checkpoint_sha256":handoff["start"]["checkpoint_sha256"],
+        "start_relation":handoff["start"]["relation"],"previous_stage_updates":handoff["stage_counter"]["previous_stage_updates"],
+        "lost_policy_updates":handoff["stage_counter"].get("lost_policy_updates",0)}
+
+def _resolve(base, value):
+    if not value:return None
+    path=Path(value)
+    return path if path.is_absolute() or base is None else Path(base)/path
+
+def numerical_gate(trials, base=None):
+    if not trials: return False
+    try:
+        for t in trials:
+            video=_resolve(base,t.get("video"))
+            if not video or not video.is_file(): return False
+            if not t.get("success") or t.get("fall") or t.get("cargo_loss"): return False
+            if t.get("max_tilt_deg",math.inf)>45: return False
+            if t.get("docking_required") and (not t.get("docking_verified") or t.get("hold_s",0)<1. or t.get("touchdown_speed",math.inf)>.15):return False
+            if t.get("video_sha256")!=digest(video):return False
+            if t.get("timeseries"):
+                series=_resolve(base,t["timeseries"])
+                if not series.is_file() or t.get("timeseries_sha256")!=digest(series):return False
+            if not all(math.isfinite(float(t[k])) for k in ("final_distance","max_tilt_deg","duration_s")): return False
+    except (OSError,TypeError,ValueError,KeyError):return False
+    return True
+
+def combined_gate(report,review,base=None):
     """A good clip cannot override failed metrics or incomplete/mismatched evidence."""
     content={k:v for k,v in report.items() if k!="evaluation_sha256"}
     report_hash=hashlib.sha256(json.dumps(content,sort_keys=True).encode()).hexdigest()
-    return (report_hash==report.get("evaluation_sha256") and numerical_gate(report["trials"])
+    return (report_hash==report.get("evaluation_sha256") and numerical_gate(report["trials"],base)
         and review.get("checkpoint_sha256")==report["checkpoint_sha256"]
         and review.get("evaluation_sha256")==report.get("evaluation_sha256")
         and review.get("verdict")=="pass" and bool(review.get("reviewer"))
@@ -93,16 +564,26 @@ def convert_legacy_flat(saved, docking=False):
             network["mlp.0.weight"]=torch.cat((weight,weight.new_zeros((128,1))),dim=1)
     return {"actor_state_dict":actor,"critic_state_dict":critic,"iter":0,"infos":None}
 
-def promotion_gate(report,review):
-    """Same frozen boundary policy completes 1..current twice, with fresh seeds."""
-    if not combined_gate(report,review):return False
-    if report.get("schema")!=SCHEMA or report.get("baseline") or report.get("gate_scope")!="boundary-promotion":return False
+def approach_on_time(t):
+    """One trial stopped within the shared deadline of its own stage. Absent or non-numeric fields (evidence from before the speed contract) fail closed."""
+    time_s,deadline,level=t.get("approach_time_s"),t.get("approach_deadline_s"),t.get("scenario",{}).get("level")
+    if t.get("speed_verified") is not True or not isinstance(level,int):return False
+    if not all(isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) for v in (time_s,deadline)):return False
+    return deadline==approach_deadline(level) and 0<time_s<=deadline
+
+def promotion_gate(report,review,base=None):
+    """Only a reviewed 10000n full sweep of one frozen policy (stages 1..current twice, fresh seeds), every approach on time, can certify promotion."""
+    if not combined_gate(report,review,base):return False
+    if report.get("schema")!=SCHEMA or report.get("baseline") or report.get("smoke"):return False
+    if report.get("evidence_scope")!=FULL_SWEEP or report.get("gate_scope")!=FULL_SWEEP or not report.get("freeze_sha256"):return False
     count=report.get("completed_updates",0)
-    if not isinstance(count,int) or count<=0 or count%500:return False
+    if not isinstance(count,int) or count<=0 or count%SWEEP_INTERVAL:return False
     level=report.get("level")
     if not isinstance(level,int) or level<0:return False
     trials=report["trials"]
     if [(t.get("round"),t.get("scenario",{}).get("level")) for t in trials]!=exam_schedule(level):return False
     return (len({t["seed"] for t in trials})==len(trials)
         and all(t.get("docking_required") and t.get("docking_verified") for t in trials)
-        and all(t["scenario"].get("seed")==t["seed"] for t in trials))
+        and all(t["scenario"].get("seed")==t["seed"] for t in trials)
+        and all((t.get("recording") or {}).get("complete") is True for t in trials)
+        and all(approach_on_time(t) for t in trials))

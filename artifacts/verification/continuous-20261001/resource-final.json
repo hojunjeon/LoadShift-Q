@@ -1,0 +1,330 @@
+{
+  "schema": "loadshift-resource-probe-v1",
+  "created_at": "2026-10-01T13:25:54+0900",
+  "updated_at": "2026-10-01T13:30:23+0900",
+  "status": "complete",
+  "reason": null,
+  "scope": {
+    "terrain": "flat stage 1 (internal level 0); finite --smoke-updates runs that end as interrupt_<N>.pt, never a boundary or a recovery source",
+    "claim_limit": "A capacity ceiling for flat batches only. Rough stages build global collision geometry and memory that this probe does not exercise, so no rough throughput, VRAM or all-nine-stage maximum is claimed (UNVERIFIED); stage >= 2 probes need that stage unlocked. Two env counts do not show an optimum.",
+    "vram": "nvidia_total_* is the whole GPU (all processes, display included) from nvidia-smi. torch_reserved_peak_mib is the Torch allocator only. The rest (Warp buffers, CUDA context, GL interop) is not instrumented in the workflow: unattributed_delta_mib is that remainder, not a Warp measurement."
+  },
+  "profile": {
+    "path": "configs/gui_learning.json",
+    "sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+    "edited": false
+  },
+  "code_sha256": {
+    "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+    "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+    "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+    "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+    "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+    "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+    "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+    "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+    "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+  },
+  "asset": {
+    "path": "assets/generated/anymal_c_box.usda",
+    "initial": "present",
+    "sha256_before_first_probe": "b7d56d807783c0d3d4ae5e72599c42f297b9b19760eccbf2db902669237029a9",
+    "sha256_after_first_probe": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7",
+    "rebuilt_by_first_probe": true,
+    "note": "setup() builds a missing or stale generated asset, so only the first probe may change it; later probes must match the hash seen after it"
+  },
+  "gpu": {
+    "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+    "total_mib": 8188.0,
+    "baseline_used_mib": 0.0
+  },
+  "gate": {
+    "first": {
+      "ok": true,
+      "reasons": [],
+      "foreign_compute_pids": [],
+      "util_pct_median": 0.0,
+      "used_mib_max": 0.0,
+      "gpu": {
+        "name": "NVIDIA GeForce RTX 4070 Laptop GPU",
+        "used_mib": 0.0,
+        "total_mib": 8188.0,
+        "temp_c": 46.0,
+        "util_pct": 0.0,
+        "power_w": 15.83,
+        "sm_mhz": 1605.0
+      }
+    },
+    "between_probes": [
+      {
+        "before_envs": 12288,
+        "ok": true,
+        "reasons": [],
+        "foreign_compute_pids": [],
+        "util_pct_median": 0.0,
+        "used_mib_max": 0.0
+      }
+    ]
+  },
+  "host": {
+    "ram_total_mib": 65028.05859375
+  },
+  "not_run": [],
+  "active_pointer": {
+    "action": "unchanged"
+  },
+  "limits": {
+    "max_vram_fraction": 0.8,
+    "min_headroom_mib": 1024,
+    "max_temp_c": 83,
+    "min_gain_pct": 5,
+    "max_gui_stall_s": 4,
+    "abort_vram_fraction": 0.95,
+    "abort_temp_c": 88,
+    "abort_free_ram_mib": 4096,
+    "max_idle_util_pct": 25,
+    "max_baseline_vram_mib": 1536
+  },
+  "probes": [
+    {
+      "envs": 8192,
+      "requested_updates": 10,
+      "completed_updates": 10,
+      "exit_code": 0,
+      "state_status": "smoke_complete",
+      "aborted_reason": null,
+      "human_stopped": false,
+      "human_stop_note": null,
+      "clean": true,
+      "non_comparable": [],
+      "exclusivity": {
+        "foreign_compute_pids": [],
+        "query_failures": 0,
+        "samples": 93
+      },
+      "stderr_error_markers": [],
+      "run": "runs\\probes\\gui-final-resource-20261001\\resource-probe-8192\\run",
+      "stdout_log": "runs\\probes\\gui-final-resource-20261001\\resource-probe-8192\\stdout.log",
+      "stderr_log": "runs\\probes\\gui-final-resource-20261001\\resource-probe-8192\\stderr.log",
+      "samples": 93,
+      "first_update_after_s": 30.0,
+      "manifest": {
+        "num_envs": 8192,
+        "profile_sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+        "code_sha256": {
+          "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+          "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+          "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+          "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+          "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+          "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+          "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+          "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+          "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+        }
+      },
+      "throughput": {
+        "warmup_updates_skipped": 2,
+        "transitions_per_s_median": 39851.62663424926,
+        "transitions_per_s_mean": 39590.066632347945,
+        "update_s_median": 6.577999999997701,
+        "update_s_p95": 7.110000000000582,
+        "update_s_max": 7.110000000000582
+      },
+      "nvidia": {
+        "baseline_used_mib": 0.0,
+        "total_mib": 8188.0,
+        "total_peak_used_mib": 3029.0,
+        "delta_mib": 3029.0,
+        "peak_fraction": 0.36993160723009283,
+        "headroom_mib": 5159.0,
+        "torch_reserved_peak_mib": 680.0,
+        "unattributed_delta_mib": 2349.0,
+        "temp_peak_c": 70.0,
+        "temp_mean_c": 60.70967741935484,
+        "util_mean_pct": 48.30107526881721,
+        "power_peak_w": 83.09
+      },
+      "ram": {
+        "working_set_peak_mib": 3661.37890625,
+        "private_peak_mib": 8172.83203125,
+        "system_free_min_mib": 32904.72265625
+      },
+      "gui": {
+        "window": null,
+        "samples": 0,
+        "not_responding_samples": 0,
+        "ping_timeouts": 0,
+        "latency_ms_p50": null,
+        "latency_ms_p95": null,
+        "latency_ms_max": null,
+        "longest_unresponsive_s": 0.0,
+        "minimized_samples": 0,
+        "preview_png": false,
+        "updates_seen": 10
+      },
+      "files": {
+        "before": {
+          "profile": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+          "code": {
+            "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+            "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+            "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+            "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+            "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+            "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+            "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+            "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+            "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+          },
+          "asset": "b7d56d807783c0d3d4ae5e72599c42f297b9b19760eccbf2db902669237029a9"
+        },
+        "after": {
+          "profile": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+          "code": {
+            "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+            "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+            "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+            "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+            "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+            "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+            "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+            "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+            "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+          },
+          "asset": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7"
+        }
+      },
+      "post_idle": {
+        "used_mib": 0.0,
+        "temp_c": 60.0,
+        "released_vram": true
+      }
+    },
+    {
+      "envs": 12288,
+      "requested_updates": 10,
+      "completed_updates": 10,
+      "exit_code": 0,
+      "state_status": "smoke_complete",
+      "aborted_reason": null,
+      "human_stopped": false,
+      "human_stop_note": null,
+      "clean": true,
+      "non_comparable": [],
+      "exclusivity": {
+        "foreign_compute_pids": [],
+        "query_failures": 0,
+        "samples": 118
+      },
+      "stderr_error_markers": [],
+      "run": "runs\\probes\\gui-final-resource-20261001\\resource-probe-12288\\run",
+      "stdout_log": "runs\\probes\\gui-final-resource-20261001\\resource-probe-12288\\stdout.log",
+      "stderr_log": "runs\\probes\\gui-final-resource-20261001\\resource-probe-12288\\stderr.log",
+      "samples": 118,
+      "first_update_after_s": 34.0,
+      "manifest": {
+        "num_envs": 12288,
+        "profile_sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+        "code_sha256": {
+          "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+          "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+          "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+          "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+          "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+          "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+          "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+          "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+          "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+        }
+      },
+      "throughput": {
+        "warmup_updates_skipped": 2,
+        "transitions_per_s_median": 43073.41546518524,
+        "transitions_per_s_mean": 43419.58508023823,
+        "update_s_median": 9.132499999999709,
+        "update_s_p95": 9.406000000002678,
+        "update_s_max": 9.406000000002678
+      },
+      "nvidia": {
+        "baseline_used_mib": 0.0,
+        "total_mib": 8188.0,
+        "total_peak_used_mib": 4437.0,
+        "delta_mib": 4437.0,
+        "peak_fraction": 0.5418905715681485,
+        "headroom_mib": 3751.0,
+        "torch_reserved_peak_mib": 1000.0,
+        "unattributed_delta_mib": 3437.0,
+        "temp_peak_c": 69.0,
+        "temp_mean_c": 61.40677966101695,
+        "util_mean_pct": 62.016949152542374,
+        "power_peak_w": 86.68
+      },
+      "ram": {
+        "working_set_peak_mib": 4223.8984375,
+        "private_peak_mib": 9788.8203125,
+        "system_free_min_mib": 32967.32421875
+      },
+      "gui": {
+        "window": null,
+        "samples": 0,
+        "not_responding_samples": 0,
+        "ping_timeouts": 0,
+        "latency_ms_p50": null,
+        "latency_ms_p95": null,
+        "latency_ms_max": null,
+        "longest_unresponsive_s": 0.0,
+        "minimized_samples": 0,
+        "preview_png": false,
+        "updates_seen": 10
+      },
+      "files": {
+        "before": {
+          "profile": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+          "code": {
+            "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+            "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+            "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+            "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+            "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+            "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+            "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+            "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+            "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+          },
+          "asset": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7"
+        },
+        "after": {
+          "profile": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+          "code": {
+            "scripts/delivery_workflow.py": "a29bd27699d85b94f95da8b7ee866fd71b4279eb30159e499e030f0fbe3f72bb",
+            "src/loadshift_q/isaac/delivery.py": "22dc5c46a54e5f5f46bc13e713cdf9b4f965720d8835c607e2c2c8c360d462c6",
+            "src/loadshift_q/docking.py": "6c8c6188cb61613df8b52a686580f31ed9722bfafbb3fb806ab2f480b2c29978",
+            "src/loadshift_q/training_gate.py": "8a9ef5951a6654ccc84efa8755a0d33640860fb6fd60ac80b90411ef4fa25389",
+            "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+            "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+            "scripts/live_viewer.py": "f687eadcaef32f1554e72edb5992e554382e9e4fab60346534281b9e4b42553e",
+            "src/loadshift_q/mission_speed.py": "4e77d481c06a4be2f012202c81231e18efee7012176ccac5494c7aaad322ae92",
+            "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09"
+          },
+          "asset": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7"
+        }
+      },
+      "post_idle": {
+        "used_mib": 0.0,
+        "temp_c": 59.0,
+        "released_vram": true
+      }
+    }
+  ],
+  "recommendation": {
+    "envs": 8192,
+    "change_profile": false,
+    "basis": [
+      "baseline 8192: 39852 transitions/s median",
+      "12288 rejected: GUI window never found (responsiveness not measured)"
+    ],
+    "advisory_only": true,
+    "note": "Root decides. This helper never edits configs/gui_learning.json, never restarts production and never stops a process it did not start; every other hyperparameter stays fixed. Changing num_envs changes the frozen-profile hash, so it needs an explicit profile edit, a repair handoff and a restart of the same stage."
+  }
+}

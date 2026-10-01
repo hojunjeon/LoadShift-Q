@@ -1,6 +1,8 @@
 # GUI 학습과 체크포인트 확인
 
-**현재 운송 학습의 기본 경로는 [상자 운송·500 경계 평가](DELIVERY_WORKFLOW.md)다.** `train --gui`는 새 실행기로 연결된다. 아래 8/32환경·50주기·replay/video 설명과 실행 근거는 기존 rail 진단 경로이며 학습 시 `--legacy`를 지정한다. 새 운송 정책은 `delivery_workflow.py evaluate`로 녹화·평가한다.
+**현재 운송 학습의 기본 경로는 [GUI 학습과 배 접촉 도착 심사](BELLY_DOCKING_WORKFLOW.md)의 지속 파이프라인이다.** `--legacy` 없는 `train [--gui]`는 `scripts/delivery_workflow.py train [--gui]`로 전달된다. 환경 수는 고정 프로필 `configs/gui_learning.json`(현재 8192)이 정하고, PPO 완료 업데이트는 단계별(stage-local)로만 센다. 단계별 500의 배수에 동결 `model_<N>.pt`와 현재 단계 증거를, 10000의 배수에 단계 1..현재 두 순회 증거를 만들며 파이프라인은 판정·승급을 하지 않는다(외부 30분 하트비트가 한다). `--seed`를 생략하면 delivery 기본 master seed를 쓴다. `--checkpoint`는 이 경로로 전달하지 않는다(delivery `train --checkpoint`는 공식 교사 정책만 받고, 현재 delivery 정책은 `continue`/`correct`로 이어 간다). `--legacy` 없는 `train`에서 `--iterations`·`--save-interval`·`--num-envs`·`--task`는 오류다(rail 전용 옵션이며 정지 한도나 프로필 변경으로 해석하지 않는다). `--dry-run`은 전달할 명령과 프로필 값만 출력한다. `--run`·`--stage`가 필요하면 `delivery_workflow.py`를 직접 실행한다.
+
+아래 8/32환경·50주기·replay/video 설명과 실행 근거는 기존 rail 진단 경로이며 학습 시 `--legacy`를 지정한다. 본문의 "현재"는 작성 당시(2026-09-30) 기준이고, 30분 하트비트 절은 초기 rail checkpoint 감시 설정의 기록이다(현재 하트비트 계약은 최신 문서를 따른다). 옛 누적 500 경계 정지 계약과 그 실행 근거는 [DELIVERY_WORKFLOW.md](DELIVERY_WORKFLOW.md)(과거 계약)에 보존한다. 새 운송 정책은 `delivery_workflow.py evaluate`로 녹화·평가한다.
 
 사용자 결정(2026-09-30): GPU 물리 학습은 GUI 없이 수행하고, 중간 체크포인트를 GUI 재생 또는 영상으로 확인한다. Codex 하트비트는 30분마다 상태를 확인한다.
 

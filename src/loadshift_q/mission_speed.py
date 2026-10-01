@@ -1,0 +1,45 @@
+"""Shared mission speed contract: the walking command, the approach deadline and the approach time cost.
+
+The environment (training and evidence alike) and the promotion gate read these numbers and define no others. Pure Python:
+torch is imported only when a clock is built. `level` is the 0-based terrain stage.
+
+Applied values:
+  walking command    speed_for_level(level) = .55/(1+.08*level) m/s toward the destination (was .35 m/s on every stage)
+  approach deadline  approach_deadline(level) = 8+1.5*level s for the full 2 m mission, from episode start to the first
+                     supported stop (dock phase >= 2: same >= 3 feet, stable .5 s); lowering and the 1 s hold are not counted
+  time cost          -.5 reward per second while the dock phase is below lower (approach and brake); a nudge to arrive
+                     sooner, never a stop, an abort or a PPO change
+Arrival (the arrived termination and its reward) needs the existing belly hold AND an on-time approach. A late arrival keeps
+playing out; nothing ends the run early.
+Stage 1 training also draws 25 % of its worlds .1 m from the goal (DeliveryEnv._reset_idx) as lowering practice. They are
+practice, not speed evidence: evidence and the CPU preview always walk the full 2 m.
+"""
+
+APPROACH_TIME_COST_PER_S = .5
+
+
+def speed_for_level(level):
+    return .55/(1+.08*level)
+
+
+def approach_deadline(level):
+    return 8.+1.5*level
+
+
+class ApproachClock:
+    """Seconds from episode start to each world's first supported stop, recorded once per episode; NaN until it happens."""
+    def __init__(self, count, device):
+        import torch
+        self.time_s = torch.full((count,), float("nan"), device=device)
+
+    def reset(self, ids):
+        self.time_s[ids] = float("nan")
+
+    def update(self, phase, elapsed_s):
+        import torch
+        self.time_s = torch.where((phase >= 2) & self.time_s.isnan(), elapsed_s, self.time_s)
+
+    def verified(self, level):
+        # ponytail: one stage per env instance; mixed-stage worlds would need a per-world deadline tensor.
+        # NaN (not stopped yet) compares False.
+        return self.time_s <= approach_deadline(level)
