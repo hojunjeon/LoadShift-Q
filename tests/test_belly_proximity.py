@@ -7,16 +7,16 @@ from loadshift_q.docking import DockingState,BatchedDockingState
 def test_proximity_contract_cpu_and_batch():
     s=dict(distance=.03,speed=0.,linear_speed=0.,previous_linear_speed=.03,angular_speed=0.,roll_deg=0.,pitch_deg=0.,feet_supported=4,
            belly_force_n=0.,belly_contact_position=None,body_contact=False,min_hfe_abs=1.,min_kfe_abs=2.,cargo_lost=False,
-           goal=[0.,0.,0.],belly_bottom_position=[.03,0.,.02],belly_clearance_m=.02)
+           goal=[0.,0.,0.],belly_bottom_position=[.03,0.,.095],belly_clearance_m=.095)
     good=DockingState();high=DockingState();missing=DockingState();outside=DockingState()
-    high_s={**s,'belly_clearance_m':.06};missing_s=copy.copy(s);missing_s.pop('belly_clearance_m')
+    high_s={**s,'belly_clearance_m':.101};missing_s=copy.copy(s);missing_s.pop('belly_clearance_m')
     outside_s={**s,'belly_bottom_position':[.3,0.,.02]}
     batch=BatchedDockingState(3,'cpu')
     b=dict(distance=torch.full((3,),.03),speed=torch.zeros(3),linear_speed=torch.zeros(3),previous_linear_speed=torch.full((3,),.03),
            angular_speed=torch.zeros(3),tilt=torch.zeros(3),feet_supported=torch.full((3,),4),belly_force_n=torch.zeros(3),
            body_contact=torch.zeros(3,dtype=torch.bool),min_hfe_abs=torch.ones(3),min_kfe_abs=torch.full((3,),2.),cargo_lost=torch.zeros(3,dtype=torch.bool),
            goal=torch.zeros(3,3),point=torch.full((3,3),float('nan')),recent_point=torch.full((3,3),float('nan')),recent=torch.zeros(3,dtype=torch.bool),
-           belly_clearance_m=torch.tensor([.02,.06,float('nan')]),belly_bottom_position=torch.tensor([[.03,0.,.02]]*3))
+           belly_clearance_m=torch.tensor([.095,.101,float('nan')]),belly_bottom_position=torch.tensor([[.03,0.,.095]]*3))
     for _ in range(80):
         good.update(s,.02);high.update(high_s,.02);missing.update(missing_s,.02);outside.update(outside_s,.02)
         done=batch.update(b,.02,torch.ones(3,dtype=torch.bool))
@@ -31,9 +31,9 @@ def test_numeric_gate_requires_new_measured_proximity(tmp_path):
     video=tmp_path/'evidence.mp4';video.write_bytes(b'CPU gate fixture; not a real video')
     t=dict(video=str(video),video_sha256=digest(video),success=True,fall=False,cargo_loss=False,max_tilt_deg=0.,
            docking_required=True,docking_verified=True,hold_s=1.,touchdown_speed=0.,docking_contract=DOCKING_CONTRACT,
-           belly_clearance_m=.02,final_distance=.03,duration_s=7.)
+           belly_clearance_m=.095,final_distance=.03,duration_s=7.)
     assert numerical_gate([t])
-    assert not numerical_gate([{**t,'belly_clearance_m':.08}])
+    assert not numerical_gate([{**t,'belly_clearance_m':.101}])
     assert not numerical_gate([{k:v for k,v in t.items() if k!='docking_contract'}])
     assert not numerical_gate([{**t,'belly_clearance_m':float('nan')}])
 

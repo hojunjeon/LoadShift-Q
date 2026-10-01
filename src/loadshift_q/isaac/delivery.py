@@ -128,7 +128,7 @@ def unsafe_contact(env):
 
 
 def height_potential(base_height,ground_height):
-    """Peak at a 2cm pad clearance; lowering onto the ground is not required."""
+    """Peak inside the accepted clearance band; lowering onto the ground is not required."""
     return torch.exp(-25.*(base_height-ground_height-PAD_BOTTOM-BELLY_CLEARANCE_TARGET).square())
 
 
@@ -558,7 +558,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             elapsed=stopped if math.isfinite(stopped) else float(self.episode_length_buf[shown])*self.step_dt
             intent=INTENT[index] if index else f"{INTENT[0]} at {speed_for_level(self.cfg.level):.2f} m/s"
             imgui.text(f"Approach {elapsed:.1f} s of {deadline:g} s{' (late)' if elapsed>deadline else ''} | {intent}")
-            imgui.text_wrapped("Walk to circle, stop, fold legs, hold belly within 3cm of ground for 1s; contact optional")
+            imgui.text_wrapped(f"Walk to circle, stop, fold legs, hold belly within {BELLY_CLEARANCE_MAX*100:g}cm of ground for 1s; contact optional")
             if self.dock_sample:imgui.text(f"Belly clearance: {float(self.dock_sample['belly_clearance_m'][shown])*100:.1f} cm")
             imgui.text_wrapped("Green arrow: commanded velocity | Blue: actual velocity")
             imgui.text_wrapped("Cyan glass panels + dark fixed mounts | Orange: free cargo")

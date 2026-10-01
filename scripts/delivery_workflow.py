@@ -15,6 +15,7 @@ import traceback
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 import live_viewer
+from loadshift_q.docking import BELLY_CLEARANCE_MAX
 from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CURRENT_STAGE,FULL_SWEEP,Schedule,EvidenceJob,EvidenceQueue,
     digest,optional_digest,write_json,read_json,write_control,combined_gate,convert_legacy_flat,promotion_gate,scenario_seed,training_signal,
     recovery_metadata,stage_counter,mission_schedule,evidence_seeds,gate_scope,drain_evidence,write_ready,verify_frozen_evidence,locate_checkpoint,
@@ -790,7 +791,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":["goal-directed walking","supported stop before lowering","controlled leg folding; measured belly clearance within 3cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"],
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"],
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,
