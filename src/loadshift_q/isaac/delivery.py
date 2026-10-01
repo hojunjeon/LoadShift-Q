@@ -8,7 +8,7 @@ from isaaclab.assets import RigidObjectCfg
 from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg, ObservationTermCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
-from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT
+from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT,HFE_MIN,KFE_MIN,TILT_DEG
 from loadshift_q.goals import goal_offsets,DOCK_PRACTICE_DISTANCE
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
 import isaaclab.sim as sim_utils
@@ -143,7 +143,10 @@ def dock_potential(env):
 def docking_progress(env):
     # A stable near-ground hold is rewarded only inside the measured clearance band.
     active=(env.dock.phase>=2)&~env.dock.failed
-    return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25+2.*(env.dock.phase==3))*active
+    s=env.dock_sample
+    # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready.
+    deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)
+    return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*(env.dock.phase==3))*active
 
 
 def supported_stop(env):
