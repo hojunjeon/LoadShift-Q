@@ -49,3 +49,13 @@ def test_near_practice_does_not_hide_full_mission_stagnation():
     practice=[dict(mission_distance=.1,distance=.02,arrived=True) for _ in range(10)]
     assert needs_correction(full+practice)=='No meaningful goal progress in 8 of the last 10 full missions'
     assert needs_correction(practice) is None
+
+
+def test_turn_error_rewards_rotation_without_changing_walk_or_lower_rewards():
+    from loadshift_q.isaac.delivery import DeliveryCfg,turn_error
+    command=torch.tensor([[0.,0.,-1.2],[0.,0.,-1.2],[.55,0.,.3],[0.,0.,-1.2],[0.,0.,0.]])
+    angular=torch.tensor([[0.,0.,0.],[0.,0.,-1.2],[0.,0.,0.],[0.,0.,0.],[0.,0.,0.]])
+    env=NS(command_manager=NS(get_command=lambda _:command),dock=NS(phase=torch.tensor([0,0,0,2,0])),
+           scene={'robot':NS(data=NS(root_ang_vel_b=NS(torch=angular)))})
+    assert torch.allclose(turn_error(env),torch.tensor([1.44,0.,0.,0.,0.]))
+    cfg=DeliveryCfg();assert cfg.rewards.turn_error.func is turn_error and cfg.rewards.turn_error.weight==-1.

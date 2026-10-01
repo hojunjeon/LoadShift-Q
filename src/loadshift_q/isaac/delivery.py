@@ -161,6 +161,13 @@ def approach_time_cost(env):
     return (env.dock.phase<2).float()
 
 
+def turn_error(env):
+    command=env.command_manager.get_command("base_velocity")
+    turning=(command[:,:2].norm(dim=-1)<1.e-6)&(command[:,2].abs()>.1)&(env.dock.phase<2)
+    # Exponential yaw tracking is almost flat at a1.2rad/s error; keep a turning-only error signal.
+    return (command[:,2]-env.scene["robot"].data.root_ang_vel_b.torch[:,2]).square()*turning
+
+
 def arrival_reward(env):
     # RewardManager multiplies every term by dt; terminal bonuses must be per event, and a world waiting for the rough batch already paid it.
     return (arrived(env) & ~delivery_failure(env) & ~env.rough_waiting).float()/env.step_dt
@@ -232,6 +239,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
         self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
+        self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-1.)
         self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)
         self.terminations.arrived=TerminationTermCfg(func=arrived)
         self.terminations.cargo_lost=TerminationTermCfg(func=cargo_lost)

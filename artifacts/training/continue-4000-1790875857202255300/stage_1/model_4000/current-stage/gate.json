@@ -1,0 +1,72 @@
+{
+  "passed": null,
+  "scope": "current-stage",
+  "gate_scope": "current-stage-evidence",
+  "promotion_eligible_scope": false,
+  "evidence_verified": true,
+  "evidence_reason": "",
+  "checkpoint_intact": true,
+  "metrics_and_review_pass": false,
+  "checkpoint_sha256": "e5667b67fadcbb9eb3a7fb973a87c510ba5654f55f1afa6a8165ec377b287b52",
+  "evaluation_sha256": "48faf1f8d12f71fc25cc3531fca982585ea8ab9db80596dd5460bb4eb64bdfd2",
+  "review": {
+    "checkpoint_sha256": "e5667b67fadcbb9eb3a7fb973a87c510ba5654f55f1afa6a8165ec377b287b52",
+    "evaluation_sha256": "48faf1f8d12f71fc25cc3531fca982585ea8ab9db80596dd5460bb4eb64bdfd2",
+    "scope": "current-stage",
+    "verdict": "fail",
+    "reviewer": "Codex root",
+    "evidence": [
+      {
+        "trial": 0,
+        "seed": 782288057,
+        "verdict": "fail",
+        "video_sha256": "4b32e56a11c42c6c1ec443c066a37ab692f48661327d67d6e7b0303ee1405feb",
+        "timeseries_sha256": "b4325bf6fed50bd227466bda99ada178d79d65487f04d438deaf00e2c3495e46",
+        "time_evidence": [
+          {
+            "time_s": "0..2",
+            "observation": "Small initial movement away from rear-side goal; distance2.00->2.13m."
+          },
+          {
+            "time_s": "4..23.96",
+            "observation": "Stationary standing; all1200 rows approach, no supported stop/lowering/hold. At24s distance2.12848m and belly46.12cm. No fall/cargo loss."
+          }
+        ]
+      },
+      {
+        "trial": 1,
+        "seed": 1446597195,
+        "verdict": "fail",
+        "video_sha256": "02f6c7bfb1285963cfce6922c11c47a584e7bc962307fd50a76aa409408ef8f6",
+        "timeseries_sha256": "e027bb15cb1764fa24105e527ce2b26fe4fd2937d2fd96ed1e60ea426a775574",
+        "time_evidence": [
+          {
+            "time_s": "0..7.64",
+            "observation": "Goal-directed walking, brake and supported stop; lower opens7.64s within8s deadline."
+          },
+          {
+            "time_s": "7.64..10",
+            "observation": "Actual leg folding, backward drift to22cm; HFE.949/KFE1.892 at10s, belly13.26cm."
+          },
+          {
+            "time_s": "10..23.96",
+            "observation": "Four feet supported and folded but belly13.26->12.98cm exceeds10cm. Hold0; no fall/cargo loss."
+          }
+        ]
+      }
+    ],
+    "criteria": [
+      "goal-directed walking",
+      "supported stop before lowering",
+      "controlled leg folding; measured belly clearance within 10cm inside circle",
+      "cargo retention",
+      "stable near-ground hold for 1s; contact optional"
+    ],
+    "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+    "reviewed_at": "2026-10-02T03:59:03.159757+09:00",
+    "inspection": "Each complete1200-row timeseries and25 native video frames spanning0..23.96s; sampled frames, not continuous playback.",
+    "decision": "repair",
+    "repair_reason": "Repeated full-mission stagnation now during turn-first command; add turn-only nonsaturating angular tracking cost while preserving trained folding. Successful on-time brake in trial1 supports keeping latest weights; no official-policy reset.",
+    "promotion_eligible": false
+  }
+}
