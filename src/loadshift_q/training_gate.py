@@ -85,8 +85,14 @@ def needs_correction(episodes):
     if len(recent)<10:return None
     if sum(t.get("cargo_lost",False) or t.get("unsafe_body_contact",t.get("body_contact",False)) or max(abs(t.get("roll_deg",0)),abs(t.get("pitch_deg",0)))>45 for t in recent)>=8:
         return "Repeated cargo loss/falls in 8 of the last 10 episodes"
-    if all(not t.get("arrived") and t.get("distance",0)>1.8 for t in recent):
-        return "No meaningful goal progress in the last 10 episodes"
+    # The 25% .1m practice worlds cannot hide failed navigation of the actual full missions.
+    full=[]
+    for t in reversed(episodes):
+        if t.get("mission_distance",0)>=1.:
+            full.append(t)
+            if len(full)==10:break
+    if len(full)==10 and sum(not t.get("arrived") and t.get("distance",0)>.8*t["mission_distance"] for t in full)>=8:
+        return "No meaningful goal progress in 8 of the last 10 full missions"
     return None
 
 def next_boundary(completed: int, interval: int = BOUNDARY_INTERVAL) -> int:

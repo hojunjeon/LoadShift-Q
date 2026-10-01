@@ -1,0 +1,26 @@
+"""Exercise the real destination command path, without a physics process."""
+from types import SimpleNamespace as NS
+import torch
+from loadshift_q.isaac.delivery import DeliveryEnv
+
+
+def test_deceleration_turn_first_and_lowering_position_feedback():
+    n=3;cmd=NS(vel_command_b=torch.zeros(n,3));zero=torch.zeros(n)
+    d=NS(root_link_pos_w=NS(torch=torch.tensor([[0.,0.,.537]]*n)),root_link_quat_w=NS(torch=torch.tensor([[1.,0.,0.,0.]]*n)),root_lin_vel_w=NS(torch=torch.zeros(n,3)))
+    dock=NS(phase=torch.tensor([0,0,2]),update=lambda *_:torch.zeros(n,dtype=torch.bool))
+    env=NS(goal=torch.tensor([[.076,0.,.02],[-2.,0.,.02],[.3,0.,.02]]),scene={'robot':NS(data=d)},cfg=NS(level=0,docking_required=True),
+           command_manager=NS(get_term=lambda _:cmd),episode_length_buf=torch.ones(n,dtype=torch.long),_arrival_tick=torch.zeros(n,dtype=torch.long),
+           arrival_steps=torch.zeros(n,dtype=torch.long),dock=dock,step_dt=.02,previous_linear_speed=zero,
+           approach=NS(update=lambda *_:None,verified=lambda _:torch.zeros(n,dtype=torch.bool)),_measure_dock=lambda:{'linear_speed':zero})
+    DeliveryEnv._command(env)
+    assert 0<float(cmd.vel_command_b[0,0])<=.06, '7.6cm near-stop command must slow down'
+    assert cmd.vel_command_b[1,:2].norm()==0 and .6<float(cmd.vel_command_b[1,2])<=1.200001, 'behind goal: turn before walking'
+    assert 0<float(cmd.vel_command_b[2,:2].norm())<=.040001 and cmd.vel_command_b[2,2]==0, 'lowering retains bounded position feedback'
+
+
+def test_near_practice_does_not_hide_full_mission_stagnation():
+    from loadshift_q.training_gate import needs_correction
+    full=[dict(mission_distance=2.,distance=1.9,arrived=False) for _ in range(10)]
+    practice=[dict(mission_distance=.1,distance=.02,arrived=True) for _ in range(10)]
+    assert needs_correction(full+practice)=='No meaningful goal progress in 8 of the last 10 full missions'
+    assert needs_correction(practice) is None

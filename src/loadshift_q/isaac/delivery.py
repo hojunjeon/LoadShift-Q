@@ -10,7 +10,7 @@ from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
 from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT
 from loadshift_q.goals import goal_offsets
-from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level
+from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
 import isaaclab.sim as sim_utils
 from isaaclab_tasks.contrib.velocity.config.anymal_c.flat_env_cfg import AnymalCFlatEnvCfg
 
@@ -255,6 +255,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self._initial_reset_done=False
         self.gui_env_index=0  # the one world the camera and the panel show
         self.goal=torch.zeros(self.num_envs,3,device=self.device)
+        self.episode_distance=torch.zeros(self.num_envs,device=self.device)
         self.distance=torch.zeros(self.num_envs,device=self.device)
         self.previous_distance=self.distance.clone()
         self.arrival_steps=torch.zeros(self.num_envs,device=self.device,dtype=torch.long)
@@ -355,9 +356,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         # Destination direction is horizontal. Ground height must not turn robot roll/pitch into steering commands.
         local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
         cmd=self.command_manager.get_term("base_velocity")
-        cmd.vel_command_b[:,:2]=local[:,:2]/self.distance.clamp_min(.01)[:,None]*speed_for_level(self.cfg.level)
-        angle=torch.atan2(local[:,1],local[:,0])
-        cmd.vel_command_b[:,2]=(angle*1.5).clamp(-.6,.6)
+        cmd.vel_command_b[:]=goal_velocity(local[:,:2],self.distance,self.cfg.level)
         # Keep walking toward the destination until the base is inside the inner stop radius; the belly contact point can sit
         # ~.16 m from the base centre, so the stop must be well inside the .25 m circle for a gentle touch to land in it.
         cmd.vel_command_b[self.distance<BRAKE_RADIUS]=0.
@@ -370,7 +369,13 @@ class DeliveryEnv(ManagerBasedRLEnv):
             # Arrival needs the belly hold AND an on-time approach. A late world plays on to the time-out; nothing aborts it.
             self.arrival_steps=(done&self.approach.verified(self.cfg.level)).long()*50
             self.previous_linear_speed=torch.where(active,self.dock_sample["linear_speed"],self.previous_linear_speed)
-            cmd.vel_command_b[self.dock.phase>=2]=0.
+            # Keep the destination visible in the existing velocity observation while crouching. Erasing it made drift
+            # outside the circle unobservable to the 49-input policy. Only a tiny translation correction is allowed.
+            lower=self.dock.phase>=2
+            correction=cmd.vel_command_b[:,:2]
+            correction=correction*(.04/torch.linalg.vector_norm(correction,dim=-1).clamp_min(.04))[:,None]
+            cmd.vel_command_b[:,:2]=torch.where(lower[:,None],correction,cmd.vel_command_b[:,:2])
+            cmd.vel_command_b[lower,2]=0.
         else:
             next_count=torch.where((self.distance<.25)&(speed<.05),self.arrival_steps+1,0)
             self.arrival_steps=torch.where(self.episode_length_buf!=self._arrival_tick,next_count,self.arrival_steps)
@@ -421,6 +426,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         if not self.cfg.evaluation and self.cfg.level==0:
             # Training-only near-goal samples teach lowering; every exam still walks the full mission.
             distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,.1,distance)
+        self.episode_distance[env_ids]=distance
         self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)
         self.goal_ground[env_ids]=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
         self.goal[env_ids,2]=self.goal_ground[env_ids]+self.goal_marker_lift
@@ -461,7 +467,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
     def snapshots(self,ids):
         if not len(ids):return []
         d=self.scene["robot"].data;g=d.projected_gravity_b.torch
-        fields=dict(time_s=self.episode_length_buf*self.step_dt,position=d.root_link_pos_w.torch,goal=self.goal,
+        fields=dict(time_s=self.episode_length_buf*self.step_dt,mission_distance=self.episode_distance,position=d.root_link_pos_w.torch,goal=self.goal,
             distance=self.distance,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
             roll_deg=torch.atan2(-g[:,1],-g[:,2])*180/math.pi,
             pitch_deg=torch.atan2(g[:,0],torch.linalg.vector_norm(g[:,1:],dim=-1))*180/math.pi,
@@ -500,7 +506,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
     def snapshot(self,index=0):
         d=self.scene["robot"].data
         g=d.projected_gravity_b.torch[index].tolist()
-        sample=dict(time_s=float(self.episode_length_buf[index])*self.step_dt,
+        sample=dict(time_s=float(self.episode_length_buf[index])*self.step_dt,mission_distance=float(self.episode_distance[index]),
             position=d.root_link_pos_w.torch[index].tolist(),goal=self.goal[index].tolist(),
             distance=float(self.distance[index]),speed=float(torch.linalg.vector_norm(d.root_lin_vel_w.torch[index,:2])),
             roll_deg=math.degrees(math.atan2(-g[1],-g[2])),
