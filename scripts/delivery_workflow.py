@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
 import random
@@ -25,7 +26,7 @@ PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py")
+    "src/loadshift_q/terrain_lookup.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py")
 MISSION_STEPS=1200
 SPEED_KEYS=("approach_time_s","approach_deadline_s","speed_verified")  # the stage speed budget the physics reports with every snapshot
 VIEWER_MODES=("train","continue","correct","resume")  # the runs --gui gives an independent CPU preview
@@ -80,7 +81,8 @@ def landing_terrain(difficulty,cfg):
     import numpy as np,trimesh
     route=cfg.route_cfg
     meshes,origin=route.function(difficulty,route)
-    x,y=float(origin[0])+cfg.landing_distance,float(origin[1])
+    x=float(origin[0])+cfg.landing_distance*math.cos(cfg.landing_heading)
+    y=float(origin[1])+cfg.landing_distance*math.sin(cfg.landing_heading)
     ceiling=-float("inf")
     for mesh in meshes:
         triangles=mesh.vertices[mesh.faces]
@@ -173,6 +175,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     cfg.mission_distance=args.distance
     # Level 0 stays flat. Each rough episode is a new collision mesh, not an atlas tile.
     if cfg.level:
+        cfg.goal_heading=random.Random(scenario_seed(seed,0,"goal-heading")).uniform(-math.pi,math.pi)
         from isaaclab import terrains as t
         from isaaclab.utils import configclass
         @configclass
@@ -184,6 +187,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             function=landing_terrain
             route_cfg: t.SubTerrainBaseCfg=None
             landing_distance: float=2.
+            landing_heading: float=0.
         import numpy as np,torch
         np.random.seed(seed);torch.manual_seed(seed)
         severity=(.02,.05,.09,.14,.18,.22,.26,.30)[cfg.level-1]
@@ -206,7 +210,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         sub.size=(8.,8.)
         if hasattr(sub,"horizontal_scale"):sub.horizontal_scale=.1
         if hasattr(sub,"vertical_scale"):sub.vertical_scale=.002
-        sub=LandingCfg(route_cfg=sub,landing_distance=args.distance)
+        sub=LandingCfg(route_cfg=sub,landing_distance=args.distance,landing_heading=cfg.goal_heading)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=__import__("math").ceil(cfg.scene.num_envs**.5),num_cols=__import__("math").ceil(cfg.scene.num_envs/__import__("math").ceil(cfg.scene.num_envs**.5)),
@@ -478,7 +482,8 @@ class EpisodeEnv:
             terrain_hash=hashlib.sha256(vertices.tobytes()+faces.tobytes()).hexdigest()
             self.place_goals(vertices,faces.reshape(-1,3))
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
-        self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash}
+        self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
+            "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading}
         if self.glass is not None:self.scenario["glass"]=self.glass
         if self.args.gui:
             self.scenario["gui"]={"is_rendering":bool(self.env.sim.is_rendering),

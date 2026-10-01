@@ -9,6 +9,7 @@ from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg,
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
 from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS
+from loadshift_q.goals import goal_offsets
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level
 import isaaclab.sim as sim_utils
 from isaaclab_tasks.contrib.velocity.config.anymal_c.flat_env_cfg import AnymalCFlatEnvCfg
@@ -174,6 +175,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     cargo_mass: float = 8.0
     level: int = 0
     mission_distance: float = 2.0
+    goal_heading: float | None = None  # flat: new angle per world/reset; rough: matches the generated landing patch
     cargo_enabled: bool = True
     evaluation: bool = False
     docking_required: bool = True
@@ -277,7 +279,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.foot_sensor_ids=self.scene["contact_forces"].find_bodies(".*FOOT")[0]
         from isaaclab.markers import VisualizationMarkers,VisualizationMarkersCfg
         self.goal_marker=VisualizationMarkers(VisualizationMarkersCfg(prim_path="/Visuals/DeliveryGoal",
-            markers={"goal":sim_utils.CylinderCfg(radius=.25,height=.025,
+            markers={"goal":sim_utils.SphereCfg(radius=.012,
                 visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.,.9,.05)))}))
         for viz in self.sim.visualizers:
             if getattr(viz,"_viewer",None) is not None:
@@ -285,8 +287,15 @@ class DeliveryEnv(ManagerBasedRLEnv):
 
     @property
     def goal_marker_lift(self):
-        """The yellow disc floats this far above the real ground so it stays visible (flat .02 m, rough .04 m); no reward reads it."""
+        """Render-only goal ring height above the real ground; no reward reads it."""
         return .02 if self.cfg.level==0 else .04
+
+    def _show_goal(self):
+        # Native markers are renderer objects, not colliders. Show one open ring so ground/pad contact stays visible.
+        angle=torch.arange(48,device=self.device)*(2*math.pi/48)
+        ring=self.goal[self.gui_env_index].expand(48,3).clone()
+        ring[:,0]+=.25*angle.cos();ring[:,1]+=.25*angle.sin()
+        self.goal_marker.visualize(ring)
 
     def set_goal_ground_height(self,indices,height):
         """Real ground height [m] under the destinations of `indices` (None: every world), scalar or one value per world.
@@ -296,7 +305,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         where=slice(None) if indices is None else torch.as_tensor(indices,dtype=torch.long,device=self.device)
         self.goal_ground[where]=torch.as_tensor(height,dtype=self.goal_ground.dtype,device=self.device)
         self.goal[where,2]=self.goal_ground[where]+self.goal_marker_lift
-        self.goal_marker.visualize(self.goal)
+        self._show_goal()
 
     @property
     def cargo_relative(self):
@@ -409,7 +418,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         if not self.cfg.evaluation and self.cfg.level==0:
             # Training-only near-goal samples teach lowering; every exam still walks the full mission.
             distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,.1,distance)
-        self.goal[env_ids,0]+=distance
+        self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)
         self.goal_ground[env_ids]=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
         self.goal[env_ids,2]=self.goal_ground[env_ids]+self.goal_marker_lift
         state=self.scene["cargo"].data.default_root_state.torch[env_ids].clone()
@@ -429,7 +438,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.path=[]
         self._command()
         self.previous_distance=self.distance.clone()
-        self.goal_marker.visualize(self.goal)
+        self._show_goal()
         self._initial_reset_done=True
 
     def step(self,action):
