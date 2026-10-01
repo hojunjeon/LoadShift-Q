@@ -38,3 +38,7 @@
 실제 학습과 하트비트는 사용자의 중단 상태다. 새 물리·보상·속도·제어가 production에 적용된 것은 아니므로 시작/시험을 Trainlog로 쓰지 않았다. 재개해 실제 적용할 때 run/count와 이전→이후를 기록한다. 새 동작의 학습 성공·장시간 GUI·험지 최대 자원·실물 동작은 이번 짧은 확인으로 증명하지 않는다.
 
 근거: `artifacts/verification/continuous-20261001/`의 gui-final.png, cpu-gui-final-20261001.json, resource-final.json, final-preservation.json, 구현 결과, 모델 호출 기록. 원본 진단 실행은 runs/probes에 보존한다.
+
+## 2026-10-01 추가 정정: 실제 미리보기 NaN
+
+production GUI에서 Destination=NaN과 파란 화면이 확인됐다. 20ms 미리보기 물리는 짧은 FPS 확인만으로 안정성을 주장할 수 없었다. CPU 미리보기는 학습과 같은5ms·4substeps로 복구하고, 관측/로봇/화물의 비유한 상태는 정책 입력 전에 새 세계로 복구한다. GUI 수정으로 GPU 학습 설정이나 가중치를 바꾸지 않았다. 25.87FPS는 당시 짧은20ms 표시 측정이며 안정성 보장이 아니다. 기존 run은 창 닫힘 신호로72에 저장됐다. 사용자가 다시0부터 시작을 명시했다.

@@ -138,7 +138,7 @@ class Status:
         import psutil
         me=psutil.Process();self.path=Path(run)/STATUS;self.clock=clock;self.last=-1e9
         self.fields={"schema":SCHEMA,"kind":"live-preview-status","state":"starting","pid":me.pid,"created":me.create_time(),"parent_pid":parent_pid,
-            "started_at":stamp(),"device":"cpu","physics":"MuJoCo Warp CPU, 1 world, display-only 20ms physics","nominal_fps":FPS,"nominal_control_hz":round(1/CONTROL_DT),"nonboundary":True}
+            "started_at":stamp(),"device":"cpu","physics":"MuJoCo Warp CPU, 1 world, stable 5ms physics","nominal_fps":FPS,"nominal_control_hz":round(1/CONTROL_DT),"nonboundary":True}
 
     def update(self,force=False,**fields):
         self.fields.update(fields)
@@ -249,12 +249,23 @@ class Preview:
             for _ in range(self.dw.MISSION_STEPS):
                 reason=self.check(files=self.steps%POLL_STEPS==0)
                 if reason:return reason
-                try:result=self.env.step(self.policy(self.env.get_observations()))
+                obs=self.env.get_observations()
+                if not all(bool(torch.isfinite(value).all()) for value in obs.values()):
+                    self.reset_invalid_world();return None
+                try:result=self.env.step(self.policy(obs))
                 except KeyboardInterrupt:return self.human("window-closed")  # EpisodeEnv.step raises it when the window was closed
+                if not (bool(torch.isfinite(self.env.env.scene["robot"].data.root_link_pos_w.torch).all()) and bool(torch.isfinite(self.env.env.cargo_relative).all())):
+                    self.reset_invalid_world();return None
                 self.pacer.wait();self.tick()
                 if bool(result[2][0]):done=True;break
         if not done:self.env.episode+=1  # a mission always ends in done; the seed still advances if it ever did not
         return self.hold()
+
+    def reset_invalid_world(self):
+        self.status.update(force=True,state="resetting",physics_reset_reason="nonfinite preview state")
+        self.env.episode+=1;self.env.resume(self.env.suspend())
+        self.pacer.reset();self.mark=self.clock()
+        self.status.update(force=True,state="running",**self.shown())
 
     def hold(self):
         """The finished mission stays on screen for a moment, with the window and its button alive."""
@@ -297,6 +308,12 @@ def execute(run,parent_pid,parent_created):
         import warp as wp
         wp.config.enable_backward=False
         import delivery_workflow as dw
+        native_cfg=dw.make_cfg
+        def stable_preview_cfg(*args,**kwargs):
+            cfg=native_cfg(*args,**kwargs)
+            cfg.sim.dt=.005;cfg.decimation=4;cfg.sim.render_interval=4
+            return cfg
+        dw.make_cfg=stable_preview_cfg  # this CPU process only: match learner physics, never coarse-step a policy
         preview=Preview(dw,run,(parent_pid,parent_created),status)
         reason=preview.start() or preview.run()
         status.update(force=True,state="exited",reason=reason);print(f"viewer ended: {reason}",flush=True)
