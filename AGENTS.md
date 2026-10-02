@@ -17,14 +17,48 @@
 - 평지25%도착상태0m낮추기연습은 정식2m 주행의 성공/건전성 근거가아니다. 전체mission_distance를 구분한다. 표본프레임검사와 연속재생을 구분하고 대표사진/수치만으로 통과시키지 않는다.
 - 최종9단계미만에서 모든단계 두회가 영상/수치/무결성을 통과한500 full-sweep만review/promote한다. awaiting_stage_change는오류가아니다. promote출력resume_run에resume --gui를Detach로 한번실행하고소비기록·새단계0·계보를확인한다. continue/correct/train으로우회하지않는다. 9단계통과는교육과정완료보고+유지이며 stop하지않는다. 과거772/852수동심사는완료되어재실행하지않는다.
 
-## 실행·산출물 경로
+## 실행
 
 - .agents/skills/loadshift-gui-learning/SKILL.md, docs/BELLY_DOCKING_WORKFLOW.md, docs/ARTIFACT_PATHS.md를 따른다. 외부작업은 scripts/gui_learning.ps1 -Mode Start/Heartbeat로gpt-6.1-sol/high/service_tier=default에 전달한다. 이미ControllerLauncher면 재귀실행하지 않는다. 한컨트롤러/한GPU작업만사용한다.
-- 모든GPU작업은 -Mode Detach로 실행한다. 콘솔은숨기고 nativeGUI는표시한다. Start-Process/Start-Job의파이프상속방식을 쓰지 않는다.
-- **한 run은 `runs/delivery/<session_id>/`이다.** 500n 산출물은 이 run의 `stage_<S>/model_<N>/`에 pt·freeze·full-sweep을 함께 저장한다. 재시작 정보는 `runtime/<execution-id>/`의 형제 폴더이며 다른 execution 안에 만들지 않는다. `run.json.active_execution`과 `active-run.json`을 공유 `run_paths.py`로 해석한다. 상태·manifest·artifact-paths·GUI 정보는 실제 runtime 폴더에 있다. source_run/session_id로 계보를 연결하고 resource-probe/CPUpreview/diagnostic는 복구 대상으로 쓰지 않는다.
-- 진단은 run의 `diagnostics/`, PPO 로그는 `logs/learning/<session_id>/<execution-id>/`, 컨트롤러 prompt/stdout/stderr는 `logs/controllers/`에 저장한다. `runs/delivery/controller-state.json`·active-run.json·잠금은 전역 포인터로 유지한다. 이전 경로는 `runs/delivery/path-redirects.json`으로 해석하고 새 파일을 옛 중첩 경로에 만들지 않는다. 이전 증거·계보 JSON의 원본 바이트는 보존한다.
-- **게시산출물은 artifacts/training/<session_id>/stage_<S>/model_<N>/** 이다. session_id는재시작/승급으로바뀌지않는다. 현재세션20261001-143859. 현재계보의기존500~6500게시본도이경로로모으고archive-migration.json에원래경로를보존한다. 원본runs증거는해시/계보근거로보존하며새학습출력은중첩하지않는다.
-- 완료된모든500의pt/성공·실패전체mp4/시계열/수치/리뷰를보관한다. pt먼저pending게시후READY영상완료추가게시. interrupt_N을500경계로이름바꾸지않는다. publication.json에원본run·단계·stage count·500/full-sweep·ptSHA·파일상대경로/크기/SHA·READY SHA·완료/pending을기록하고원본/보관해시를대조한다. 실패원본보존/게시실패재시도/중복게시금지.
+- 모든GPU작업은 -Mode Detach로 실행한다. 콘솔은숨기고 nativeGUI는표시한다. Start-Process/Start-Job의파이프상속방식을 쓰지 않는다. Detach의 stdout/stderr는 아래 규칙의 `launches/` 폴더에 둔다.
+- `run.json.active_execution`과 `active-run.json`은 공유 `run_paths.py`로 해석한다. 상태·manifest·artifact-paths·GUI 정보는 실제 runtime 폴더에 있다. source_run/session_id로 계보를 연결한다.
+
+## 산출물 경로 규칙
+
+모든 출력은 아래 배치 하나만 쓴다. 원본은 `runs/`에, 게시본은 같은 상대 구조로 `artifacts/`에 둔다. 상세 설명과 현재 예시는 docs/ARTIFACT_PATHS.md에 있다. 경로는 문자열로 이어 붙이지 않고 `src/loadshift_q/run_paths.py`(`execution_path`·`run_root`·`boundary_root`·`resolve_path`)로 계산한다.
+
+```text
+runs/                                      원본, Git 제외
+  delivery/                                운영 전용
+    active-run.json  controller-state.json  curriculum-state.json  path-redirects.json  gpu.lock  controller.lock
+    migrations/<yyyymmdd>-<주제>.json       경로 이동 일지
+    <session_id>/                          현재 운영 세션 = 논리 run 하나(run.json)
+      stage_<S>/model_<N>/                 500n 경계: model_N.pt, freeze.json, full-sweep/ (파이프라인만 쓴다)
+      stage_<S>/manual-exam_<N>/           사용자가 요청한 수동 심사
+      stage_<S>/<model_N|manual-exam_N>/diagnostics/<id>/   그 정책을 시험한 진단
+      runtime/<execution-id>/              재시작 메타데이터(형제 폴더, 다른 execution 안에 만들지 않음)
+      diagnostics/<id>/                    동결되지 않은 정책의 진단만
+  archive/<session_id>/                    끝난 운영 세션의 원본
+  experiments/<주제>/                      스모크·벤치마크·프로브·초기 실험
+artifacts/                                 게시본, Git 추적, 원본과 바이트 동일
+  training/<session_id>/
+    archive-migration.json                 게시 경로 이동 기록
+    stage_<S>/model_<N>/                   pt, freeze.json, publication.json, full-sweep/, operator-review/, diagnostics/<id>/
+    stage_<S>/manual-exam_<N>/             수동 심사 게시본
+  verification/<주제>-<yyyymmdd>/           코드·학습 변경과 재시작의 검증 기록
+logs/                                      로그, Git 제외
+  learning/<session_id>/<execution-id|진단 id>/               PPO 로그(파이프라인이 쓴다)
+  learning/<session_id>/launches/<yyyymmdd-hhmmss>-<라벨>/   Detach stdout/stderr
+  controllers/                             컨트롤러 prompt/stdout/stderr
+  operator/                                운영자 작업 파일(커밋 메시지 초안, 점검 스크립트와 결과)
+  rsl_rl/                                  rsl_rl 기본 학습기(scripts/train.py) 출력
+  setup/, archive/                         설치 로그, 지난 일회성 로그
+```
+
+- 세션: session_id는 재시작·승급으로 바뀌지 않는다. 현재 세션은 20261001-143859다. 새 세션을 시작하면 이전 세션 원본을 `runs/archive/<session_id>/`로 옮긴다. 게시 폴더 이름은 언제나 session_id이며, 실행 id(continue-…, correct-…)로 게시 폴더를 만들지 않는다.
+- 위치: 진단과 심사 프레임은 시험한 정책의 폴더 아래 둔다. 운영자 스크립트·커밋 초안·점검 결과는 `logs/operator/`에 두고 `runs/`·`artifacts/`에 섞지 않는다. 실험·프로브·진단·CPU 미리보기는 복구 대상도, 승급 증거도 아니다. 스모크·벤치마크 학습은 `--run runs/experiments/<주제>/`를 명시한다(`--run` 기본값 runs/delivery/<시각>은 새 운영 세션용이다). interrupt_N은 500 경계 이름으로 바꾸지 않는다. 저장소 루트에는 산출물을 만들지 않는다.
+- 이동: 같은 볼륨에서 이름만 바꿔 옮기고 전후 크기·SHA를 대조한다. 옮긴 `runs/`·`logs/` 경로는 `runs/delivery/path-redirects.json`에 {from,to}로 남긴다. `artifacts/` 이동은 해당 세션의 `archive-migration.json`에 남긴다. 증거·계보 JSON의 원본 바이트는 경로가 바뀌어도 고쳐 쓰지 않는다. 학습 중인 프로세스가 쓰는 경로는 그 실행이 끝난 뒤 옮긴다. 옛 경로에 새 파일을 만들지 않는다.
+- 게시: 완료된모든500의pt/성공·실패전체mp4/시계열/수치/리뷰를보관한다. pt먼저pending게시후READY영상완료추가게시. publication.json에원본run·단계·stage count·500/full-sweep·ptSHA·파일상대경로/크기/SHA·READY SHA·완료/pending을기록하고원본/보관해시를대조한다. 실패원본보존/게시실패재시도/중복게시금지.
 
 ## 기록·Git
 

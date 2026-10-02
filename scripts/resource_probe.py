@@ -900,7 +900,7 @@ def main() -> int:
     if args.updates < 1 or args.updates >= 500 or any(e < 1 for e in args.envs) or len(args.envs) < 2:
         p.error("need >= 2 positive env counts and 1 <= updates < 500")
     paths = Paths()
-    out = args.out or ROOT / "runs/probes" / time.strftime("resource-%Y%m%d-%H%M%S")
+    out = args.out or ROOT / "runs/experiments/resource-probes" / time.strftime("resource-%Y%m%d-%H%M%S")
     if args.plan:
         info = preflight(paths, args)
         info.pop("pointer_before")

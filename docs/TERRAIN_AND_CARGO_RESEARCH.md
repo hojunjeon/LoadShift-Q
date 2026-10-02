@@ -98,7 +98,7 @@ delta_com_B = mp / (m0 + mp) * (cargo_com_B - reference_cargo_com_B)
 
 접촉 시험은 0.0025s timestep, 4초, 초기 마찰 계수 0.05의 **고정 상자 기울기 시험**이다. 이 낮은 마찰 계수를 실제 상자 재료의 측정값으로 제시하지 않는다. 가속·제동에 의한 관성 시험, robot reaction·구동기 한계, 0.005s timestep 수렴은 후속 검증이다.
 
-산출물: [terrain 기록](../runs/terrain-cargo-research-20260930-v4/terrains.json), [contact 결과](../runs/terrain-cargo-research-20260930-v4/cargo-probes.json), [3D 지형 그림](../runs/terrain-cargo-research-20260930-v4/terrain-reference-gallery.png). 각 mesh는 OBJ, 상자·화물 초기 geometry는 USDA, cargo 궤적은 CSV로 저장한다. mesh의 전체 Z span에는 지면 아래 solid padding도 포함되므로 이를 장애물 높이로 읽지 않는다.
+산출물: [terrain 기록](../runs/experiments/terrain-cargo-research-20260930-v4/terrains.json), [contact 결과](../runs/experiments/terrain-cargo-research-20260930-v4/cargo-probes.json), [3D 지형 그림](../runs/experiments/terrain-cargo-research-20260930-v4/terrain-reference-gallery.png). 각 mesh는 OBJ, 상자·화물 초기 geometry는 USDA, cargo 궤적은 CSV로 저장한다. mesh의 전체 Z span에는 지면 아래 solid padding도 포함되므로 이를 장애물 높이로 읽지 않는다.
 
 ```powershell
 . .\scripts\env.ps1

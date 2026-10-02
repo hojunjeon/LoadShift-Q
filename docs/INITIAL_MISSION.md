@@ -25,9 +25,9 @@
 
 합본은 원본 프레임을 그대로 이어 붙인 **앞 12초 평지 → 뒤 12초 랜덤 요철** 순서다. H.264, 1280×720, 25fps, 600프레임, 24초를 ffprobe로 확인했다. 원본 각 300프레임의 실제 시뮬레이터 캡처이며 생성 영상이나 데이터 애니메이션이 아니다.
 
-- [24초 합본 영상](../runs/initial-mission-20260930-v3/initial-mission.mp4)
-- [평지 원본](../runs/initial-mission-20260930-v3/flat/initial-flat_0000.mp4), [실행 조건·결과](../runs/initial-mission-20260930-v3/flat/manifest.json)
-- [요철 원본](../runs/initial-mission-20260930-v3/rough/initial-rough_0000.mp4), [실행 조건·결과](../runs/initial-mission-20260930-v3/rough/manifest.json)
+- [24초 합본 영상](../runs/experiments/initial-mission-20260930-v3/initial-mission.mp4)
+- [평지 원본](../runs/experiments/initial-mission-20260930-v3/flat/initial-flat_0000.mp4), [실행 조건·결과](../runs/experiments/initial-mission-20260930-v3/flat/manifest.json)
+- [요철 원본](../runs/experiments/initial-mission-20260930-v3/rough/initial-rough_0000.mp4), [실행 조건·결과](../runs/experiments/initial-mission-20260930-v3/rough/manifest.json)
 
 각 폴더에 `timeseries.csv`, 실제 로드한 `mission_robot.usda`, `runtime.log`가 있고 요철 폴더에는 `terrain.npz`도 있다. 원시 산출물은 `runs/` 아래이므로 Git 추적에서 제외된다.
 
@@ -36,15 +36,15 @@
 ```powershell
 . .\scripts\env.ps1
 uv pip install --python vendor/IsaacLab/.venv/Scripts/python.exe -e ".[test,video]"
-python scripts/initial_mission.py --output runs/initial-mission-replay
+python scripts/initial_mission.py --output runs/experiments/initial-mission-replay
 ```
 
 출력 폴더는 새 경로를 사용한다. 필요한 체크포인트나 저장된 `params/agent.yaml`이 없으면 실행을 실패시키고 다른 정책을 대신 쓰지 않는다. `scripts/initial_mission.py`는 평지와 요철의 원본 MP4를 생성한다. 두 원본의 합본은 아래처럼 FFmpeg로 만들 수 있다.
 
 ```powershell
 @("file 'flat/initial-flat_0000.mp4'", "file 'rough/initial-rough_0000.mp4'") |
-  Set-Content runs/initial-mission-replay/playlist.txt -Encoding ascii
-ffmpeg -f concat -safe 1 -i runs/initial-mission-replay/playlist.txt -c copy -movflags +faststart runs/initial-mission-replay/initial-mission.mp4
+  Set-Content runs/experiments/initial-mission-replay/playlist.txt -Encoding ascii
+ffmpeg -f concat -safe 1 -i runs/experiments/initial-mission-replay/playlist.txt -c copy -movflags +faststart runs/experiments/initial-mission-replay/initial-mission.mp4
 ```
 
 Windows의 EGL headless 초기화가 실패하여 WGL 모듈을 먼저 초기화하고 Newton의 숨겨진 창에서 프레임을 캡처했다. 공통 처리는 `checkpoint_workflow.prepare_hidden_gl()`에 두었다. native recorder가 요구하는 MoviePy 1.0.3·imageio-ffmpeg를 전용 가상환경에 설치하고 `video` optional dependency로 기록했다.

@@ -71,13 +71,13 @@ python scripts/balance_experiment.py --trials 3 --duration 10
 python scripts/balance_experiment.py --stages flat-fixed flat-sliding --trials 3 --duration 10
 
 # seed 재생, 새 출력 폴더 필요
-python scripts/balance_experiment.py --seed 861593646 --trials 3 --duration 10 --output runs/balance/replay
+python scripts/balance_experiment.py --seed 861593646 --trials 3 --duration 10 --output runs/experiments/balance/replay
 
 # PD 계수 변경은 별도 실험으로 기록
 python scripts/balance_experiment.py --kp 100 --kd 6 --trials 3 --duration 10
 ```
 
-출력은 `runs/balance/<실행>/`에 저장한다.
+출력은 `runs/experiments/balance/<실행>/`에 저장한다.
 
 ```text
 manifest.json           전체 단계·seed·제어 조건·실행 상태
@@ -101,7 +101,7 @@ terrain-gallery.png     실제 생성된 험지들의 높이 그림
 
 ## 2026년 9월 30일 실제 실행 결과
 
-실행: `python scripts/balance_experiment.py --trials 3 --duration 10 --output runs/balance/standing-baseline-20260930`. master seed는 `861593646`, RTX 4070 Laptop GPU, Newton/MJWarp, kp=80, kd=5였다. 단계마다 3개 trial을 수행했다.
+실행: `python scripts/balance_experiment.py --trials 3 --duration 10 --output runs/experiments/balance/standing-baseline-20260930`. master seed는 `861593646`, RTX 4070 Laptop GPU, Newton/MJWarp, kp=80, kd=5였다. 단계마다 3개 trial을 수행했다.
 
 | 단계 | 10초 기준 완료 | 기준 미달 | 평균 roll RMS ° | 평균 pitch RMS ° |
 |---|---:|---:|---:|---:|
@@ -117,6 +117,6 @@ terrain-gallery.png     실제 생성된 험지들의 높이 그림
 
 **observed:** 험지 충돌 geometry 12개 모두 SHA256이 달랐다. `rough-mild-fixed-000`과 `001`의 terrain seed로 CPU에서 같은 native generator를 다시 실행했을 때, 실제 GPU 실험에 사용한 충돌 mesh의 해시와 각각 정확히 일치했다. 이는 지형 생성의 재현성 검사이며 시뮬레이션 궤적의 bitwise 재현성 검사는 아니다.
 
-원시 결과: [manifest](../runs/balance/standing-baseline-20260930/manifest.json), [trial 결과](../runs/balance/standing-baseline-20260930/results.json), [실행 보고서](../runs/balance/standing-baseline-20260930/REPORT.md). 원시 데이터는 `runs/`에 있어 Git 추적에서 제외된다. 실험 조건·요약은 이 문서에 남겼다.
+원시 결과: [manifest](../runs/experiments/balance/standing-baseline-20260930/manifest.json), [trial 결과](../runs/experiments/balance/standing-baseline-20260930/results.json), [실행 보고서](../runs/experiments/balance/standing-baseline-20260930/REPORT.md). 원시 데이터는 `runs/`에 있어 Git 추적에서 제외된다. 실험 조건·요약은 이 문서에 남겼다.
 
-![실제 생성한 랜덤 험지 12개](../runs/balance/standing-baseline-20260930/terrain-gallery.png)
+![실제 생성한 랜덤 험지 12개](../runs/experiments/balance/standing-baseline-20260930/terrain-gallery.png)

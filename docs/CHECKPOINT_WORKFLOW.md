@@ -61,7 +61,7 @@ GPU 학습·균형 실험이 실행 중이면 별도 GUI·녹화·평가를 띄�
 
 - **observed:** RTX 4070 Laptop / Newton-MJWarp에서 GUI 학습 8개 환경 × 24 step × 2 PPO 업데이트 = 384 transition, 학습 구간 5.31초, exit 0. 짧은 확인 실행에서는 `--save-interval 1`을 사용했다.
 - **observed:** `model_0.pt`와 `model_1.pt`가 저장됐고 actor 첫 층 가중치의 최대 변화량은 약 0.003426이었다. 정책 재생이 아닌 실제 학습이다. 저장 설정에서 `gui_training: true`, `headless: false`, `visible_env_indices: [0]`을 확인했다.
-- **observed:** native recorder로 48프레임을 캡처하고 [프레임](../logs/gui-mode-check/gui-follow-frame.png)을 직접 확인했다. 로봇·화물·지형이 표시됐다. [실행 로그](../logs/gui-mode-check/follow-runtime.log), [MP4](../logs/rsl_rl/loadshift_q/2026-09-30_14-55-35_gui-smoke-follow/videos/train/clip_0000.mp4), 체크포인트는 로컬 `logs/`에 있으며 Git 추적 대상이 아니다.
+- **observed:** native recorder로 48프레임을 캡처하고 [프레임](../logs/archive/gui-mode-check/gui-follow-frame.png)을 직접 확인했다. 로봇·화물·지형이 표시됐다. [실행 로그](../logs/archive/gui-mode-check/follow-runtime.log), [MP4](../logs/rsl_rl/loadshift_q/2026-09-30_14-55-35_gui-smoke-follow/videos/train/clip_0000.mp4), 체크포인트는 로컬 `logs/`에 있으며 Git 추적 대상이 아니다.
 - **observed:** CPU 테스트 20건 통과. **UNVERIFIED:** 장시간 GUI 학습 안정성과 운송 성능. 현재 GUI는 기존 rail 화물 태스크다. [상자 내부 자유 화물](TERRAIN_AND_CARGO_RESEARCH.md)과 [난이도 승급·매 에피소드 새 맵](CURRICULUM_DESIGN.md)의 주 환경 구현은 아직 완료되지 않았다.
 
 ## 초기 모델 영상에서 추가 확인한 사항

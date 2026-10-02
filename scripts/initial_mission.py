@@ -147,7 +147,7 @@ def record(terrain, checkpoint, output):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", type=Path, default=INITIAL)
-    parser.add_argument("--output", type=Path, default=ROOT / "runs/initial-mission-20260930")
+    parser.add_argument("--output", type=Path, default=ROOT / "runs/experiments/initial-mission-20260930")
     parser.add_argument("--worker", choices=("flat", "rough"), help=argparse.SUPPRESS)
     args = parser.parse_args()
     output = args.output.resolve()

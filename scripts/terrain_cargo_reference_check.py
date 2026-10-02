@@ -184,7 +184,7 @@ def cargo_probe(output, angle):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output",type=Path,default=Path("runs/terrain-cargo-research-20260930"))
+    parser.add_argument("--output",type=Path,default=Path("runs/experiments/terrain-cargo-research-20260930"))
     args=parser.parse_args();args.output.mkdir(parents=True,exist_ok=False)
     terrains=terrain_examples(args.output)
     probes=[cargo_probe(args.output,angle) for angle in (0,15)]

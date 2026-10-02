@@ -245,7 +245,7 @@ def main():
     specs = [scenario(stage, trial, seed, args.split) for stage in args.stages for trial in range(args.trials)]
     for spec in specs:
         spec.update(kp=args.kp, kd=args.kd)
-    folder = args.output.resolve() if args.output else ROOT / "runs/balance" / f"{time.strftime('%Y%m%d-%H%M%S')}-{seed}"
+    folder = args.output.resolve() if args.output else ROOT / "runs/experiments/balance" / f"{time.strftime('%Y%m%d-%H%M%S')}-{seed}"
     folder.mkdir(parents=True, exist_ok=False)
     manifest = dict(seed=seed, duration=args.duration, controller="default_pose_pd", scope="standing_balance_not_locomotion",
                     scenarios=specs, status="running")
