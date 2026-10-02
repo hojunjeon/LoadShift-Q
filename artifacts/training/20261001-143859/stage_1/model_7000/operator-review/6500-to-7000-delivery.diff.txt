@@ -1,0 +1,29 @@
+--- 6500-frozen-source-normalized
++++ 7000-frozen-source-normalized
+@@ -27,7 +27,8 @@
+ 
+ def goal_progress(env):
+     env.distance=torch.linalg.vector_norm((env.goal-env.scene["robot"].data.root_link_pos_w.torch)[:,:2],dim=-1)
+-    return (env.previous_distance-env.distance)/env.step_dt
++    # Reward real approach progress; lowering must not be encouraged to crawl around the circle.
++    return (env.previous_distance-env.distance)/env.step_dt*(env.dock.phase<2)
+ 
+ 
+ def arrived(env):
+@@ -234,7 +235,7 @@
+         cmd.rel_standing_envs=0.
+         cmd.resampling_time_range=(100.,100.)
+         cmd.ranges.lin_vel_x=cmd.ranges.lin_vel_y=cmd.ranges.ang_vel_z=(0.,0.)
+-        self.rewards.goal_progress=RewardTermCfg(func=goal_progress,weight=.2)
++        self.rewards.goal_progress=RewardTermCfg(func=goal_progress,weight=10.)
+         self.rewards.arrived=RewardTermCfg(func=arrival_reward,weight=200.)
+         self.rewards.delivery_failure=RewardTermCfg(func=failure_reward,weight=-200.)
+         self.rewards.cargo_motion=RewardTermCfg(func=cargo_motion,weight=-.05)
+@@ -567,6 +568,7 @@
+             shown=self.gui_env_index
+             imgui.text(f"Actual GPU env {shown} / {self.num_envs} | Stage {getattr(self,'training_stage',self.cfg.level+1)} | PPO completed {self.completed_updates}")
+             imgui.text(f"State: {getattr(self,'training_phase','rollout')} | Rollout step {getattr(self,'rollout_step',0)}/32")
++            if getattr(self,'runtime_mode','normal')=='quiet':imgui.text(f"Quiet mode: {getattr(self,'runtime_duty_cycle',1.)*100:.0f}% work budget, cooling pauses")
+             distance=float(self.episode_distance[shown])
+             imgui.text("Lowering practice at goal (0m), not a full mission" if distance<.01 else f"Mission initial distance: {distance:.2f} m")
+             index=int(self.dock.phase[shown])

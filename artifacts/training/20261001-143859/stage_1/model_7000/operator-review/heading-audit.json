@@ -1,0 +1,423 @@
+{
+  "status": "configured initial yaw0 proven from current local source; actual yaw/turn duration unlogged",
+  "quaternion_convention": "xyzw",
+  "default_root_quaternion": [
+    0,
+    0,
+    0,
+    1
+  ],
+  "configured_initial_yaw_deg": 0.0,
+  "proof": [
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\isaac\\delivery.py",
+      "sha256": "bf95614f32c9c5d5023ddcaae0e3f7ea6f5af20e19c3208005e577e51a331f88",
+      "lines": {
+        "217": "        self.events.reset_base.params.update(pose_range={},velocity_range={})",
+        "435": "        self.goal[env_ids]=data.root_link_pos_w.torch[env_ids].clone()",
+        "439": "            distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,DOCK_PRACTICE_DISTANCE,distance)",
+        "441": "        self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)"
+      },
+      "tracked_in_7000_freeze": true,
+      "matches_7000_freeze": true
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\scripts\\delivery_workflow.py",
+      "sha256": "a25dd369dc654273fb39409c0192724dfd3f1797208c37ed74dbe2aac32adda2",
+      "lines": {
+        "174": "    cfg.scene.num_envs=1 if record_dir or preview else getattr(args,\"num_envs\",profile[\"num_envs\"])",
+        "179": "    cfg.scene.env_spacing=8."
+      },
+      "tracked_in_7000_freeze": true,
+      "matches_7000_freeze": true
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_assets\\isaaclab_assets\\robots\\anymal.py",
+      "sha256": "a73cc783c6d1a56bbe0cd749d306c0eed05ff744c6257280319f7b5edeb6f27c",
+      "lines": {
+        "93": "ANYMAL_C_CFG = ArticulationCfg(",
+        "112": "    init_state=ArticulationCfg.InitialStateCfg(",
+        "113": "        pos=(0.0, 0.0, 0.6),"
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\assets\\articulation\\articulation_cfg.py",
+      "sha256": "0fdba5608465c28b86f9eef22a66c6f6e795d236d952ed0a02c482ce4b414cdf",
+      "lines": {
+        "26": "    class InitialStateCfg(AssetBaseCfg.InitialStateCfg):"
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\assets\\asset_base_cfg.py",
+      "sha256": "f7af50c7cf7186f243083508219adf6b877223e858754257aa0d5ab6a678107c",
+      "lines": {
+        "37": "        rot: tuple[float, float, float, float] = (0.0, 0.0, 0.0, 1.0)",
+        "38": "        \"\"\"Quaternion rotation (x, y, z, w) of the root in simulation world frame.",
+        "39": "        Defaults to (0.0, 0.0, 0.0, 1.0)."
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\mdp\\events.py",
+      "sha256": "77586d7667d5f1b76813f6a05c8050962af49b1f3b3c6dad4f5fd030f3b334bd",
+      "lines": {
+        "2146": "        keys = (\"x\", \"y\", \"z\", \"roll\", \"pitch\", \"yaw\")",
+        "2147": "        pose_range = cfg.params.get(\"pose_range\", {})",
+        "2149": "        self._pose_ranges = torch.tensor([tuple(pose_range.get(key, (0.0, 0.0))) for key in keys], device=env.device)",
+        "2166": "        default_root_pose = asset.data.default_root_pose.torch[env_ids]",
+        "2173": "        positions = default_root_pose[:, 0:3] + env.scene.env_origins[env_ids] + rand_samples[:, 0:3]",
+        "2174": "        orientations_delta = math_utils.quat_from_euler_xyz(rand_samples[:, 3], rand_samples[:, 4], rand_samples[:, 5])",
+        "2175": "        orientations = math_utils.quat_mul(default_root_pose[:, 3:7], orientations_delta)",
+        "2183": "        asset.write_root_pose_to_sim_index(root_pose=torch.cat([positions, orientations], dim=-1), env_ids=env_ids)"
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\core\\velocity\\velocity_env_cfg.py",
+      "sha256": "4eb55bbf170ffd8b4277c35b9bdb9e6924dc884d53e4bb1c016b48200dd69c0f",
+      "lines": {
+        "248": "    reset_base = EventTerm(",
+        "249": "        func=mdp.reset_root_state_uniform,",
+        "250": "        mode=\"reset\","
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\contrib\\velocity\\config\\anymal_c\\rough_env_cfg.py",
+      "sha256": "4c3824058b3c002701400608056b4248784bd075689cc252a344c0c46036d918",
+      "lines": {
+        "13": "# Pre-defined configs",
+        "23": "        # scene"
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\cloner\\clone_plan.py",
+      "sha256": "c0f8f9afd32729f846289391bdf622560d50839e1d839e64685b5e6df25aef3f",
+      "lines": {
+        "68": "def grid_transforms(N: int, spacing: float = 1.0, up_axis: str = \"z\", device=\"cpu\"):",
+        "88": "    num_rows = int(math.ceil(N / math.sqrt(N)))",
+        "89": "    num_cols = int(math.ceil(N / num_rows))",
+        "102": "    x = -(ii - (num_rows - 1) / 2) * spacing",
+        "103": "    y = (jj - (num_cols - 1) / 2) * spacing",
+        "114": "    # identity orientations (x,y,z,w): w=1 is index 3",
+        "115": "    ori = torch.nn.functional.one_hot(torch.full((N,), 3, device=device), num_classes=4).float()"
+      },
+      "tracked_in_7000_freeze": false,
+      "matches_7000_freeze": null
+    },
+    {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\mission_speed.py",
+      "sha256": "9e4a447289495813e0f6321748d991b9f8fa3a2fa1a2d2ab1f723b68d5d77ae5",
+      "lines": {
+        "30": "    angle=torch.atan2(local_xy[:,1],local_xy[:,0])",
+        "34": "    xy=torch.where(((angle.abs()>.6)&(distance>.3))[:,None],0.,xy)",
+        "35": "    yaw=(angle*1.5).clamp(-1.2,1.2)*((distance-BRAKE_RADIUS)/.3).clamp(0.,1.)"
+      },
+      "tracked_in_7000_freeze": true,
+      "matches_7000_freeze": true
+    }
+  ],
+  "bins": "absolute configured route angle: [0,45),[45,90),[90,135),[135,180] degrees; 0m is undefined",
+  "formal_trial_headings": [
+    {
+      "update": 7000,
+      "trial": 0,
+      "seed": 16131165,
+      "goal_m": [
+        -1.852123737335205,
+        0.7547435760498047,
+        0.019999999552965164
+      ],
+      "mission_distance_m": 2.0,
+      "bin": "abs_135_to_180_deg",
+      "configured_initial_heading_deg": 157.82902071564436,
+      "configured_initial_abs_heading_deg": 157.82902071564436,
+      "configured_initial_yaw_deg": 0.0,
+      "reconstructed_origin_m": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "offset_norm_m": 2.0000000509972433,
+      "offset_norm_error_m": 5.099724331714128e-08,
+      "actual_initial_heading_error_deg": null,
+      "turn_duration_s": null,
+      "measurement_status": "configured reconstruction; actual yaw and command unlogged"
+    },
+    {
+      "update": 7000,
+      "trial": 1,
+      "seed": 1804557059,
+      "goal_m": [
+        -1.1971380710601807,
+        1.602142572402954,
+        0.019999999552965164
+      ],
+      "mission_distance_m": 2.0,
+      "bin": "abs_90_to_135_deg",
+      "configured_initial_heading_deg": 126.7674789096059,
+      "configured_initial_abs_heading_deg": 126.7674789096059,
+      "configured_initial_yaw_deg": 0.0,
+      "reconstructed_origin_m": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "offset_norm_m": 2.000000095871909,
+      "offset_norm_error_m": 9.587190907822674e-08,
+      "actual_initial_heading_error_deg": null,
+      "turn_duration_s": null,
+      "measurement_status": "configured reconstruction; actual yaw and command unlogged"
+    },
+    {
+      "update": 6500,
+      "trial": 0,
+      "seed": 1289149408,
+      "goal_m": [
+        -0.5633110404014587,
+        1.9190311431884766,
+        0.019999999552965164
+      ],
+      "mission_distance_m": 2.0,
+      "bin": "abs_90_to_135_deg",
+      "configured_initial_heading_deg": 106.35903650355228,
+      "configured_initial_abs_heading_deg": 106.35903650355228,
+      "configured_initial_yaw_deg": 0.0,
+      "reconstructed_origin_m": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "offset_norm_m": 1.999999964191361,
+      "offset_norm_error_m": 3.580863894292463e-08,
+      "actual_initial_heading_error_deg": null,
+      "turn_duration_s": null,
+      "measurement_status": "configured reconstruction; actual yaw and command unlogged"
+    },
+    {
+      "update": 6500,
+      "trial": 1,
+      "seed": 1856274138,
+      "goal_m": [
+        -1.9893258810043335,
+        -0.20635561645030975,
+        0.019999999552965164
+      ],
+      "mission_distance_m": 2.0,
+      "bin": "abs_135_to_180_deg",
+      "configured_initial_heading_deg": -174.0778076481904,
+      "configured_initial_abs_heading_deg": 174.0778076481904,
+      "configured_initial_yaw_deg": 0.0,
+      "reconstructed_origin_m": [
+        -0.0,
+        0.0,
+        0.0
+      ],
+      "offset_norm_m": 2.0000000253185637,
+      "offset_norm_error_m": 2.531856369003549e-08,
+      "actual_initial_heading_error_deg": null,
+      "turn_duration_s": null,
+      "measurement_status": "configured reconstruction; actual yaw and command unlogged"
+    }
+  ],
+  "training_terminal_configured_heading_groups": [
+    {
+      "update": 6500,
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\artifacts\\training\\20261001-143859\\stage_1\\model_6500\\training-windows\\episodes-6451-6500.json",
+      "sha256": "07281ef3f8ec4b10bcf65a68ccc50d239a4680845cc1e3d3345b70a44bdc99c8",
+      "from_updates": 6451,
+      "to_updates": 6500,
+      "sim_seconds_of_rollouts": 31.36,
+      "terminal_samples": 11852,
+      "groups": {
+        "0m_practice_heading_undefined": {
+          "terminal_samples": 4357,
+          "success": 4222,
+          "unsafe_body_contact": 12,
+          "on_time_stop": 4234,
+          "docking_verified": 4235,
+          "phases": {
+            "lower": 16,
+            "done": 4235,
+            "brake": 68,
+            "hold": 38
+          },
+          "median_terminal_duration_s": 4.339999675750732,
+          "min_terminal_duration_s": 1.2200000286102295,
+          "max_terminal_duration_s": 24.0,
+          "min_configured_abs_heading_deg": null,
+          "max_configured_abs_heading_deg": null
+        },
+        "abs_135_to_180_deg": {
+          "terminal_samples": 1837,
+          "success": 0,
+          "unsafe_body_contact": 4,
+          "on_time_stop": 0,
+          "docking_verified": 378,
+          "phases": {
+            "approach": 7,
+            "hold": 1385,
+            "done": 378,
+            "lower": 64,
+            "brake": 3
+          },
+          "median_terminal_duration_s": 24.0,
+          "min_terminal_duration_s": 3.8399999141693115,
+          "max_terminal_duration_s": 24.0,
+          "min_configured_abs_heading_deg": 135.0222551084217,
+          "max_configured_abs_heading_deg": 179.9986886036796
+        },
+        "abs_45_to_90_deg": {
+          "terminal_samples": 1849,
+          "success": 21,
+          "unsafe_body_contact": 1,
+          "on_time_stop": 21,
+          "docking_verified": 449,
+          "phases": {
+            "approach": 2,
+            "done": 449,
+            "hold": 1335,
+            "lower": 61,
+            "brake": 2
+          },
+          "median_terminal_duration_s": 24.0,
+          "min_terminal_duration_s": 4.319999694824219,
+          "max_terminal_duration_s": 24.0,
+          "min_configured_abs_heading_deg": 45.018855124399856,
+          "max_configured_abs_heading_deg": 89.99388015052695
+        },
+        "abs_90_to_135_deg": {
+          "terminal_samples": 1894,
+          "success": 0,
+          "unsafe_body_contact": 1,
+          "on_time_stop": 0,
+          "docking_verified": 427,
+          "phases": {
+            "approach": 2,
+            "lower": 64,
+            "hold": 1396,
+            "done": 427,
+            "brake": 5
+          },
+          "median_terminal_duration_s": 24.0,
+          "min_terminal_duration_s": 5.339999675750732,
+          "max_terminal_duration_s": 24.0,
+          "min_configured_abs_heading_deg": 90.02360513243603,
+          "max_configured_abs_heading_deg": 134.98454506319362
+        },
+        "abs_0_to_45_deg": {
+          "terminal_samples": 1915,
+          "success": 473,
+          "unsafe_body_contact": 0,
+          "on_time_stop": 473,
+          "docking_verified": 777,
+          "phases": {
+            "done": 777,
+            "hold": 1085,
+            "lower": 50,
+            "brake": 3
+          },
+          "median_terminal_duration_s": 24.0,
+          "min_terminal_duration_s": 9.399999618530273,
+          "max_terminal_duration_s": 24.0,
+          "min_configured_abs_heading_deg": 0.007431245775304367,
+          "max_configured_abs_heading_deg": 44.99374075890834
+        }
+      },
+      "max_full_mission_offset_norm_error_m": 1.974972403018249e-05,
+      "max_practice_goal_offset_m": 0,
+      "origin_reconstruction_consistency_pass": true,
+      "population_rate_warning": "Terminal samples exclude survivors. Configured headings are reconstructed from source grid + env_index + goal, never measured yaw. Short 7000 window is only 4.48 simulation seconds."
+    },
+    {
+      "update": 7000,
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s1-u6993-1790919537675772500\\training-windows\\episodes-6993-7000.json",
+      "sha256": "c4546352c8b224afb87dce7232590d51a39a0e9d53f652090b0215d813355b0b",
+      "from_updates": 6993,
+      "to_updates": 7000,
+      "sim_seconds_of_rollouts": 4.48,
+      "terminal_samples": 1752,
+      "groups": {
+        "0m_practice_heading_undefined": {
+          "terminal_samples": 1716,
+          "success": 1661,
+          "unsafe_body_contact": 55,
+          "on_time_stop": 1716,
+          "docking_verified": 1661,
+          "phases": {
+            "lower": 55,
+            "done": 1661
+          },
+          "median_terminal_duration_s": 2.9800000190734863,
+          "min_terminal_duration_s": 1.100000023841858,
+          "max_terminal_duration_s": 4.480000019073486,
+          "min_configured_abs_heading_deg": null,
+          "max_configured_abs_heading_deg": null
+        },
+        "abs_45_to_90_deg": {
+          "terminal_samples": 4,
+          "success": 0,
+          "unsafe_body_contact": 4,
+          "on_time_stop": 0,
+          "docking_verified": 0,
+          "phases": {
+            "approach": 4
+          },
+          "median_terminal_duration_s": 3.43999981880188,
+          "min_terminal_duration_s": 2.379999876022339,
+          "max_terminal_duration_s": 4.019999980926514,
+          "min_configured_abs_heading_deg": 77.30811243965243,
+          "max_configured_abs_heading_deg": 89.3080007261627
+        },
+        "abs_90_to_135_deg": {
+          "terminal_samples": 15,
+          "success": 0,
+          "unsafe_body_contact": 15,
+          "on_time_stop": 0,
+          "docking_verified": 0,
+          "phases": {
+            "approach": 15
+          },
+          "median_terminal_duration_s": 3.4800000190734863,
+          "min_terminal_duration_s": 2.440000057220459,
+          "max_terminal_duration_s": 4.159999847412109,
+          "min_configured_abs_heading_deg": 90.03196528199925,
+          "max_configured_abs_heading_deg": 132.33367461955663
+        },
+        "abs_135_to_180_deg": {
+          "terminal_samples": 17,
+          "success": 0,
+          "unsafe_body_contact": 17,
+          "on_time_stop": 0,
+          "docking_verified": 0,
+          "phases": {
+            "approach": 17
+          },
+          "median_terminal_duration_s": 3.759999990463257,
+          "min_terminal_duration_s": 2.759999990463257,
+          "max_terminal_duration_s": 4.480000019073486,
+          "min_configured_abs_heading_deg": 136.25411778474478,
+          "max_configured_abs_heading_deg": 177.93783516861433
+        }
+      },
+      "max_full_mission_offset_norm_error_m": 1.3523471106058338e-05,
+      "max_practice_goal_offset_m": 0,
+      "origin_reconstruction_consistency_pass": true,
+      "population_rate_warning": "Terminal samples exclude survivors. Configured headings are reconstructed from source grid + env_index + goal, never measured yaw. Short 7000 window is only 4.48 simulation seconds."
+    }
+  ],
+  "limitations": [
+    "Vendor source SHA is recorded here but vendor files were not tracked in freeze code_sha256.",
+    "The configured source identity pose and deterministic grid reconstruct the initial route bearing; they do not measure an initial heading error.",
+    "No yaw/quaternion or velocity command time series: turn duration, yaw error, and actual commanded turning intervals are UNVERIFIED."
+  ]
+}

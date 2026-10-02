@@ -1,0 +1,11 @@
+--- a/src/loadshift_q/isaac/delivery.py
++++ b/src/loadshift_q/isaac/delivery.py
+@@ -388,7 +388,7 @@
+             # Keep the destination visible in the existing velocity observation while crouching. Erasing it made drift
+             # outside the circle unobservable to the 49-input policy. Only a tiny translation correction is allowed.
+             lower=self.dock.phase>=2
+-            correction=cmd.vel_command_b[:,:2]
++            correction=local[:,:2]
+             correction=correction*(.04/torch.linalg.vector_norm(correction,dim=-1).clamp_min(.04))[:,None]
+             cmd.vel_command_b[:,:2]=torch.where(lower[:,None],correction,cmd.vel_command_b[:,:2])
+             cmd.vel_command_b[lower,2]=0.

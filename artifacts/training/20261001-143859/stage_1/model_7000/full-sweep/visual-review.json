@@ -1,0 +1,134 @@
+{
+  "checkpoint_sha256": "d05b0b89a2a6482683b601987313c4c9e6050a158b1ac1d4613f116f3d6ff233",
+  "evaluation_sha256": "7c89134b2bac34b8bfd6eed9fedef98a65f290384678f8ec1cfafce7901aa728",
+  "scope": "full-sweep",
+  "verdict": "fail",
+  "reviewer": "Codex delegated operator; parent retains modification and promotion decisions",
+  "reviewed_at_utc": "2026-10-02T06:02:46.749645+00:00",
+  "evidence": [
+    {
+      "trial": 0,
+      "seed": 16131165,
+      "samples": 1200,
+      "span_s": [
+        0.02,
+        24.0
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 10.72,
+          "samples": 536
+        },
+        "brake": {
+          "first_s": 10.74,
+          "last_s": 11.540000000000001,
+          "samples": 41
+        },
+        "lower": {
+          "first_s": 11.56,
+          "last_s": 12.8,
+          "samples": 63
+        },
+        "hold": {
+          "first_s": 12.82,
+          "last_s": 13.780000000000001,
+          "samples": 49
+        },
+        "done": {
+          "first_s": 13.8,
+          "last_s": 24.0,
+          "samples": 511
+        }
+      },
+      "verdict": "fail",
+      "reason": "supported stop exceeds8s deadline",
+      "approach_time_s": 11.559999465942383,
+      "approach_deadline_s": 8.0,
+      "hold_s": 11.199999809265137,
+      "belly_clearance_m": 0.047450341284275055,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": true,
+      "final_roll_deg": 9.909131050109863,
+      "final_pitch_deg": -6.835391998291016,
+      "final_min_hfe_abs": 1.229339599609375,
+      "final_min_kfe_abs": 2.309128999710083,
+      "visual_method": "25 native labeled video frame samples spanning0..23.96s, individually inspected in four sheets; not continuous playback",
+      "video_sha256": "f677b36787adda4c1182e15866db9bc9bdb66377a9d4426a26e710d18b27e304",
+      "raw_video_sha256": "a70d61a8fdf507856cd21bae8ea84692383059611f99a4aaae8ebcd27b3948c5",
+      "timeseries_sha256": "8026438879be2cde73a5b44128b4962e08b4b346377ce1e356503314c1aa1614",
+      "visual_observation": "Walking/reorientation then supported stop and actual leg folding; cargo visibly retained. Trial0 reaches stationary low pose; trial1 stays visibly tilted after lowering. No sampled frame shows a fall.",
+      "unmeasured": [
+        "actual initial yaw/heading error",
+        "actual pure-turn duration",
+        "command vectors"
+      ]
+    },
+    {
+      "trial": 1,
+      "seed": 1804557059,
+      "samples": 1200,
+      "span_s": [
+        0.02,
+        24.0
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 10.64,
+          "samples": 532
+        },
+        "brake": {
+          "first_s": 10.66,
+          "last_s": 11.72,
+          "samples": 54
+        },
+        "lower": {
+          "first_s": 11.74,
+          "last_s": 24.0,
+          "samples": 614
+        }
+      },
+      "verdict": "fail",
+      "reason": "supported stop exceeds8s deadline; near-ground hold never starts because roll exceeds10deg",
+      "approach_time_s": 11.739999771118164,
+      "approach_deadline_s": 8.0,
+      "hold_s": 0.0,
+      "belly_clearance_m": 0.052410855889320374,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": false,
+      "final_roll_deg": 11.647233009338379,
+      "final_pitch_deg": -7.379836559295654,
+      "final_min_hfe_abs": 1.160791277885437,
+      "final_min_kfe_abs": 2.262028932571411,
+      "visual_method": "25 native labeled video frame samples spanning0..23.96s, individually inspected in four sheets; not continuous playback",
+      "video_sha256": "47e938b05d463d155300cf42c629e7bb7ad696d1cbb383b29476d8ed8cc39dc4",
+      "raw_video_sha256": "2bb0703a0f32b7977e4a95f12746d8d52c46234e6bef9d2ee8a16fab1685f6b2",
+      "timeseries_sha256": "2f6c594f0a9369e310271719ad626ffe0073da89d16794ac7e4f2495a7f8a0b0",
+      "visual_observation": "Walking/reorientation then supported stop and actual leg folding; cargo visibly retained. Trial0 reaches stationary low pose; trial1 stays visibly tilted after lowering. No sampled frame shows a fall.",
+      "unmeasured": [
+        "actual initial yaw/heading error",
+        "actual pure-turn duration",
+        "command vectors"
+      ]
+    }
+  ],
+  "criteria": [
+    "goal-directed walking",
+    "supported stop before lowering",
+    "controlled leg folding; measured belly clearance within 10cm inside circle",
+    "cargo retention",
+    "stable near-ground hold for 1s; contact optional"
+  ],
+  "training_changes_applied": false,
+  "promotion_applied": false,
+  "interpretation_limit": "Failed fixed numerical criteria supported by full synchronized timeseries and sampled video inspection. No continuous playback or statistical certification claimed.",
+  "parent_direction_required_for": [
+    "reward",
+    "training parameters",
+    "learning code",
+    "promotion"
+  ]
+}

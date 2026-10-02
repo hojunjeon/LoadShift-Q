@@ -1,0 +1,84 @@
+{
+  "scope": "CPU/static/read-only source parity; numeric parity owned by parent watcher",
+  "cause": "UNVERIFIED",
+  "repo": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q",
+  "delivery_pipeline_exists": false,
+  "actual_workflow": "scripts/delivery_workflow.py",
+  "git_source": "147698bfd56d52662931c2828d78c0893a152156",
+  "exact_frozen_recovery": {
+    "workflow_sha256": "a25dd369dc654273fb39409c0192724dfd3f1797208c37ed74dbe2aac32adda2",
+    "workflow_recovery": "Current bytes minus CODE_FILES telemetry.py entry only",
+    "delivery_sha256": "bf95614f32c9c5d5023ddcaae0e3f7ea6f5af20e19c3208005e577e51a331f88",
+    "delivery_recovery": "GitHEAD content, CRLF except turn_error/flat_orientation lines246/247 LF"
+  },
+  "live_sha256": {
+    "workflow": "b8476ebb29db3503dee7ee11dd8f807159b9f2e084326cbf1bafe438ebd285bd",
+    "delivery": "0eecaddfa14fa299f64593195892b32b2a02d982b8cead745a6691362645bf5b",
+    "heading_runner": "da21214c78b48729a2954b8882de5c6cd1ca59011ba53bc8fd4e7d5e762ce446",
+    "balance_helper": "5bb7c64b14f60253e7960b82ded829ac7cd4dd863f350d328061b96a6099b85d"
+  },
+  "core_AST_equal": [
+    "DeliveryEnv.__init__ after deleting new telemetrybuffer assignments",
+    "DeliveryEnv._reset_idx after deleting new telemetrybuffer assignments",
+    "DeliveryEnv.step after deleting new telemetrybuffer assignments",
+    "DeliveryEnv._command",
+    "DeliveryEnv._measure_dock",
+    "DeliveryEnv._camera",
+    "DeliveryEnv.cargo_contact",
+    "DeliveryEnv.base_contact_force",
+    "DeliveryEnv.contact_point_goal_distance"
+  ],
+  "identical_workflow_paths": [
+    "make_cfg",
+    "EpisodeEnv lifecycle/open/build/step/reset/close",
+    "runner_for",
+    "load_policy",
+    "formal run_trial",
+    "GpuPacer physics-step path"
+  ],
+  "diagnostic_original0_differences": [
+    "four controlled cases run before original0; sharednativeGLviewer and Python/CUDA process are reused",
+    "two initial snapshots and physical-state/config/balance reads precede actorconstruction",
+    "normalizer forward hook copies actualinput/output toCPU on everyactorforward",
+    "native frame preview calls guard_capture/get_frame before firststep",
+    "poststep cachedbalance data copied; liveJSONL+fsync/statusstdout every20steps",
+    "camera staysoverview during approach instead of official overview/follow/cargo switchstep350/700",
+    "inference_mode entered eachstep instead of wholeloop; no optimizer or extraenvstep"
+  ],
+  "logging_mutations": {
+    "command_or_observation_or_reward_recompute_in_original0": false,
+    "extra_physics_steps": false,
+    "optimizer_steps": 0,
+    "new_telemetry_buffers": "owned clone/full buffers, no source commands or phase aliaswrites",
+    "sensor_history": "lazyread invokes update but sameNewtondata_generation earlyreturn; existing dock/snapshot alreadyread contacts",
+    "kinematic_cache_caveat": "fullsnapshot system_com_shift→body_com_pos_w→_ensure_fk_fresh may call forward and write derived bodyposes/cache/masks; no integratedphysics, baseline reset already forwards/clearsdirtymasks; actual differingtriggernotmeasured"
+  },
+  "lstm": {
+    "path": "robot.actuators[legs]",
+    "attrs": [
+      "sea_hidden_state",
+      "sea_cell_state",
+      "sea_hidden_state_per_env",
+      "sea_cell_state_per_env",
+      "sea_input"
+    ],
+    "allocation": "newActuatorNetLSTM per freshDeliveryEnv; no sharedGL state transfer",
+    "initial_reset": "zeros hidden/cell during actuatorreset; scene.write_data_to_sim then computesactuator once, so reset-returnstate neednotzero",
+    "readonly_capture": "sea_hidden_state_per_env[:,0].detach().cpu().tolist(); samecell; sea_input copied; no compute or statewrite",
+    "missing": "historical formal7000 didnotlog internal recurrentstate or actorrawinput"
+  },
+  "interpretation": [
+    "samecheckpoint/seeds/goals establishes configuredscenario match, notbitwise wholetrajectory equality",
+    "No confirmed addedlogger write explains reportedlarge deviation",
+    "newtelemetry/caches/hostGPU synchronization or backendprocess-history nondeterminism remain hypotheses; cannot assigncause by staticaudit",
+    "a currentcode plain officialloop vs currentcode instrumented original0 matchedrepeat would distinguishrunnerlogging influence; parentcontrols anyGPUexperiment",
+    "futurecode comparisons should use contemporaneous same-runner baseline and initial hidden/cell/command/obs plus physical-state parity; historicalformaltrial isreference, notcausal control"
+  ],
+  "constraints": {
+    "repository_source_changed": false,
+    "live_runner_changed": false,
+    "live_helper_changed": false,
+    "GPU_started": false,
+    "Torch_or_Isaac_imported": false
+  }
+}

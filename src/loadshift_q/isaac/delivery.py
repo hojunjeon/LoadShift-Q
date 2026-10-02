@@ -10,6 +10,7 @@ from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
 from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT,HFE_MIN,KFE_MIN,TILT_DEG
 from loadshift_q.goals import goal_offsets,DOCK_PRACTICE_DISTANCE
+from loadshift_q.telemetry import navigation_telemetry,TELEMETRY_SCHEMA
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
 import isaaclab.sim as sim_utils
 from isaaclab_tasks.contrib.velocity.config.anymal_c.flat_env_cfg import AnymalCFlatEnvCfg
@@ -279,6 +280,11 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.last_episode=None
         self.path=[]
         self.dock=BatchedDockingState(self.num_envs,self.device)
+        # Evidence only: the command in the policy observation that drove the last action.
+        self._telemetry_policy_command=torch.full((self.num_envs,3),float("nan"),device=self.device)
+        self._telemetry_previous_distance=torch.full_like(self.distance,float("nan"))
+        self._telemetry_previous_phase=self.dock.phase.clone()
+        self._telemetry_command_valid=torch.zeros(self.num_envs,dtype=torch.bool,device=self.device)
         self.approach=ApproachClock(self.num_envs,self.device)  # first supported stop of each world, NaN until it happens
         self.previous_linear_speed=torch.zeros(self.num_envs,device=self.device)
         self.dock_sample=None
@@ -458,10 +464,19 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.path=[]
         self._command()
         self.previous_distance=self.distance.clone()
+        self._telemetry_policy_command[env_ids]=float("nan")
+        self._telemetry_previous_distance[env_ids]=float("nan")
+        self._telemetry_previous_phase[env_ids]=self.dock.phase[env_ids]
+        self._telemetry_command_valid[env_ids]=False
         self._show_goal()
         self._initial_reset_done=True
 
     def step(self,action):
+        # Capture before _command: action was computed from the preceding policy observation.
+        self._telemetry_policy_command=self.command_manager.get_term("base_velocity").vel_command_b.clone()
+        self._telemetry_previous_distance=self.distance.clone()
+        self._telemetry_previous_phase=self.dock.phase.clone()
+        self._telemetry_command_valid.fill_(True)
         self.previous_distance=self.distance.clone()
         self.previous_dock_potential=dock_potential(self)
         self._command()
@@ -474,6 +489,16 @@ class DeliveryEnv(ManagerBasedRLEnv):
         if self.cfg.gui_training:
             self._camera()
         return result
+
+    def _navigation_telemetry(self):
+        """Read physics and saved input command without updating commands, observations or reward state."""
+        d=self.scene["robot"].data
+        fields=navigation_telemetry(root_position_w=d.root_link_pos_w.torch,root_quaternion_xyzw=d.root_link_quat_w.torch,
+            goal_position_w=self.goal,linear_velocity_w=d.root_lin_vel_w.torch,angular_velocity_w=d.root_ang_vel_w.torch,
+            policy_command_b=self._telemetry_policy_command,previous_distance_m=self._telemetry_previous_distance,
+            phase=self.dock.phase,previous_phase=self._telemetry_previous_phase,dt=self.step_dt)
+        fields["policy_command_valid"]=self._telemetry_command_valid.clone()
+        return fields
 
     def snapshots(self,ids):
         if not len(ids):return []
@@ -495,6 +520,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         fields.update(dock_allowed=self.dock.allowed,dock_holding=self.dock.holding,base_contact_force_n=self.base_contact_force(),
             contact_point_goal_distance_m=self.contact_point_goal_distance(),approach_time_s=self.approach.time_s,
             approach_deadline_s=torch.full_like(self.approach.time_s,approach_deadline(self.cfg.level)),speed_verified=self.approach.verified(self.cfg.level))
+        fields.update(self._navigation_telemetry())
         widths=[v.shape[1] if v.ndim==2 else 1 for v in fields.values()]
         rows=torch.cat([v.reshape(self.num_envs,-1).float() for v in fields.values()],-1)[ids].cpu().tolist()
         output=[]
@@ -502,10 +528,14 @@ class DeliveryEnv(ManagerBasedRLEnv):
             sample={};offset=0
             for key,width in zip(fields,widths):
                 value=row[offset:offset+width] if width>1 else row[offset];offset+=width
-                if key in ("body_contact","unsafe_body_contact","arrived","cargo_lost","docking_verified","dock_allowed","dock_holding","speed_verified"):value=bool(value)
+                if key in ("body_contact","unsafe_body_contact","arrived","cargo_lost","docking_verified","dock_allowed","dock_holding","speed_verified","phase_changed","policy_command_valid","goal_heading_valid"):value=bool(value)
+                if key in ("phase_from","phase_to"):value=int(value)
+                if key in ("goal_heading_world_rad","goal_heading_error_rad","goal_bearing_body_rad","goal_distance_progress_m","goal_distance_progress_m_per_s") and not math.isfinite(value):value=None
+                if key=="policy_command_b" and not sample.get("policy_command_valid",bool(self._telemetry_command_valid[index])):value=None
                 if key=="belly_contact_position" and not all(math.isfinite(v) for v in value):value=None
                 if key in ("contact_point_goal_distance_m","approach_time_s") and not math.isfinite(value):value=None
                 sample[key]=value
+            sample["telemetry_schema"]=TELEMETRY_SCHEMA
             sample["dock_phase"]=("approach","brake","lower","hold","done")[int(sample.pop("phase"))]
             sample.update(env_index=index,docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,cargo_relative_speed=math.hypot(*sample["cargo_relative_velocity"]),
                 cargo_contact_source="newton-contact-sensor" if contact else NO_CONTACT_SENSOR)
@@ -544,6 +574,11 @@ class DeliveryEnv(ManagerBasedRLEnv):
         sample.update(dock_allowed=bool(self.dock.allowed[index]),dock_holding=bool(self.dock.holding[index]),
             base_contact_force_n=float(self.base_contact_force()[index]),contact_point_goal_distance_m=distance if math.isfinite(distance) else None)
         sample["env_index"]=index
+        for key,tensor in self._navigation_telemetry().items():
+            value=tensor[index].tolist()
+            sample[key]=None if isinstance(value,float) and not math.isfinite(value) else value
+        if not sample["policy_command_valid"]:sample["policy_command_b"]=None
+        sample["telemetry_schema"]=TELEMETRY_SCHEMA
         return sample
 
     def _camera(self):

@@ -1,0 +1,233 @@
+{
+  "audit": "read-only joint limit/balance falsification",
+  "promotion_eligible": false,
+  "case": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\diagnostics\\heading-7000-baseline-20261002-1527\\aligned-0",
+  "case_ready_sha256": "022e89ed394e0263fd5629a4482034b76f0cd3d6854bf2f887244605daca16f3",
+  "ready_files_verified": 37,
+  "timeseries_sha256": "2f277fbe134ca53aa1256d34ef63d7e7f72842b208a3739ab759b446301aabba",
+  "samples": 1200,
+  "tail": {
+    "start_s": 21.0,
+    "end_s": 24.0,
+    "samples": 151,
+    "interval": "closed [21,24] seconds:151 boundary samples; span3s, not151 independent trials"
+  },
+  "joint": {
+    "name": "LH_HAA",
+    "robot_joint_index": 3,
+    "action_index": 1,
+    "usd_prim": "/Robot/base/LH_HAA",
+    "usd_limits_deg": [
+      -41.252960205078125,
+      28.074932098388672
+    ],
+    "usd_limits_rad": [
+      -0.7199999817728084,
+      0.49000000239072294
+    ],
+    "soft_limits_rad": [
+      -0.6897499561309814,
+      0.4597500264644623
+    ],
+    "soft_factor": 0.95,
+    "target_final_rad": -1.008725643157959,
+    "actual_final_rad": -0.720859706401825,
+    "target_below_hard_rad": 0.28872566138515054,
+    "target_below_hard_deg": 16.542761834492453,
+    "actual_below_hard_rad": 0.0008597246290165117,
+    "actual_below_hard_deg": 0.04925859278609655,
+    "tail_statistics": {
+      "joint_position_rad": {
+        "min": -0.720861554145813,
+        "max": -0.7208567261695862,
+        "mean": -0.7208591403550659
+      },
+      "processed_joint_target_rad": {
+        "min": -1.0087534189224243,
+        "max": -1.008725643157959,
+        "mean": -1.008738329868443
+      },
+      "joint_velocity_rad_s": {
+        "min": -0.00012126278306823224,
+        "max": 0.00012621196219697595,
+        "mean": -1.7740831779351146e-07
+      },
+      "computed_torque": {
+        "min": -24.492691040039062,
+        "max": -24.491369247436523,
+        "mean": -24.49191697228034
+      },
+      "applied_torque": {
+        "min": -24.492691040039062,
+        "max": -24.491369247436523,
+        "mean": -24.49191697228034
+      }
+    },
+    "tail_target_outside_soft": 151,
+    "tail_target_below_hard": 151,
+    "tail_actual_below_hard": 151,
+    "tail_actual_within_1mrad_of_hard": 151,
+    "first_target_below_hard_s": 8.68
+  },
+  "actuator": {
+    "use_newton_actuators": false,
+    "cfg": {
+      "class_type": "isaaclab.actuators.actuator_net:ActuatorNetLSTM",
+      "joint_names_expr": [
+        ".*HAA",
+        ".*HFE",
+        ".*KFE"
+      ],
+      "actuator_effort_limit": 80.0,
+      "actuator_velocity_limit": 7.5,
+      "joint_effort_limit": null,
+      "joint_velocity_limit": null,
+      "effort_limit_sim": null,
+      "velocity_limit_sim": null,
+      "stiffness": null,
+      "damping": null,
+      "armature": 0.01,
+      "friction": null,
+      "dynamic_friction": null,
+      "viscous_friction": null,
+      "effort_limit": null,
+      "velocity_limit": null,
+      "saturation_effort": 120.0,
+      "network_file": "https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/6.1/Isaac/IsaacLab/ActuatorNets/ANYbotics/anydrive_3_lstm_jit.pt"
+    },
+    "usd_drive": {
+      "stiffness": 0.0,
+      "damping": 0.0,
+      "max_force": 80.0
+    },
+    "cached_torque_fields": [
+      "computed_torque",
+      "applied_torque"
+    ],
+    "all_joint_cached_clipping_changed_samples": 0,
+    "lstm_input": "target-actual position, actual velocity, recurrent hidden/cell state",
+    "computed": "network-predicted joint-axis torque",
+    "applied": "actuator clip result; not total physical joint reaction torque",
+    "velocity_clip_cache_caveat": "LSTM overrides compute and never refreshes inherited _joint_vel; zero initialization leaves clip envelope +/-80Nm; no clipping observed here, causal relevance not demonstrated"
+  },
+  "actions": {
+    "wrapper_clip_actions": null,
+    "joint_action_cfg": {
+      "class_type": "isaaclab.envs.mdp.actions.joint_actions:JointPositionAction",
+      "asset_name": "robot",
+      "debug_vis": false,
+      "clip": null,
+      "joint_names": [
+        "LF_HAA",
+        "LH_HAA",
+        "RF_HAA",
+        "RH_HAA",
+        "LF_HFE",
+        "LH_HFE",
+        "RF_HFE",
+        "RH_HFE",
+        "LF_KFE",
+        "LH_KFE",
+        "RF_KFE",
+        "RH_KFE"
+      ],
+      "scale": 0.5,
+      "offset": 0.0,
+      "preserve_order": true,
+      "use_default_offset": true
+    },
+    "all_samples_policy_equals_raw_action": true,
+    "target_source": "processed = raw *0.5 + default joint offset; HAA defaultoffset0; no configured action/wrapper/hard/soft target clamp",
+    "dof_pos_limits_reward_cfg": {
+      "func": "isaaclab.envs.mdp.rewards:joint_pos_limits",
+      "params": {},
+      "weight": 0.0
+    },
+    "dof_pos_limits_last_step_contribution": 0.0
+  },
+  "posture": {
+    "final_roll_deg": 11.372977256774902,
+    "final_pitch_deg": -4.919879913330078,
+    "final_hold_s": 0.0,
+    "final_phase": "lower",
+    "first_lower_s": 7.98,
+    "tail_foot_support": [
+      4.0
+    ],
+    "tail_statistics": {
+      "roll_deg": {
+        "min": 11.372977256774902,
+        "max": 11.44570707147576,
+        "mean": 11.40884556857382
+      },
+      "pitch_deg": {
+        "min": -4.919879913330078,
+        "max": -4.842620146250838,
+        "mean": -4.881847423487674
+      },
+      "hold_s": {
+        "min": 0.0,
+        "max": 0.0,
+        "mean": 0.0
+      },
+      "belly_clearance_m": {
+        "min": 0.05361828953027725,
+        "max": 0.05366303771734238,
+        "mean": 0.053641401774046436
+      },
+      "left_foot_upward_force_n": {
+        "min": 213.03885650634766,
+        "max": 213.8126449584961,
+        "mean": 213.37075906715646
+      },
+      "right_foot_upward_force_n": {
+        "min": 207.9347686767578,
+        "max": 208.94568634033203,
+        "mean": 208.39686028688948
+      },
+      "left_right_force_difference_n": {
+        "min": 4.4978179931640625,
+        "max": 5.779991149902344,
+        "mean": 4.97389878026697
+      }
+    },
+    "final_cargo_relative_body_m": [
+      -0.1695432960987091,
+      -0.10000527650117874,
+      0.30997949838638306
+    ],
+    "cargo_lost": false,
+    "final_left_right_relative_difference": 0.013701684401355876
+  },
+  "provenance": {
+    "asset_sha256": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7",
+    "referenced_usd": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\assets\\https\\omniverse-content-production.s3-us-west-2.amazonaws.com\\Assets\\Isaac\\6.1\\Isaac\\IsaacLab\\Robots\\ANYbotics\\ANYmal-C\\anymal_c.usd",
+    "referenced_usd_sha256": "60a514a35de3762543a59587dbc9c1c6be5cac9cda443eb9c7ffb561d3e47d73",
+    "effective_config_sha256": "d5c5436300cf970dd8d065da001f9015aa7738389a2ef11a4687f7ade95705db",
+    "source_sha256": {
+      "vendor/IsaacLab/.venv/Lib/site-packages/newton/_src/utils/import_usd.py": "490100b5b07b967a381172f5efd5c3c8f1fbf9eb8ba785d0324dbb5c5dbe8feb",
+      "vendor/IsaacLab/.venv/Lib/site-packages/newton/_src/solvers/mujoco/solver_mujoco.py": "cd4e7dae4b37d58539621b4d03bb9f5d4f6fd7f4a8822f0fac7e5eeb9cbaabfa",
+      "vendor/IsaacLab/.venv/Lib/site-packages/mujoco_warp/_src/constraint.py": "6806edf7cde19ffca9cf8e463c6b1ee2126eba4896085889193edeab188ba68f",
+      "vendor/IsaacLab/source/isaaclab_newton/isaaclab_newton/assets/articulation/articulation_data.py": "6a85efb29e398a4ff6c416e198c5965cfdd96f43920737e227d9552fe26cfe5f",
+      "vendor/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_net.py": "9039b128612d9f7b0618ef5a2f1a318bfea5823b347d0858bf12bfe833780525",
+      "vendor/IsaacLab/source/isaaclab/isaaclab/actuators/actuator_pd.py": "92561067cca569319d656ea57e703639613cb2c18cc71e1f425a20e7f196cffa",
+      "vendor/IsaacLab/source/isaaclab/isaaclab/envs/mdp/actions/joint_actions.py": "4f0dd915a74a46c26c3da13dd5c21a57bbedd6cd91bc3d3b890cb16b55a70f64"
+    },
+    "pxr_query": "Usd.Stage.Open(composed asset); UsdPhysics.RevoluteJoint(/Robot/base/LH_HAA).GetLowerLimitAttr/GetUpperLimitAttr; drives angular; no Torch/Warp/Newton/Isaac import"
+  },
+  "conclusions": [
+    "Persistent infeasible deterministic position request is verified; not just one transient random action.",
+    "Actual joint settled at/near imported nominal physical lower boundary with small finite constraint penetration; importer mismatch is not supported.",
+    "No cached actuator torque clipping is observed at any of1200 control boundaries; torque saturation is not established.",
+    "Soft limits are a training reference and are not enforced by physics or automatic target clipping; dof_pos_limits reward weight is0.",
+    "All4 feet remain supported and left/right normal load differs only about1.37% of sum at final boundary; this does not prove geometric balance or rule out torque/posture causes.",
+    "Roll is above10deg and hold0, but no intervention isolates LH_HAA as the causal roll source.",
+    "No prior action/torque traces establish when this deterministic policy behavior arose; new software regression is not proven.",
+    "Vendor dependency source hashes captured now were not in original CODE_FILES freeze, so exact historic installed solver byte identity is not certified."
+  ],
+  "unavailable": [
+    "Direct live model.joint_limit_lower/upper array and limit reaction torques are not stored in case telemetry; no live process probing performed.",
+    "Per-5ms continuous actuator torque history; logged values are cached at20ms control boundaries.",
+    "Natural same-route joint/torque baseline before the current policy/version; old6500/7000 formal series lack these fields."
+  ]
+}

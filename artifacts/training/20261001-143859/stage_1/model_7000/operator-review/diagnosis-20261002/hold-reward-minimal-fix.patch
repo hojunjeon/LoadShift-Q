@@ -1,0 +1,11 @@
+--- a/src/loadshift_q/isaac/delivery.py
++++ b/src/loadshift_q/isaac/delivery.py
+@@ -148,7 +148,7 @@
+     s=env.dock_sample
+     # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready.
+     deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)
+-    return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*(env.dock.phase==3))*active
++    return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*((env.dock.phase==3)|(env.dock.phase==4)))*active
+ 
+ 
+ def supported_stop(env):
