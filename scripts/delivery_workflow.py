@@ -98,7 +98,9 @@ def landing_terrain(difficulty,cfg):
         overlaps=(triangles[:,:,0].min(1)<x+.5)&(triangles[:,:,0].max(1)>x-.5)&(triangles[:,:,1].min(1)<y+.5)&(triangles[:,:,1].max(1)>y-.5)
         if overlaps.any():ceiling=max(ceiling,float(triangles[overlaps,:,2].max()))
     if not np.isfinite(ceiling):raise ValueError("Destination lies outside the generated terrain")
-    meshes.append(trimesh.creation.box((1.,1.,.04),trimesh.transformations.translation_matrix((x,y,ceiling+.025))))
+    # Top flush with the highest terrain under the patch: the step onto it is at most the stage's own bumps. Placed 4.5 cm above
+    # that point, the pad edge was 4.5-5.9 cm above the stage-2 terrain around it (2 cm bumps) and both stage-2 boundaries fell there.
+    meshes.append(trimesh.creation.box((1.,1.,.04),trimesh.transformations.translation_matrix((x,y,ceiling-.02))))
     return meshes,origin
 
 def release_view_caches():

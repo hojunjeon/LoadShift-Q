@@ -11,8 +11,8 @@ Applied values:
                      sooner, never a stop, an abort or a PPO change
 Arrival (the arrived termination and its reward) needs the existing belly hold AND an on-time approach. A late arrival keeps
 playing out; nothing ends the run early.
-Stage 1 training also draws 25 % of its worlds .1 m from the goal (DeliveryEnv._reset_idx) as lowering practice. They are
-practice, not speed evidence: evidence and the CPU preview always walk the full 2 m.
+Training also draws 25 % of the worlds of every batch at the goal (0 m, DeliveryEnv._reset_idx) as lowering practice, on every
+stage. They are practice, not speed evidence: evidence and the CPU preview always walk the full 2 m.
 """
 
 APPROACH_TIME_COST_PER_S = 8.

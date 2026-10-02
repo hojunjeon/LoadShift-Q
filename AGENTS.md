@@ -14,7 +14,7 @@
 - GUI는 실제GPU8192 배치의 선택env(기본0)와 동일상태다. CPU재생/저장정책데모를 학습GUI로 쓰지 않는다. actual env/완료PPO/rollout/PPO최적화/동결영상생성상태를 구분한다. ViewerPID=학습PID, same_training_state=true, separate_physics=false, policy_replay=false와 실제nativeframe을 확인한다.
 - 고정PPO:8192/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256. checkpoint/manifest의값·SHA를 확인한다. 물리5ms/control20ms·49입력 유지. GUI나하트비트가 임의로변경하지 않는다.
 - belly-near-ground-v2: 전체2m 접근+발3개이상.5초지지정지 완료≤8+1.5*(단계-1)초. 원반경.25m/다리굽힘/실제quaternion과pad오프셋에서계산한 배바닥중앙 지면간격≤.10m(오차−.005m 허용)/저속·10도이내자세/1초안정유지/화물보존을 영상과 전체시계열로 확인한다. 높이보상목표8cm. 실제접촉은 필수가아니다.
-- 평지25%도착상태0m낮추기연습은 정식2m 주행의 성공/건전성 근거가아니다. 전체mission_distance를 구분한다. 표본프레임검사와 연속재생을 구분하고 대표사진/수치만으로 통과시키지 않는다.
+- 모든 단계 학습 batch의 25% 도착상태 0m 낮추기 연습은 정식2m 주행의 성공/건전성 근거가아니다. 전체mission_distance를 구분한다. 표본프레임검사와 연속재생을 구분하고 대표사진/수치만으로 통과시키지 않는다.
 - 최종9단계미만에서 모든단계 두회가 영상/수치/무결성을 통과한500 full-sweep만review/promote한다. awaiting_stage_change는오류가아니다. promote출력resume_run에resume --gui를Detach로 한번실행하고소비기록·새단계0·계보를확인한다. continue/correct/train으로우회하지않는다. 9단계통과는교육과정완료보고+유지이며 stop하지않는다. 과거772/852수동심사는완료되어재실행하지않는다.
 
 ## 실행

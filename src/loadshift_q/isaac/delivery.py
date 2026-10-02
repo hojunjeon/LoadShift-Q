@@ -440,8 +440,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.rough_waiting[env_ids]=False  # a natively reset world runs its episode again
         self.goal[env_ids]=data.root_link_pos_w.torch[env_ids].clone()
         distance=torch.full((len(env_ids),),self.cfg.mission_distance,device=self.device)
-        if not self.cfg.evaluation and self.cfg.level==0:
-            # Training-only near-goal samples teach lowering; every exam still walks the full mission.
+        if not self.cfg.evaluation:
+            # Training-only near-goal samples teach lowering on every stage (a rough world practises on its tile's central platform);
+            # every exam still walks the full mission. Flat-only practice faded to ~5 % of stage-2 worlds and the lowering decayed.
             distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,DOCK_PRACTICE_DISTANCE,distance)
         self.episode_distance[env_ids]=distance
         self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)

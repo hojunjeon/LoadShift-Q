@@ -12,7 +12,7 @@
 
 ## 고정 학습·최소 교정
 
-8192/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256,5ms/control20ms/49입력유지. 실제GPUenv0GUI이며CPU재생아님. 평지25%0m도착상태낮추기연습/75%전체2m로굽힘을보존한다. 정식미션은항상2m다.
+8192/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256,5ms/control20ms/49입력유지. 실제GPUenv0GUI이며CPU재생아님. 모든 단계 학습 batch의 25% 0m 도착상태 낮추기 연습/75% 전체 2m로 굽힘을 보존한다(2단계부터 평지 재현 batch에만 남아 약 5%로 줄었던 연습을 2026-10-03 모든 batch로 넓혔다). 험지 도착 패드 윗면은 패드 아래 가장 높은 지형점과 같다. 정식미션은항상2m다.
 
 이번교정은접근/제동의실제거리감소보상가중치.2→10이다. 2m이동의명목총기여.4→20점(다른보상제외)으로강화해방향있는진행을즉시가르친다. lower이후이보상은0으로배로기어이동하는유인을주지않는다. 기존시간비용8/s·자세/지지/굽힘·teacher가이드와정책/optimizer를유지한다. 이는학습효과보장이아니며다음새7000증거에서8초접근·정지·낮춤을확인한다.
 

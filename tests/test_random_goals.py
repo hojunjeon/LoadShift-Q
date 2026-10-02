@@ -24,3 +24,4 @@ def test_random_goals_and_rough_landing_alignment():
         meshes,_=landing(.1,SimpleNamespace(route_cfg=route,landing_distance=2.,landing_heading=angle))
         expected=goal_offsets(torch.tensor([2.]),angle)[0].numpy()
         assert np.allclose(meshes[-1].centroid[:2],expected,atol=1e-6)
+        assert np.isclose(meshes[-1].vertices[:,2].max(),.01)  # flush with the route's top (box .02 thick around z=0), no extra step
