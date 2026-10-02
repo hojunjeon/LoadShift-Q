@@ -80,6 +80,7 @@ docs/
 
 ## 설계 문서
 
+- [문서 목차](docs/README.md): 현재 운영·설계·리서치·학습 기록의 진입점.
 - [현재 설계](docs/DESIGN.md)
 - [ChatGPT 프로젝트의 설계 선택과 근거](docs/DESIGN_RATIONALE.md): 선택 이유, 변경 이력, 원출처, 현재 코드와의 차이.
 - [구현 상태와 남은 검증](docs/IMPLEMENTATION_STATUS.md)
@@ -91,4 +92,4 @@ docs/
 - [상자 내부 화물·험지 조사](docs/TERRAIN_AND_CARGO_RESEARCH.md): 사용자 정정에 따른 주 물리 모델, 논문·공식 구현 근거와 geometry/contact 검증.
 - [난이도 통과 기반 학습 설계 (초기 연구 설계)](docs/CURRICULUM_DESIGN.md): 지정 YouTube 레퍼런스, L0–L8 구성, 랜덤 맵·화물·재난 조건과 초기 승급 gate 초안. 현재 승급 규칙은 최신 실행 계약이 우선한다.
 
-현재 GUI·속도·상자 수정 결과: [수정 보고](docs/CONTINUOUS_PIPELINE_CHANGE_REPORT.md). 실제 산출물 위치: [경로](docs/ARTIFACT_PATHS.md), 실행별 `artifact-paths.json`.
+현재 GUI·속도·상자 수정 결과: [수정 보고](docs/CONTINUOUS_PIPELINE_CHANGE_REPORT.md). 실제 산출물 위치: [경로](docs/ARTIFACT_PATHS.md). 한 run의 `runs/delivery/<session_id>/stage_S/model_N/`에 500n pt·영상을 모으며, 재시작 상태는 `runtime/<execution-id>/`, 로그는 `logs/learning/<session_id>/<execution-id>/`에 둔다. 게시본은 `artifacts/training/<session_id>/stage_S/model_N/`이다. `run.json.active_execution`과 runtime의 `artifact-paths.json`으로 현재 실행과 산출물을 찾는다.

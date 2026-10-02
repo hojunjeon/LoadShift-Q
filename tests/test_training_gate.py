@@ -73,7 +73,8 @@ def test_recovery_command_reaches_training_from_update_320_without_exam(mode,tmp
     assert observed["start_completed"]==320 and observed["episode_start"]==16
     assert observed["recovery_attempts"]==28 and observed["seed"]==42
     assert observed["source"]==(teacher if mode=="correct" else checkpoint)
-    assert observed["learning_rate"]==.0001 and observed["run"].parent==run.parent
+    assert observed["learning_rate"]==.0001 and observed["run"].parent==run/"runtime"
+    assert read_json(run/"run.json")["active_execution"]==str(observed["run"])
 
 def test_video_cannot_override_failure_or_wrong_checkpoint(tmp_path):
     video=tmp_path/"test.mp4";video.write_bytes(b"evidence fixture, not a real simulation")

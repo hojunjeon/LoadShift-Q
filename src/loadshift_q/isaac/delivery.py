@@ -568,6 +568,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             shown=self.gui_env_index
             imgui.text(f"Actual GPU env {shown} / {self.num_envs} | Stage {getattr(self,'training_stage',self.cfg.level+1)} | PPO completed {self.completed_updates}")
             imgui.text(f"State: {getattr(self,'training_phase','rollout')} | Rollout step {getattr(self,'rollout_step',0)}/32")
+            if getattr(self,'runtime_mode','normal')=='quiet':imgui.text(f"Quiet mode: {getattr(self,'runtime_duty_cycle',1.)*100:.0f}% work budget, cooling pauses")
             distance=float(self.episode_distance[shown])
             imgui.text("Lowering practice at goal (0m), not a full mission" if distance<.01 else f"Mission initial distance: {distance:.2f} m")
             index=int(self.dock.phase[shown])

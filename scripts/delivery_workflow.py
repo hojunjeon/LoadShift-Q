@@ -16,6 +16,8 @@ ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 import live_viewer
 from loadshift_q.docking import BELLY_CLEARANCE_MAX
+from loadshift_q.runtime_pacing import GpuPacer
+from loadshift_q.run_paths import resolve_path, execution_path, run_root, stage_root, boundary_root, certified_checkpoint, log_root
 from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CURRENT_STAGE,FULL_SWEEP,Schedule,EvidenceJob,EvidenceQueue,
     digest,optional_digest,write_json,read_json,write_control,combined_gate,convert_legacy_flat,promotion_gate,scenario_seed,training_signal,
     recovery_metadata,stage_counter,mission_schedule,evidence_seeds,gate_scope,drain_evidence,write_ready,verify_frozen_evidence,locate_checkpoint,
@@ -27,7 +29,7 @@ PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py")
+    "src/loadshift_q/terrain_lookup.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py")
 MISSION_STEPS=1200
 SPEED_KEYS=("approach_time_s","approach_deadline_s","speed_verified")  # the stage speed budget the physics reports with every snapshot
 VIEWER_MODES=("train","continue","correct","resume")  # the runs --gui gives an independent CPU preview
@@ -46,7 +48,9 @@ def asset_digest():
 
 def disk_provenance():
     profile=read_json(PROFILE)
-    return {"code":{name:optional_digest(ROOT/name) for name in CODE_FILES},"profile":profile,"profile_sha256":optional_digest(PROFILE),"asset_sha256":asset_digest()}
+    runtime=ROOT/"configs/runtime_mode.json"
+    return {"code":{name:optional_digest(ROOT/name) for name in CODE_FILES},"profile":profile,"profile_sha256":optional_digest(PROFILE),"asset_sha256":asset_digest(),
+        "runtime_mode":read_json(runtime,{"mode":"normal","gpu_duty_cycle":1.}),"runtime_sha256":optional_digest(runtime)}
 
 def provenance(refresh=False):
     """What this process runs: hashed once at process start (before the lazily imported modules load) and reused everywhere.
@@ -66,7 +70,7 @@ def provenance_drift():
     now=disk_provenance();was=provenance();drift={}
     for name,value in was["code"].items():
         if now["code"].get(name)!=value:drift[name]={"at_process_start":value,"on_disk_now":now["code"].get(name)}
-    for key in ("profile_sha256","asset_sha256"):
+    for key in ("profile_sha256","asset_sha256","runtime_sha256"):
         if now[key]!=was[key]:drift[key]={"at_process_start":was[key],"on_disk_now":now[key]}
     return drift
 
@@ -408,6 +412,7 @@ class EpisodeEnv:
         self.last_camera="overview";self.completed_updates=0;self.is_open=False;self.audit=None
         self.deferred=False;self.held=None;self.fresh=None;self.rebuilt=False;self.window_report=None;self.glass=None
         self.env=None;self.wrapped=None;self.context=None
+        self.pacer=GpuPacer(provenance()["runtime_mode"])
         self.open()
 
     def open(self):
@@ -493,6 +498,7 @@ class EpisodeEnv:
                 "visual_shapes":int(((_shared_visualizer._model.shape_flags.numpy() & 1)!=0).sum())}
         with (self.folder/"episodes.jsonl").open("a",encoding="utf-8") as f:f.write(json.dumps(self.scenario)+"\n")
         self.num_envs=self.wrapped.num_envs;self.num_actions=self.wrapped.num_actions;self.device=self.wrapped.device
+        self.env.runtime_mode=self.pacer.mode;self.env.runtime_duty_cycle=self.pacer.duty
         self.max_episode_length=self.wrapped.max_episode_length;self.cfg=cfg
         self.is_open=True
 
@@ -513,6 +519,7 @@ class EpisodeEnv:
     def episode_length_buf(self): return self.wrapped.episode_length_buf
     def get_observations(self): return self.wrapped.get_observations()
     def step(self,actions):
+        started=time.monotonic()
         if hasattr(self,"teacher"):
             import torch
             with torch.inference_mode():self.env.teacher_actions=self.teacher(self.get_observations())
@@ -527,7 +534,10 @@ class EpisodeEnv:
         log=result[3].get("log",{})
         if "Metrics/success_rate" in log:
             log["Locomotion/velocity_tracking_rate"]=log.pop("Metrics/success_rate")
-        if self.deferred:return self.absorb(result,previous)
+        if self.deferred:
+            result=self.absorb(result,previous)
+            self.pacer.pause(started)
+            return result
         if bool(result[2].any()):
             for terminal in self.env.last_episodes:
                 terminal.update(self.scenario)
@@ -535,6 +545,7 @@ class EpisodeEnv:
             self.episode+=int(result[2].sum())
             if self.env.last_episodes:
                 result[3]["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
+        self.pacer.pause(started)
         return result
 
     def absorb(self,result,previous):
@@ -634,10 +645,11 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     cfg.algorithm.desired_kl=None
     from importlib.metadata import version
     cfg=handle_deprecated_rsl_rl_cfg(cfg,version("rsl-rl-lib")).to_dict()
-    return OnPolicyRunner(env,cfg,log_dir=str(folder) if folder else None,device=env.device)
+    return OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)
 
 def load_policy(runner,path,pretrained=False):
     import torch
+    path=resolve_path(path)
     saved=torch.load(path,map_location=runner.device,weights_only=True)
     if pretrained:
         saved=convert_legacy_flat(saved,docking=runner.env.unwrapped.cfg.docking_required)
@@ -757,7 +769,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
     from checkpoint_workflow import prepare_hidden_gl
     if not args.gui:prepare_hidden_gl()
     provenance()
-    checkpoint=Path(checkpoint);folder=Path(folder);schedule=getattr(args,"schedule",None) or Schedule()
+    checkpoint=resolve_path(checkpoint);folder=resolve_path(folder);schedule=getattr(args,"schedule",None) or Schedule()
     infos=torch.load(checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
     if completed is None:completed=0 if baseline or pretrained else stage_counter(infos)["stage_updates"]
     sha=digest(checkpoint);freeze_sha=None
@@ -814,7 +826,7 @@ class Trainer:
     evidence from that exact file on the same GPU, then learning continues. Evidence failures are recorded and retried.
     """
     def __init__(self,args,folder,checkpoint,pretrained=False):
-        self.args=args;self.folder=Path(folder);self.checkpoint=Path(checkpoint);self.pretrained=pretrained
+        self.args=args;self.folder=resolve_path(folder);self.checkpoint=resolve_path(checkpoint);self.pretrained=pretrained
         self.schedule=getattr(args,"schedule",None) or Schedule()
         self.queue=EvidenceQueue();self.rejected=set()
         self.env=None;self.runner=None;self.obs=None;self.safe_state=None;self.source_hash=None
@@ -836,6 +848,7 @@ class Trainer:
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
             write_json(ROOT/"runs/delivery/active-run.json",{"schema":SCHEMA,"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
+                "logical_run":str(run_root(self.folder)),"session_id":getattr(args,"session_id",None),
                 "level":args.level,"stage":args.level+1,"operation":args.mode,"started_at":stamp()})
         self.write_artifact_paths()  # where everything of this run will be generated, before anything below can fail
         torch.set_num_threads(fixed["profile"]["cpu_threads"])
@@ -865,6 +878,7 @@ class Trainer:
         write_json(self.folder/"manifest.json",{"schema":SCHEMA,"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
             "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
@@ -899,6 +913,7 @@ class Trainer:
             runner.alg.compute_returns(self.obs)
         self.render_actual_gui("PPO optimization (physics held)")
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
+        self.env.pacer.pause(start)
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
         return loss,collected,learned
 
@@ -976,24 +991,25 @@ class Trainer:
 
     def artifact_paths(self):
         """Every place this run generates something, absolute. {N} is the stage-local update count of a frozen model, {i} a trial index."""
-        run=self.folder.resolve();args=self.args;start=args.start_completed or 0;gui=run/live_viewer.GUI
+        run=self.folder.resolve();args=self.args;stage=stage_root(run,args.level);start=args.start_completed or 0;gui=run/live_viewer.GUI
         def scope(name):
-            base=run/"model_{N}"/name
+            base=stage/"model_{N}"/name
             return {"dir":str(base),"video":str(base/"trial-{i}"/"mission-labeled.mp4"),"raw_video":str(base/"trial-{i}"/"mission_0000.mp4"),
                 "timeseries":str(base/"trial-{i}"/"timeseries.json"),"evaluation":str(base/"evaluation.json"),"ready":str(base/"READY.json"),
                 "trials":len(mission_schedule(name,args.level))}
         following=self.schedule.next(start)
         return {"schema":SCHEMA,"pipeline":PIPELINE,"kind":"artifact-paths","run":str(run),"run_name":run.name,"stage":args.level+1,"level":args.level,
             "counter_scope":"stage","start_completed":start,"written_at":stamp(),
-            "frozen_checkpoint":str(run/"model_{N}.pt"),"freeze_record":str(run/"model_{N}"/"freeze.json"),"interrupt_checkpoint":str(run/"interrupt_{N}.pt"),
+            "logical_run":str(run_root(run)),"stage_root":str(stage),"log_dir":str(log_root(run)),
+            "frozen_checkpoint":str(stage/"model_{N}"/"model_{N}.pt"),"freeze_record":str(stage/"model_{N}"/"freeze.json"),"interrupt_checkpoint":str(run/"interrupt_{N}.pt"),
             CURRENT_STAGE:scope(FULL_SWEEP if self.schedule.interval==self.schedule.sweep else CURRENT_STAGE),FULL_SWEEP:scope(FULL_SWEEP),
-            "next_boundary":{"stage_updates":following,"checkpoint":str(run/f"model_{following}.pt"),"current_stage_dir":str(run/f"model_{following}"/(FULL_SWEEP if self.schedule.interval==self.schedule.sweep else CURRENT_STAGE)),
-                "full_sweep_dir":str(run/f"model_{self.schedule.next(start,FULL_SWEEP)}"/FULL_SWEEP)},
+            "next_boundary":{"stage_updates":following,"checkpoint":str(stage/f"model_{following}"/f"model_{following}.pt"),"current_stage_dir":str(stage/f"model_{following}"/(FULL_SWEEP if self.schedule.interval==self.schedule.sweep else CURRENT_STAGE)),
+                "full_sweep_dir":str(stage/f"model_{self.schedule.next(start,FULL_SWEEP)}"/FULL_SWEEP)},
             "state":str(run/"state.json"),"manifest":str(run/"manifest.json"),"evidence_index":str(run/"evidence-index.json"),
             "gui":{"source":"actual GPU batch","selected_env":0,"viewer_status":str(run/"viewer-status.json"),"first_frame":str(run/"gui-preview.png"),"separate_physics":False,"policy_replay":False},
             "git_archive":str(ROOT/"artifacts/training"/(getattr(args,"session_id",None) or run.name)/f"stage_{args.level+1}"/"model_{N}")+os.sep,
             "git_archive_relative":f"artifacts/training/{getattr(args,'session_id',None) or run.name}/stage_{args.level+1}/model_{{N}}/",
-            "formal_evidence_root":"model_{N}/<scope> of this one run root; no other default folder receives boundary evidence"}
+            "formal_evidence_root":"<logical_run>/stage_<S>/model_<N>/<scope>; all executions share one logical run"}
 
     def write_artifact_paths(self):
         write_json(self.folder/"artifact-paths.json",self.artifact_paths())
@@ -1036,6 +1052,7 @@ class Trainer:
         return {"schema":SCHEMA,"pipeline":PIPELINE,"counter_scope":"stage","completed_updates":completed,"level":args.level,"stage":args.level+1,
             "recovery_attempts":args.recovery_attempts,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"next_episode":self.episode()+1,
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
             "boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},"smoke":self.schedule.smoke,
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
@@ -1111,11 +1128,11 @@ class Trainer:
     def freeze(self,completed):
         """Save the exact model_N.pt once (atomic, then read-only) with its provenance; it is never rewritten while training continues."""
         import torch
-        name=f"model_{completed}.pt";path=self.folder/name
-        freeze_path=self.folder/f"model_{completed}"/"freeze.json"
+        name=f"model_{completed}.pt";folder=boundary_root(self.folder,self.args.level,completed);folder.mkdir(parents=True,exist_ok=True)
+        path=folder/name;freeze_path=folder/"freeze.json"
         if path.exists() and freeze_path.is_file():return path,freeze_path
         if not path.exists():
-            temporary=self.folder/f".{name}.tmp"
+            temporary=folder/f".{name}.tmp"
             self.save_checkpoint(temporary,self.infos(completed))
             replace(temporary,path)
         saved=torch.load(path,map_location="cpu",weights_only=True);infos=saved.get("infos") or {}
@@ -1125,7 +1142,8 @@ class Trainer:
         write_json(freeze_path,{"schema":SCHEMA,"pipeline":PIPELINE,"kind":"frozen-checkpoint","checkpoint_name":name,"checkpoint_sha256":sha,
             "checkpoint_bytes":path.stat().st_size,"completed_updates":completed,"stage":args.level+1,"level":args.level,"counter_scope":"stage",
             "scopes_due":list(self.schedule.scopes(completed)),"boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},
-            "smoke":self.schedule.smoke,"run":str(self.folder.resolve()),"recovery_attempts":args.recovery_attempts,"master_seed":args.seed,
+            "smoke":self.schedule.smoke,"run":str(self.folder.resolve()),"logical_run":str(run_root(self.folder)),"evidence_root":str(folder),"checkpoint_path":str(path),
+            "session_id":getattr(args,"session_id",None),"recovery_attempts":args.recovery_attempts,"master_seed":args.seed,
             "next_episode":self.episode()+1,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
             "profile_sha256":fixed["profile_sha256"],"asset_sha256":fixed["asset_sha256"],"code_sha256":fixed["code"],"code_drift":provenance_drift(),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
@@ -1161,7 +1179,7 @@ class Trainer:
     def drain(self,completed):
         results=drain_evidence(self.queue,completed,self.generate,self.suspend,self.resume,self.record_failure)
         if results:
-            self.refresh_index(owners=[Path(job.freeze).parent.parent for job,_ in results]);self.publish_state()
+            self.refresh_index(owners=[resolve_path((read_json(job.freeze) or {}).get("run",self.folder)) for job,_ in results]);self.publish_state()
         return results
 
     def boundary(self,completed):
@@ -1175,9 +1193,9 @@ class Trainer:
     def promotion_problem(self,promotion):
         cert=promotion.get("certified") or {}
         if promotion.get("from_level")!=self.args.level or promotion.get("to_level")!=self.args.level+1:return "promotion is for another stage"
-        certified_run=Path(str(promotion.get("run","")))
+        certified_run=resolve_path(str(promotion.get("run","")))
         if not descends(certified_run,self.folder,self.args.mode):return "certified policy is not an ancestor of this run's policy"
-        checkpoint=certified_run/str(cert.get("checkpoint_name"))
+        checkpoint=certified_checkpoint(promotion)
         if not checkpoint.is_file() or digest(checkpoint)!=cert.get("checkpoint_sha256"):return "certified checkpoint missing or changed"
         if not isinstance(cert.get("stage_updates"),int) or cert["stage_updates"]>self.completed:return "certified count is ahead of this run"
         return None
@@ -1303,7 +1321,7 @@ def train(args,folder,checkpoint,pretrained=False):
 
 def find_evidence(path):
     """The directory holding evaluation.json: `path` itself or its only evidence child."""
-    path=Path(path)
+    path=resolve_path(path)
     if (path/"evaluation.json").is_file():return path
     found=sorted(p.parent for p in path.glob("*/evaluation.json"))
     if len(found)==1:return found[0]
@@ -1348,7 +1366,7 @@ def correct_rollback(checkpoint,infos,level,actual):
 
 def promotion_source(path):
     """The run `resume` starts from. A request that only an ancestor holds is delivered to `path` when `path` is the newest same-stage run."""
-    path=Path(path).resolve();holder=promotion_run(path)
+    path=execution_path(path);holder=promotion_run(path)
     if holder==path:return path
     newest,continues=newest_same_stage_run(holder)
     if newest==path and continues:
@@ -1358,7 +1376,9 @@ def promotion_source(path):
 
 def promotion_run(path):
     """The training run that holds a promotion request: `path` itself or an evidence directory beneath it."""
-    path=Path(path).resolve()
+    path=resolve_path(path)
+    freeze=read_json(path.parent/"freeze.json") or read_json(path/"freeze.json") or {}
+    if freeze.get("run") and (resolve_path(freeze["run"])/"promotion-request.json").is_file():return resolve_path(freeze["run"])
     for candidate in (path,path.parent,path.parent.parent):
         if (candidate/"promotion-request.json").is_file():return candidate
     raise ValueError("No promotion request found; promote a reviewed 500-update full sweep first")
@@ -1366,18 +1386,18 @@ def promotion_run(path):
 def load_handoff(run):
     """Validated stage handoff of a promoted run: the live pipeline's own record, else derived from its latest saved checkpoint."""
     import torch
-    run=Path(run);request=read_json(run/"promotion-request.json")
+    run=execution_path(run);request=read_json(run/"promotion-request.json")
     if not isinstance(request,dict) or request.get("kind")!="promotion-request":raise ValueError("Invalid promotion request")
-    cert=request["certified"];certified=Path(request.get("run",run))/str(cert.get("checkpoint_name"))
+    cert=request["certified"];certified=certified_checkpoint(request)
     if not certified.is_file() or digest(certified)!=cert["checkpoint_sha256"]:raise ValueError("Certified checkpoint missing or changed")
     handoff=read_json(run/"stage-handoff.json")
     if isinstance(handoff,dict) and handoff.get("certified",{}).get("evaluation_sha256")==cert["evaluation_sha256"]:
-        path=Path(handoff["start"]["checkpoint"])
+        path=resolve_path(handoff["start"]["checkpoint"])
         if not path.is_file() or digest(path)!=handoff["start"]["checkpoint_sha256"]:raise ValueError("Handoff checkpoint missing or changed")
         return handoff
     state=read_json(run/"state.json",{}) or {}
     if not state.get("checkpoint"):raise ValueError("Promoted run has no saved checkpoint to continue from")
-    path=Path(state["checkpoint"])
+    path=resolve_path(state["checkpoint"])
     infos=torch.load(path,map_location="cpu",weights_only=True).get("infos") or {}
     counter=stage_counter(infos);lineage=state.get("lineage") or {}
     actual=max(state["completed_updates"] if isinstance(state.get("completed_updates"),int) else 0,counter["stage_updates"])
@@ -1407,6 +1427,17 @@ def retry_episode(handoff_next,consumer):
     if valid(seen) and seen>chosen:chosen,origin=seen,source
     return chosen,{"episode_start":chosen,"source":origin,"handoff_next_episode":handoff_next,"consumer_next_episode":seen if valid(seen) else None,"consumer":str(consumer)}
 
+def create_execution(args, execution_id):
+    """One logical run owns evidence; restarts add sibling metadata records only."""
+    logical=ROOT/"runs/delivery"/args.session_id
+    folder=logical/"runtime"/execution_id;folder.mkdir(parents=True,exist_ok=False)
+    args.run=folder
+    write_json(folder/"run-link.json",{"session_id":args.session_id,"logical_run":str(logical),"execution_id":execution_id,
+        "source_run":str(args.source_run) if args.source_run else None,"operation":args.mode,"level":args.level,"stage":args.level+1,
+        "stage_root":str(logical/f"stage_{args.level+1}")})
+    write_json(logical/"run.json",{"session_id":args.session_id,"active_execution":str(folder),"stage":args.level+1,"updated_at":stamp()})
+    return folder
+
 def _main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("mode",choices=("train","evaluate","baseline","review","verify","stop","repair","resume","continue","correct","promote"))
@@ -1429,7 +1460,9 @@ def _main():
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evidence scopes are selected by --scope")
     p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 500 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
-    args=p.parse_args();args.run=args.run.resolve()
+    args=p.parse_args();args.run=resolve_path(args.run)
+    if args.mode not in ("train","baseline","evaluate","verify","review","promote"):args.run=execution_path(args.run)
+    if args.checkpoint:args.checkpoint=resolve_path(args.checkpoint)
     if args.diagnostic_distance is not None:
         if args.mode!="evaluate" or args.scope!=CURRENT_STAGE or args.manual_promotion_exam or not math.isfinite(args.diagnostic_distance) or not 0<=args.diagnostic_distance<=.25:
             p.error("diagnostic-distance requires evaluate/current-stage, 0..0.25m, and cannot be promotion evidence")
@@ -1461,7 +1494,7 @@ def _main():
     requested_level=args.level is not None or args.stage is not None
     if args.stage is not None and args.level is not None and args.stage!=args.level+1:p.error("stage and level disagree")
     args.level=args.stage-1 if args.stage is not None else (args.level or 0)
-    if args.mode=="train" and (args.run/"state.json").exists():p.error("Run already contains state; use resume/correct or a fresh run")
+    if args.mode=="train" and ((args.run/"state.json").exists() or (args.run/"run.json").exists()):p.error("Run already contains state; use resume/correct or a fresh run")
     if not (0<args.cargo_mass<float('inf') and 0<args.distance<float('inf') and 0<args.learning_rate<=.001) or args.smoke_updates<0:p.error("finite positive mass/distance and learning rate <=0.001 required")
     if args.mode in ("stop","repair"):
         merged=write_control(args.run,args.mode)
@@ -1487,7 +1520,7 @@ def _main():
             curriculum=ROOT/"runs/delivery/curriculum-state.json"
             if report["level"]>unlocked_level():p.error("Cannot skip a locked stage")
             freeze=read_json(base.parent/"freeze.json") or {}
-            run=Path(freeze.get("run",base.parent.parent)).resolve()
+            run=resolve_path(freeze.get("run",base.parent.parent))
             newest,continues=newest_same_stage_run(run)
             if not continues:p.error(f"The newest run of this stage ({newest}) is a rollback that does not continue the certified policy; it keeps learning, and a later full sweep of its own policy can be promoted")
             promoted=handoff_consumer(newest,None) or handoff_consumer(run,None)
@@ -1528,7 +1561,9 @@ def _main():
         try:completed=stage_counter(infos,args.legacy_stage_updates)["stage_updates"]
         except ValueError as exc:p.error(str(exc))
         scopes={"both":(CURRENT_STAGE,FULL_SWEEP),CURRENT_STAGE:(CURRENT_STAGE,),FULL_SWEEP:(FULL_SWEEP,)}.get(args.scope) or args.schedule.scopes(completed) or (CURRENT_STAGE,)
-        freeze_path=args.checkpoint.parent/f"model_{completed}"/"freeze.json";freeze=read_json(freeze_path) or {}
+        freeze_path=args.checkpoint.parent/"freeze.json"
+        if not freeze_path.is_file():freeze_path=args.checkpoint.parent/f"model_{completed}"/"freeze.json"
+        freeze=read_json(freeze_path) or {}
         frozen=args.checkpoint.name==f"model_{completed}.pt" and freeze.get("checkpoint_sha256")==digest(args.checkpoint)
         if args.diagnostic_distance is not None:frozen=False
         if args.manual_promotion_exam:
@@ -1576,15 +1611,15 @@ def _main():
         if requested_level and args.level!=handoff["to_level"]:p.error("Resume advances exactly one stage; level/stage must match the promotion")
         if handoff["from_level"]>unlocked_level():p.error("The promoted stage itself is not unlocked")
         lineage=handoff["lineage"]
-        args.level=handoff["to_level"];args.checkpoint=Path(handoff["start"]["checkpoint"])
+        args.level=handoff["to_level"];args.checkpoint=resolve_path(handoff["start"]["checkpoint"])
         args.cargo_mass=lineage["cargo_mass"];args.distance=lineage["mission_distance"];args.seed=lineage["master_seed"];args.episode_start=lineage["next_episode"]
         args.retry_episode=None
         # A retry (the consumer made no update, whatever ended it: user stop, failed start or hard crash) never replays the episodes it already used.
         if consumer is not None:args.episode_start,args.retry_episode=retry_episode(lineage["next_episode"],consumer)
         args.start_completed=0;args.recovery_attempts=0;args.stage_entry=stage_entry(handoff)
         args.session_id=session_name(source)
-        args.run=ROOT/"runs/delivery"/f"stage-{args.level+1}-{time.time_ns()}"
-        args.run.mkdir(parents=True,exist_ok=False)
+        args.source_run=source
+        create_execution(args,f"stage-{args.level+1}-{time.time_ns()}")
         # Only now, with a valid handoff and its child folder, is the handoff consumed and the next stage unlocked.
         mark_consumed(source,handoff,args.run)
         curriculum=ROOT/"runs/delivery/curriculum-state.json"
@@ -1596,7 +1631,7 @@ def _main():
         promoted=handoff_consumer(args.run,None)
         if promoted is not None:p.error(f"This run was promoted into {promoted}; continue or resume that stage run instead")
         if not state.get("checkpoint"):p.error("This run recorded no durable checkpoint (state written by older code, or it never started); it cannot be recovered through the CLI")
-        failed_checkpoint=Path(state["checkpoint"])
+        failed_checkpoint=resolve_path(state["checkpoint"])
         if not failed_checkpoint.is_file():p.error(f"Durable checkpoint is missing: {failed_checkpoint}")
         import torch
         infos=torch.load(failed_checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
@@ -1618,8 +1653,8 @@ def _main():
             if source_infos.get("smoke") and not args.smoke_updates:p.error("The rollback policy comes from a smoke run (verification only); it cannot seed a production restart")
             if source_infos.get("live_preview"):p.error("The rollback policy is a live GUI preview snapshot (nonboundary); it is never a recovery source")
         if args.mode=="correct":args.rollback=correct_rollback(args.checkpoint,source_infos,args.level,args.start_completed)
-        args.run=ROOT/"runs/delivery"/f"{args.mode}-s{args.level+1}-u{args.start_completed}-{time.time_ns()}"
-        args.run.mkdir(parents=True,exist_ok=False)
+        create_execution(args,f"{args.mode}-s{args.level+1}-u{args.start_completed}-{time.time_ns()}")
+    if args.mode=="train":create_execution(args,f"train-{time.time_ns()}")
     source=args.checkpoint or pretrained
     checkpoint,completed=train(args,args.run,source,digest(source)==digest(pretrained))
     final=read_json(args.run/"state.json",{}) or {}

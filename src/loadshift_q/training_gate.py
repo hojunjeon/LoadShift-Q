@@ -8,6 +8,7 @@ import math
 import os
 import time
 from loadshift_q.mission_speed import approach_deadline
+from loadshift_q.run_paths import resolve_path, execution_path, run_root, freeze_paths, checkpoint_file
 
 SCHEMA = "delivery49-bellydock-v2"
 PIPELINE = "continuous-stage-v1"
@@ -107,7 +108,7 @@ def training_signal(episodes, action="", user_stop=False):
         "correction_needed":needs_correction(episodes)}
 
 def read_json(path, default=None):
-    try:return json.loads(Path(path).read_text(encoding="utf-8"))
+    try:return json.loads(resolve_path(path).read_text(encoding="utf-8"))
     except (OSError,ValueError):return default
 
 def merge_control(existing, new):
@@ -118,7 +119,7 @@ def merge_control(existing, new):
     return existing if CONTROL_RANK.get(existing.get("action"),0)>rank else new
 
 def write_control(run, action, **payload):
-    path=Path(run)/"control.json";existing=read_json(path)
+    path=execution_path(run)/"control.json";existing=read_json(path)
     merged=merge_control(existing,{"action":action,"requested_at":stamp(),**payload})
     if merged is not existing:write_json(path,merged)
     return merged
@@ -193,7 +194,7 @@ def recovery_metadata(state, infos, resume_user_stop=False, asserted_stage_updat
 
 def stamp_user_stop(run):
     """Record a human stop on a run whose process already ended, so recovery honors it from state alone. False if nothing changed."""
-    path=Path(run)/"state.json";state=read_json(path)
+    path=execution_path(run)/"state.json";state=read_json(path)
     if not isinstance(state,dict) or state.get("user_stopped"):return False
     state.update(status_before_user_stop=state.get("status"),status="stopped",user_stopped=True,user_stop_recorded_at=stamp(),
         stop_reason="User requested safe stop (the stop arrived after the process ended)")
@@ -202,7 +203,7 @@ def stamp_user_stop(run):
 
 def digest(path):
     h=hashlib.sha256()
-    with Path(path).open("rb") as f:
+    with resolve_path(path).open("rb") as f:
         for block in iter(lambda:f.read(1<<20),b""):h.update(block)
     return h.hexdigest()
 
@@ -227,7 +228,7 @@ def replace(source, target, attempts=8):
             time.sleep(.05*2**attempt)
 
 def write_json(path, value, indent=2, sanitize=False):
-    path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
+    path=resolve_path(path);path.parent.mkdir(parents=True,exist_ok=True)
     temporary=path.with_suffix(path.suffix+".tmp")
     temporary.write_text(json.dumps(jsonable(value) if sanitize else value,indent=indent,ensure_ascii=False,allow_nan=False,
         separators=None if indent else (",",":")),encoding="utf-8")
@@ -280,7 +281,7 @@ def drain_evidence(queue, completed, generate, suspend, resume, record):
     return results
 
 def file_manifest(root):
-    root=Path(root)
+    root=resolve_path(root)
     return [{"path":p.relative_to(root).as_posix(),"bytes":p.stat().st_size,"sha256":digest(p)}
         for p in sorted(root.rglob("*")) if p.is_file() and p.name not in MUTABLE_FILES and not p.name.endswith(".tmp")]
 
@@ -296,7 +297,7 @@ def write_ready(root, **fields):
     return marker
 
 def verify_ready(root):
-    root=Path(root);marker=read_json(root/"READY.json")
+    root=resolve_path(root);marker=read_json(root/"READY.json")
     if not isinstance(marker,dict) or marker.get("complete") is not True or marker.get("kind")!="evidence-ready":
         return False,"readiness marker missing or incomplete"
     files=marker.get("files")
@@ -312,14 +313,15 @@ def locate_checkpoint(report, base):
     """The exact frozen policy by recorded path, or by name and hash beside a relocated copy of the evidence."""
     want=report.get("checkpoint_sha256");recorded=report.get("checkpoint")
     name=report.get("checkpoint_name") or (Path(recorded).name if recorded else None)
-    candidates=([Path(recorded)] if recorded else [])+([Path(base)/name,Path(base).parent/name,Path(base).parent.parent/name] if name else [])
+    base=resolve_path(base)
+    candidates=([resolve_path(recorded)] if recorded else [])+([base/name,base.parent/name,base.parent.parent/name] if name else [])
     for path in candidates:
         if path.is_file() and digest(path)==want:return path
     return None
 
 def verify_frozen_evidence(base, report):
     """Complete evidence of exactly the frozen policy: marker+hashes, freeze record, checkpoint and counts agree."""
-    base=Path(base)
+    base=resolve_path(base)
     ok,reason=verify_ready(base)
     if not ok:return False,reason
     freeze_path=base.parent/"freeze.json";freeze=read_json(freeze_path)
@@ -334,15 +336,15 @@ def verify_frozen_evidence(base, report):
 
 def scan_evidence(run, verify=False):
     """Derive evidence status from disk: complete only with a readiness marker; partial directories are never consumable."""
-    run=Path(run);items=[]
-    for freeze_path in run.glob("model_*/freeze.json"):
+    run=resolve_path(run);items=[]
+    for freeze_path in freeze_paths(run):
         freeze=read_json(freeze_path)
         if not isinstance(freeze,dict) or not isinstance(freeze.get("completed_updates"),int):continue
         folder=freeze_path.parent;scopes={}
         for scope in freeze.get("scopes_due",()):
             if (folder/scope/"READY.json").is_file():
                 ok,reason=verify_ready(folder/scope) if verify else (True,"")
-                scopes[scope]={"status":"complete" if ok else "invalid","dir":f"{folder.name}/{scope}","reason":reason}
+                scopes[scope]={"status":"complete" if ok else "invalid","dir":os.path.relpath(folder/scope,run),"reason":reason}
                 continue
             partial=sorted(folder.glob(scope+".partial-*"))
             writing=[p for p in partial if not any((p/n).is_file() for n in ("FAILED.json","INTERRUPTED.json"))]
@@ -358,7 +360,7 @@ def scan_evidence(run, verify=False):
 
 def promotion_request(report, base, review):
     """What a reviewed full sweep certifies: exactly its tested policy, with the hashes that prove it."""
-    base=Path(base)
+    base=resolve_path(base)
     return {"schema":SCHEMA,"kind":"promotion-request","from_level":report["level"],"to_level":report["level"]+1,
         "certified":{"checkpoint_name":report.get("checkpoint_name"),"checkpoint_sha256":report["checkpoint_sha256"],
             "stage_updates":report["completed_updates"],"evaluation_sha256":report["evaluation_sha256"],
@@ -369,21 +371,22 @@ def promotion_request(report, base, review):
 
 def run_operation(folder):
     """How a run was started. Finished runs record it in lineage.json, a crashed one in manifest.json; restarts are also named <operation>-<boundary>-<time>."""
-    for name in ("lineage.json","manifest.json"):
+    folder=resolve_path(folder)
+    for name in ("run-link.json","lineage.json","manifest.json"):
         record=read_json(Path(folder)/name)
         if isinstance(record,dict) and record.get("operation"):return record["operation"]
     return Path(folder).name.split("-")[0]
 
 def parent_run(folder):
     """Explicit source for flat restarts; legacy runs used the containing directory."""
-    folder=Path(folder).resolve()
-    for name in ("lineage.json","manifest.json"):
+    folder=resolve_path(folder)
+    for name in ("run-link.json","lineage.json","manifest.json"):
         record=read_json(folder/name,{}) or {}
-        if record.get("source_run"):return Path(record["source_run"]).resolve()
+        if record.get("source_run"):return resolve_path(record["source_run"])
     return folder.parent if run_operation(folder) in RESTARTS else None
 
 def session_name(folder):
-    record=read_json(Path(folder)/"manifest.json",{}) or {}
+    record=read_json(resolve_path(folder)/"run-link.json",{}) or read_json(resolve_path(folder)/"manifest.json",{}) or {}
     return record.get("session_id") or lineage_runs(folder)[-1].name
 
 def descends(certified_run, live_run, live_operation):
@@ -392,7 +395,7 @@ def descends(certified_run, live_run, live_operation):
     Restarts nest inside the run they continue. A `correct` rollback (or a run of unknown origin) in between means the live
     policy is not a descendant of the tested one, so its certificate cannot start the next stage.
     """
-    certified=Path(certified_run).resolve();live=Path(live_run).resolve();seen=set()
+    certified=resolve_path(certified_run);live=resolve_path(live_run);seen=set()
     operation=live_operation
     while live is not None and live not in seen:
         if live==certified:return True
@@ -406,12 +409,16 @@ RESTARTS = ("continue","correct")
 
 def same_stage_descendants(run):
     """Restart runs (continue-*/correct-*) nested below `run`, oldest first. stage-* folders are the next stage, not descendants."""
-    found=[]
+    run=execution_path(run);found=[]
     def walk(folder):
         for child in sorted(p for p in Path(folder).iterdir() if p.is_dir() and p.name.split("-")[0] in RESTARTS):
             if (child/"state.json").is_file() or (child/"manifest.json").is_file():
                 found.append(child);walk(child)
     walk(run)
+    runtime=run_root(run)/"runtime"
+    if runtime.is_dir():
+        for candidate in runtime.iterdir():
+            if candidate.is_dir() and candidate!=run and run_operation(candidate) in RESTARTS and run in lineage_runs(candidate)[1:]:found.append(candidate)
     root=next((p for p in Path(run).resolve().parents if p.name=="delivery"),Path(run).resolve().parent)
     for candidate in root.iterdir():
         if candidate.is_dir() and candidate!=Path(run).resolve() and run_operation(candidate) in RESTARTS:
@@ -423,16 +430,16 @@ def same_stage_descendants(run):
 
 def newest_same_stage_run(run):
     """(newest run of this stage at or below `run`, whether its policy continues the certified one)."""
-    found=same_stage_descendants(run)
-    if not found:return Path(run),True
+    run=execution_path(run);found=same_stage_descendants(run)
+    if not found:return run,True
     return found[-1],descends(run,found[-1],run_operation(found[-1]))
 
 def lineage_runs(source_run):
     """The source run and the same-stage runs it restarted from, nearest first: where earlier frozen checkpoints and their evidence live."""
-    runs=[];folder=Path(source_run).resolve()
+    runs=[];folder=execution_path(source_run)
     while folder is not None and folder not in runs and ((folder/"state.json").is_file() or (folder/"manifest.json").is_file()):
         runs.append(folder)
-        if folder.name.split("-")[0] not in RESTARTS:break
+        if run_operation(folder) not in RESTARTS:break
         folder=parent_run(folder)
     return runs
 
@@ -441,13 +448,15 @@ def pending_evidence(runs, level, smoke=False):
 
     A checkpoint whose file no longer matches its freeze record is skipped, never evaluated as if it were the frozen one.
     """
-    order={CURRENT_STAGE:0,FULL_SWEEP:1};jobs=[]
+    order={CURRENT_STAGE:0,FULL_SWEEP:1};jobs=[];seen=set()
     for run in runs:
-        for freeze_path in Path(run).glob("model_*/freeze.json"):
+        for freeze_path in freeze_paths(run):
+            if freeze_path in seen:continue
+            seen.add(freeze_path)
             freeze=read_json(freeze_path)
             if not isinstance(freeze,dict) or freeze.get("level")!=level or bool(freeze.get("smoke"))!=bool(smoke) or not isinstance(freeze.get("completed_updates"),int):continue
             missing=[scope for scope in freeze.get("scopes_due",()) if not (freeze_path.parent/scope/"READY.json").is_file()]
-            checkpoint=Path(run)/str(freeze.get("checkpoint_name"))
+            checkpoint=checkpoint_file(freeze_path,freeze)
             if missing and checkpoint.is_file() and digest(checkpoint)==freeze.get("checkpoint_sha256"):
                 jobs+=[(freeze_path,scope,checkpoint,freeze["completed_updates"]) for scope in missing]
     return sorted(jobs,key=lambda job:(job[3],order.get(job[1],2)))
@@ -462,13 +471,14 @@ def combined_latest(runs):
 
 def run_has_progress(run):
     """Whether a run completed any PPO update, by its own state or by a restart nested in it."""
-    state=read_json(Path(run)/"state.json")
+    run=execution_path(run);state=read_json(run/"state.json")
     return bool(isinstance(state,dict) and isinstance(state.get("completed_updates"),int) and state["completed_updates"]>0) or bool(same_stage_descendants(run))
 
 def handoff_consumer(run, handoff):
     """The stage run that already consumed this handoff (recorded, or any stage-* folder), else None."""
-    consumed=(handoff or {}).get("consumed_by")
-    if consumed and Path(consumed).is_dir():return Path(consumed)
+    run=execution_path(run);handoff=handoff or read_json(run/"stage-handoff.json") or {}
+    consumed=handoff.get("consumed_by")
+    if consumed and resolve_path(consumed).is_dir():return resolve_path(consumed)
     children=sorted(p for p in Path(run).glob("stage-*") if p.is_dir())
     return children[-1] if children else None
 
@@ -478,7 +488,7 @@ def mark_consumed(run, handoff, child):
     if record.get("consumed_by"):previous.append(record["consumed_by"])
     record["consumed_by"]=str(child);record["consumed_at"]=stamp()
     if previous:record["previous_consumers"]=previous
-    write_json(Path(run)/"stage-handoff.json",record)
+    write_json(execution_path(run)/"stage-handoff.json",record)
     return record
 
 def unlock_level(state):
@@ -544,7 +554,7 @@ def stage_entry(handoff):
 def _resolve(base, value):
     if not value:return None
     path=Path(value)
-    return path if path.is_absolute() or base is None else Path(base)/path
+    return resolve_path(path if path.is_absolute() or base is None else Path(base)/path)
 
 def numerical_gate(trials, base=None):
     from loadshift_q.docking import DOCKING_CONTRACT,BELLY_CLEARANCE_MAX

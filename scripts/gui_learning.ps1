@@ -218,13 +218,15 @@ function Read-NewLines {
 # never kills a finished controller, because descendants (learning) may be tied to it. Before the turn event nothing is reclaimed, however long an
 # active controller takes; only an interrupted launcher ends a controller that has not finished its turn. Result goes to $script:TurnResult.
 function Invoke-ControllerTurn {
-    param([string]$RunRoot, [string]$Exe, [string[]]$ControllerArguments, [string]$Prompt, [string]$Cwd, [int]$GraceSeconds, [hashtable]$Evidence = @{})
+    param([string]$RunRoot, [string]$Exe, [string[]]$ControllerArguments, [string]$Prompt, [string]$Cwd, [int]$GraceSeconds, [hashtable]$Evidence = @{}, [string]$LogRoot = '')
     Initialize-NativeProcess
     New-Item -ItemType Directory -Force -Path $RunRoot | Out-Null
     # ponytail: one controller per project; independent controller locks if multiple GPU projects are introduced.
     try { $lock = [System.IO.File]::Open((Join-Path $RunRoot 'controller.lock'), 'OpenOrCreate', 'ReadWrite', 'None') }
     catch [System.IO.IOException] { Write-Output 'Another controller is active'; $script:TurnResult = @{ status = 'busy' }; return }
-    $base = Join-Path $RunRoot ('controller-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+    if (-not $LogRoot) { $LogRoot = $RunRoot } # isolated lifecycle checks keep their temporary logs
+    New-Item -ItemType Directory -Force -Path $LogRoot | Out-Null
+    $base = Join-Path $LogRoot ('controller-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
     $promptFile = $base + '.prompt.txt'; $outputFile = $base + '.jsonl'; $stderrFile = $base + '.jsonl.stderr'
     $statePath = Join-Path $RunRoot 'controller-state.json'
     $commandLine = ConvertTo-CommandLine (@($Exe) + $ControllerArguments)
@@ -321,15 +323,16 @@ function Invoke-LifecycleCheck {
     try {
         # S1: controller exits right after turn.completed while a descendant keeps inherited handles for 25s (the 07:17 incident shape).
         & $scenario 'S1' {
-            $root = Join-Path $work 's1'; $pidFile = Join-Path $work 's1.pid'
+            $root = Join-Path $work 's1'; $pidFile = Join-Path $work 's1.pid'; $logs = Join-Path $work 'logs\controllers'
             $clock = [System.Diagnostics.Stopwatch]::StartNew()
-            $echo = @(Invoke-ControllerTurn -RunRoot $root -Exe $ps -ControllerArguments (& $fakeArguments @('-ChildSeconds', '25', '-ChildPidFile', $pidFile)) -Prompt 'prompt' -Cwd $work -GraceSeconds 3)
+            $echo = @(Invoke-ControllerTurn -RunRoot $root -LogRoot $logs -Exe $ps -ControllerArguments (& $fakeArguments @('-ChildSeconds', '25', '-ChildPidFile', $pidFile)) -Prompt 'prompt' -Cwd $work -GraceSeconds 3)
             $clock.Stop(); $r = $script:TurnResult; $child = [int](Get-Content -LiteralPath $pidFile); $spawned.Add($child)
             & $check 'S1 returns at turn end although a descendant lives on' ($clock.Elapsed.TotalSeconds -lt 12 -and $r.status -eq 'ok') ('{0:N1}s, descendant lives 25s' -f $clock.Elapsed.TotalSeconds)
             & $check 'S1 controller exited by itself' (-not $r.lingering -and $r.exit_code -eq 0) "exit_code=$($r.exit_code)"
             & $check 'S1 controller.lock released' (& $lockFree $root) ''
             & $check 'S1 descendant (GPU stand-in) still alive' (& $alive $child) "pid $child"
             & $check 'S1 output complete and unmodified' ($echo.Count -eq 4 -and $echo[3] -like '*turn.completed*' -and @(Get-Content -LiteralPath $r.output).Count -eq 4) "$($echo.Count) lines echoed"
+            & $check 'S1 logs separated while state stays at run root' ((Split-Path -Parent $r.output) -eq $logs -and (Test-Path -LiteralPath (Join-Path $root 'controller-state.json'))) $r.output
         }
 
         # S2: controller lingers after turn.completed (blocked on inherited handles): launcher stops waiting after the grace and leaves every process alone.
@@ -486,7 +489,7 @@ $Instruction = @"
 Use the skill at $Skill\SKILL.md in $ProjectRoot, and follow AGENTS.md and docs/BELLY_DOCKING_WORKFLOW.md. ControllerLauncher=gui_learning.ps1; Mode: $Mode; requested run: $Run. The model settings are already applied: never run this launcher with -Mode Start or -Mode Heartbeat again.
 Complete one bounded controller turn and return. Never watch training or wait for a boundary. The pipeline continues independently, counts completed PPO updates per stage only, and at every500 freezes model_N.pt and generates one full-sweep: stages1..current twice, every mission a fresh seed/map/cargo and full2m. These include the two current-stage missions, so no duplicate current-stage exams. The pipeline never judges or promotes. Review the latest COMPLETE500 full-sweep with video and full timeseries: maintain, repair or promote. Verify READY/freeze/checkpoint hashes; never read or copy writing files. Repeated or critical failures require concrete reward/strategy/control/policy correction, not repeated failure reports. Keep the10cm/8cm and supported-stop/speed/cargo contract. Repair saves the current policy then restarts; do not reset a learned crouch to a cold walking policy.
 Promotion: only review/promote a complete passing500 full-sweep, below stage9. Follow awaiting_stage_change and resume --gui on the returned resume_run once, with a new stage-local counter0. Stage9 passing evidence means curriculum complete, maintain and report, never stop. Interrupted/smoke/0m practice are not promotion evidence. Completed772/852 manual exams are not revived.
-Runs now restart as siblings directly under runs/delivery, never a folder inside the source run. Preserve explicit source_run/session_id and actual count/policy rollback/seed/episode/mass. Use the active-run pointer and artifact-paths.json. Publish under the STABLE session_id path artifacts/training/<session_id>/stage_<S>/model_<N>/; do not use the restart folder name as the archive root. The current session is20261001-143859. Previous archive moves are recorded in its archive-migration.json. No worktrees, extra reviewers or delegation.
+One logical run is runs/delivery/<session_id>/. Its stage_<S>/model_<N>/ contains model_<N>.pt, freeze.json and full-sweep/. Restarts only create sibling metadata directories runtime/<execution-id>/ inside that logical run, never inside another execution. Resolve logical run.json.active_execution, active-run.json and artifact-paths.json through src/loadshift_q/run_paths.py; resolve migrated old paths with runs/delivery/path-redirects.json rather than recreating them. Keep diagnostics in logicalrun/diagnostics/, PPO logs in logs/learning/<session_id>/<execution-id>/ and controller logs in logs/controllers/. Preserve source_run/session_id, actual count/policy rollback/seed/episode/mass and immutable evidence bytes. Publication remains artifacts/training/<session_id>/stage_<S>/model_<N>/. The current session is20261001-143859. No worktrees, extra reviewers or delegation.
 Start every GPU job through this launcher with -Mode Detach (no inherited pipes), verify startup within its bounded wait and the first update/native frame, then return. configs/gui_learning.json is frozen: never retune hyperparameters or parallel count. Resource-probe runs are benchmarks, never recovery targets.
 Only the human may stop learning: repair and restart failures, including intermediate checkpoints, without a retry limit, and honor human stops until an explicit resume. A crash recovery keeps the actual known stage count and records an older durable policy as a rollback; never present old weights as current. Publish every completed boundary under AGENTS.md (pt first as pending, then videos and reviews), preserve failures, and retry failed publication without abandoning learning. Trainlog only for applied training changes. Use Korean header, blank line and body commit messages, check the branch before each Git change, and stage only related files. Do not send messages or delegate.
 "@
@@ -500,4 +503,4 @@ if ($Mode -eq 'DryRun') {
 $RunRoot = Join-Path $ProjectRoot 'runs\delivery'
 $Evidence = @{ mode = $Mode; requested_run = $Run; model = 'gpt-6.1-sol'; reasoning = 'high'; service_tier = 'default'; sandbox = 'danger-full-access' }
 $script:TurnResult = $null
-Invoke-ControllerTurn -RunRoot $RunRoot -Exe $CodexExe -ControllerArguments $Arguments -Prompt $Instruction -Cwd $ProjectRoot -GraceSeconds $TurnGraceSeconds -Evidence $Evidence
+Invoke-ControllerTurn -RunRoot $RunRoot -LogRoot (Join-Path $ProjectRoot 'logs\controllers') -Exe $CodexExe -ControllerArguments $Arguments -Prompt $Instruction -Cwd $ProjectRoot -GraceSeconds $TurnGraceSeconds -Evidence $Evidence

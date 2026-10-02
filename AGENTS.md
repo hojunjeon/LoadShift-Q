@@ -21,7 +21,8 @@
 
 - .agents/skills/loadshift-gui-learning/SKILL.md, docs/BELLY_DOCKING_WORKFLOW.md, docs/ARTIFACT_PATHS.md를 따른다. 외부작업은 scripts/gui_learning.ps1 -Mode Start/Heartbeat로gpt-6.1-sol/high/service_tier=default에 전달한다. 이미ControllerLauncher면 재귀실행하지 않는다. 한컨트롤러/한GPU작업만사용한다.
 - 모든GPU작업은 -Mode Detach로 실행한다. 콘솔은숨기고 nativeGUI는표시한다. Start-Process/Start-Job의파이프상속방식을 쓰지 않는다.
-- **재시작실행은 runs/delivery 바로아래 형제폴더다.** 부모실행안에continue/correct/stage폴더를 만들지않는다. 명시적source_run과session_id로계보를연결한다. active-run.json의최신실제run과해당artifact-paths.json이기준이며resource-probe/CPUpreview/diagnostic는복구대상이아니다.
+- **한 run은 `runs/delivery/<session_id>/`이다.** 500n 산출물은 이 run의 `stage_<S>/model_<N>/`에 pt·freeze·full-sweep을 함께 저장한다. 재시작 정보는 `runtime/<execution-id>/`의 형제 폴더이며 다른 execution 안에 만들지 않는다. `run.json.active_execution`과 `active-run.json`을 공유 `run_paths.py`로 해석한다. 상태·manifest·artifact-paths·GUI 정보는 실제 runtime 폴더에 있다. source_run/session_id로 계보를 연결하고 resource-probe/CPUpreview/diagnostic는 복구 대상으로 쓰지 않는다.
+- 진단은 run의 `diagnostics/`, PPO 로그는 `logs/learning/<session_id>/<execution-id>/`, 컨트롤러 prompt/stdout/stderr는 `logs/controllers/`에 저장한다. `runs/delivery/controller-state.json`·active-run.json·잠금은 전역 포인터로 유지한다. 이전 경로는 `runs/delivery/path-redirects.json`으로 해석하고 새 파일을 옛 중첩 경로에 만들지 않는다. 이전 증거·계보 JSON의 원본 바이트는 보존한다.
 - **게시산출물은 artifacts/training/<session_id>/stage_<S>/model_<N>/** 이다. session_id는재시작/승급으로바뀌지않는다. 현재세션20261001-143859. 현재계보의기존500~6500게시본도이경로로모으고archive-migration.json에원래경로를보존한다. 원본runs증거는해시/계보근거로보존하며새학습출력은중첩하지않는다.
 - 완료된모든500의pt/성공·실패전체mp4/시계열/수치/리뷰를보관한다. pt먼저pending게시후READY영상완료추가게시. interrupt_N을500경계로이름바꾸지않는다. publication.json에원본run·단계·stage count·500/full-sweep·ptSHA·파일상대경로/크기/SHA·READY SHA·완료/pending을기록하고원본/보관해시를대조한다. 실패원본보존/게시실패재시도/중복게시금지.
 

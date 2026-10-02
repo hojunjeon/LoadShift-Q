@@ -11,13 +11,13 @@ Use C:/Users/SSAFY/Desktop/Self-PJT/13_LoadShift-Q. Read AGENTS.md, docs/BELLY_D
 
 External Start/Heartbeat runs scripts/gui_learning.ps1 -Mode Start/Heartbeat, which selects gpt-6.1-sol/high/service_tier=default. Verify controller-state.json settings. Inside ControllerLauncher, work directly and never recurse. One controller and one GPU job. A live controller turn is never duplicated/reclaimed for silence. The launcher releases its lock after turn.completed/failed and a bounded exit grace; don't kill completed descendants.
 
-Start every GPU train/continue/correct/resume/evaluate through -Mode Detach with short runs/maintenance stdout/stderr paths. No Start-Process/Start-Job inherited pipes. Console hidden, nativeGUI visible. Verify first completed update and actual same-PID native frame, then return. Never watch to a boundary.
+Start every GPU train/continue/correct/resume/evaluate through -Mode Detach with stdout/stderr in logs/learning/<session_id>/<execution-id>/. No Start-Process/Start-Job inherited pipes. Console hidden, nativeGUI visible. Verify first completed update and actual same-PID native frame, then return. Never watch to a boundary. Controller prompt/stdout/stderr live in logs/controllers/; controller-state.json and controller.lock stay in runs/delivery/.
 
 ## Pipeline
 
 Stage-local completed PPO counts only; new stage0. The pipeline stays running independently of heartbeat and never judges/promotes. Every500 exact frozen model_N.pt generates ONE full-sweep:1..current twice, fresh seed/map/cargo per full2m mission. The current stage's two missions are already in this sweep; no duplicate evaluation. No10000 waiting. At stage1 this means two videos, not four.
 
-Evidence: <run>/model_N/freeze.json and <run>/model_N/full-sweep/{evaluation.json,READY.json,trial-i/mission_0000.mp4,mission-labeled.mp4,timeseries.json}. READY is written last. verify --run <run>/model_N/full-sweep checks frozenpt/manifest/READY/filesSHA. Never read/copy writing/partial/unready files. Keep failed partial records and retry; a pt may be published pending first.
+Evidence: runs/delivery/<session_id>/stage_S/model_N/{model_N.pt,freeze.json,full-sweep/}. The sweep contains evaluation.json, READY.json and trial-i/{mission_0000.mp4,mission-labeled.mp4,timeseries.json}. READY is written last. verify --run <logicalrun>/stage_S/model_N/full-sweep checks frozenpt/manifest/READY/filesSHA. Never read/copy writing/partial/unready files. Keep failed partial records and retry; a pt may be published pending first.
 
 ## One bounded heartbeat
 
@@ -33,8 +33,10 @@ Actual selectedGPUenv(default0), same_training_state=true, separate_physics=fals
 
 Full2m approach+>=3feet supportedstop.5s within8+1.5*(stage-1)s. Then legsfolded, circle.25m, realquaternion/pad-bottom-centre groundclearance<=10cm(-.5cmnumericaltolerance), lowvelocity/<=10deg posture, stable1s/cargo retained. belly-near-ground-v2/heightrewardtarget8cm; physicalcontactoptional.25%arrived0mpractice isnot2m success. The8s budget excludeslowering/hold. Don't reinterpret old evidence as anewcontract.
 
-## Flat paths
+## One logical run
 
-Executions are siblings directly under runs/delivery/<short-run-name>. Continue/correct/stage runs never nest under their source. manifest/lineage source_run andsession_id connect histories. active-run.json andrun/artifact-paths.json areauthoritative. Oldnested sources stay as hash/lineage records, nevernewoutputdestinations.
+The logical run is runs/delivery/<session_id>/. Every500 belongs to its stage_S/model_N/, with the pt and sweep together. Restarts create only sibling metadata directories runtime/<execution-id>/; never create another run inside an execution. run.json.active_execution selects current metadata. State, manifest, artifact-paths, viewer-status, GUI frame, interruptions and lineage stay in that execution directory. CLI run arguments may identify the logical run or an execution; use execution_path/run_root/boundary_root from src/loadshift_q/run_paths.py, not string concatenation.
+
+Migration preserves old evidence bytes and records runs/delivery/path-redirects.json entries {from,to}. Resolve old recorded absolute paths with resolve_path; don't recreate legacy directories or rewrite immutable freeze/READY/evaluation records. run-link.json connects each runtime execution to its logical run/session/stage. Diagnostics belong to logicalrun/diagnostics/ and are never formal500 evidence. PPO logs live in logs/learning/<session_id>/<execution-id>/.
 
 Publication is artifacts/training/<session_id>/stage_S/model_N/. Stable session_id survivesrepair/promotion. Current20261001-143859 archives500..6500 are consolidated; archive-migration.json maps oldpaths. Stage-localN repeats acrossstages, hence stage_S. Don't duplicate already-publishedsamehash outputs.

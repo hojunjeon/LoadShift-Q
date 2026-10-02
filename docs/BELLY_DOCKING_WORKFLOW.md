@@ -20,4 +20,6 @@
 
 모든이전단계두회가통과한500full-sweep만review/promote한다. 반환resume_run의awaiting_stage_change후resume --gui/Detach를한번실행해소비기록·새단계0확인.9단계통과는완료보고+유지,stop없음. 과거772/852수동심사완료,재실행없음.
 
-실행은runs/delivery의형제폴더,게시본은artifacts/training/<session_id>/stage_S/model_N에모은다. 재시작의source_run/session_id와actual/policyrollback/seed/episode/질량을보존한다. 세부경로는[ARTIFACT_PATHS](ARTIFACT_PATHS.md). 실제적용변경만Trainlog,구현은devlog. ptpending선게시후READY영상추가게시,원본해시/한글커밋/원격SHA를확인한다.
+한 logical run은 `runs/delivery/<session_id>/`이고, 500n 산출물은 `stage_S/model_N/`에 pt·freeze·full-sweep을 함께 저장한다. 재시작 상태는 이 run의 `runtime/<execution-id>/` 형제 폴더다. `run.json.active_execution`과 전역 active-run을 공유 run_paths helper로 해석하며 이전 경로는 path-redirects.json으로 찾는다. 원본 증거 JSON을 경로 변경 때문에 다시 쓰지 않는다. 진단은 `diagnostics/`, PPO 로그는 `logs/learning/<session_id>/<execution-id>/`, 컨트롤러 로그는 `logs/controllers/`로 분리한다.
+
+게시본은 `artifacts/training/<session_id>/stage_S/model_N/`에 모은다. 재시작의 source_run/session_id와 actual/policyrollback/seed/episode/질량을 보존한다. 세부경로는 [ARTIFACT_PATHS](ARTIFACT_PATHS.md). 실제 적용 변경만 Trainlog, 구현은 devlog. pt pending 선게시 후 READY 영상 추가게시, 원본 해시/한글 커밋/원격 SHA를 확인한다.
