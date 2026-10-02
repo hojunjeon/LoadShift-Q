@@ -1,0 +1,232 @@
+{
+  "checkpoint_sha256": "0285a9ace92262b2fc4e65b893da3d3bf1a4035ab85a3bd21cc6475a1de14f03",
+  "evaluation_sha256": "827baccb03c58260113ae553b2b89526ff119dc92ec9cd5008d4edb96019f209",
+  "scope": "full-sweep",
+  "completed_updates": 1000,
+  "stage": 2,
+  "verdict": "fail",
+  "verdict_basis": "strict",
+  "reviewer": "Claude (claude-opus-5-5) as the user-appointed conductor; direct review, no delegation",
+  "reviewed_at_utc": "2026-10-02T19:28:55Z",
+  "summary": "Fail; stay in stage 2, and correct now: this is the second stage-2 boundary in a row. No mission reaches a near-ground hold (7500 docked both rear goals). Stage-2 falls happen on the landing pad edge, measured offline at 4.5-5.9 cm above the terrain just outside it (stage-2 bumps are 2 cm). Lowering and the final approach decay on flat ground, where stage-2 training keeps the 0 m lowering practice only in flat-replay batches (about 5 % of worlds instead of 25 %).",
+  "evidence": [
+    {
+      "trial": 0,
+      "round": 0,
+      "stage": 1,
+      "seed": 955145358,
+      "samples": 1200,
+      "span_s": [
+        0.02,
+        24.0
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 24.0,
+          "samples": 1156
+        },
+        "brake": {
+          "first_s": 8.02,
+          "last_s": 8.88,
+          "samples": 44
+        }
+      },
+      "strict_verdict": "fail",
+      "strict_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "lenient_verdict": "fail",
+      "lenient_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "approach_time_s": null,
+      "approach_deadline_s": 8.0,
+      "lenient_approach_time_s": null,
+      "lenient_approach_limit_s": 10.0,
+      "hold_s": 0.0,
+      "lenient_longest_hold_s": 0.0,
+      "belly_clearance_m": 0.4598929286003113,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": false,
+      "max_tilt_deg": 10.278290798658,
+      "final_distance": 0.11854133754968643,
+      "final_roll_deg": -1.264463186264038,
+      "final_pitch_deg": 1.9138338565826416,
+      "final_min_hfe_abs": 0.23099079728126526,
+      "final_min_kfe_abs": 0.5531063675880432,
+      "visual_method": "Every timeseries sample checked (1200/1200/1200/399 samples; trial3 ends at an unsafe body contact). Labeled video inspected as sampled frames: 2 fps sheets over each full clip and trial3 6.8-8.4 s at 6.25 fps. Sampled frames, not continuous playback.",
+      "video_sha256": "246fb40d1be04f5acd96d419612aaca5c852a869e77f82a9598193bf4bee6034",
+      "raw_video_sha256": "6b13e33f6f96290286c921d1bb57e37331f72d8c12cda79b1b8ee4a60090737d",
+      "timeseries_sha256": "d2619ef5ca99d301839b1aa153ef07c2744ee3fcd3679eda018e079d5b8af8b1",
+      "visual_observation": "Stage 1 flat, rear goal (156 deg). Turns and walks, brakes at 8.02 s but drifts out again at 8.90 s and ends standing 0.12 m from the goal: no supported stop, no lowering (clearance 0.46 m). Second boundary in a row with a near-goal freeze on flat ground."
+    },
+    {
+      "trial": 1,
+      "round": 0,
+      "stage": 2,
+      "seed": 788812210,
+      "samples": 1200,
+      "span_s": [
+        0.02,
+        24.0
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 11.620000000000001,
+          "samples": 581
+        },
+        "brake": {
+          "first_s": 11.64,
+          "last_s": 24.0,
+          "samples": 619
+        }
+      },
+      "strict_verdict": "fail",
+      "strict_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "lenient_verdict": "fail",
+      "lenient_reasons": [
+        "supported stop 13.54s > 11.88s",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "approach_time_s": null,
+      "approach_deadline_s": 9.5,
+      "lenient_approach_time_s": 13.540000000000001,
+      "lenient_approach_limit_s": 11.875,
+      "hold_s": 0.0,
+      "lenient_longest_hold_s": 0.0,
+      "belly_clearance_m": 0.41654032468795776,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": false,
+      "max_tilt_deg": 15.114135318403994,
+      "final_distance": 0.04874388128519058,
+      "final_roll_deg": 5.019933700561523,
+      "final_pitch_deg": -3.5034067630767822,
+      "final_min_hfe_abs": 0.16728682816028595,
+      "final_min_kfe_abs": 0.24425934255123138,
+      "visual_method": "Every timeseries sample checked (1200/1200/1200/399 samples; trial3 ends at an unsafe body contact). Labeled video inspected as sampled frames: 2 fps sheets over each full clip and trial3 6.8-8.4 s at 6.25 fps. Sampled frames, not continuous playback.",
+      "video_sha256": "544d9faa3ef4fa3b7f2c2d878ad1b4df959e8e30d9f5d687717f0e646f995a60",
+      "raw_video_sha256": "afdf368969451112b969d98315faaf8c5ec7ac5e357e9ff8516085bb8c4d75d5",
+      "timeseries_sha256": "4663e45799c807e436173126e9b40c8d2baf6fe4af675aaa0e1316255b094730",
+      "visual_observation": "Stage 2 rocks, rear goal (164 deg). Reaches the goal late (brake 11.64 s, 0.05 m) but never completes the stable stop nor lowers (clearance 0.42 m at the end)."
+    },
+    {
+      "trial": 2,
+      "round": 1,
+      "stage": 1,
+      "seed": 1037034797,
+      "samples": 1200,
+      "span_s": [
+        0.02,
+        24.0
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 9.4,
+          "samples": 437
+        },
+        "brake": {
+          "first_s": 6.34,
+          "last_s": 10.3,
+          "samples": 78
+        },
+        "lower": {
+          "first_s": 10.32,
+          "last_s": 24.0,
+          "samples": 685
+        }
+      },
+      "strict_verdict": "fail",
+      "strict_reasons": [
+        "supported stop 10.32s > 8.00s",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "lenient_verdict": "fail",
+      "lenient_reasons": [
+        "supported stop 10.26s > 10.00s",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "approach_time_s": 10.319999694824219,
+      "approach_deadline_s": 8.0,
+      "lenient_approach_time_s": 10.26,
+      "lenient_approach_limit_s": 10.0,
+      "hold_s": 0.0,
+      "lenient_longest_hold_s": 0.0,
+      "belly_clearance_m": 0.15430650115013123,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": false,
+      "max_tilt_deg": 14.150570975303093,
+      "final_distance": 0.08506496995687485,
+      "final_roll_deg": 8.588882446289062,
+      "final_pitch_deg": -11.86362075805664,
+      "final_min_hfe_abs": 0.7595651745796204,
+      "final_min_kfe_abs": 1.779836654663086,
+      "visual_method": "Every timeseries sample checked (1200/1200/1200/399 samples; trial3 ends at an unsafe body contact). Labeled video inspected as sampled frames: 2 fps sheets over each full clip and trial3 6.8-8.4 s at 6.25 fps. Sampled frames, not continuous playback.",
+      "video_sha256": "6f6c8946c5a332737d561d2a17c9a7f25c80b259dd8d370245bfaff7459b1e9e",
+      "raw_video_sha256": "14a5c4353df949fd00be8be6cab05e1e197e87bc76df6c3505355497b856ede0",
+      "timeseries_sha256": "c843adec6306238e5211a816f5196214302f80c8764680d0b4eff04faed4b473",
+      "visual_observation": "Stage 1 flat, side goal (80 deg). Brake at 6.34 s, drifts out, brakes again and starts lowering at 10.32 s, but folds only half way and stays pitched -12 to -14 deg: clearance 0.154 m, no hold."
+    },
+    {
+      "trial": 3,
+      "round": 1,
+      "stage": 2,
+      "seed": 1910017502,
+      "samples": 399,
+      "span_s": [
+        0.02,
+        7.980000019073486
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 7.980000019073486,
+          "samples": 399
+        }
+      },
+      "strict_verdict": "fail",
+      "strict_reasons": [
+        "unsafe_body_contact at 7.98s",
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "lenient_verdict": "fail",
+      "lenient_reasons": [
+        "unsafe_body_contact at 7.98s",
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "approach_time_s": null,
+      "approach_deadline_s": 9.5,
+      "lenient_approach_time_s": null,
+      "lenient_approach_limit_s": 11.875,
+      "hold_s": 0.0,
+      "lenient_longest_hold_s": 0.0,
+      "belly_clearance_m": 0.18021680414676666,
+      "fall": true,
+      "cargo_loss": false,
+      "docking_verified": false,
+      "max_tilt_deg": 34.83872985839844,
+      "final_distance": 0.24320705235004425,
+      "final_roll_deg": 3.4427995681762695,
+      "final_pitch_deg": 34.83872985839844,
+      "final_min_hfe_abs": 0.7788761854171753,
+      "final_min_kfe_abs": 0.01794716902077198,
+      "visual_method": "Every timeseries sample checked (1200/1200/1200/399 samples; trial3 ends at an unsafe body contact). Labeled video inspected as sampled frames: 2 fps sheets over each full clip and trial3 6.8-8.4 s at 6.25 fps. Sampled frames, not continuous playback.",
+      "video_sha256": "2e6a85e6f86e41711d0c6527b429e1f33c6d050dc38336206f78f63266da622d",
+      "raw_video_sha256": "08a586f10ec2b2e162cf58f9da2d577d60fc756a83b8fbf4587213ef2773c914",
+      "timeseries_sha256": "30158974fc4ce921c3ec01bacc390a76c99e83af9e667d1f939a784d516e4d29",
+      "visual_observation": "Stage 2 rocks, rear goal (165 deg). Steps onto the raised landing pad, legs splay and the body touches at 7.98 s (unsafe contact, max tilt 34.8 deg)."
+    }
+  ]
+}
