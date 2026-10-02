@@ -1,0 +1,2656 @@
+{
+  "kind": "CPU discounted-return bounds before hold extension adoption",
+  "generated_at": "2026-10-02T07:27:53.295085+00:00",
+  "authorization": "Read-only repo, CPU stdlib only; writes only hold-return-bounds.json/md. No GPU/source/Git/process modifications.",
+  "actual_contract": {
+    "gamma_per_control_step": 0.99,
+    "control_dt_s": 0.02,
+    "discount_half_life_s": 1.3793512787305686,
+    "physics_dt_s": 0.005,
+    "decimation": 4,
+    "episode_horizon_s": 24.0,
+    "is_finite_horizon": true,
+    "timeouts_bootstrap": false,
+    "profile": {
+      "num_envs": 8192,
+      "num_steps_per_env": 32,
+      "num_learning_epochs": 4,
+      "num_mini_batches": 4,
+      "learning_rate": 0.0001,
+      "schedule": "fixed",
+      "entropy_coef": 0.001,
+      "clip_param": 0.1,
+      "cpu_threads": 8,
+      "nconmax": 64,
+      "njmax": 256
+    },
+    "profile_does_not_override_gamma": true,
+    "terminal_arrival_per_event": 200,
+    "terminal_failure_per_event": -200,
+    "stage1_approach_deadline_s": 8,
+    "hold_required_s": 1,
+    "phase3_stationary_component_rate": 14,
+    "phase4_baseline_stationary_component_rate": -2,
+    "phase4_candidate_stationary_component_rate": 14,
+    "phase4_extension_rate": 16
+  },
+  "sources": {
+    "profile": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\configs\\gui_learning.json",
+      "sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+      "lines": [
+        {
+          "line": 1,
+          "text": "{"
+        },
+        {
+          "line": 2,
+          "text": "  \"num_envs\": 8192,"
+        },
+        {
+          "line": 3,
+          "text": "  \"num_steps_per_env\": 32,"
+        },
+        {
+          "line": 4,
+          "text": "  \"num_learning_epochs\": 4,"
+        },
+        {
+          "line": 5,
+          "text": "  \"num_mini_batches\": 4,"
+        },
+        {
+          "line": 6,
+          "text": "  \"learning_rate\": 0.0001,"
+        },
+        {
+          "line": 7,
+          "text": "  \"schedule\": \"fixed\","
+        },
+        {
+          "line": 8,
+          "text": "  \"entropy_coef\": 0.001,"
+        },
+        {
+          "line": 9,
+          "text": "  \"clip_param\": 0.1,"
+        },
+        {
+          "line": 10,
+          "text": "  \"cpu_threads\": 8,"
+        },
+        {
+          "line": 11,
+          "text": "  \"nconmax\": 64,"
+        },
+        {
+          "line": 12,
+          "text": "  \"njmax\": 256"
+        },
+        {
+          "line": 13,
+          "text": "}"
+        }
+      ]
+    },
+    "ppo_cfg": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\isaac\\rsl_rl_cfg.py",
+      "sha256": "afcc01a81944dff995dab9c61aa3de2d01ec4ce2f313ef0645da9898dcec62df",
+      "lines": [
+        {
+          "line": 28,
+          "text": "        value_loss_coef=1.0,"
+        },
+        {
+          "line": 29,
+          "text": "        use_clipped_value_loss=True,"
+        },
+        {
+          "line": 30,
+          "text": "        clip_param=0.2,"
+        },
+        {
+          "line": 31,
+          "text": "        entropy_coef=0.005,"
+        },
+        {
+          "line": 32,
+          "text": "        num_learning_epochs=5,"
+        },
+        {
+          "line": 33,
+          "text": "        num_mini_batches=4,"
+        },
+        {
+          "line": 34,
+          "text": "        learning_rate=1.0e-3,"
+        },
+        {
+          "line": 35,
+          "text": "        schedule=\"adaptive\","
+        },
+        {
+          "line": 36,
+          "text": "        gamma=0.99,"
+        },
+        {
+          "line": 37,
+          "text": "        lam=0.95,"
+        },
+        {
+          "line": 38,
+          "text": "        desired_kl=0.01,"
+        },
+        {
+          "line": 39,
+          "text": "        max_grad_norm=1.0,"
+        },
+        {
+          "line": 40,
+          "text": "    )"
+        }
+      ]
+    },
+    "workflow": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\scripts\\delivery_workflow.py",
+      "sha256": "b8476ebb29db3503dee7ee11dd8f807159b9f2e084326cbf1bafe438ebd285bd",
+      "lines": [
+        {
+          "line": 523,
+          "text": "        if hasattr(self,\"teacher\"):"
+        },
+        {
+          "line": 524,
+          "text": "            import torch"
+        },
+        {
+          "line": 525,
+          "text": "            with torch.inference_mode():self.env.teacher_actions=self.teacher(self.get_observations())"
+        },
+        {
+          "line": 634,
+          "text": "def runner_for(env,folder=None,learning_rate=3.e-4):"
+        },
+        {
+          "line": 635,
+          "text": "    from rsl_rl.runners import OnPolicyRunner"
+        },
+        {
+          "line": 636,
+          "text": "    from loadshift_q.isaac.rsl_rl_cfg import LoadShiftQPPORunnerCfg"
+        },
+        {
+          "line": 637,
+          "text": "    from isaaclab_rl.rsl_rl.utils import handle_deprecated_rsl_rl_cfg"
+        },
+        {
+          "line": 638,
+          "text": "    cfg=LoadShiftQPPORunnerCfg()"
+        },
+        {
+          "line": 639,
+          "text": "    cfg.actor.hidden_dims=cfg.critic.hidden_dims=[128,128,128]"
+        },
+        {
+          "line": 640,
+          "text": "    cfg.actor.obs_normalization=cfg.critic.obs_normalization=False"
+        },
+        {
+          "line": 641,
+          "text": "    profile=provenance()[\"profile\"]"
+        },
+        {
+          "line": 642,
+          "text": "    cfg.num_steps_per_env=profile[\"num_steps_per_env\"]"
+        },
+        {
+          "line": 643,
+          "text": "    for key in (\"num_learning_epochs\",\"num_mini_batches\",\"learning_rate\",\"schedule\",\"entropy_coef\",\"clip_param\"):"
+        },
+        {
+          "line": 644,
+          "text": "        setattr(cfg.algorithm,key,profile[key])"
+        },
+        {
+          "line": 645,
+          "text": "    cfg.algorithm.desired_kl=None"
+        },
+        {
+          "line": 646,
+          "text": "    from importlib.metadata import version"
+        },
+        {
+          "line": 647,
+          "text": "    cfg=handle_deprecated_rsl_rl_cfg(cfg,version(\"rsl-rl-lib\")).to_dict()"
+        },
+        {
+          "line": 648,
+          "text": "    return OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)"
+        },
+        {
+          "line": 860,
+          "text": "        teacher=runner_for(self.env);load_policy(teacher,ROOT/\"assets/pretrained/anymal-c-flat-official.pt\",True)"
+        },
+        {
+          "line": 861,
+          "text": "        teacher.alg.eval_mode();self.env.teacher=teacher.get_inference_policy(self.env.device)"
+        }
+      ]
+    },
+    "delivery": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\isaac\\delivery.py",
+      "sha256": "cd1f211fd24ffeb95a75c747a45b422128d8e063bc8affe413f8389856e8a772",
+      "lines": [
+        {
+          "line": 145,
+          "text": "def docking_progress(env):"
+        },
+        {
+          "line": 146,
+          "text": "    # A stable near-ground hold is rewarded only inside the measured clearance band."
+        },
+        {
+          "line": 147,
+          "text": "    active=(env.dock.phase>=2)&~env.dock.failed"
+        },
+        {
+          "line": 148,
+          "text": "    s=env.dock_sample"
+        },
+        {
+          "line": 149,
+          "text": "    # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready."
+        },
+        {
+          "line": 150,
+          "text": "    deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)"
+        },
+        {
+          "line": 151,
+          "text": "    return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*(env.dock.phase==3))*active"
+        },
+        {
+          "line": 159,
+          "text": "def gait_anchor(env):"
+        },
+        {
+          "line": 160,
+          "text": "    if not hasattr(env,\"teacher_actions\"):return torch.zeros(env.num_envs,device=env.device)"
+        },
+        {
+          "line": 161,
+          "text": "    return -(env.action_manager.action-env.teacher_actions).square().mean(-1)*(env.dock.phase<2)"
+        },
+        {
+          "line": 176,
+          "text": "def arrival_reward(env):"
+        },
+        {
+          "line": 177,
+          "text": "    # RewardManager multiplies every term by dt; terminal bonuses must be per event, and a world waiting for the rough batch already paid it."
+        },
+        {
+          "line": 178,
+          "text": "    return (arrived(env) & ~delivery_failure(env) & ~env.rough_waiting).float()/env.step_dt"
+        },
+        {
+          "line": 179,
+          "text": ""
+        },
+        {
+          "line": 180,
+          "text": "def failure_reward(env):"
+        },
+        {
+          "line": 181,
+          "text": "    return (delivery_failure(env) & ~env.rough_waiting).float()/env.step_dt"
+        },
+        {
+          "line": 214,
+          "text": "        self.episode_length_s = 24."
+        },
+        {
+          "line": 215,
+          "text": "        self.is_finite_horizon = True"
+        },
+        {
+          "line": 239,
+          "text": "        self.rewards.goal_progress=RewardTermCfg(func=goal_progress,weight=10.)"
+        },
+        {
+          "line": 240,
+          "text": "        self.rewards.arrived=RewardTermCfg(func=arrival_reward,weight=200.)"
+        },
+        {
+          "line": 241,
+          "text": "        self.rewards.delivery_failure=RewardTermCfg(func=failure_reward,weight=-200.)"
+        },
+        {
+          "line": 242,
+          "text": "        self.rewards.cargo_motion=RewardTermCfg(func=cargo_motion,weight=-.05)"
+        },
+        {
+          "line": 243,
+          "text": "        self.rewards.docking_progress=RewardTermCfg(func=docking_progress,weight=8.)"
+        },
+        {
+          "line": 244,
+          "text": "        self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)"
+        },
+        {
+          "line": 245,
+          "text": "        self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)"
+        },
+        {
+          "line": 246,
+          "text": "        self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)"
+        },
+        {
+          "line": 247,
+          "text": "        self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-4.)"
+        },
+        {
+          "line": 248,
+          "text": "        self.rewards.flat_orientation_l2.weight=-20.  # Preserve level posture during turning and lowering; no pose writes."
+        },
+        {
+          "line": 249,
+          "text": "        self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)"
+        },
+        {
+          "line": 250,
+          "text": "        self.terminations.arrived=TerminationTermCfg(func=arrived)"
+        },
+        {
+          "line": 383,
+          "text": "            done=self.dock.update(self.dock_sample,self.step_dt,active)"
+        },
+        {
+          "line": 384,
+          "text": "            self.approach.update(self.dock.phase,self.episode_length_buf*self.step_dt)"
+        },
+        {
+          "line": 385,
+          "text": "            # Arrival needs the belly hold AND an on-time approach. A late world plays on to the time-out; nothing aborts it."
+        },
+        {
+          "line": 386,
+          "text": "            self.arrival_steps=(done&self.approach.verified(self.cfg.level)).long()*50"
+        },
+        {
+          "line": 387,
+          "text": "            self.previous_linear_speed=torch.where(active,self.dock_sample[\"linear_speed\"],self.previous_linear_speed)"
+        },
+        {
+          "line": 388,
+          "text": "            # Keep the destination visible in the existing velocity observation while crouching. Erasing it made drift"
+        },
+        {
+          "line": 389,
+          "text": "            # outside the circle unobservable to the 49-input policy. Only a tiny translation correction is allowed."
+        },
+        {
+          "line": 390,
+          "text": "            lower=self.dock.phase>=2"
+        },
+        {
+          "line": 391,
+          "text": "            correction=local[:,:2]"
+        },
+        {
+          "line": 392,
+          "text": "            correction=correction*(.04/torch.linalg.vector_norm(correction,dim=-1).clamp_min(.04))[:,None]"
+        },
+        {
+          "line": 393,
+          "text": "            cmd.vel_command_b[:,:2]=torch.where(lower[:,None],correction,cmd.vel_command_b[:,:2])"
+        },
+        {
+          "line": 394,
+          "text": "            cmd.vel_command_b[lower,2]=0."
+        },
+        {
+          "line": 395,
+          "text": "            cmd.vel_command_b[lower&(self.distance<BRAKE_RADIUS)]=0.  # Preserve the existing lowering correction radius."
+        }
+      ]
+    },
+    "dock_state": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\docking.py",
+      "sha256": "a3b4b8e55ab8b4eaf3ca58b29c5b2eb5ec19b59cd46911762321f68af0564a5e",
+      "lines": [
+        {
+          "line": 78,
+          "text": "    def update(self, s, dt, active):"
+        },
+        {
+          "line": 79,
+          "text": "        import torch"
+        },
+        {
+          "line": 80,
+          "text": "        stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)"
+        },
+        {
+          "line": 81,
+          "text": "        approach=self.phase<2"
+        },
+        {
+          "line": 82,
+          "text": "        phase=torch.where(approach,torch.where(s['distance']<BRAKE_RADIUS,1,0),self.phase)"
+        },
+        {
+          "line": 83,
+          "text": "        stopped=torch.where(approach&(phase==1)&stable&(s['feet_supported']>=3),self.stopped_s+dt,0.)"
+        },
+        {
+          "line": 84,
+          "text": "        phase=torch.where(approach&(stopped>=.5),2,phase)"
+        },
+        {
+          "line": 85,
+          "text": "        contact=s['belly_force_n']>1."
+        },
+        {
+          "line": 86,
+          "text": "        inside=s['distance']<RADIUS"
+        },
+        {
+          "line": 87,
+          "text": "        folded=(s['min_hfe_abs']>=HFE_MIN)&(s['min_kfe_abs']>=KFE_MIN)"
+        },
+        {
+          "line": 88,
+          "text": "        recent_inside=torch.isfinite(s['recent_point']).all(-1)&(torch.linalg.vector_norm(s['recent_point'][:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)"
+        },
+        {
+          "line": 89,
+          "text": "        clearance=s.get('belly_clearance_m',torch.full_like(s['distance'],float('inf')))"
+        },
+        {
+          "line": 90,
+          "text": "        bottom=s.get('belly_bottom_position',torch.full_like(s['point'],float('nan')))"
+        },
+        {
+          "line": 91,
+          "text": "        bottom_inside=torch.isfinite(bottom).all(-1)&(torch.linalg.vector_norm(bottom[:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)"
+        },
+        {
+          "line": 92,
+          "text": "        near=torch.isfinite(clearance)&(clearance>=-.005)&(clearance<=BELLY_CLEARANCE_MAX)"
+        },
+        {
+          "line": 93,
+          "text": "        ready=(phase>=2)&inside&stable&folded&near&bottom_inside"
+        },
+        {
+          "line": 94,
+          "text": "        allowed=ready&s['recent']&recent_inside"
+        },
+        {
+          "line": 95,
+          "text": "        touchdown=torch.where(contact&(phase==2),torch.maximum(self.touchdown_speed,s['previous_linear_speed']),self.touchdown_speed)"
+        },
+        {
+          "line": 96,
+          "text": "        failed=self.failed|((contact&(phase==2))&(touchdown>TOUCHDOWN_SPEED))|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|(s['body_contact']&~allowed)"
+        },
+        {
+          "line": 97,
+          "text": "        holding=ready&(s['feet_supported']>=3)&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed"
+        },
+        {
+          "line": 98,
+          "text": "        held=torch.where(phase>=2,torch.where(holding,self.held_s+dt,0.),self.held_s)"
+        },
+        {
+          "line": 99,
+          "text": "        phase=torch.where(phase>=2,torch.where(held>=1.,4,torch.where(holding,3,2)),phase)"
+        },
+        {
+          "line": 100,
+          "text": "        for name,value in [('phase',phase),('stopped_s',stopped),('held_s',held),('failed',failed),('touchdown_speed',touchdown),('allowed',allowed),('holding',holding)]:"
+        },
+        {
+          "line": 101,
+          "text": "            setattr(self,name,torch.where(active,value,getattr(self,name)))"
+        },
+        {
+          "line": 102,
+          "text": "        return (self.phase==4)&~self.failed"
+        }
+      ]
+    },
+    "mission_speed": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\mission_speed.py",
+      "sha256": "9e4a447289495813e0f6321748d991b9f8fa3a2fa1a2d2ab1f723b68d5d77ae5",
+      "lines": [
+        {
+          "line": 49,
+          "text": "        self.time_s = torch.full((count,), float(\"nan\"), device=device)"
+        },
+        {
+          "line": 50,
+          "text": ""
+        },
+        {
+          "line": 51,
+          "text": "    def reset(self, ids):"
+        },
+        {
+          "line": 52,
+          "text": "        self.time_s[ids] = float(\"nan\")"
+        },
+        {
+          "line": 53,
+          "text": ""
+        },
+        {
+          "line": 54,
+          "text": "    def update(self, phase, elapsed_s):"
+        },
+        {
+          "line": 55,
+          "text": "        import torch"
+        },
+        {
+          "line": 56,
+          "text": "        self.time_s = torch.where((phase >= 2) & self.time_s.isnan(), elapsed_s, self.time_s)"
+        },
+        {
+          "line": 57,
+          "text": ""
+        },
+        {
+          "line": 58,
+          "text": "    def verified(self, level):"
+        },
+        {
+          "line": 59,
+          "text": "        # ponytail: one stage per env instance; mixed-stage worlds would need a per-world deadline tensor."
+        },
+        {
+          "line": 60,
+          "text": "        # NaN (not stopped yet) compares False."
+        },
+        {
+          "line": 61,
+          "text": "        return self.time_s <= approach_deadline(level)"
+        }
+      ]
+    },
+    "reward_manager": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\managers\\reward_manager.py",
+      "sha256": "2ff82f8e385593e4c2206446ab4ef8de7c72dc0ef444f3e02f60df321d71919e",
+      "lines": [
+        {
+          "line": 147,
+          "text": "                self._step_reward[:, term_idx] = 0.0"
+        },
+        {
+          "line": 148,
+          "text": "                continue"
+        },
+        {
+          "line": 149,
+          "text": "            # compute term's value"
+        },
+        {
+          "line": 150,
+          "text": "            value = term_cfg.func(self._env, **term_cfg.params) * term_cfg.weight * dt"
+        },
+        {
+          "line": 151,
+          "text": "            # update total reward"
+        },
+        {
+          "line": 152,
+          "text": "            self._reward_buf += value"
+        },
+        {
+          "line": 153,
+          "text": "            # update episodic sum"
+        },
+        {
+          "line": 154,
+          "text": "            self._episode_sums[name] += value"
+        },
+        {
+          "line": 155,
+          "text": ""
+        },
+        {
+          "line": 156,
+          "text": "            # Update current reward for this step."
+        },
+        {
+          "line": 157,
+          "text": "            self._step_reward[:, term_idx] = value / dt"
+        }
+      ]
+    },
+    "wrapper": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_rl\\isaaclab_rl\\rsl_rl\\vecenv_wrapper.py",
+      "sha256": "95744e3fe1f4199e3b5fc815128df5f98759dd88339d9e964292b841650a2dc4",
+      "lines": [
+        {
+          "line": 181,
+          "text": "        obs_dict, rew, terminated, truncated, extras = self.env.step(actions)"
+        },
+        {
+          "line": 182,
+          "text": "        # compute dones for compatibility with RSL-RL"
+        },
+        {
+          "line": 183,
+          "text": "        dones = (terminated | truncated).to(dtype=torch.long)"
+        },
+        {
+          "line": 184,
+          "text": "        # move time out information to the extras dict"
+        },
+        {
+          "line": 185,
+          "text": "        # this is only needed for infinite horizon tasks"
+        },
+        {
+          "line": 186,
+          "text": "        if not self.unwrapped.cfg.is_finite_horizon:"
+        },
+        {
+          "line": 187,
+          "text": "            extras[\"time_outs\"] = truncated"
+        },
+        {
+          "line": 188,
+          "text": "        # return the step information"
+        },
+        {
+          "line": 189,
+          "text": "        return TensorDict(obs_dict, batch_size=[self.num_envs]), rew, dones, extras"
+        }
+      ]
+    },
+    "env": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\manager_based_rl_env.py",
+      "sha256": "cfeefa64d6c3171696119031d7570fca05f6c6335dac435446004fcb9994ee05",
+      "lines": [
+        {
+          "line": 249,
+          "text": "        self.common_step_counter += 1  # total step (common for all envs)"
+        },
+        {
+          "line": 250,
+          "text": "        # -- check terminations"
+        },
+        {
+          "line": 251,
+          "text": "        self.reset_buf = self.termination_manager.compute()"
+        },
+        {
+          "line": 252,
+          "text": "        self.reset_terminated = self.termination_manager.terminated"
+        },
+        {
+          "line": 253,
+          "text": "        self.reset_time_outs = self.termination_manager.time_outs"
+        },
+        {
+          "line": 254,
+          "text": "        # -- reward computation"
+        },
+        {
+          "line": 255,
+          "text": "        self.reward_buf = self.reward_manager.compute(dt=self.step_dt)"
+        },
+        {
+          "line": 256,
+          "text": ""
+        },
+        {
+          "line": 257,
+          "text": "        if len(self.recorder_manager.active_terms) > 0:"
+        },
+        {
+          "line": 258,
+          "text": "            # update observations for recording if needed"
+        },
+        {
+          "line": 259,
+          "text": "            self.obs_buf = self.observation_manager.compute()"
+        },
+        {
+          "line": 260,
+          "text": "            self.recorder_manager.record_post_step()"
+        },
+        {
+          "line": 261,
+          "text": ""
+        },
+        {
+          "line": 262,
+          "text": "        # -- reset envs that terminated/timed-out and log the episode information"
+        },
+        {
+          "line": 263,
+          "text": "        reset_env_ids = self.reset_buf.nonzero(as_tuple=False).squeeze(-1).int()"
+        },
+        {
+          "line": 264,
+          "text": "        if len(reset_env_ids) > 0:"
+        },
+        {
+          "line": 265,
+          "text": "            # capture the terminal observation before reset and expose it for Same-Step autoreset."
+        }
+      ]
+    },
+    "ppo_impl": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\.venv\\Lib\\site-packages\\rsl_rl\\algorithms\\ppo.py",
+      "sha256": "022a37a1f75102ae7529edc52288ca9dde76fd2c78939e56d54cc1529c500352",
+      "lines": [
+        {
+          "line": 149,
+          "text": ""
+        },
+        {
+          "line": 150,
+          "text": "        # Bootstrapping on time outs"
+        },
+        {
+          "line": 151,
+          "text": "        if \"time_outs\" in extras:"
+        },
+        {
+          "line": 152,
+          "text": "            self.transition.rewards += self.gamma * torch.squeeze("
+        },
+        {
+          "line": 153,
+          "text": "                self.transition.values * extras[\"time_outs\"].unsqueeze(1).to(self.device),  # type: ignore"
+        },
+        {
+          "line": 154,
+          "text": "                1,"
+        },
+        {
+          "line": 163,
+          "text": "    def compute_returns(self, obs: TensorDict) -> None:"
+        },
+        {
+          "line": 164,
+          "text": "        \"\"\"Compute return and advantage targets from stored transitions.\"\"\""
+        },
+        {
+          "line": 165,
+          "text": "        st = self.storage"
+        },
+        {
+          "line": 166,
+          "text": "        # Compute values for the last step"
+        },
+        {
+          "line": 167,
+          "text": "        critic_hidden_state = self.critic.get_hidden_state()"
+        },
+        {
+          "line": 168,
+          "text": "        last_values = self.critic(obs).detach()"
+        },
+        {
+          "line": 169,
+          "text": "        # Restore the critic's hidden state so the next rollout is not affected by the forward pass"
+        },
+        {
+          "line": 170,
+          "text": "        self.critic.reset(hidden_state=critic_hidden_state)"
+        },
+        {
+          "line": 171,
+          "text": "        # Compute returns and advantages"
+        },
+        {
+          "line": 172,
+          "text": "        advantage = 0"
+        },
+        {
+          "line": 173,
+          "text": "        for step in reversed(range(st.num_transitions_per_env)):"
+        },
+        {
+          "line": 174,
+          "text": "            # If we are at the last step, bootstrap the return value"
+        },
+        {
+          "line": 175,
+          "text": "            next_values = last_values if step == st.num_transitions_per_env - 1 else st.values[step + 1]"
+        },
+        {
+          "line": 176,
+          "text": "            # 1 if we are not in a terminal state, 0 otherwise"
+        },
+        {
+          "line": 177,
+          "text": "            next_is_not_terminal = 1.0 - st.dones[step].float()"
+        },
+        {
+          "line": 178,
+          "text": "            # TD error: r_t + gamma * V(s_{t+1}) - V(s_t)"
+        },
+        {
+          "line": 179,
+          "text": "            delta = st.rewards[step] + next_is_not_terminal * self.gamma * next_values - st.values[step]"
+        },
+        {
+          "line": 180,
+          "text": "            # Advantage: A(s_t, a_t) = delta_t + gamma * lambda * A(s_{t+1}, a_{t+1})"
+        },
+        {
+          "line": 181,
+          "text": "            advantage = delta + next_is_not_terminal * self.gamma * self.lam * advantage"
+        },
+        {
+          "line": 182,
+          "text": "            # Return: R_t = A(s_t, a_t) + V(s_t)"
+        },
+        {
+          "line": 183,
+          "text": "            st.returns[step] = advantage + st.values[step]"
+        },
+        {
+          "line": 184,
+          "text": "        # Compute the advantages"
+        },
+        {
+          "line": 185,
+          "text": "        st.advantages = st.returns - st.values"
+        }
+      ]
+    },
+    "base_rewards_cfg": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\core\\velocity\\velocity_env_cfg.py",
+      "sha256": "4eb55bbf170ffd8b4277c35b9bdb9e6924dc884d53e4bb1c016b48200dd69c0f",
+      "lines": [
+        {
+          "line": 283,
+          "text": "class RewardsCfg:"
+        },
+        {
+          "line": 284,
+          "text": "    \"\"\"Reward terms for the MDP.\"\"\""
+        },
+        {
+          "line": 285,
+          "text": ""
+        },
+        {
+          "line": 286,
+          "text": "    # -- task"
+        },
+        {
+          "line": 287,
+          "text": "    track_lin_vel_xy_exp = RewTerm("
+        },
+        {
+          "line": 288,
+          "text": "        func=mdp.track_lin_vel_xy_exp, weight=1.0, params={\"command_name\": \"base_velocity\", \"std\": math.sqrt(0.25)}"
+        },
+        {
+          "line": 289,
+          "text": "    )"
+        },
+        {
+          "line": 290,
+          "text": "    track_ang_vel_z_exp = RewTerm("
+        },
+        {
+          "line": 291,
+          "text": "        func=mdp.track_ang_vel_z_exp, weight=0.5, params={\"command_name\": \"base_velocity\", \"std\": math.sqrt(0.25)}"
+        },
+        {
+          "line": 292,
+          "text": "    )"
+        },
+        {
+          "line": 293,
+          "text": "    # -- penalties"
+        },
+        {
+          "line": 294,
+          "text": "    lin_vel_z_l2 = RewTerm(func=mdp.lin_vel_z_l2, weight=-2.0)"
+        },
+        {
+          "line": 295,
+          "text": "    ang_vel_xy_l2 = RewTerm(func=mdp.ang_vel_xy_l2, weight=-0.05)"
+        },
+        {
+          "line": 296,
+          "text": "    dof_torques_l2 = RewTerm(func=mdp.joint_torques_l2, weight=-1.0e-5)"
+        },
+        {
+          "line": 297,
+          "text": "    dof_acc_l2 = RewTerm(func=mdp.joint_acc_l2, weight=-2.5e-7)"
+        },
+        {
+          "line": 298,
+          "text": "    action_rate_l2 = RewTerm(func=mdp.action_rate_l2, weight=-0.01)"
+        },
+        {
+          "line": 299,
+          "text": "    feet_air_time = RewTerm("
+        },
+        {
+          "line": 300,
+          "text": "        func=mdp.feet_air_time,"
+        },
+        {
+          "line": 301,
+          "text": "        weight=0.125,"
+        },
+        {
+          "line": 302,
+          "text": "        params={"
+        },
+        {
+          "line": 303,
+          "text": "            \"sensor_cfg\": SceneEntityCfg(\"contact_forces\", body_names=\".*FOOT\"),"
+        },
+        {
+          "line": 304,
+          "text": "            \"command_name\": \"base_velocity\","
+        },
+        {
+          "line": 305,
+          "text": "            \"threshold\": 0.5,"
+        },
+        {
+          "line": 306,
+          "text": "        },"
+        },
+        {
+          "line": 307,
+          "text": "    )"
+        },
+        {
+          "line": 308,
+          "text": "    undesired_contacts = RewTerm("
+        },
+        {
+          "line": 309,
+          "text": "        func=mdp.undesired_contacts,"
+        },
+        {
+          "line": 310,
+          "text": "        weight=-1.0,"
+        },
+        {
+          "line": 311,
+          "text": "        params={\"sensor_cfg\": SceneEntityCfg(\"contact_forces\", body_names=\".*THIGH\"), \"threshold\": 1.0},"
+        },
+        {
+          "line": 312,
+          "text": "    )"
+        },
+        {
+          "line": 313,
+          "text": "    # -- optional penalties"
+        },
+        {
+          "line": 314,
+          "text": "    flat_orientation_l2 = RewTerm(func=mdp.flat_orientation_l2, weight=0.0)"
+        },
+        {
+          "line": 315,
+          "text": "    dof_pos_limits = RewTerm(func=mdp.joint_pos_limits, weight=0.0)"
+        }
+      ]
+    },
+    "feet_reward": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\core\\velocity\\mdp\\rewards.py",
+      "sha256": "ae4c49023940a8e9e1a67df75ea52853c8ee1736d09fb4db376821b592955cac",
+      "lines": [
+        {
+          "line": 27,
+          "text": "def feet_air_time("
+        },
+        {
+          "line": 28,
+          "text": "    env: ManagerBasedRLEnv, command_name: str, sensor_cfg: SceneEntityCfg, threshold: float"
+        },
+        {
+          "line": 29,
+          "text": ") -> torch.Tensor:"
+        },
+        {
+          "line": 30,
+          "text": "    \"\"\"Reward long steps taken by the feet using L2-kernel."
+        },
+        {
+          "line": 31,
+          "text": ""
+        },
+        {
+          "line": 32,
+          "text": "    This function rewards the agent for taking steps that are longer than a threshold. This helps ensure"
+        },
+        {
+          "line": 33,
+          "text": "    that the robot lifts its feet off the ground and takes steps. The reward is computed as the sum of"
+        },
+        {
+          "line": 34,
+          "text": "    the time for which the feet are in the air."
+        },
+        {
+          "line": 35,
+          "text": ""
+        },
+        {
+          "line": 36,
+          "text": "    If the commands are small (i.e. the agent is not supposed to take a step), then the reward is zero."
+        },
+        {
+          "line": 37,
+          "text": "    \"\"\""
+        },
+        {
+          "line": 38,
+          "text": "    # extract the used quantities (to enable type-hinting)"
+        },
+        {
+          "line": 39,
+          "text": "    contact_sensor: ContactSensor = env.scene.sensors[sensor_cfg.name]"
+        },
+        {
+          "line": 40,
+          "text": "    # compute the reward"
+        },
+        {
+          "line": 41,
+          "text": "    first_contact = contact_sensor.compute_first_contact(env.step_dt).torch[:, sensor_cfg.body_ids]"
+        },
+        {
+          "line": 42,
+          "text": "    last_air_time = contact_sensor.data.last_air_time.torch[:, sensor_cfg.body_ids]"
+        },
+        {
+          "line": 43,
+          "text": "    reward = torch.sum((last_air_time - threshold) * first_contact, dim=1)"
+        },
+        {
+          "line": 44,
+          "text": "    # no reward for zero command"
+        },
+        {
+          "line": 45,
+          "text": "    reward *= torch.linalg.norm(env.command_manager.get_command(command_name)[:, :2], dim=1) > 0.1"
+        },
+        {
+          "line": 46,
+          "text": "    return reward"
+        }
+      ]
+    },
+    "termination_manager": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\managers\\termination_manager.py",
+      "sha256": "7b2373b563ca8f3e9f41fb3d48cbcf86657bcbc4bbdc2df4a6f7d9ee496b14b8",
+      "lines": [
+        {
+          "line": 99,
+          "text": "        return self._term_names"
+        },
+        {
+          "line": 100,
+          "text": ""
+        },
+        {
+          "line": 101,
+          "text": "    @property"
+        },
+        {
+          "line": 102,
+          "text": "    def dones(self) -> torch.Tensor:"
+        },
+        {
+          "line": 103,
+          "text": "        \"\"\"The net termination signal. Shape is (num_envs,).\"\"\""
+        },
+        {
+          "line": 104,
+          "text": "        return self._truncated_buf | self._terminated_buf"
+        },
+        {
+          "line": 105,
+          "text": ""
+        },
+        {
+          "line": 106,
+          "text": "    @property"
+        },
+        {
+          "line": 107,
+          "text": "    def time_outs(self) -> torch.Tensor:"
+        },
+        {
+          "line": 108,
+          "text": "        \"\"\"The timeout signal (reaching max episode length). Shape is (num_envs,)."
+        },
+        {
+          "line": 109,
+          "text": ""
+        },
+        {
+          "line": 110,
+          "text": "        This signal is set to true if the environment has ended after an externally defined condition"
+        },
+        {
+          "line": 111,
+          "text": "        (that is outside the scope of a MDP). For example, the environment may be terminated if the episode has"
+        },
+        {
+          "line": 112,
+          "text": "        timed out (i.e. reached max episode length)."
+        },
+        {
+          "line": 113,
+          "text": "        \"\"\""
+        },
+        {
+          "line": 114,
+          "text": "        return self._truncated_buf"
+        },
+        {
+          "line": 115,
+          "text": ""
+        },
+        {
+          "line": 116,
+          "text": "    @property"
+        },
+        {
+          "line": 117,
+          "text": "    def terminated(self) -> torch.Tensor:"
+        },
+        {
+          "line": 118,
+          "text": "        \"\"\"The terminated signal (reaching a terminal state). Shape is (num_envs,)."
+        },
+        {
+          "line": 119,
+          "text": ""
+        },
+        {
+          "line": 120,
+          "text": "        This signal is set to true if the environment has reached a terminal state defined by the environment."
+        },
+        {
+          "line": 121,
+          "text": "        This state may correspond to task success, task failure, robot falling, etc."
+        },
+        {
+          "line": 122,
+          "text": "        \"\"\""
+        },
+        {
+          "line": 123,
+          "text": "        return self._terminated_buf"
+        },
+        {
+          "line": 155,
+          "text": "    def compute(self) -> torch.Tensor:"
+        },
+        {
+          "line": 156,
+          "text": "        \"\"\"Computes the termination signal as union of individual terms."
+        },
+        {
+          "line": 157,
+          "text": ""
+        },
+        {
+          "line": 158,
+          "text": "        This function calls each termination term managed by the class and performs a logical OR operation"
+        },
+        {
+          "line": 159,
+          "text": "        to compute the net termination signal."
+        },
+        {
+          "line": 160,
+          "text": ""
+        },
+        {
+          "line": 161,
+          "text": "        Returns:"
+        },
+        {
+          "line": 162,
+          "text": "            The combined termination signal of shape (num_envs,)."
+        },
+        {
+          "line": 163,
+          "text": "        \"\"\""
+        },
+        {
+          "line": 164,
+          "text": "        # reset computation"
+        },
+        {
+          "line": 165,
+          "text": "        self._truncated_buf[:] = False"
+        },
+        {
+          "line": 166,
+          "text": "        self._terminated_buf[:] = False"
+        },
+        {
+          "line": 167,
+          "text": "        # iterate over all the termination terms"
+        },
+        {
+          "line": 168,
+          "text": "        for i, term_cfg in enumerate(self._term_cfgs):"
+        },
+        {
+          "line": 169,
+          "text": "            value = term_cfg.func(self._env, **term_cfg.params)"
+        },
+        {
+          "line": 170,
+          "text": "            # store timeout signal separately"
+        },
+        {
+          "line": 171,
+          "text": "            if term_cfg.time_out:"
+        },
+        {
+          "line": 172,
+          "text": "                self._truncated_buf |= value"
+        },
+        {
+          "line": 173,
+          "text": "            else:"
+        },
+        {
+          "line": 174,
+          "text": "                self._terminated_buf |= value"
+        },
+        {
+          "line": 175,
+          "text": "            # add to episode dones"
+        },
+        {
+          "line": 176,
+          "text": "            self._term_dones[:, i] = value"
+        },
+        {
+          "line": 177,
+          "text": "        # update last-episode dones once per compute: for any env where a term fired,"
+        },
+        {
+          "line": 178,
+          "text": "        # reflect exactly which term(s) fired this step and clear others"
+        },
+        {
+          "line": 179,
+          "text": "        rows = self._term_dones.any(dim=1).nonzero(as_tuple=True)[0]"
+        },
+        {
+          "line": 180,
+          "text": "        if rows.numel() > 0:"
+        },
+        {
+          "line": 181,
+          "text": "            self._last_episode_dones[rows] = self._term_dones[rows]"
+        },
+        {
+          "line": 182,
+          "text": "        # return combined termination signal"
+        },
+        {
+          "line": 183,
+          "text": "        return self._truncated_buf | self._terminated_buf"
+        },
+        {
+          "line": 184,
+          "text": ""
+        },
+        {
+          "line": 185,
+          "text": "    def get_term(self, name: str) -> torch.Tensor:"
+        },
+        {
+          "line": 186,
+          "text": "        \"\"\"Returns the termination term value at current step with the specified name."
+        },
+        {
+          "line": 187,
+          "text": ""
+        },
+        {
+          "line": 188,
+          "text": "        Args:"
+        }
+      ]
+    },
+    "time_out_term": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\mdp\\terminations.py",
+      "sha256": "c7a048ea1c45ebd25bd3f7cef1b71f3ce5931fee7c98707d2c4f790ca8b962f3",
+      "lines": [
+        {
+          "line": 30,
+          "text": "\"\"\""
+        },
+        {
+          "line": 31,
+          "text": ""
+        },
+        {
+          "line": 32,
+          "text": ""
+        },
+        {
+          "line": 33,
+          "text": "def time_out(env: ManagerBasedRLEnv) -> torch.Tensor:"
+        },
+        {
+          "line": 34,
+          "text": "    \"\"\"Terminate the episode when the episode length exceeds the maximum episode length.\"\"\""
+        },
+        {
+          "line": 35,
+          "text": "    return env.episode_length_buf >= env.max_episode_length"
+        },
+        {
+          "line": 36,
+          "text": ""
+        }
+      ]
+    },
+    "base_env_extras": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\manager_based_env.py",
+      "sha256": "b471ea0fd67ad1ce83f7d9892d45fe287c1b2b4fc16efd288e5ed9c7f0ed0e3c",
+      "lines": [
+        {
+          "line": 161,
+          "text": "        # skipped, but standalone visualizers (Newton, Rerun, Viser) continue to update."
+        },
+        {
+          "line": 162,
+          "text": "        # This is because Kit bundles camera rendering with its app loop and the two"
+        },
+        {
+          "line": 163,
+          "text": "        # cannot be separated.  Non-Kit visualizers have independent step() methods"
+        },
+        {
+          "line": 164,
+          "text": "        # that do not trigger camera or GUI updates, so they remain active."
+        },
+        {
+          "line": 165,
+          "text": "        self.render_enabled: bool = True"
+        },
+        {
+          "line": 166,
+          "text": ""
+        },
+        {
+          "line": 167,
+          "text": "        # allocate dictionary to store metrics"
+        },
+        {
+          "line": 168,
+          "text": "        self.extras = {}"
+        },
+        {
+          "line": 169,
+          "text": ""
+        },
+        {
+          "line": 170,
+          "text": "        # generate scene"
+        }
+      ]
+    },
+    "native_terminal_semantics": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\manager_based_rl_env.py",
+      "sha256": "cfeefa64d6c3171696119031d7570fca05f6c6335dac435446004fcb9994ee05",
+      "lines": [
+        {
+          "line": 94,
+          "text": "    \"\"\""
+        },
+        {
+          "line": 95,
+          "text": ""
+        },
+        {
+          "line": 96,
+          "text": "    @property"
+        },
+        {
+          "line": 97,
+          "text": "    def max_episode_length_s(self) -> float:"
+        },
+        {
+          "line": 98,
+          "text": "        \"\"\"Maximum episode length in seconds.\"\"\""
+        },
+        {
+          "line": 99,
+          "text": "        return self.cfg.episode_length_s"
+        },
+        {
+          "line": 100,
+          "text": ""
+        },
+        {
+          "line": 101,
+          "text": "    @property"
+        },
+        {
+          "line": 102,
+          "text": "    def max_episode_length(self) -> int:"
+        },
+        {
+          "line": 103,
+          "text": "        \"\"\"Maximum episode length in environment steps.\"\"\""
+        },
+        {
+          "line": 104,
+          "text": "        return math.ceil(self.max_episode_length_s / self.step_dt)"
+        },
+        {
+          "line": 105,
+          "text": ""
+        },
+        {
+          "line": 249,
+          "text": "        self.common_step_counter += 1  # total step (common for all envs)"
+        },
+        {
+          "line": 250,
+          "text": "        # -- check terminations"
+        },
+        {
+          "line": 251,
+          "text": "        self.reset_buf = self.termination_manager.compute()"
+        },
+        {
+          "line": 252,
+          "text": "        self.reset_terminated = self.termination_manager.terminated"
+        },
+        {
+          "line": 253,
+          "text": "        self.reset_time_outs = self.termination_manager.time_outs"
+        },
+        {
+          "line": 254,
+          "text": "        # -- reward computation"
+        },
+        {
+          "line": 255,
+          "text": "        self.reward_buf = self.reward_manager.compute(dt=self.step_dt)"
+        },
+        {
+          "line": 256,
+          "text": ""
+        },
+        {
+          "line": 257,
+          "text": "        if len(self.recorder_manager.active_terms) > 0:"
+        },
+        {
+          "line": 258,
+          "text": "            # update observations for recording if needed"
+        },
+        {
+          "line": 259,
+          "text": "            self.obs_buf = self.observation_manager.compute()"
+        },
+        {
+          "line": 260,
+          "text": "            self.recorder_manager.record_post_step()"
+        },
+        {
+          "line": 261,
+          "text": ""
+        },
+        {
+          "line": 262,
+          "text": "        # -- reset envs that terminated/timed-out and log the episode information"
+        },
+        {
+          "line": 263,
+          "text": "        reset_env_ids = self.reset_buf.nonzero(as_tuple=False).squeeze(-1).int()"
+        },
+        {
+          "line": 264,
+          "text": "        if len(reset_env_ids) > 0:"
+        },
+        {
+          "line": 265,
+          "text": "            # capture the terminal observation before reset and expose it for Same-Step autoreset."
+        },
+        {
+          "line": 266,
+          "text": "            if self.cfg.compute_final_obs:"
+        },
+        {
+          "line": 267,
+          "text": "                self.extras[\"final_obs\"] = self.observation_manager.compute()"
+        },
+        {
+          "line": 268,
+          "text": "            # trigger recorder terms for pre-reset calls"
+        },
+        {
+          "line": 269,
+          "text": "            self.recorder_manager.record_pre_reset(reset_env_ids)"
+        },
+        {
+          "line": 270,
+          "text": ""
+        },
+        {
+          "line": 271,
+          "text": "            self._reset_idx(reset_env_ids)"
+        },
+        {
+          "line": 272,
+          "text": ""
+        },
+        {
+          "line": 273,
+          "text": "            # if sensors are added to the scene, make sure we render to reflect changes in reset"
+        },
+        {
+          "line": 303,
+          "text": "        # -- compute observations"
+        },
+        {
+          "line": 304,
+          "text": "        # note: done after reset to get the correct observations for reset envs"
+        },
+        {
+          "line": 305,
+          "text": "        self.obs_buf = self.observation_manager.compute(update_history=True)"
+        },
+        {
+          "line": 306,
+          "text": ""
+        },
+        {
+          "line": 307,
+          "text": "        # return observations, rewards, resets and extras"
+        },
+        {
+          "line": 308,
+          "text": "        return self.obs_buf, self.reward_buf, self.reset_terminated, self.reset_time_outs, self.extras"
+        }
+      ]
+    },
+    "finite_cfg_factory_and_absorb": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\scripts\\delivery_workflow.py",
+      "sha256": "b8476ebb29db3503dee7ee11dd8f807159b9f2e084326cbf1bafe438ebd285bd",
+      "lines": [
+        {
+          "line": 135,
+          "text": "def make_cfg(args,seed,episode,record_dir=None,baseline=False):"
+        },
+        {
+          "line": 136,
+          "text": "    from loadshift_q.isaac.delivery import DeliveryCfg"
+        },
+        {
+          "line": 137,
+          "text": "    from isaaclab_visualizers.newton import NewtonGLVisualizerCfg"
+        },
+        {
+          "line": 138,
+          "text": "    cfg=DeliveryCfg()"
+        },
+        {
+          "line": 139,
+          "text": "    # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It"
+        },
+        {
+          "line": 140,
+          "text": "    # behaves like an evidence world (no replay stage, no 25 % near-goal sample, no deferral) but is shown, not recorded."
+        },
+        {
+          "line": 141,
+          "text": "    preview=bool(getattr(args,\"preview\",False))"
+        },
+        {
+          "line": 142,
+          "text": "    cfg.seed=seed;cfg.level=args.level;cfg.gui_training=bool(args.gui or getattr(args,\"viewer\",False))"
+        },
+        {
+          "line": 143,
+          "text": "    if args.level>0 and record_dir is None and not preview and not getattr(args,\"validation_family\",None):"
+        },
+        {
+          "line": 144,
+          "text": "        replay_rng=random.Random(seed)"
+        },
+        {
+          "line": 145,
+          "text": "        if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)"
+        },
+        {
+          "line": 146,
+          "text": "    cfg.evaluation=record_dir is not None or preview"
+        },
+        {
+          "line": 147,
+          "text": "    # A training batch of a rough stage resets as one: finished worlds wait (EpisodeEnv.absorb), then one fresh map and a fresh"
+        },
+        {
+          "line": 148,
+          "text": "    # draw of the stage mix replace the whole batch. That follows the requested stage, not the replay draw: a stage-2 batch that"
+        },
+        {
+          "line": 149,
+          "text": "    # replayed flat ground must wait and redraw too, or its geometry would never be renewed. Stage 1 batches reset natively,"
+        },
+        {
+          "line": 150,
+          "text": "    # and evidence and baseline envs are single worlds, so none of them defers."
+        },
+        {
+          "line": 151,
+          "text": "    if args.level>0 and record_dir is None and not baseline and not preview:"
+        },
+        {
+          "line": 152,
+          "text": "        if not hasattr(cfg,\"defer_rough_reset\"):"
+        },
+        {
+          "line": 153,
+          "text": "            raise RuntimeError(\"DeliveryCfg.defer_rough_reset is missing: rough training needs the deferred-reset contract; refusing a silent same-map or truncating fallback\")"
+        },
+        {
+          "line": 154,
+          "text": "        cfg.defer_rough_reset=True"
+        },
+        {
+          "line": 155,
+          "text": "    cfg.cargo_mass=0.001 if baseline else args.cargo_mass"
+        },
+        {
+          "line": 156,
+          "text": "    cfg.scene.cargo.spawn.mass_props.mass=cfg.cargo_mass"
+        },
+        {
+          "line": 157,
+          "text": "    if baseline:"
+        },
+        {
+          "line": 158,
+          "text": "        cfg.cargo_enabled=False"
+        },
+        {
+          "line": 159,
+          "text": "        cfg.docking_required=False"
+        },
+        {
+          "line": 160,
+          "text": "        cfg.observations.policy.dock_phase=None"
+        },
+        {
+          "line": 161,
+          "text": "        cfg.scene.belly_contact=None"
+        },
+        {
+          "line": 162,
+          "text": "        # Verify the source gait with the original unloaded robot, no added box mass."
+        },
+        {
+          "line": 163,
+          "text": "        cfg.scene.robot.spawn.usd_path=str(next((ROOT/\"vendor/assets\").rglob(\"anymal_c.usd\")))"
+        },
+        {
+          "line": 164,
+          "text": "        cfg.rewards.cargo_motion.weight=0."
+        },
+        {
+          "line": 165,
+          "text": "        cfg.terminations.cargo_lost=None"
+        },
+        {
+          "line": 166,
+          "text": "    import copy"
+        },
+        {
+          "line": 167,
+          "text": "    cfg.sim.physics=copy.deepcopy(cfg.sim.physics.newton_mjwarp)"
+        },
+        {
+          "line": 168,
+          "text": "    profile=provenance()[\"profile\"]"
+        },
+        {
+          "line": 169,
+          "text": "    cfg.sim.physics.solver_cfg.nconmax=profile[\"nconmax\"];cfg.sim.physics.solver_cfg.njmax=profile[\"njmax\"]"
+        },
+        {
+          "line": 170,
+          "text": "    cfg.sim.physics.load_visual_shapes=bool(args.gui or record_dir)"
+        },
+        {
+          "line": 171,
+          "text": "    device=getattr(args,\"device\",None)  # unset: the GPU default; the CPU viewer asks for \"cpu\" and the MuJoCo CPU solver"
+        },
+        {
+          "line": 172,
+          "text": "    if device:"
+        },
+        {
+          "line": 173,
+          "text": "        cfg.sim.device=device  # Warp CPU supports the contact API; native MuJoCo CPU does not"
+        },
+        {
+          "line": 174,
+          "text": "    cfg.scene.num_envs=1 if record_dir or preview else getattr(args,\"num_envs\",profile[\"num_envs\"])"
+        },
+        {
+          "line": 175,
+          "text": "    cfg.sim.render_interval=4  # actual GPU state, one rendered frame per control step; physics remains 5ms"
+        },
+        {
+          "line": 176,
+          "text": "    if preview:"
+        },
+        {
+          "line": 177,
+          "text": "        cfg.sim.dt=.02;cfg.decimation=1;cfg.sim.render_interval=1  # display-only CPU approximation; learner/evidence keep 5ms physics"
+        },
+        {
+          "line": 178,
+          "text": "    cfg.scene.robot.actuators[\"legs\"].armature=.01"
+        },
+        {
+          "line": 179,
+          "text": "    cfg.scene.env_spacing=8."
+        },
+        {
+          "line": 180,
+          "text": "    cfg.mission_distance=args.distance"
+        },
+        {
+          "line": 557,
+          "text": "        obs,reward,dones,extras=result"
+        },
+        {
+          "line": 558,
+          "text": "        extras.setdefault(\"log\",{})"
+        },
+        {
+          "line": 559,
+          "text": "        fresh=dones.bool()&~previous  # the first terminal step of each world; the physics env captured only these rows"
+        },
+        {
+          "line": 560,
+          "text": "        obs=obs.clone()"
+        },
+        {
+          "line": 561,
+          "text": "        if self.held is None:self.held=obs.clone()"
+        },
+        {
+          "line": 562,
+          "text": "        if bool(fresh.any()):"
+        },
+        {
+          "line": 563,
+          "text": "            for terminal in self.env.last_episodes:"
+        },
+        {
+          "line": 564,
+          "text": "                terminal.update(self.scenario);self.history.append(terminal)"
+        },
+        {
+          "line": 565,
+          "text": "            if self.env.last_episodes:"
+        },
+        {
+          "line": 566,
+          "text": "                extras[\"log\"][\"Delivery/mission_success\"]=sum(t[\"arrived\"] and speed_ok(t) and not t[\"cargo_lost\"] for t in self.env.last_episodes)/len(self.env.last_episodes)"
+        },
+        {
+          "line": 567,
+          "text": "            self.env.last_episodes=[]"
+        },
+        {
+          "line": 568,
+          "text": "            self.episode+=int(fresh.sum())"
+        },
+        {
+          "line": 569,
+          "text": "            for key in obs.keys():self.held[key][fresh]=obs[key][fresh]"
+        },
+        {
+          "line": 570,
+          "text": "        if bool(previous.any()):"
+        },
+        {
+          "line": 571,
+          "text": "            # Absorbing state: stale observation, no reward, still terminal, never a time-out (nothing to bootstrap)."
+        },
+        {
+          "line": 572,
+          "text": "            for key in obs.keys():obs[key][previous]=self.held[key][previous]"
+        },
+        {
+          "line": 573,
+          "text": "            reward=reward.clone();reward[previous]=0."
+        },
+        {
+          "line": 574,
+          "text": "            dones=dones.clone();dones[previous]=1"
+        },
+        {
+          "line": 575,
+          "text": "            timeouts=extras.get(\"time_outs\")"
+        },
+        {
+          "line": 576,
+          "text": "            extras=dict(extras);extras[\"time_outs\"]=(torch.zeros_like(previous) if timeouts is None else timeouts.clone());extras[\"time_outs\"][previous]=False"
+        },
+        {
+          "line": 577,
+          "text": "        waiting=previous|fresh"
+        },
+        {
+          "line": 578,
+          "text": "        self.env.rough_waiting[:]=waiting"
+        }
+      ]
+    },
+    "rsl_terminal_target": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\.venv\\Lib\\site-packages\\rsl_rl\\algorithms\\ppo.py",
+      "sha256": "022a37a1f75102ae7529edc52288ca9dde76fd2c78939e56d54cc1529c500352",
+      "lines": [
+        {
+          "line": 136,
+          "text": "            self.rnd.update_normalization(obs)"
+        },
+        {
+          "line": 137,
+          "text": ""
+        },
+        {
+          "line": 138,
+          "text": "        # Record the rewards and dones"
+        },
+        {
+          "line": 139,
+          "text": "        # Note: We clone here because later on we bootstrap the rewards based on timeouts"
+        },
+        {
+          "line": 140,
+          "text": "        self.transition.rewards = rewards.clone()"
+        },
+        {
+          "line": 141,
+          "text": "        self.transition.dones = dones"
+        },
+        {
+          "line": 142,
+          "text": ""
+        },
+        {
+          "line": 143,
+          "text": "        # Compute the intrinsic rewards and add to extrinsic rewards"
+        },
+        {
+          "line": 144,
+          "text": "        if self.rnd:"
+        },
+        {
+          "line": 145,
+          "text": "            # Compute the intrinsic rewards"
+        },
+        {
+          "line": 146,
+          "text": "            self.intrinsic_rewards = self.rnd.get_intrinsic_reward(obs)"
+        },
+        {
+          "line": 147,
+          "text": "            # Add intrinsic rewards to extrinsic rewards"
+        },
+        {
+          "line": 148,
+          "text": "            self.transition.rewards += self.intrinsic_rewards"
+        },
+        {
+          "line": 149,
+          "text": ""
+        },
+        {
+          "line": 150,
+          "text": "        # Bootstrapping on time outs"
+        },
+        {
+          "line": 151,
+          "text": "        if \"time_outs\" in extras:"
+        },
+        {
+          "line": 152,
+          "text": "            self.transition.rewards += self.gamma * torch.squeeze("
+        },
+        {
+          "line": 153,
+          "text": "                self.transition.values * extras[\"time_outs\"].unsqueeze(1).to(self.device),  # type: ignore"
+        },
+        {
+          "line": 154,
+          "text": "                1,"
+        },
+        {
+          "line": 155,
+          "text": "            )"
+        },
+        {
+          "line": 163,
+          "text": "    def compute_returns(self, obs: TensorDict) -> None:"
+        },
+        {
+          "line": 164,
+          "text": "        \"\"\"Compute return and advantage targets from stored transitions.\"\"\""
+        },
+        {
+          "line": 165,
+          "text": "        st = self.storage"
+        },
+        {
+          "line": 166,
+          "text": "        # Compute values for the last step"
+        },
+        {
+          "line": 167,
+          "text": "        critic_hidden_state = self.critic.get_hidden_state()"
+        },
+        {
+          "line": 168,
+          "text": "        last_values = self.critic(obs).detach()"
+        },
+        {
+          "line": 169,
+          "text": "        # Restore the critic's hidden state so the next rollout is not affected by the forward pass"
+        },
+        {
+          "line": 170,
+          "text": "        self.critic.reset(hidden_state=critic_hidden_state)"
+        },
+        {
+          "line": 171,
+          "text": "        # Compute returns and advantages"
+        },
+        {
+          "line": 172,
+          "text": "        advantage = 0"
+        },
+        {
+          "line": 173,
+          "text": "        for step in reversed(range(st.num_transitions_per_env)):"
+        },
+        {
+          "line": 174,
+          "text": "            # If we are at the last step, bootstrap the return value"
+        },
+        {
+          "line": 175,
+          "text": "            next_values = last_values if step == st.num_transitions_per_env - 1 else st.values[step + 1]"
+        },
+        {
+          "line": 176,
+          "text": "            # 1 if we are not in a terminal state, 0 otherwise"
+        },
+        {
+          "line": 177,
+          "text": "            next_is_not_terminal = 1.0 - st.dones[step].float()"
+        },
+        {
+          "line": 178,
+          "text": "            # TD error: r_t + gamma * V(s_{t+1}) - V(s_t)"
+        },
+        {
+          "line": 179,
+          "text": "            delta = st.rewards[step] + next_is_not_terminal * self.gamma * next_values - st.values[step]"
+        },
+        {
+          "line": 180,
+          "text": "            # Advantage: A(s_t, a_t) = delta_t + gamma * lambda * A(s_{t+1}, a_{t+1})"
+        },
+        {
+          "line": 181,
+          "text": "            advantage = delta + next_is_not_terminal * self.gamma * self.lam * advantage"
+        },
+        {
+          "line": 182,
+          "text": "            # Return: R_t = A(s_t, a_t) + V(s_t)"
+        },
+        {
+          "line": 183,
+          "text": "            st.returns[step] = advantage + st.values[step]"
+        }
+      ]
+    }
+  },
+  "verified_centered_evidence": {
+    "baseline": {
+      "folder": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\diagnostics\\lower-pair-baseline-20261002-1555\\lower-centered",
+      "verified_ready": {
+        "ready_sha256": "f0cfe4e6fce47733787c864c23ccaf0b3c9fbe2514b3e8b9e7b08a4b76b0366b",
+        "files_sha256": "125873194d52192e92ff6456a695428fb2c19bca239cb64c39f53e113ebc6abf",
+        "verified_files": 16,
+        "verified_bytes": 5763664
+      },
+      "timeseries_sha256": "bc80636af62bc6cc5a737525078ba1128db975de7fa4058108be2f22b684e47e",
+      "summary_sha256": "a4683b62f3358a7b7a746c52c7e221f117cfcf8794080a4277f76a3ed3175ca8",
+      "source_sha256": {
+        "scripts/delivery_workflow.py": "b8476ebb29db3503dee7ee11dd8f807159b9f2e084326cbf1bafe438ebd285bd",
+        "src/loadshift_q/isaac/delivery.py": "0eecaddfa14fa299f64593195892b32b2a02d982b8cead745a6691362645bf5b",
+        "src/loadshift_q/docking.py": "a3b4b8e55ab8b4eaf3ca58b29c5b2eb5ec19b59cd46911762321f68af0564a5e",
+        "src/loadshift_q/training_gate.py": "b05068252d00b76504d28942c67c4b7d99315e9826191d2893723f81d44fd8c0",
+        "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+        "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+        "scripts/live_viewer.py": "dbf94e348e7476906e7cb61b58dcee536d70d0dc48b42432f890ed98c0e1e7c7",
+        "src/loadshift_q/mission_speed.py": "9e4a447289495813e0f6321748d991b9f8fa3a2fa1a2d2ab1f723b68d5d77ae5",
+        "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09",
+        "src/loadshift_q/goals.py": "ca0f96abd4de24b1bd10e0e6126a7781641f6dbdb76bd6136a6f44671608af64",
+        "src/loadshift_q/runtime_pacing.py": "2d67b4c861fa785aaac1e6eb11ce91d3d0f40839b4662954abda6571367eca77",
+        "src/loadshift_q/run_paths.py": "6c1bc6ff5a0476c3a39b174ebfaf4d8af66b0e884cc32c9d28afb2cf54b23520",
+        "src/loadshift_q/telemetry.py": "591dfa815a7dbee74ffea693f44411aca37b1118c2fda511296e46cd60603517"
+      },
+      "samples": 124,
+      "duration_s": 2.48,
+      "formal_success_eligible": false,
+      "phase_weighted_term_mean_rates": {
+        "lower": {
+          "track_lin_vel_xy_exp": 0.9661928948603178,
+          "track_ang_vel_z_exp": 0.32556826170337827,
+          "lin_vel_z_l2": -0.5147761768896942,
+          "ang_vel_xy_l2": -0.012491308851382965,
+          "dof_torques_l2": -0.20352121573268322,
+          "dof_acc_l2": -0.09031249396020301,
+          "action_rate_l2": -0.005352136059165085,
+          "feet_air_time": 0.0,
+          "undesired_contacts": -0.6140350877192983,
+          "flat_orientation_l2": -0.6247741844609233,
+          "dof_pos_limits": 0.0,
+          "goal_progress": 0.0,
+          "arrived": 0.0,
+          "delivery_failure": 0.0,
+          "cargo_motion": -0.006844031372815511,
+          "docking_progress": 7.997390418689241,
+          "supported_stop": -1.5279256335792557,
+          "gait_anchor": 0.0,
+          "approach_time": 0.0,
+          "turn_error": 0.0
+        },
+        "hold": {
+          "track_lin_vel_xy_exp": 0.9999068189751018,
+          "track_ang_vel_z_exp": 0.4999830560250716,
+          "lin_vel_z_l2": -1.4711287814562331e-05,
+          "ang_vel_xy_l2": -4.630474885172512e-05,
+          "dof_torques_l2": -0.1292895587782065,
+          "dof_acc_l2": -0.00013163784205173364,
+          "action_rate_l2": -0.0002494105828150622,
+          "feet_air_time": 0.0,
+          "undesired_contacts": -2.287878787878788,
+          "flat_orientation_l2": -0.8953952084888112,
+          "dof_pos_limits": 0.0,
+          "goal_progress": 0.0,
+          "arrived": 0.0,
+          "delivery_failure": 0.0,
+          "cargo_motion": -0.0012132613320390156,
+          "docking_progress": 13.99375921307188,
+          "supported_stop": -0.0006206390484773251,
+          "gait_anchor": 0.0,
+          "approach_time": 0.0,
+          "turn_error": 0.0
+        },
+        "done": {
+          "track_lin_vel_xy_exp": 1.0,
+          "track_ang_vel_z_exp": 0.49999985098838806,
+          "lin_vel_z_l2": -4.0946030566146874e-08,
+          "ang_vel_xy_l2": -9.071938933402635e-08,
+          "dof_torques_l2": -0.1278427243232727,
+          "dof_acc_l2": -1.3926988728929501e-10,
+          "action_rate_l2": -1.887563855218488e-10,
+          "feet_air_time": 0.0,
+          "undesired_contacts": -2.0,
+          "flat_orientation_l2": -0.9064659476280212,
+          "dof_pos_limits": 0.0,
+          "goal_progress": 0.0,
+          "arrived": 10000.0,
+          "delivery_failure": 0.0,
+          "cargo_motion": -1.0596955611456588e-14,
+          "docking_progress": -1.9993324279785156,
+          "supported_stop": -1.067807943400112e-06,
+          "gait_anchor": 0.0,
+          "approach_time": 0.0,
+          "turn_error": 0.0
+        }
+      },
+      "phase_full_rate_mean": {
+        "lower": 5.689119306627515,
+        "hold": 12.1788095680842,
+        "done": 9996.466357551257
+      },
+      "phase3_contiguous_segments": [
+        {
+          "samples": 17,
+          "from_s": 1.02,
+          "to_s": 1.34,
+          "held_from_s": 0.02,
+          "held_to_s": 0.34
+        },
+        {
+          "samples": 49,
+          "from_s": 1.5,
+          "to_s": 2.46,
+          "held_from_s": 0.02,
+          "held_to_s": 0.9800000000000005
+        }
+      ],
+      "actual_terminated_diagnostic_discounted_return": 70.02593939994918,
+      "same_trace_reward_only_candidate_discounted_return": 70.11889571812837,
+      "reward_only_delta": 0.09295631817919059,
+      "terminal_event_reward": 200.0,
+      "terminal_other_weighted_rate": -3.533642448743194,
+      "terminal_other_step_reward": -0.07067284897486388,
+      "terminal_other_term_rates": {
+        "track_lin_vel_xy_exp": 1.0,
+        "track_ang_vel_z_exp": 0.49999985098838806,
+        "lin_vel_z_l2": -4.0946030566146874e-08,
+        "ang_vel_xy_l2": -9.071938933402635e-08,
+        "dof_torques_l2": -0.1278427243232727,
+        "dof_acc_l2": -1.3926988728929501e-10,
+        "action_rate_l2": -1.887563855218488e-10,
+        "feet_air_time": 0.0,
+        "undesired_contacts": -2.0,
+        "flat_orientation_l2": -0.9064659476280212,
+        "dof_pos_limits": 0.0,
+        "goal_progress": 0.0,
+        "cargo_motion": -1.0596955611456588e-14,
+        "docking_progress": -1.9993324279785156,
+        "supported_stop": -1.067807943400112e-06,
+        "gait_anchor": 0.0,
+        "approach_time": -0.0,
+        "turn_error": -0.0
+      },
+      "same_terminal_state_candidate_event_total": 200.24932715102514,
+      "candidate_stationary_phase4_full_rate": 12.466357551256806,
+      "synthetic_remaining_15s_candidate_stationary_return": 24.91943609787259,
+      "synthetic_remaining_24s_candidate_stationary_return": 24.93257088995184,
+      "scope": "Physical samples are an early-terminated synthetic phase2 counterfactual. Stationary phase4 continuation below is synthetic constant-cache-rate rescore only, not a measured rollout. Teacher absent inference; phase>=2 makes production anchor identically zero too. No potential inferred from cached rewards.",
+      "controlled_same_pose_prefix_candidate_on_time_return": 70.11889571812837,
+      "controlled_same_pose_prefix_late_candidate_synthetic_hold_until24_return": 19.19129284407045,
+      "controlled_on_time_minus_late_margin": 50.927602874057925,
+      "controlled_on_time_minus_any_no_completion_upper_margin": 23.119075024288833,
+      "controlled_same_prefix_late_formula": "Observed prefix through124controls; remove gamma^123*200; add gamma^123*.32 candidate firstphase4 contribution; continue synthetic constant full20-term candidate laststate rate for1076 remainingcontrols. Rescore, not physicsrollout."
+    },
+    "lower-fixed": {
+      "folder": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\diagnostics\\lower-pair-lower-fixed-20261002-1603\\lower-centered",
+      "verified_ready": {
+        "ready_sha256": "9a37f3d91a8e0d6802ac6a928283e5598abf24b7d1bf45839acac93426ecae4a",
+        "files_sha256": "0065e131b462236b75d8b8d131f67caab0bcaafa01b40a7d76cac4d3f0fd7c20",
+        "verified_files": 16,
+        "verified_bytes": 5771018
+      },
+      "timeseries_sha256": "b0e4e8d4bde94ba42bfda9b4d621e5ac8d204a99300df2cb99e5280c33f7c039",
+      "summary_sha256": "0b5fc9da9324535f116a9866cc1f6e452fa318f688e2a2e1ff2621d5dbbf51cd",
+      "source_sha256": {
+        "scripts/delivery_workflow.py": "b8476ebb29db3503dee7ee11dd8f807159b9f2e084326cbf1bafe438ebd285bd",
+        "src/loadshift_q/isaac/delivery.py": "cd1f211fd24ffeb95a75c747a45b422128d8e063bc8affe413f8389856e8a772",
+        "src/loadshift_q/docking.py": "a3b4b8e55ab8b4eaf3ca58b29c5b2eb5ec19b59cd46911762321f68af0564a5e",
+        "src/loadshift_q/training_gate.py": "b05068252d00b76504d28942c67c4b7d99315e9826191d2893723f81d44fd8c0",
+        "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+        "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+        "scripts/live_viewer.py": "dbf94e348e7476906e7cb61b58dcee536d70d0dc48b42432f890ed98c0e1e7c7",
+        "src/loadshift_q/mission_speed.py": "9e4a447289495813e0f6321748d991b9f8fa3a2fa1a2d2ab1f723b68d5d77ae5",
+        "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09",
+        "src/loadshift_q/goals.py": "ca0f96abd4de24b1bd10e0e6126a7781641f6dbdb76bd6136a6f44671608af64",
+        "src/loadshift_q/runtime_pacing.py": "2d67b4c861fa785aaac1e6eb11ce91d3d0f40839b4662954abda6571367eca77",
+        "src/loadshift_q/run_paths.py": "6c1bc6ff5a0476c3a39b174ebfaf4d8af66b0e884cc32c9d28afb2cf54b23520",
+        "src/loadshift_q/telemetry.py": "591dfa815a7dbee74ffea693f44411aca37b1118c2fda511296e46cd60603517"
+      },
+      "samples": 124,
+      "duration_s": 2.48,
+      "formal_success_eligible": false,
+      "phase_weighted_term_mean_rates": {
+        "lower": {
+          "track_lin_vel_xy_exp": 0.9634190776518413,
+          "track_ang_vel_z_exp": 0.31421469923641,
+          "lin_vel_z_l2": -0.5234775710715682,
+          "ang_vel_xy_l2": -0.01273211072007793,
+          "dof_torques_l2": -0.20685861193175828,
+          "dof_acc_l2": -0.0781194152212785,
+          "action_rate_l2": -0.0056233875002362765,
+          "feet_air_time": 0.0,
+          "undesired_contacts": -0.4107142857142857,
+          "flat_orientation_l2": -0.564155892326588,
+          "dof_pos_limits": 0.0,
+          "goal_progress": 0.0,
+          "arrived": 0.0,
+          "delivery_failure": 0.0,
+          "cargo_motion": -0.006928839976099229,
+          "docking_progress": 8.238462924025953,
+          "supported_stop": -1.5607688089699618,
+          "gait_anchor": 0.0,
+          "approach_time": 0.0,
+          "turn_error": 0.0
+        },
+        "hold": {
+          "track_lin_vel_xy_exp": 0.9998744815143187,
+          "track_ang_vel_z_exp": 0.4999903009009005,
+          "lin_vel_z_l2": -2.492935714864027e-05,
+          "ang_vel_xy_l2": -4.819908935295871e-05,
+          "dof_torques_l2": -0.1214231794227415,
+          "dof_acc_l2": -0.00023378121763042596,
+          "action_rate_l2": -0.0009667816108566353,
+          "feet_air_time": 0.0,
+          "undesired_contacts": -2.014925373134328,
+          "flat_orientation_l2": -0.6688409251953239,
+          "dof_pos_limits": 0.0,
+          "goal_progress": 0.0,
+          "arrived": 0.0,
+          "delivery_failure": 0.0,
+          "cargo_motion": -0.0010382409073760926,
+          "docking_progress": 14.02205336271827,
+          "supported_stop": -0.000703792486326692,
+          "gait_anchor": 0.0,
+          "approach_time": 0.0,
+          "turn_error": 0.0
+        },
+        "done": {
+          "track_lin_vel_xy_exp": 1.0,
+          "track_ang_vel_z_exp": 0.5,
+          "lin_vel_z_l2": -1.5044984147394302e-09,
+          "ang_vel_xy_l2": -4.777616968709708e-09,
+          "dof_torques_l2": -0.12188185751438141,
+          "dof_acc_l2": -3.202436579807788e-11,
+          "action_rate_l2": -1.1683676248708252e-10,
+          "feet_air_time": 0.0,
+          "undesired_contacts": -2.0,
+          "flat_orientation_l2": -0.691978394985199,
+          "dof_pos_limits": 0.0,
+          "goal_progress": 0.0,
+          "arrived": 10000.0,
+          "delivery_failure": 0.0,
+          "cargo_motion": -1.4902343614220208e-14,
+          "docking_progress": -2.0026702880859375,
+          "supported_stop": -8.31927451372394e-08,
+          "gait_anchor": 0.0,
+          "approach_time": 0.0,
+          "turn_error": 0.0
+        }
+      },
+      "phase_full_rate_mean": {
+        "lower": 6.14671777748235,
+        "hold": 12.713712942712403,
+        "done": 9996.683469369791
+      },
+      "phase3_contiguous_segments": [
+        {
+          "samples": 18,
+          "from_s": 1.1,
+          "to_s": 1.44,
+          "held_from_s": 0.02,
+          "held_to_s": 0.36000000000000004
+        },
+        {
+          "samples": 49,
+          "from_s": 1.5,
+          "to_s": 2.46,
+          "held_from_s": 0.02,
+          "held_to_s": 0.9800000000000005
+        }
+      ],
+      "actual_terminated_diagnostic_discounted_return": 70.61560225150389,
+      "same_trace_reward_only_candidate_discounted_return": 70.70855856968308,
+      "reward_only_delta": 0.09295631817919059,
+      "terminal_event_reward": 200.0,
+      "terminal_other_weighted_rate": -3.316530630208945,
+      "terminal_other_step_reward": -0.0663306126041789,
+      "terminal_other_term_rates": {
+        "track_lin_vel_xy_exp": 1.0,
+        "track_ang_vel_z_exp": 0.5,
+        "lin_vel_z_l2": -1.5044984147394302e-09,
+        "ang_vel_xy_l2": -4.777616968709708e-09,
+        "dof_torques_l2": -0.12188185751438141,
+        "dof_acc_l2": -3.202436579807788e-11,
+        "action_rate_l2": -1.1683676248708252e-10,
+        "feet_air_time": 0.0,
+        "undesired_contacts": -2.0,
+        "flat_orientation_l2": -0.691978394985199,
+        "dof_pos_limits": 0.0,
+        "goal_progress": 0.0,
+        "cargo_motion": -1.4902343614220208e-14,
+        "docking_progress": -2.0026702880859375,
+        "supported_stop": -8.31927451372394e-08,
+        "gait_anchor": 0.0,
+        "approach_time": -0.0,
+        "turn_error": -0.0
+      },
+      "same_terminal_state_candidate_event_total": 200.25366938739583,
+      "candidate_stationary_phase4_full_rate": 12.683469369791055,
+      "synthetic_remaining_15s_candidate_stationary_return": 25.353428470208467,
+      "synthetic_remaining_24s_candidate_stationary_return": 25.366792015440563,
+      "scope": "Physical samples are an early-terminated synthetic phase2 counterfactual. Stationary phase4 continuation below is synthetic constant-cache-rate rescore only, not a measured rollout. Teacher absent inference; phase>=2 makes production anchor identically zero too. No potential inferred from cached rewards.",
+      "controlled_same_pose_prefix_candidate_on_time_return": 70.70855856968308,
+      "controlled_same_pose_prefix_late_candidate_synthetic_hold_until24_return": 19.905828784865946,
+      "controlled_on_time_minus_late_margin": 50.80272978481713,
+      "controlled_on_time_minus_any_no_completion_upper_margin": 23.70873787584354,
+      "controlled_same_prefix_late_formula": "Observed prefix through124controls; remove gamma^123*200; add gamma^123*.32 candidate firstphase4 contribution; continue synthetic constant full20-term candidate laststate rate for1076 remainingcontrols. Rescore, not physicsrollout."
+    }
+  },
+  "algebraic_bounds": {
+    "extension_infinite_discounted_bound": 31.99999999999997,
+    "24s_extension_bound": 31.999814909769853,
+    "15s_extension_bound": 31.982957004611595,
+    "phase_ge2_positive_tracking_rate_bound": 1.5,
+    "phase_ge2_feet_air_time_zero_reason": "command_xy_norm<=0.04, reward gated at >0.1",
+    "gait_anchor_phase_ge2_zero": true,
+    "dock_potential_bounds": [
+      0,
+      2
+    ],
+    "discounted_potential_weighted_sum_upper": 16,
+    "potential_bound_derivation": "8*sum(gamma^t*(Phi[t+1]-Phi[t])) = 8*(-Phi0+(1-gamma)*sum_{j=1}^{N-1}gamma^(j-1)*Phi[j]+gamma^(N-1)*Phi[N]) <= 16-8*Phi0 <=16; requires active, failure-free lower/hold path.",
+    "candidate_dense_rate_without_potential_upper": 15.5,
+    "candidate_nonterminal_total_infinite_upper": 47,
+    "candidate_nonterminal_total_24s_upper": 46.99982069383954,
+    "stationary_nonholding_phase2_full_rate_upper": -0.5,
+    "stationary_approach_idle_full_rate_upper": -6.5,
+    "stationary_approach_idle_24s_return_upper": -12.999924807094,
+    "immediate_lower_failure_event_plus_max_tracking_upper": -199.97,
+    "unbounded_negative_terms_prevent_universal_total_lower_bound": true
+  },
+  "remaining_horizon_table": [
+    {
+      "remaining_s": 1,
+      "control_steps": 50,
+      "extension_component_discounted_bound": 12.639805851598826,
+      "candidate_nonterminal_full_return_upper_including_potential": 28.24481191873636
+    },
+    {
+      "remaining_s": 2,
+      "control_steps": 100,
+      "extension_component_discounted_bound": 20.28696507925665,
+      "candidate_nonterminal_full_return_upper_including_potential": 35.65299742052988
+    },
+    {
+      "remaining_s": 4,
+      "control_steps": 200,
+      "extension_component_discounted_bound": 27.7126504045452,
+      "candidate_nonterminal_full_return_upper_including_potential": 42.84663007940317
+    },
+    {
+      "remaining_s": 8,
+      "control_steps": 400,
+      "extension_component_discounted_bound": 31.425582295198527,
+      "candidate_nonterminal_full_return_upper_including_potential": 46.44353284847358
+    },
+    {
+      "remaining_s": 12,
+      "control_steps": 600,
+      "extension_component_discounted_bound": 31.923039702678018,
+      "candidate_nonterminal_full_return_upper_including_potential": 46.925444711969334
+    },
+    {
+      "remaining_s": 15,
+      "control_steps": 750,
+      "extension_component_discounted_bound": 31.982957004611595,
+      "candidate_nonterminal_full_return_upper_including_potential": 46.983489598217474
+    },
+    {
+      "remaining_s": 16,
+      "control_steps": 800,
+      "extension_component_discounted_bound": 31.989688884387807,
+      "candidate_nonterminal_full_return_upper_including_potential": 46.990011106750686
+    },
+    {
+      "remaining_s": 24,
+      "control_steps": 1200,
+      "extension_component_discounted_bound": 31.999814909769853,
+      "candidate_nonterminal_full_return_upper_including_potential": 46.99982069383954
+    }
+  ],
+  "reachable_phase3_boundary_comparisons": [
+    {
+      "current_held_s": 0.0,
+      "future_controls_to_phase4": 50,
+      "nonterminal_phase3_samples_before_terminal": 49,
+      "terminal_event_discounted_at_first_future_control": 122.223447906573,
+      "terminal_plus_phase3_constant_rate_12_1788095680842": 131.69570607465326,
+      "prolonged_noncompletion_24s_upper_with_potential": 46.99982069383954,
+      "event_alone_margin_over_that_upper": 75.22362721273346
+    },
+    {
+      "current_held_s": 0.02,
+      "future_controls_to_phase4": 49,
+      "nonterminal_phase3_samples_before_terminal": 48,
+      "terminal_event_discounted_at_first_future_control": 123.45802818845759,
+      "terminal_plus_phase3_constant_rate_12_1788095680842": 132.779929175042,
+      "prolonged_noncompletion_24s_upper_with_potential": 46.99982069383954,
+      "event_alone_margin_over_that_upper": 76.45820749461805
+    },
+    {
+      "current_held_s": 0.34,
+      "future_controls_to_phase4": 33,
+      "nonterminal_phase3_samples_before_terminal": 32,
+      "terminal_event_discounted_at_first_future_control": 144.9960671915707,
+      "terminal_plus_phase3_constant_rate_12_1788095680842": 151.69489142326628,
+      "prolonged_noncompletion_24s_upper_with_potential": 46.99982069383954,
+      "event_alone_margin_over_that_upper": 97.99624649773115
+    },
+    {
+      "current_held_s": 0.5,
+      "future_controls_to_phase4": 25,
+      "nonterminal_phase3_samples_before_terminal": 24,
+      "terminal_event_discounted_at_first_future_control": 157.13562816144375,
+      "terminal_plus_phase3_constant_rate_12_1788095680842": 162.35599838021702,
+      "prolonged_noncompletion_24s_upper_with_potential": 46.99982069383954,
+      "event_alone_margin_over_that_upper": 110.13580746760421
+    },
+    {
+      "current_held_s": 0.98,
+      "future_controls_to_phase4": 1,
+      "nonterminal_phase3_samples_before_terminal": 0,
+      "terminal_event_discounted_at_first_future_control": 200.0,
+      "terminal_plus_phase3_constant_rate_12_1788095680842": 200.0,
+      "prolonged_noncompletion_24s_upper_with_potential": 46.99982069383954,
+      "event_alone_margin_over_that_upper": 153.00017930616045
+    }
+  ],
+  "unequal_completion_time_conditions": [
+    {
+      "successful_terminal_delay_controls": 0,
+      "successful_terminal_delay_s": 0.0,
+      "discounted_event": 200.0,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": null,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 1,
+      "successful_terminal_delay_s": 0.02,
+      "discounted_event": 198.0,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": -7550.008965308024,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 49,
+      "successful_terminal_delay_s": 0.98,
+      "discounted_event": 122.223447906573,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": -96.71761628411241,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 50,
+      "successful_terminal_delay_s": 1.0,
+      "discounted_event": 121.00121342750727,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": -93.67408784913536,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 100,
+      "successful_terminal_delay_s": 2.0,
+      "discounted_event": 73.20646825464584,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": -20.668757467406504,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 150,
+      "successful_terminal_delay_s": 3.0,
+      "discounted_event": 44.29035744777218,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": 1.740074154468987,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 200,
+      "successful_terminal_delay_s": 4.0,
+      "discounted_event": 26.795934971592345,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": 11.664787266357472,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 300,
+      "successful_terminal_delay_s": 6.0,
+      "discounted_event": 9.808178814257145,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": 19.55480611506463,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 600,
+      "successful_terminal_delay_s": 12.0,
+      "discounted_event": 0.4810018582622135,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": 23.31548337192958,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    },
+    {
+      "successful_terminal_delay_controls": 1199,
+      "successful_terminal_delay_s": 23.98,
+      "discounted_event": 0.001168498927533851,
+      "sufficient_lower_bound_on_every_preterminal_full_rate_to_beat_47_upper": 23.499463392944882,
+      "formula": "J_success >= r_min*dt*(1-gamma^n)/(1-gamma)+gamma^n*200; compare 47 upper. Terminal other reward must be included if negative."
+    }
+  ],
+  "ranking_conclusions": {
+    "equal_boundary_immediate_on_time_vs_late_phase4_extension": "PASS matchedboundary: observedterminal~199.93 vs syntheticstationaryfuture24.93-25.37; generic no-completionlowerhold upper47.",
+    "phase3_delay_or_reset_farming": "PASS controlledcomparators: continuousremaininghold<=1s yields discountedevent>=121>47; resetcycles<=47<observedcontrolledontime70.12/70.71.",
+    "idle_vs_failure": "At matched lower boundary an observed stable candidate continuation is >0, immediate failure event at most-199.97. Stationary approach idle upper about-13 for24s; high negative physical/action penalties can reverse failure-vs-idle ranking, so this is conditional, not a safe policy proof.",
+    "global_on_time_vs_late_from_reset": "Different physical/cost/finish-time paths are outside controlledscope, not anapprovalblocker. No universalglobaloptimality claim.",
+    "adoption_decision": "PASS controlled same-approach/pose-path discounted-return audit: common approach/teacher prefix cancels, no timeoutbootstrapleak. Do notblock thisscope on unrequested globaloptimality proof. Subsequentproductionevaluation required to assess learningeffect.",
+    "minimal_alternatives": [
+      {
+        "name": "one-shot completion-step refund",
+        "amount_per_event": 0.32,
+        "description": "Add16/s only on the unique phase3->4 transition (and optionally only on-time), never subsequentphase4. Total added return<=.32. This repairs first transition cliff only, does not reward post-done posture."
+      },
+      {
+        "name": "separately bounded valid-hold budget",
+        "maximum_cumulative_event_reward": 0.32,
+        "description": "If posture reinforcement is required after late done, allocate a remaining capped budget<=.32 across continued valid samples; additional state/reset correctness tests required."
+      }
+    ],
+    "not_recommended": "Do not alter200 arrival,8s speed gate,1s hold,24s horizon/gamma, or terminate late cases as successful solely to make reward ranking pass. Do not adopt a production reward solely from synthetic centered inference.",
+    "minimal_alternatives_scope": "One-shot/capped.32 alternatives optional; not required to replace a passingcontrolledphase4 extension."
+  },
+  "limitations": [
+    "Measured centered rows are formal_success_eligible=false and omit the formal2m approach; 200 native termination is a synthetic clock artifact, not formalsuccess.",
+    "Teacher absent diagnostic cached rates are not production full reward; on phase>=2 production anchor is mathematically gated0. Earlier approach production teacher costs remain unknown.",
+    "Full lower bound cannot be proved from allowed state constraints because negative torque/acceleration/action-change penalties are not globally bounded.",
+    "Stationary continuation and failure/idle comparisons are CPU mathematical scenarios, not newly simulated rollouts or population confidence claims."
+  ],
+  "timeout_audit": {
+    "result": "PASS finite-horizon24s cutoff; effective successor contribution zero",
+    "verified_actual_effective_configs": [
+      {
+        "label": "baseline",
+        "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\diagnostics\\lower-pair-baseline-20261002-1555\\lower-centered\\effective-config.json",
+        "sha256": "c5627f9f625db5dcee084d61790467c9cbd7f2026b9ec6e3c7c4220267565406",
+        "is_finite_horizon": true,
+        "episode_length_s": 24.0
+      },
+      {
+        "label": "lower-fixed",
+        "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\diagnostics\\lower-pair-lower-fixed-20261002-1603\\lower-centered\\effective-config.json",
+        "sha256": "19923849efed58b18bda6f044e163345eef02e99e511971e28604656350252eb",
+        "is_finite_horizon": true,
+        "episode_length_s": 24.0
+      }
+    ],
+    "native_threshold_controls": 1200,
+    "native_threshold_s": 24.0,
+    "native_returned_termination_signals": "time_out term => truncated=True; ManagerBasedRLEnv returns terminated,truncated,extras separately.",
+    "wrapper_result": "dones=(terminated|truncated).long =>1. extras time_outs generated only when not cfg.is_finite_horizon. Verified actual cfgTrue means no key from wrapper.",
+    "native_extras_source": "Base extras starts{}; native RL inserts log/final_obs, no time_outs. LoadShift src has no time_outs writes. Rough EpisodeEnv absorber can create allFalse time_outs for previousfinishedworlds.",
+    "ppo_process_env_step": "No time_outs key means no timeoutrewardcorrection. AllFalse roughkey gives gamma*value*False=0.",
+    "ppo_compute_returns": "done1=>next_is_not_terminal0; delta=r-Vcurrent; advantage=delta; return=r. nextcriticV and nextGAE contributions0.",
+    "zero_value_wording": "Critic tensor itself is not asserted0. Effective successorbootstrap and nextstepadvantage contributions are0.",
+    "control_rollout_boundary": "Healthy nondone32stepboundary can bootstrap; terminal24s cannot bootstrap reset nextepisode.",
+    "verification_scope": "ActualREADY cfgsnapshots and exact current source, CPUread-only; no GPU/nativeexecution."
+  },
+  "controlled_ranking_case_table": [
+    {
+      "case": "on-time supportedstop + valid1s hold",
+      "native_arrival": true,
+      "actual_termination": "arrived at firstphase4step",
+      "terminal_event": 200,
+      "ranking": "candidate controlled lowerprefix return70.11890/70.70856; highest among these controlledcomparators"
+    },
+    {
+      "case": "late supportedstop + valid1s hold + sustainedphase4",
+      "native_arrival": false,
+      "actual_termination": "time_out24s/1200controls ifnofailure; arrived neverfires",
+      "terminal_event": 0,
+      "ranking": "Controlled sameprefix + synthetic heldpose continuation 19.19129/19.90583; below matchedontime. Generic noncompletionupper47."
+    },
+    {
+      "case": "phase3 before/mid continuousvalidhold",
+      "native_arrival": "if firststop ontime",
+      "actual_termination": "phase4 afterremaining<=50controls; arrived if speedverified",
+      "terminal_event": 200,
+      "ranking": "discounted eventalone>=121>47; uninterruptedphase3 cannotpersist past1s"
+    },
+    {
+      "case": "break phase3hold, phase2 resetcycle",
+      "native_arrival": false,
+      "actual_termination": "time_out24s ifnevervalid1s; physicalfailure canterminate earlier",
+      "terminal_event": 0,
+      "ranking": "candidate fullreturn<=47, belowmatchedobservedontime70.12/70.71; invaliddeficits reduceupper"
+    },
+    {
+      "case": "stationary approachidle outside supportedstopcondition",
+      "native_arrival": false,
+      "actual_termination": "time_out24s ifnofailure",
+      "terminal_event": 0,
+      "ranking": "staticnogain/groundfeet fullrate<=-6.5/s;24s upper-12.9999; belowcontrolledontime"
+    },
+    {
+      "case": "stationary loweridle with holdingconditionfalse",
+      "native_arrival": false,
+      "actual_termination": "time_out24s ifnofailure; trulyready state progressesclock and cannotstayphase2",
+      "terminal_event": 0,
+      "ranking": "No potentialchange fullrate<=-.5/s;24s upper~-1. Withboundedpotentialgain,24supper<=15.00001; belowcontrolledontime."
+    },
+    {
+      "case": "lower unsafecontact/cargolost failure",
+      "native_arrival": false,
+      "actual_termination": "base_contact orcargo_lost immediately terminates",
+      "terminal_event": -200,
+      "ranking": "failed dockrewardinactive; trackingpositive<=1.5/s=>eventstepupper-199.97; belowontime. Idle-vs-failure ordering conditionalonnegativecosts."
+    }
+  ],
+  "controlled_scope": {
+    "common_prefix": "sameapproach/pose/action/reward prefix, teacherprefixidenticalcancels",
+    "poststop": "samephysicalposepath or explicitlysynthetic continuedhold; speedverification/arrival/phase4 extension are compared",
+    "excluded": "globaloptimality overdifferentphysicalpaths orallpossiblepolicies"
+  }
+}

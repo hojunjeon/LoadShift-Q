@@ -1,0 +1,360 @@
+{
+  "kind": "independent-source-exact-CPU-reward-bounds-not-a-physical-policy-test",
+  "current_production_hold_candidate_applied": false,
+  "candidate": "2.*(phase==3) -> 2.*((phase==3)|(phase==4))",
+  "gamma": 0.99,
+  "dt_s": 0.02,
+  "horizon_s": 24,
+  "finite_timeout_bootstrap": false,
+  "discount_half_life_s": 1.3793512787305686,
+  "effective_reward_weights": {
+    "track_lin_vel_xy_exp": 1.0,
+    "track_ang_vel_z_exp": 0.5,
+    "lin_vel_z_l2": -2.0,
+    "ang_vel_xy_l2": -0.05,
+    "dof_torques_l2": -2.5e-05,
+    "dof_acc_l2": -2.5e-07,
+    "action_rate_l2": -0.01,
+    "feet_air_time": 0.5,
+    "undesired_contacts": -1.0,
+    "flat_orientation_l2": -20.0,
+    "dof_pos_limits": 0.0,
+    "goal_progress": 10.0,
+    "arrived": 200.0,
+    "delivery_failure": -200.0,
+    "cargo_motion": -0.05,
+    "docking_progress": 8.0,
+    "supported_stop": 5.0,
+    "gait_anchor": 2.0,
+    "approach_time": -8.0,
+    "turn_error": -4.0
+  },
+  "cpu_checks": {
+    "feet_airtime_command_norms": [
+      0.0,
+      0.03999999910593033,
+      0.10000000149011612,
+      0.10010000318288803
+    ],
+    "feet_airtime_exact_raw": [
+      0.0,
+      0.0,
+      0.0,
+      3998.0
+    ],
+    "unclipped_raw_action_1000_weighted_step_example": -2400.0,
+    "cuda_initialized": false,
+    "simulation_imported": false
+  },
+  "phase3_or_candidate4_stationary_positive_upper_rate": 15.5,
+  "phase4_extension_delta_per_s": 16,
+  "phase4_total_docking_stationary_per_s": 14,
+  "lower_hold_positive_tail_upper": 30.99999999999997,
+  "potential_range": [
+    0,
+    2
+  ],
+  "discounted_active_suffix_potential_upper": 16,
+  "continuous_active_suffix_total_upper": 46.99999999999997,
+  "finite_tail_upper_table": [
+    {
+      "remaining_s": 1,
+      "steps": 50,
+      "stationary_upper": 12.244811918736362,
+      "with_max_potential_transient_upper": 28.24481191873636
+    },
+    {
+      "remaining_s": 2,
+      "steps": 100,
+      "stationary_upper": 19.65299742052988,
+      "with_max_potential_transient_upper": 35.65299742052988
+    },
+    {
+      "remaining_s": 8,
+      "steps": 400,
+      "stationary_upper": 30.443532848473573,
+      "with_max_potential_transient_upper": 46.44353284847357
+    },
+    {
+      "remaining_s": 15,
+      "steps": 750,
+      "stationary_upper": 30.98348959821748,
+      "with_max_potential_transient_upper": 46.98348959821748
+    },
+    {
+      "remaining_s": 24,
+      "steps": 1200,
+      "stationary_upper": 30.99982069383954,
+      "with_max_potential_transient_upper": 46.99982069383954
+    }
+  ],
+  "terminal_discount_table": [
+    {
+      "delay_s": 1,
+      "discount_factor": 0.6050060671375364,
+      "event_200_discounted": 121.00121342750727
+    },
+    {
+      "delay_s": 2,
+      "discount_factor": 0.3660323412732292,
+      "event_200_discounted": 73.20646825464584
+    },
+    {
+      "delay_s": 8,
+      "discount_factor": 0.017950553275045137,
+      "event_200_discounted": 3.5901106550090276
+    },
+    {
+      "delay_s": 10,
+      "discount_factor": 0.006570483042414603,
+      "event_200_discounted": 1.3140966084829206
+    },
+    {
+      "delay_s": 12,
+      "discount_factor": 0.0024050092913110673,
+      "event_200_discounted": 0.4810018582622135
+    },
+    {
+      "delay_s": 16,
+      "discount_factor": 0.0003222223628802337,
+      "event_200_discounted": 0.06444447257604674
+    },
+    {
+      "delay_s": 20,
+      "discount_factor": 4.317124741065786e-05,
+      "event_200_discounted": 0.008634249482131573
+    },
+    {
+      "delay_s": 24,
+      "discount_factor": 5.784069691292562e-06,
+      "event_200_discounted": 0.0011568139382585124
+    }
+  ],
+  "same_near_terminal_50_step_delay_event_plus_positive_upper_minus_immediate": -50.75397465375637,
+  "local_bound_assumptions": [
+    "common prefix and shared terminal physical penalties cancel",
+    "immediate branch phi change is shared or zero",
+    "delayed hold reset needs >=50 steps",
+    "phase>=2 active is continuous until absorbing failure/success/timeout",
+    "not a lower bound on immediate total reward"
+  ],
+  "same_path_delay_identity": "late-early = I_D-(1-gamma^D)*P+gamma^N*(gamma^D*H-200-r_terminal_physical)",
+  "same_path_delay_wins_condition": "P < [I_D+gamma^N*(gamma^D*H-200-r_terminal_physical)]/(1-gamma^D)",
+  "abstract_delay_counterexample": {
+    "physical_feasibility_tested": false,
+    "fork_episode_s": 8,
+    "extra_approach_s": 0.5,
+    "phase2_s": 12,
+    "phase3_s": 1,
+    "early_completion_s": 21,
+    "late_completion_s": 21.5,
+    "constant_phi_assumption": true,
+    "late_phase4_ticks_including_completion": 126,
+    "late_postcompletion_remaining_s": 2.5,
+    "threshold_P": -14.210530079881762,
+    "old_threshold_P": -14.326656804013822,
+    "new_only_ranking_inversion_interval_P": [
+      -14.326656804013822,
+      -14.210530079881762
+    ],
+    "near_threshold_control": {
+      "preterminal_discounted_P": -14.268593441947793,
+      "old_early": -13.974659611542803,
+      "old_late": -13.987560050395349,
+      "new_early": -13.974189293898272,
+      "new_late": -13.961288855045726
+    },
+    "examples": [
+      {
+        "net_phase2_rate_per_s": -0.5,
+        "preterminal_discounted_P": -0.9686017244919094,
+        "old_early_success_return": -0.6746678940869186,
+        "old_same_path_delayed_late_return": -3.6425424127264217,
+        "old_late_minus_early": -2.967874518639503,
+        "early_success_return": -0.6741975764423884,
+        "same_path_delayed_late_return": -3.6162712173767995,
+        "late_minus_early": -2.942073640934411,
+        "new_tail_effect_on_ranking": 0.025800877705091985,
+        "stationary_phase2_idle_remaining_16s": -0.9996777776371188
+      },
+      {
+        "net_phase2_rate_per_s": -10.0,
+        "preterminal_discounted_P": -19.922906547956984,
+        "old_early_success_return": -19.628972717551992,
+        "old_same_path_delayed_late_return": -18.38560555697983,
+        "old_late_minus_early": 1.2433671605721628,
+        "early_success_return": -19.628502399907465,
+        "same_path_delayed_late_return": -18.359334361630207,
+        "late_minus_early": 1.2691680382772574,
+        "new_tail_effect_on_ranking": 0.02580087770509465,
+        "stationary_phase2_idle_remaining_16s": -0.9996777776371188
+      },
+      {
+        "net_phase2_rate_per_s": -20.0,
+        "preterminal_discounted_P": -39.87480636213075,
+        "old_early_success_return": -39.58087253172576,
+        "old_same_path_delayed_late_return": -33.90461939303605,
+        "old_late_minus_early": 5.6762531386897095,
+        "early_success_return": -39.580402214081225,
+        "same_path_delayed_late_return": -33.87834819768642,
+        "late_minus_early": 5.702054016394804,
+        "new_tail_effect_on_ranking": 0.02580087770509465,
+        "stationary_phase2_idle_remaining_16s": -0.9996777776371188
+      }
+    ],
+    "interpretation": "Large negative-P examples already invert under old reward. Only the narrow interval is a new-reward algebraic inversion; physical feasibility remains untested."
+  },
+  "separate_agent_controlled_replay": {
+    "artifact": "hold-objective-replay.json",
+    "sha256": "128cbf3941b71e468b0816fd6b725f7e26836b617d1b7289927d6bf70344c304",
+    "table": {
+      "baseline": {
+        "on_time": {
+          "steps": 124,
+          "old_discounted": 70.02594082234462,
+          "candidate_discounted": 70.1188971405238
+        },
+        "late_valid_completion": {
+          "steps": 625,
+          "old_discounted": 9.908645734028603,
+          "candidate_discounted": 19.14441618886471
+        },
+        "before_phase3_delay_1s": {
+          "steps": 174,
+          "old_discounted": 43.129324873213875,
+          "candidate_discounted": 43.18556400969105
+        },
+        "mid_phase3_reset_delay_1s": {
+          "steps": 174,
+          "old_discounted": 42.94359226032551,
+          "candidate_discounted": 42.99983139680268
+        },
+        "before_phase3_invalid_stall_to_timeout": {
+          "steps": 825,
+          "old_discounted": 8.375217428049675,
+          "candidate_discounted": 8.375217428049675
+        },
+        "mid_phase3_invalid_reset_stall_to_timeout": {
+          "steps": 825,
+          "old_discounted": 1.4643328457393876,
+          "candidate_discounted": 1.4643328457393876
+        },
+        "lower_idle_unfolded_to_timeout": {
+          "steps": 825,
+          "old_discounted": -23.138782732915214,
+          "candidate_discounted": -23.138782732915214
+        },
+        "failure_immediate_unsafe": {
+          "steps": 1,
+          "old_discounted": -200.0037480418489,
+          "candidate_discounted": -200.0037480418489
+        }
+      },
+      "lower-fixed": {
+        "on_time": {
+          "steps": 124,
+          "old_discounted": 70.61560199239118,
+          "candidate_discounted": 70.70855831057037
+        },
+        "late_valid_completion": {
+          "steps": 625,
+          "old_discounted": 10.624277556468934,
+          "candidate_discounted": 19.860048011305043
+        },
+        "before_phase3_delay_1s": {
+          "steps": 174,
+          "old_discounted": 42.812323469410856,
+          "candidate_discounted": 42.86856260588803
+        },
+        "mid_phase3_reset_delay_1s": {
+          "steps": 174,
+          "old_discounted": 43.94848307130609,
+          "candidate_discounted": 44.00472220778327
+        },
+        "before_phase3_invalid_stall_to_timeout": {
+          "steps": 825,
+          "old_discounted": 5.287375656207341,
+          "candidate_discounted": 5.287375656207341
+        },
+        "mid_phase3_invalid_reset_stall_to_timeout": {
+          "steps": 825,
+          "old_discounted": 3.1045967075269014,
+          "candidate_discounted": 3.1045967075269014
+        },
+        "lower_idle_unfolded_to_timeout": {
+          "steps": 825,
+          "old_discounted": -23.138782732915214,
+          "candidate_discounted": -23.138782732915214
+        },
+        "failure_immediate_unsafe": {
+          "steps": 1,
+          "old_discounted": -200.0037480418489,
+          "candidate_discounted": -200.0037480418489
+        }
+      }
+    },
+    "limitations": "measured centered phase2 pose path plus synthetic clock/delay/stall/failure/constant-tail transformations; not full2m or new physical rollout"
+  },
+  "recommendation_current_bundle": "Keep existing hold reward unchanged. Resume only approved lower correction; no one-shot credit absent causal need. Global lack of proof alone is a limitation, not an absolute operational blocker.",
+  "failure_scope": "failure event=-200, all other failure events nonpositive; global ordering still depends on prior path costs/time",
+  "alternative_for_parent_review_only": {
+    "minimal_extra_bonus_budget": "one-time phase4 transition credit, no recurrent new tail; coefficient unapproved",
+    "limitation": "retains original late phase3 loiter-vs-done incentive; does not itself preserve postdone physical holding",
+    "stronger_objective_preservation": "replace recurrent phase3/4 readiness credit with gamma-correct bounded hold potential F=gamma*Phi(next)-Phi(current), Phi=0 at every absorbing success/failure/24s terminal",
+    "limitation_2": "broader separate experiment; original running penalties/discount still need review; no one scalar guarantees every successful physical trajectory dominates every failure"
+  },
+  "sources": {
+    "delivery": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\isaac\\delivery.py",
+      "sha256": "cd1f211fd24ffeb95a75c747a45b422128d8e063bc8affe413f8389856e8a772"
+    },
+    "docking": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\docking.py",
+      "sha256": "a3b4b8e55ab8b4eaf3ca58b29c5b2eb5ec19b59cd46911762321f68af0564a5e"
+    },
+    "mission": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\mission_speed.py",
+      "sha256": "9e4a447289495813e0f6321748d991b9f8fa3a2fa1a2d2ab1f723b68d5d77ae5"
+    },
+    "ppo": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\src\\loadshift_q\\isaac\\rsl_rl_cfg.py",
+      "sha256": "afcc01a81944dff995dab9c61aa3de2d01ec4ce2f313ef0645da9898dcec62df"
+    },
+    "workflow": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\scripts\\delivery_workflow.py",
+      "sha256": "b8476ebb29db3503dee7ee11dd8f807159b9f2e084326cbf1bafe438ebd285bd"
+    },
+    "profile": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\configs\\gui_learning.json",
+      "sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44"
+    },
+    "base_cfg": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\core\\velocity\\velocity_env_cfg.py",
+      "sha256": "4eb55bbf170ffd8b4277c35b9bdb9e6924dc884d53e4bb1c016b48200dd69c0f"
+    },
+    "flat_cfg": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\contrib\\velocity\\config\\anymal_c\\flat_env_cfg.py",
+      "sha256": "93faefd705d2e80ca5c5fad53e1532cea5bf59162f766159362c3ea03d53c790"
+    },
+    "feet": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_tasks\\isaaclab_tasks\\core\\velocity\\mdp\\rewards.py",
+      "sha256": "ae4c49023940a8e9e1a67df75ea52853c8ee1736d09fb4db376821b592955cac"
+    },
+    "native_rewards": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\mdp\\rewards.py",
+      "sha256": "c255aa64cd7701574dd2ead3b1fc820d8af180deb1c1667427b758a58680d86b"
+    },
+    "reward_manager": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\managers\\reward_manager.py",
+      "sha256": "2ff82f8e385593e4c2206446ab4ef8de7c72dc0ef444f3e02f60df321d71919e"
+    },
+    "wrapper": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab_rl\\isaaclab_rl\\rsl_rl\\vecenv_wrapper.py",
+      "sha256": "95744e3fe1f4199e3b5fc815128df5f98759dd88339d9e964292b841650a2dc4"
+    },
+    "native_env": {
+      "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\source\\isaaclab\\isaaclab\\envs\\manager_based_rl_env.py",
+      "sha256": "cfeefa64d6c3171696119031d7570fca05f6c6335dac435446004fcb9994ee05"
+    }
+  }
+}
