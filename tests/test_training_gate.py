@@ -21,7 +21,7 @@ def test_boundaries_are_absolute():
     assert scenario_seed(42,7,"train")==scenario_seed(42,7,"train")
     assert len({scenario_seed(42,i,s) for i in range(100) for s in ("train","evaluation")})==200
     assert needs_correction([dict(distance=2.,arrived=False)]*9) is None
-    assert needs_correction([dict(distance=2.,arrived=False)]*10)
+    assert needs_correction([dict(distance=2.,mission_distance=2.,arrived=False)]*10)
     assert needs_correction([dict(distance=.2,arrived=True)]*10) is None
     assert needs_correction([dict(distance=.2,arrived=False,body_contact=True,roll_deg=20)]*10)
 
@@ -73,7 +73,7 @@ def test_recovery_command_reaches_training_from_update_320_without_exam(mode,tmp
     assert observed["start_completed"]==320 and observed["episode_start"]==16
     assert observed["recovery_attempts"]==28 and observed["seed"]==42
     assert observed["source"]==(teacher if mode=="correct" else checkpoint)
-    assert observed["learning_rate"]==.0001 and observed["run"].parent==run
+    assert observed["learning_rate"]==.0001 and observed["run"].parent==run.parent
 
 def test_video_cannot_override_failure_or_wrong_checkpoint(tmp_path):
     video=tmp_path/"test.mp4";video.write_bytes(b"evidence fixture, not a real simulation")
@@ -95,7 +95,7 @@ def test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_
     video=tmp_path/"fixture.mp4";video.write_bytes(b"fixture only")
     trials=[dict(round=r,seed=i,scenario=dict(level=level,seed=i),video=str(video),video_sha256=digest(video),
         success=True,fall=False,cargo_loss=False,final_distance=.1,max_tilt_deg=5.,duration_s=15.,recording=dict(complete=True),
-        docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,
+        docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,docking_contract="belly-near-ground-v2",belly_clearance_m=.08,
         approach_time_s=4.,approach_deadline_s=approach_deadline(level),speed_verified=True)
         for i,(r,level) in enumerate(exam_schedule(4))]
     report=dict(schema=SCHEMA,level=4,completed_updates=10000,evidence_scope=FULL_SWEEP,gate_scope=FULL_SWEEP,freeze_sha256="fixture",
@@ -107,7 +107,8 @@ def test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_
         return promotion_gate(report,review)
     assert [(r,level+1) for r,level in exam_schedule(4)]==[(0,i) for i in range(1,6)]+[(1,i) for i in range(1,6)]
     assert check()
-    for count in (500,5000,9999,10001,10500):report["completed_updates"]=count;assert not check()
+    for count in (499,9999,10001):report["completed_updates"]=count;assert not check()
+    for count in (500,5000,10500):report["completed_updates"]=count;assert check()
     report["completed_updates"]=20000;assert check()  # every later sweep boundary stays eligible
     report["completed_updates"]=10000
     # A perfect 500n current-stage report with a passing review still cannot certify promotion.
@@ -133,28 +134,28 @@ def test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_
     trials[-1]["hold_s"]=1.02;trials[-1]["seed"]=trials[0]["seed"];assert not check()
 
 
-def test_evidence_boundaries_never_end_training_and_sweep_every_10000():
+def test_evidence_boundaries_never_end_training_and_sweep_every_500():
     schedule=Schedule()
     due={n:schedule.scopes(n) for n in range(0,30001)}
-    assert due[0]==() and due[499]==() and due[500]==(CURRENT_STAGE,) and due[10500]==(CURRENT_STAGE,)
-    assert due[10000]==due[20000]==due[30000]==(CURRENT_STAGE,FULL_SWEEP)
+    assert due[0]==() and due[499]==() and due[500]==(FULL_SWEEP,) and due[10500]==(FULL_SWEEP,)
+    assert due[10000]==due[20000]==due[30000]==(FULL_SWEEP,)
     assert [n for n,scopes in due.items() if scopes]==list(range(500,30001,500))
-    assert [n for n,scopes in due.items() if FULL_SWEEP in scopes]==[10000,20000,30000]
+    assert [n for n,scopes in due.items() if FULL_SWEEP in scopes]==list(range(500,30001,500))
     assert [schedule.next(n) for n in (0,499,500,10000)]==[500,500,1000,10500]
-    assert [schedule.next(n,FULL_SWEEP) for n in (0,9999,10000)]==[10000,10000,20000]
+    assert [schedule.next(n,FULL_SWEEP) for n in (0,9999,10000)]==[500,10000,10500]
     assert Schedule(2,4,smoke=True).scopes(4)==(CURRENT_STAGE,FULL_SWEEP)
     for interval,sweep in ((0,500),(500,750),(1000,500)):
         with pytest.raises(ValueError):Schedule(interval,sweep)
 
 
-def test_500_evidence_is_current_stage_only_and_10000_is_all_stage_twice_with_fresh_seeds():
+def test_500_evidence_is_all_stage_twice_with_fresh_seeds():
     assert mission_schedule(CURRENT_STAGE,4)==[(0,4),(1,4)]
     assert mission_schedule(FULL_SWEEP,4)==exam_schedule(4) and len(mission_schedule(FULL_SWEEP,4))==10
     assert mission_schedule(FULL_SWEEP,0)==[(0,0),(1,0)]
     with pytest.raises(ValueError):mission_schedule("elsewhere",1)
     schedule=Schedule()
-    assert gate_scope(schedule,CURRENT_STAGE,500)=="current-stage-evidence" and gate_scope(schedule,FULL_SWEEP,10000)==FULL_SWEEP
-    assert gate_scope(schedule,FULL_SWEEP,500)=="diagnostic" and gate_scope(schedule,CURRENT_STAGE,501)=="diagnostic"
+    assert gate_scope(schedule,CURRENT_STAGE,500)=="diagnostic" and gate_scope(schedule,FULL_SWEEP,10000)==FULL_SWEEP
+    assert gate_scope(schedule,FULL_SWEEP,500)==FULL_SWEEP and gate_scope(schedule,CURRENT_STAGE,501)=="diagnostic"
     assert gate_scope(schedule,FULL_SWEEP,10000,frozen=False)=="diagnostic"
     assert gate_scope(Schedule(2,4,smoke=True),FULL_SWEEP,4)=="smoke-diagnostic"
     assert gate_scope(schedule,CURRENT_STAGE,500,baseline=True)=="baseline-gait"

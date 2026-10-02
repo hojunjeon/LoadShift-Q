@@ -1,21 +1,41 @@
 # 학습 산출물 경로
 
-현재 실행의 실제 루트는 `runs/delivery/active-run.json`의 `run`이다. 새 실행은 자기 루트에 `artifact-paths.json`을 남긴다. 오래된 폴더나 resource/GUI 진단 실행을 실제 학습으로 선택하지 않는다.
+재시작을부모폴더안에넣지않는다. active-run.json의run이현재실행이고,각run/artifact-paths.json이생성·게시경로기준이다. manifest/lineage의source_run으로과거실행을찾고session_id는재시작/승급에도같다.
 
-| 산출물 | 실제 실행 루트 기준 경로 |
-|---|---|
-| 단계별 500n 동결 정책 | `model_<N>.pt` |
-| 동결 정책의 생성 기록 | `model_<N>/freeze.json` |
-| 해당 단계 2회 전체 영상 | `model_<N>/current-stage/trial-0/mission_0000.mp4`, `trial-1/mission_0000.mp4` |
-| 수치가 표시된 영상 | 같은 trial의 `mission-labeled.mp4` |
-| 시계열·수치 | 같은 trial의 `timeseries.json`, scope의 `evaluation.json` |
-| 완료 표지·해시 | scope의 `READY.json` — 없으면 아직 완성된 증거가 아니다 |
-| 10000n 이전 단계 두 순회 | `model_<N>/full-sweep/trial-<i>/` — 단계 1..현재, 다시 1..현재 |
-| 실제 GPU GUI | `viewer-status.json`, `gui-preview.png` — 학습PID·선택env 상태·native frame |
-| 폐기된 CPU 재생 파일 | 기존 `gui/live-policy.pt`는 과거 기록이며 현재 실행·심사·복구에 사용하지 않는다 |
-| 교정·중단 저장 | `interrupt_<N>.pt` — 경계 파일로 이름을 바꾸지 않는다 |
-| Git 보관 | `artifacts/training/<run-name>/stage_<S>/model_<N>/` + `publication.json` |
+## 사용자가 볼 게시 산출물
 
-원본은 실행 폴더에 보존한다. 동결 pt는 먼저 pending으로 게시할 수 있고, 영상·시계열은 READY와 원본 SHA-256을 확인한 뒤 추가 게시한다. `.partial-*` 실패 기록도 원본에 보존하며 성공으로 포장하지 않는다. 현재 실제 학습은 사용자 중단 상태이므로 이번 수정으로 새 정식 500n 산출물이 생긴 것은 아니다.
+현재세션: **artifacts/training/20261001-143859/**
 
-0m낮추기진단은 `<run>/diagnostic-warm-lowering/current-stage`와 `artifacts/training/<run-name>/stage_1/diagnostic-warm-lowering`다. 경계pt/정식2m/승급증거가아니다. 현재학습은active-run.json의correct-3000 실행이며 위의과거중단문구는현재상태가아니다.
+```text
+20261001-143859/
+  archive-migration.json
+  stage_1/
+    model_500/ ... model_6500/
+    model_7000/
+      model_7000.pt
+      freeze.json
+      publication.json
+      full-sweep/
+        evaluation.json / READY.json / visual-review.json / gate.json
+        trial-0/ mission_0000.mp4 / mission-labeled.mp4 / timeseries.json
+        trial-1/ mission_0000.mp4 / mission-labeled.mp4 / timeseries.json
+  stage_2/ model_500/ ...
+```
+
+N은단계별완료PPO다. 각500마다전단계두순회이고현재단계영상도포함된다. 새실행은full-sweep하나만생성한다. 과거model500..6500의current-stage증거는그당시원본형식·SHA그대로같은세션에모은다. 파일별원본run/SHA/크기는publication.json,이전보관경로→새경로는archive-migration.json에있다. 과거증거를새500승급증거로재해석하지않는다.
+
+## 실행 중 원본
+
+```text
+runs/delivery/
+  active-run.json
+  continue-s1-u6791-<id>/
+    state.json / manifest.json / artifact-paths.json / viewer-status.json
+    gui-preview.png
+    model_7000.pt
+    model_7000/ freeze.json / full-sweep/...
+    interrupt_<N>.pt
+  stage-2-<id>/ ...
+```
+
+실행들은형제폴더다. 현재정책을정정할때그폴더안에또다른continue폴더를만들지않는다. 과거nestedruns는원본해시·계보기록이며새출력은그안에쓰지않는다. 원본동결pt/READY완료영상만게시,ptpending먼저/영상완료추가,원본보존·해시대조. GUIframe/0m진단/interrupt는정식500미션을대체하지않는다. Trainlog=실제학습변경,devlog=구현,하트비트결과=runJSON이다.

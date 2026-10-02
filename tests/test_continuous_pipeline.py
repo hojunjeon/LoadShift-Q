@@ -324,13 +324,13 @@ def test_resume_resets_only_the_stage_counter_and_carries_the_lineage(workflow,t
     assert (seen["level"],seen["start_completed"],seen["recovery_attempts"])==(1,0,0)  # stage counter and same-stage recovery count reset here only
     assert (seen["episode_start"],seen["seed"],seen["cargo_mass"],seen["distance"])==(28,7,6.,2.)
     assert seen["source"]==run/"interrupt_9.pt" and seen["pretrained"] is False
-    assert seen["run"].parent==run and seen["run"].name.startswith("stage-2-")
+    assert seen["run"].parent==workflow.ROOT/"runs/delivery" and seen["run"].name.startswith("stage-2-")
     entry=seen["stage_entry"]
     assert entry["start_relation"]=="later-than-certified" and entry["certified_stage_updates"]==4 and entry["previous_stage_updates"]==9
     assert entry["certified_checkpoint_sha256"]==digest(run/"model_4.pt") and entry["start_checkpoint_sha256"]==digest(run/"interrupt_9.pt")
     handoff=read_json(run/"stage-handoff.json")
     assert handoff["start"]["updates_after_certified"]==5  # provenance written for the record
-    assert (seen["schedule"].interval,seen["schedule"].sweep,seen["schedule"].smoke)==(500,10000,False)
+    assert (seen["schedule"].interval,seen["schedule"].sweep,seen["schedule"].smoke)==(500,500,False)
     # The handoff names the run that consumed it, and only now (valid handoff, child folder made) the unlock is committed.
     assert handoff["consumed_by"]==str(seen["run"])
     curriculum=read_json(curriculum_path(tmp_path))
@@ -367,7 +367,7 @@ def sweep_evidence(workflow,tmp_path,scope=FULL_SWEEP,count=10000,level=1):
         trials.append(dict(round=round_index,seed=100+index,scenario=dict(level=stage,seed=100+index),video=f"trial-{index}/mission-labeled.mp4",
             video_sha256=digest(trial/"mission-labeled.mp4"),timeseries=f"trial-{index}/timeseries.json",timeseries_sha256=digest(trial/"timeseries.json"),
             success=True,fall=False,cargo_loss=False,final_distance=.1,max_tilt_deg=5.,duration_s=15.,recording=dict(complete=True),
-            docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,approach_time_s=4.,approach_deadline_s=approach_deadline(stage),speed_verified=True))
+            docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,docking_contract="belly-near-ground-v2",belly_clearance_m=.08,approach_time_s=4.,approach_deadline_s=approach_deadline(stage),speed_verified=True))
     report=dict(schema=SCHEMA,pipeline=PIPELINE,evidence_scope=scope,gate_scope=gate_scope(Schedule(),scope,count),checkpoint=str(pt),checkpoint_name=pt.name,
         checkpoint_sha256=digest(pt),freeze_sha256=digest(freeze_path),level=level,stage=level+1,baseline=False,trials=trials,completed_updates=count,
         counter_scope="stage",smoke=False,boundary_interval=500,sweep_interval=10000)
@@ -378,15 +378,15 @@ def sweep_evidence(workflow,tmp_path,scope=FULL_SWEEP,count=10000,level=1):
         "reviewer":"agent","evidence":["full clips watched"]})
     return run,evidence,report
 
-def test_review_and_promote_accept_only_the_reviewed_10000_full_sweep(workflow,tmp_path,monkeypatch,capsys):
-    run,evidence,report=sweep_evidence(workflow,tmp_path)
+def test_review_and_promote_accept_the_reviewed_500_full_sweep(workflow,tmp_path,monkeypatch,capsys):
+    run,evidence,report=sweep_evidence(workflow,tmp_path,count=500)
     unlocked_curriculum(tmp_path,1)
     write_control(run,"stop")  # a standing human stop must survive a promotion request
     run_cli(workflow,monkeypatch,"review","--run",str(evidence))
     gate=read_json(evidence/"gate.json")
     assert gate["passed"] is True and gate["scope"]==FULL_SWEEP and gate["promotion_eligible_scope"] and gate["evidence_verified"]
     capsys.readouterr()
-    run_cli(workflow,monkeypatch,"promote","--run",str(run/"model_10000"/FULL_SWEEP))
+    run_cli(workflow,monkeypatch,"promote","--run",str(run/"model_500"/FULL_SWEEP))
     printed=last_json(capsys)
     assert printed["passed"] is True and printed["target_run"]==printed["resume_run"]==str(run.resolve()) and printed["live_process"] is False
     assert printed["human_stop"] is True and printed["control_action"]=="stop" and printed["unlock"].startswith("pending")
@@ -1770,19 +1770,19 @@ def test_artifact_paths_name_every_generation_path_absolutely_and_the_manifest_l
     assert paths["run"]==str(root) and Path(paths["run"]).is_absolute() and paths["run_name"]=="pathrun" and (paths["stage"],paths["start_completed"])==(1,1500)
     assert paths["frozen_checkpoint"]==str(root/"model_{N}.pt") and paths["freeze_record"]==str(root/"model_{N}"/"freeze.json")  # the frozen layout, unchanged
     for scope in (CURRENT_STAGE,FULL_SWEEP):
-        base=root/"model_{N}"/scope
+        base=root/"model_{N}"/FULL_SWEEP  # the current-stage missions are included in the one sweep
         assert (paths[scope]["dir"],paths[scope]["ready"],paths[scope]["evaluation"])==(str(base),str(base/"READY.json"),str(base/"evaluation.json"))
         assert paths[scope]["video"]==str(base/"trial-{i}"/"mission-labeled.mp4") and paths[scope]["timeseries"]==str(base/"trial-{i}"/"timeseries.json")
         assert paths[scope]["raw_video"]==str(base/"trial-{i}"/"mission_0000.mp4")
     assert (paths[CURRENT_STAGE]["trials"],paths[FULL_SWEEP]["trials"])==(2,2)
-    nxt=paths["next_boundary"];assert (nxt["stage_updates"],nxt["checkpoint"],nxt["full_sweep_dir"])==(2000,str(root/"model_2000.pt"),str(root/"model_10000"/FULL_SWEEP))
-    gui=paths["gui"];assert gui["nonboundary"] is True and gui["live_policy"]==str(root/"gui"/"live-policy.pt") and gui["first_frame"]==str(root/"gui-preview.png")
+    nxt=paths["next_boundary"];assert (nxt["stage_updates"],nxt["checkpoint"],nxt["full_sweep_dir"])==(2000,str(root/"model_2000.pt"),str(root/"model_2000"/FULL_SWEEP))
+    gui=paths["gui"];assert gui["source"]=='actual GPU batch' and gui["policy_replay"] is False and gui["first_frame"]==str(root/"gui-preview.png")
     assert gui["viewer_status"]==str(root/"viewer-status.json") and paths["interrupt_checkpoint"]==str(root/"interrupt_{N}.pt")
     assert paths["git_archive_relative"]=="artifacts/training/pathrun/stage_1/model_{N}/" and paths["git_archive"].startswith(str(tmp_path/"artifacts"/"training"/"pathrun"))
     manifest=read_json(run/"manifest.json");assert manifest["artifact_paths"]==str(root/"artifact-paths.json") and manifest["evidence_index"]==str(root/"evidence-index.json")
-    assert manifest["live_preview"]["gpu_jobs"]==1 and manifest["live_preview"]["nonboundary"] is True and manifest["retry_episode"] is None
+    assert manifest["live_gui"]["gpu_jobs"]==1 and manifest["live_gui"]["policy_replay"] is False and manifest["retry_episode"] is None
     stage3=SimpleNamespace(folder=run,args=SimpleNamespace(level=2,start_completed=0),schedule=Schedule())  # a full sweep covers stages 1..current twice
-    deep=workflow.Trainer.artifact_paths(stage3);assert (deep["stage"],deep[CURRENT_STAGE]["trials"],deep[FULL_SWEEP]["trials"])==(3,2,6)
+    deep=workflow.Trainer.artifact_paths(stage3);assert (deep["stage"],deep[CURRENT_STAGE]["trials"],deep[FULL_SWEEP]["trials"])==(3,6,6)
 
 def test_the_live_policy_is_a_nonboundary_pair_the_viewer_can_verify_and_recovery_cannot_see(workflow,viewer,tmp_path,capsys):
     trainer,folder,log=fake_trainer(workflow,tmp_path,Schedule(2,4),start=4);trainer.prepare();trainer.completed=4

@@ -27,7 +27,8 @@ INTENT=("walking to the circle","stopping on three or more feet","folding legs t
 
 def goal_progress(env):
     env.distance=torch.linalg.vector_norm((env.goal-env.scene["robot"].data.root_link_pos_w.torch)[:,:2],dim=-1)
-    return (env.previous_distance-env.distance)/env.step_dt
+    # Reward real approach progress; lowering must not be encouraged to crawl around the circle.
+    return (env.previous_distance-env.distance)/env.step_dt*(env.dock.phase<2)
 
 
 def arrived(env):
@@ -234,7 +235,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         cmd.rel_standing_envs=0.
         cmd.resampling_time_range=(100.,100.)
         cmd.ranges.lin_vel_x=cmd.ranges.lin_vel_y=cmd.ranges.ang_vel_z=(0.,0.)
-        self.rewards.goal_progress=RewardTermCfg(func=goal_progress,weight=.2)
+        self.rewards.goal_progress=RewardTermCfg(func=goal_progress,weight=10.)
         self.rewards.arrived=RewardTermCfg(func=arrival_reward,weight=200.)
         self.rewards.delivery_failure=RewardTermCfg(func=failure_reward,weight=-200.)
         self.rewards.cargo_motion=RewardTermCfg(func=cargo_motion,weight=-.05)

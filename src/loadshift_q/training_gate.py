@@ -13,7 +13,7 @@ SCHEMA = "delivery49-bellydock-v2"
 PIPELINE = "continuous-stage-v1"
 STAGE_COUNT = 9
 BOUNDARY_INTERVAL = 500
-SWEEP_INTERVAL = 10000
+SWEEP_INTERVAL = BOUNDARY_INTERVAL
 CURRENT_STAGE = "current-stage"
 FULL_SWEEP = "full-sweep"
 FRAME_SIZE = (1280,720)
@@ -38,7 +38,9 @@ class Schedule:
     def scopes(self, completed):
         """Evidence kinds due at exactly this stage-local update count."""
         if completed<=0 or completed%self.interval:return ()
-        return (CURRENT_STAGE,FULL_SWEEP) if completed%self.sweep==0 else (CURRENT_STAGE,)
+        if completed%self.sweep:return (CURRENT_STAGE,)
+        # One sweep already contains the current stage twice; don't simulate duplicate missions.
+        return (FULL_SWEEP,) if self.sweep==self.interval else (CURRENT_STAGE,FULL_SWEEP)
 
     def next(self, completed, scope=CURRENT_STAGE):
         if completed<0:raise ValueError("completed updates must be nonnegative")
@@ -372,20 +374,33 @@ def run_operation(folder):
         if isinstance(record,dict) and record.get("operation"):return record["operation"]
     return Path(folder).name.split("-")[0]
 
+def parent_run(folder):
+    """Explicit source for flat restarts; legacy runs used the containing directory."""
+    folder=Path(folder).resolve()
+    for name in ("lineage.json","manifest.json"):
+        record=read_json(folder/name,{}) or {}
+        if record.get("source_run"):return Path(record["source_run"]).resolve()
+    return folder.parent if run_operation(folder) in RESTARTS else None
+
+def session_name(folder):
+    record=read_json(Path(folder)/"manifest.json",{}) or {}
+    return record.get("session_id") or lineage_runs(folder)[-1].name
+
 def descends(certified_run, live_run, live_operation):
     """True when `live_run` continues the policy certified in `certified_run`: the same run, or nested `continue` runs.
 
     Restarts nest inside the run they continue. A `correct` rollback (or a run of unknown origin) in between means the live
     policy is not a descendant of the tested one, so its certificate cannot start the next stage.
     """
-    certified=Path(certified_run).resolve();live=Path(live_run).resolve()
-    if live==certified:return True
-    if certified not in live.parents:return False
-    operations=[live_operation]
-    for ancestor in live.parents:
-        if ancestor==certified:break
-        operations.append(run_operation(ancestor))
-    return all(operation=="continue" for operation in operations)
+    certified=Path(certified_run).resolve();live=Path(live_run).resolve();seen=set()
+    operation=live_operation
+    while live is not None and live not in seen:
+        if live==certified:return True
+        seen.add(live)
+        if operation!="continue":return False
+        live=parent_run(live)
+        if live is not None:operation=run_operation(live)
+    return False
 
 RESTARTS = ("continue","correct")
 
@@ -397,10 +412,14 @@ def same_stage_descendants(run):
             if (child/"state.json").is_file() or (child/"manifest.json").is_file():
                 found.append(child);walk(child)
     walk(run)
+    root=next((p for p in Path(run).resolve().parents if p.name=="delivery"),Path(run).resolve().parent)
+    for candidate in root.iterdir():
+        if candidate.is_dir() and candidate!=Path(run).resolve() and run_operation(candidate) in RESTARTS:
+            if Path(run).resolve() in lineage_runs(candidate)[1:]:found.append(candidate)
     def created(path):
         tail=path.name.rsplit("-",1)[-1]
         return int(tail) if tail.isdigit() else path.stat().st_mtime_ns
-    return sorted(found,key=created)
+    return sorted(set(found),key=created)
 
 def newest_same_stage_run(run):
     """(newest run of this stage at or below `run`, whether its policy continues the certified one)."""
@@ -411,10 +430,10 @@ def newest_same_stage_run(run):
 def lineage_runs(source_run):
     """The source run and the same-stage runs it restarted from, nearest first: where earlier frozen checkpoints and their evidence live."""
     runs=[];folder=Path(source_run).resolve()
-    while (folder/"state.json").is_file() or (folder/"manifest.json").is_file():
+    while folder is not None and folder not in runs and ((folder/"state.json").is_file() or (folder/"manifest.json").is_file()):
         runs.append(folder)
         if folder.name.split("-")[0] not in RESTARTS:break
-        folder=folder.parent
+        folder=parent_run(folder)
     return runs
 
 def pending_evidence(runs, level, smoke=False):
@@ -582,7 +601,7 @@ def approach_on_time(t):
     return deadline==approach_deadline(level) and 0<time_s<=deadline
 
 def promotion_gate(report,review,base=None):
-    """Only a reviewed 10000n full sweep of one frozen policy (stages 1..current twice, fresh seeds), every approach on time, can certify promotion."""
+    """Only a reviewed 500n full sweep of one frozen policy, every approach on time, can certify promotion."""
     if not combined_gate(report,review,base):return False
     if report.get("schema")!=SCHEMA or report.get("baseline") or report.get("smoke"):return False
     manual=report.get("manual_promotion_exam") is True and report.get("gate_scope")=="manual-full-sweep"

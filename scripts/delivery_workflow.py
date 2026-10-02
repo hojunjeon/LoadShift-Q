@@ -21,7 +21,7 @@ from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CU
     recovery_metadata,stage_counter,mission_schedule,evidence_seeds,gate_scope,drain_evidence,write_ready,verify_frozen_evidence,locate_checkpoint,
     scan_evidence,promotion_request,descends,stage_handoff,stage_entry,replace,stamp,jsonable,
     human_stop,stamp_user_stop,unlock_level,curriculum_with_pending,curriculum_committed,same_stage_descendants,newest_same_stage_run,lineage_runs,pending_evidence,
-    combined_latest,run_has_progress,handoff_consumer,mark_consumed)
+    combined_latest,run_has_progress,handoff_consumer,mark_consumed,session_name)
 
 PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/IsaacLab/PretrainedCheckpoints/rsl_rl/Isaac-Velocity-Flat-Anymal-C-v0/checkpoint.pt"
 _shared_visualizer=None
@@ -810,7 +810,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
 class Trainer:
     """Persistent stage-local PPO loop on one GPU. Only a human stop, an applied repair or an applied stage change ends it.
 
-    Every stage-local update count that the schedule marks (500n; 10000n adds the sweep) freezes model_N.pt and generates
+    Every stage-local update count that the schedule marks (500n full sweep) freezes model_N.pt and generates
     evidence from that exact file on the same GPU, then learning continues. Evidence failures are recorded and retried.
     """
     def __init__(self,args,folder,checkpoint,pretrained=False):
@@ -865,6 +865,7 @@ class Trainer:
         write_json(self.folder/"manifest.json",{"schema":SCHEMA,"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
             "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "retry_episode":getattr(args,"retry_episode",None),
@@ -985,13 +986,13 @@ class Trainer:
         return {"schema":SCHEMA,"pipeline":PIPELINE,"kind":"artifact-paths","run":str(run),"run_name":run.name,"stage":args.level+1,"level":args.level,
             "counter_scope":"stage","start_completed":start,"written_at":stamp(),
             "frozen_checkpoint":str(run/"model_{N}.pt"),"freeze_record":str(run/"model_{N}"/"freeze.json"),"interrupt_checkpoint":str(run/"interrupt_{N}.pt"),
-            CURRENT_STAGE:scope(CURRENT_STAGE),FULL_SWEEP:scope(FULL_SWEEP),
-            "next_boundary":{"stage_updates":following,"checkpoint":str(run/f"model_{following}.pt"),"current_stage_dir":str(run/f"model_{following}"/CURRENT_STAGE),
+            CURRENT_STAGE:scope(FULL_SWEEP if self.schedule.interval==self.schedule.sweep else CURRENT_STAGE),FULL_SWEEP:scope(FULL_SWEEP),
+            "next_boundary":{"stage_updates":following,"checkpoint":str(run/f"model_{following}.pt"),"current_stage_dir":str(run/f"model_{following}"/(FULL_SWEEP if self.schedule.interval==self.schedule.sweep else CURRENT_STAGE)),
                 "full_sweep_dir":str(run/f"model_{self.schedule.next(start,FULL_SWEEP)}"/FULL_SWEEP)},
             "state":str(run/"state.json"),"manifest":str(run/"manifest.json"),"evidence_index":str(run/"evidence-index.json"),
             "gui":{"source":"actual GPU batch","selected_env":0,"viewer_status":str(run/"viewer-status.json"),"first_frame":str(run/"gui-preview.png"),"separate_physics":False,"policy_replay":False},
-            "git_archive":str(ROOT/"artifacts/training"/run.name/f"stage_{args.level+1}"/"model_{N}")+os.sep,
-            "git_archive_relative":f"artifacts/training/{run.name}/stage_{args.level+1}/model_{{N}}/",
+            "git_archive":str(ROOT/"artifacts/training"/(getattr(args,"session_id",None) or run.name)/f"stage_{args.level+1}"/"model_{N}")+os.sep,
+            "git_archive_relative":f"artifacts/training/{getattr(args,'session_id',None) or run.name}/stage_{args.level+1}/model_{{N}}/",
             "formal_evidence_root":"model_{N}/<scope> of this one run root; no other default folder receives boundary evidence"}
 
     def write_artifact_paths(self):
@@ -1037,6 +1038,7 @@ class Trainer:
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
             "boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},"smoke":self.schedule.smoke,
+            "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None)}
 
     def init_durable(self,raw_count=None):
@@ -1240,6 +1242,7 @@ class Trainer:
                 status="awaiting_correction";reason=f"Stage handoff could not be formed: {exc}"
         if traceback_text:extra["error_traceback"]=traceback_text[-4000:]
         write_json(self.folder/"lineage.json",{"source_checkpoint":str(args.checkpoint or ROOT/"assets/pretrained/anymal-c-flat-official.pt"),
+            "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "source_sha256":self.source_hash,"completed_updates":completed,"level":args.level,"stage":args.level+1,"counter_scope":"stage",
             "learning_rate":args.learning_rate,"operation":args.mode,"recovery_attempts":args.recovery_attempts,
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
@@ -1358,7 +1361,7 @@ def promotion_run(path):
     path=Path(path).resolve()
     for candidate in (path,path.parent,path.parent.parent):
         if (candidate/"promotion-request.json").is_file():return candidate
-    raise ValueError("No promotion request found; promote a reviewed 10000-update full sweep first")
+    raise ValueError("No promotion request found; promote a reviewed 500-update full sweep first")
 
 def load_handoff(run):
     """Validated stage handoff of a promoted run: the live pipeline's own record, else derived from its latest saved checkpoint."""
@@ -1424,7 +1427,7 @@ def _main():
     p.add_argument("--legacy-stage-updates",type=int,help="Explicit stage-local count for a legacy later-stage checkpoint whose saved count may include earlier stages")
     p.add_argument("--smoke-allow-locked-stage",action="store_true",help="Verification only, train with --smoke-updates: allow a terrain stage that is not unlocked. The run stays a never-promotable smoke run and touches neither the production pointer nor the unlock state; refused for production")
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evidence scopes are selected by --scope")
-    p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 10000 schedule")
+    p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 500 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=args.run.resolve()
     if args.diagnostic_distance is not None:
@@ -1453,6 +1456,7 @@ def _main():
     args.stage_entry=None
     args.rollback=None
     args.source_run=None
+    args.session_id=args.run.name
     if args.smoke_allow_locked_stage and (args.mode!="train" or not args.smoke_updates):p.error("--smoke-allow-locked-stage is a verification option: train with --smoke-updates only")
     requested_level=args.level is not None or args.stage is not None
     if args.stage is not None and args.level is not None and args.stage!=args.level+1:p.error("stage and level disagree")
@@ -1478,7 +1482,7 @@ def _main():
         write_json(base/"gate.json",gate)
         if args.mode=="promote":
             if report.get("manual_promotion_exam") and not args.manual_promotion_exam:p.error("Manual exam promotion requires explicit --manual-promotion-exam user authorization")
-            if gate["passed"] is not True:p.error("Only a complete, reviewed 10000-update full sweep (stages 1..current twice, one frozen checkpoint, complete 1280x720 clips) can promote")
+            if gate["passed"] is not True:p.error("Only a complete, reviewed 500-update full sweep (stages 1..current twice, one frozen checkpoint, complete 1280x720 clips) can promote")
             if report["level"]>=STAGE_COUNT-1:p.error("Final implemented terrain stage; further tasks remain locked")
             curriculum=ROOT/"runs/delivery/curriculum-state.json"
             if report["level"]>unlocked_level():p.error("Cannot skip a locked stage")
@@ -1578,8 +1582,9 @@ def _main():
         # A retry (the consumer made no update, whatever ended it: user stop, failed start or hard crash) never replays the episodes it already used.
         if consumer is not None:args.episode_start,args.retry_episode=retry_episode(lineage["next_episode"],consumer)
         args.start_completed=0;args.recovery_attempts=0;args.stage_entry=stage_entry(handoff)
-        args.run=source/f"stage-{args.level+1}-{time.time_ns()//10**6}"
-        args.run.mkdir(exist_ok=False)
+        args.session_id=session_name(source)
+        args.run=ROOT/"runs/delivery"/f"stage-{args.level+1}-{time.time_ns()}"
+        args.run.mkdir(parents=True,exist_ok=False)
         # Only now, with a valid handoff and its child folder, is the handoff consumed and the next stage unlocked.
         mark_consumed(source,handoff,args.run)
         curriculum=ROOT/"runs/delivery/curriculum-state.json"
@@ -1603,6 +1608,7 @@ def _main():
         if requested_level and args.level!=metadata["level"]:p.error("Correction/continuation cannot change difficulty")
         for key,value in metadata.items():setattr(args,key,value)
         args.source_run=args.run  # frozen checkpoints and evidence of this stage live here and in the runs it restarted from
+        args.session_id=session_name(args.source_run)
         if args.mode=="continue":args.checkpoint=failed_checkpoint
         elif not args.checkpoint:p.error("correct requires a rollback --checkpoint")
         source_infos=None
@@ -1612,8 +1618,8 @@ def _main():
             if source_infos.get("smoke") and not args.smoke_updates:p.error("The rollback policy comes from a smoke run (verification only); it cannot seed a production restart")
             if source_infos.get("live_preview"):p.error("The rollback policy is a live GUI preview snapshot (nonboundary); it is never a recovery source")
         if args.mode=="correct":args.rollback=correct_rollback(args.checkpoint,source_infos,args.level,args.start_completed)
-        args.run=args.run/f"{args.mode}-{args.schedule.next(args.start_completed)}-{time.time_ns()}"
-        args.run.mkdir(exist_ok=False)
+        args.run=ROOT/"runs/delivery"/f"{args.mode}-s{args.level+1}-u{args.start_completed}-{time.time_ns()}"
+        args.run.mkdir(parents=True,exist_ok=False)
     source=args.checkpoint or pretrained
     checkpoint,completed=train(args,args.run,source,digest(source)==digest(pretrained))
     final=read_json(args.run/"state.json",{}) or {}
