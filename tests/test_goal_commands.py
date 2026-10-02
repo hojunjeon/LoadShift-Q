@@ -60,3 +60,18 @@ def test_turn_error_rewards_rotation_without_changing_walk_or_lower_rewards():
     assert torch.allclose(turn_error(env),torch.tensor([1.44,0.,0.,0.,0.]))
     cfg=DeliveryCfg();assert cfg.rewards.turn_error.func is turn_error and cfg.rewards.turn_error.weight==-4.
     assert torch.allclose(turn_error(env)*cfg.rewards.turn_error.weight,torch.tensor([-5.76,0.,0.,0.,0.]))
+
+
+def test_orientation_cost_uses_existing_measured_gravity_in_all_phases():
+    import math
+    from isaaclab.envs import mdp
+    from loadshift_q.isaac.delivery import DeliveryCfg
+    from loadshift_q.docking import TILT_DEG
+    angles=torch.tensor([0.,10.6119266505,47.6134376526])*math.pi/180
+    gravity=torch.stack((angles.sin(),torch.zeros(3),-angles.cos()),dim=1)
+    env=NS(scene={'robot':NS(data=NS(projected_gravity_b=NS(torch=gravity)))},dock=NS(phase=torch.tensor([0,2,0])))
+    term=DeliveryCfg().rewards.flat_orientation_l2
+    assert term.func is mdp.flat_orientation_l2 and term.weight==-20.
+    assert torch.allclose(term.func(env),angles.sin().square())
+    assert torch.allclose(term.func(env)*term.weight,-20.*angles.sin().square())
+    assert TILT_DEG==10., 'reward correction cannot relax success posture'

@@ -243,6 +243,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
         self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-4.)
+        self.rewards.flat_orientation_l2.weight=-20.  # Preserve level posture during turning and lowering; no pose writes.
         self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)
         self.terminations.arrived=TerminationTermCfg(func=arrived)
         self.terminations.cargo_lost=TerminationTermCfg(func=cargo_lost)

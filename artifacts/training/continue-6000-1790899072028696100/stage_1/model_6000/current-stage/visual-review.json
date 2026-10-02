@@ -1,0 +1,55 @@
+{
+  "checkpoint_sha256": "6faebc4e80ab2598f0df37454f09c87e45e46229b27255b3c6f04f601dc14a52",
+  "evaluation_sha256": "50796dec74bf5af8857167498ce2bcc64b2eb2a6f5a93b19340dd74ec91ec443",
+  "scope": "current-stage",
+  "verdict": "fail",
+  "reviewer": "Codex root direct review",
+  "evidence": [
+    {
+      "trial": 0,
+      "seed": 1737579172,
+      "verdict": "fail",
+      "time_span_s": [
+        0.02,
+        5.72
+      ],
+      "sampled_video_span_s": [
+        0.0,
+        5.68
+      ],
+      "frames_inspected": 7,
+      "timeseries_rows": 286,
+      "observations": [
+        "Goal2m to1.63736m, approach only; roll/pitch maximum47.6134deg at5.72s, visible collapse in final native frame; no supported stop/lowering/hold; cargo retained"
+      ]
+    },
+    {
+      "trial": 1,
+      "seed": 744168977,
+      "verdict": "fail",
+      "time_span_s": [
+        0.02,
+        24.0
+      ],
+      "sampled_video_span_s": [
+        0.0,
+        23.96
+      ],
+      "frames_inspected": 25,
+      "timeseries_rows": 1200,
+      "observations": [
+        "Approach/brake7.92s, supported stop/lower8.70s exceeds8s deadline; hold briefly9.42s but no1s stable hold",
+        "Final clearance5.6504cm and minHFE/KFE1.172/2.190 meet thresholds; tail pitch median-10.6119deg exceeds10deg;726 lower samples exceed tilt; cargo retained"
+      ]
+    }
+  ],
+  "criteria": [
+    "goal-directed walking",
+    "supported stop before lowering",
+    "controlled leg folding; measured belly clearance within 10cm inside circle",
+    "cargo retention",
+    "stable near-ground hold for 1s; contact optional"
+  ],
+  "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+  "review_method": "All1486 synchronized timeseries rows and32 native sampled frames over both full video spans; sampled frames, not continuous playback"
+}
