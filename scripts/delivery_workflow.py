@@ -31,6 +31,10 @@ PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
     "src/loadshift_q/terrain_lookup.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
 MISSION_STEPS=1200
+# A rough training batch shares at most 23x23 sub-terrains (~15 worlds per tile at 8192). Separate Newton worlds never collide, the
+# batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
+# rock triangles, 16 min of CPU generation) filled the 8 GB GPU and stalled stage 2 at update 3 on 2026-10-02.
+ROUGH_TILE_GRID=23
 SPEED_KEYS=("approach_time_s","approach_deadline_s","speed_verified")  # the stage speed budget the physics reports with every snapshot
 VIEWER_MODES=("train","continue","correct","resume")  # the runs --gui gives an independent CPU preview
 
@@ -96,6 +100,16 @@ def landing_terrain(difficulty,cfg):
     if not np.isfinite(ceiling):raise ValueError("Destination lies outside the generated terrain")
     meshes.append(trimesh.creation.box((1.,1.,.04),trimesh.transformations.translation_matrix((x,y,ceiling+.025))))
     return meshes,origin
+
+def rough_tile_grid(num_envs):
+    """(rows, cols) of rough sub-terrains: one per world up to ROUGH_TILE_GRID**2 tiles, shared beyond that."""
+    tiles=min(num_envs,ROUGH_TILE_GRID**2);rows=math.ceil(tiles**.5)
+    return rows,math.ceil(tiles/rows)
+
+def rough_tile_index(num_envs,tiles,device=None):
+    """World i spawns on tile i mod tiles: worlds sharing a tile are spread evenly over the whole grid."""
+    import torch
+    return torch.arange(num_envs,device=device)%tiles
 
 def surface_height(vertices,faces,x,y):
     import numpy as np
@@ -218,7 +232,8 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         sub=LandingCfg(route_cfg=sub,landing_distance=args.distance,landing_heading=cfg.goal_heading)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
-        cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=__import__("math").ceil(cfg.scene.num_envs**.5),num_cols=__import__("math").ceil(cfg.scene.num_envs/__import__("math").ceil(cfg.scene.num_envs**.5)),
+        rows,cols=rough_tile_grid(cfg.scene.num_envs)
+        cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
             sub_terrains={family:sub},difficulty_range=(min(severity/.2,1.),min(severity/.2,1.)))
     if args.gui or record_dir:
@@ -475,7 +490,8 @@ class EpisodeEnv:
         self.env.completed_updates=self.completed_updates
         if cfg.level and cfg.scene.num_envs>1:
             terrain=self.env.scene["terrain"]
-            terrain.env_origins[:]=terrain.terrain_origins.reshape(-1,3)[:cfg.scene.num_envs]
+            origins=terrain.terrain_origins.reshape(-1,3)
+            terrain.env_origins[:]=origins[rough_tile_index(cfg.scene.num_envs,len(origins),origins.device)]
         self.wrapped=RslRlVecEnvWrapper(self.env)
         self.env.last_episode=None
         terrain_hash="flat-plane"
