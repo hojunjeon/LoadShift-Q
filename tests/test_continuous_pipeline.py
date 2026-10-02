@@ -1223,11 +1223,12 @@ def rough_batch(workflow,script,n=4,gui=False):
     """An EpisodeEnv with its simulator replaced; the deferred-reset bookkeeping (step, absorb, rebuild) is the real code."""
     from tensordict import TensorDict
     env=workflow.EpisodeEnv.__new__(workflow.EpisodeEnv)
-    env.args=SimpleNamespace(gui=gui);env.deferred=True;env.held=None;env.fresh=None;env.rebuilt=False;env.history=[];env.episode=0;env.rebuilds=[]
+    env.args=SimpleNamespace(gui=gui);env.deferred=True;env.held=None;env.fresh=None;env.rebuilt=False;env.history=[];env.episode=0;env.rebuilds=[];env.collects=[]
+    env.pacer=workflow.GpuPacer({"mode":"normal","gpu_duty_cycle":1.})  # normal mode never sleeps
     env.scenario={"episode":0,"seed":11,"level":1,"family":"slope","terrain_sha256":"map-0"}
     env.env=FakePhysics(n);env.wrapped=ScriptedBatch(env.env,script)
     def suspend(collect=False):
-        env.rebuilds.append("suspend");return {"stop":False}
+        env.rebuilds.append("suspend");env.collects.append(collect);return {"stop":False}
     def resume(state):
         env.rebuilds.append("resume");env.env=FakePhysics(n);env.wrapped.physics=env.env  # a new DeliveryEnv: nothing is waiting
         env.held=None;env.fresh=None;env.rebuilt=False  # what open() clears
@@ -1268,7 +1269,7 @@ def test_the_rough_batch_waits_for_every_world_then_rebuilds_once_with_a_fresh_m
     assert dones.tolist()==[1,1,1,0] and reward.tolist()==[3,3,0,1] and extras["time_outs"].tolist()==[False,True,False,False]  # a real time-out is kept at its own step
     assert extras["log"]["Delivery/mission_success"]==0.5 and logger.dones[-1]==[1,1,0,0]
     obs,reward,dones,extras=step()  # the last healthy world times out: now, and only now, one fresh map for the whole batch
-    assert env.rebuilds==["suspend","resume"] and env.rebuilt is True
+    assert env.rebuilds==["suspend","resume"] and env.rebuilt is True and env.collects==[True]  # the closed batch is collected before the new map
     assert obs["policy"].tolist()==[[-1.,-1.]]*4 and dones.tolist()==[1,1,1,1] and reward.tolist()==[0,0,0,2]
     assert extras["time_outs"].tolist()==[False,False,False,True] and env.fresh.tolist()==[False,False,False,True]  # open() cleared it; the step's mask survives
     assert logger.dones[-1]==[0,0,0,1] and logger.cur_reward_sum.sum()==0 and logger.cur_episode_length.sum()==0  # logging restarts clean on the new batch

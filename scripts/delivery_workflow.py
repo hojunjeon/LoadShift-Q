@@ -101,6 +101,16 @@ def landing_terrain(difficulty,cfg):
     meshes.append(trimesh.creation.box((1.,1.,.04),trimesh.transformations.translation_matrix((x,y,ceiling+.025))))
     return meshes,origin
 
+def release_view_caches():
+    """Forget every closed env's Newton views. ArticulationView memoizes two methods at class level (functools caches keyed by the view and
+    the Model/State it read), so each closed env's whole Model, State and terrain mesh stayed alive: ~0.7 GB more per rough rebuild until
+    stage 2 filled the GPU (leak probe, 2026-10-03). The caches only spare recomputation; the next env refills them."""
+    try:from newton._src.utils.selection import ArticulationView
+    except ImportError:return
+    for name in ("_get_attribute_array","_get_actuator_dof_mapping"):
+        cached=getattr(ArticulationView,name,None)
+        if hasattr(cached,"cache_clear"):cached.cache_clear()
+
 def rough_tile_grid(num_envs):
     """(rows, cols) of rough sub-terrains: one per world up to ROUGH_TILE_GRID**2 tiles, shared beyond that."""
     tiles=min(num_envs,ROUGH_TILE_GRID**2);rows=math.ceil(tiles**.5)
@@ -438,6 +448,8 @@ class EpisodeEnv:
         # Native NewtonGL.close deliberately leaves its GL viewer alive. Rebind one viewer instead of leaking a window/context every episode.
         if _shared_visualizer is not None:cfg.sim.visualizer_cfgs=[]
         self.env=None;self.wrapped=None  # nothing of an earlier open() is left for a failed one to close a second time
+        import gc
+        gc.collect()  # the closed batch (reference cycles) is freed now, before the next one is built: never two batches on the GPU
         self.context=launch_simulation(cfg,{"headless":not self.args.gui,"device":getattr(self.args,"device","cuda:0")})
         self.context.__enter__();self.entered=True
         try:self.build(cfg)
@@ -594,7 +606,9 @@ class EpisodeEnv:
         self.env.rough_waiting[:]=waiting
         rebuilt=False
         if bool(waiting.all()):
-            obs=self.resume(self.suspend());rebuilt=True  # every world finished: one fresh map for the whole batch
+            # Every world finished: one fresh map for the whole batch, the closed one collected like an evidence suspension.
+            # Why closed batches used to stay on the GPU: release_view_caches.
+            obs=self.resume(self.suspend(collect=True));rebuilt=True
         elif self.args.gui:self.show_running_world(waiting)
         self.fresh=fresh;self.rebuilt=rebuilt  # after the rebuild: open() clears both, and the logger still needs this step's fresh mask
         return obs,reward,dones,extras
@@ -626,6 +640,8 @@ class EpisodeEnv:
         if collect:
             import gc
             gc.collect()
+            import torch
+            if torch.cuda.is_available():torch.cuda.empty_cache()  # the closed env's cached blocks go back to the driver for the next Newton model
         return state
 
     def resume(self,state):
@@ -645,7 +661,16 @@ class EpisodeEnv:
                     callbacks[:]=[cb for cb in callbacks if getattr(cb,"__self__",None) is not env]
                 env.sim.visualizers.clear()
                 env.close()
-        finally:context.__exit__(None,None,None)
+                if _shared_visualizer is not None:
+                    # The shared GL viewer outlives this env. Let go of this env's model, state and scene now: held until the next open()
+                    # rebinds the viewer, the closed batch could not be freed before the next one is built. After env.close(), so the
+                    # environment is closed even if the viewer cannot be detached.
+                    viz=_shared_visualizer
+                    if hasattr(viz._viewer,"set_model"):viz._viewer.set_model(None)
+                    viz._model=None;viz._state=None;viz._scene_data_provider=None
+        finally:
+            context.__exit__(None,None,None)
+            release_view_caches()
 
 def runner_for(env,folder=None,learning_rate=3.e-4):
     from rsl_rl.runners import OnPolicyRunner
@@ -1445,7 +1470,9 @@ def retry_episode(handoff_next,consumer):
 
 def create_execution(args, execution_id):
     """One logical run owns evidence; restarts add sibling metadata records only."""
-    logical=ROOT/"runs/delivery"/args.session_id
+    # A fresh train owns the folder it was given: runs/delivery/<time> by default, runs/experiments/<topic> for a smoke or benchmark.
+    # Restarts and stage changes stay in their session's logical run.
+    logical=resolve_path(args.run) if args.mode=="train" else ROOT/"runs/delivery"/args.session_id
     folder=logical/"runtime"/execution_id;folder.mkdir(parents=True,exist_ok=False)
     args.run=folder
     write_json(folder/"run-link.json",{"session_id":args.session_id,"logical_run":str(logical),"execution_id":execution_id,
