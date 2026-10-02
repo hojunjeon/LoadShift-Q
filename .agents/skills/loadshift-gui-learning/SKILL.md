@@ -11,6 +11,8 @@ Use C:/Users/SSAFY/Desktop/Self-PJT/13_LoadShift-Q. Read AGENTS.md, docs/BELLY_D
 
 External Start/Heartbeat runs scripts/gui_learning.ps1 -Mode Start/Heartbeat, which selects gpt-6.1-sol/high/service_tier=default. Verify controller-state.json settings. Inside ControllerLauncher, work directly and never recurse. One controller and one GPU job. A live controller turn is never duplicated/reclaimed for silence. The launcher releases its lock after turn.completed/failed and a bounded exit grace; don't kill completed descendants.
 
+After an explicit human resume of a user-stopped run, pass `-Mode Start -Run <logicalrun> -ResumeUserStop`. This conveys authorization to the controller for that run's `continue --gui --resume-user-stop`; the switch is rejected in Heartbeat mode. It is not automatic authorization for another run.
+
 Start every GPU train/continue/correct/resume/evaluate through -Mode Detach with stdout/stderr in logs/learning/<session_id>/<execution-id>/. No Start-Process/Start-Job inherited pipes. Console hidden, nativeGUI visible. Verify first completed update and actual same-PID native frame, then return. Never watch to a boundary. Controller prompt/stdout/stderr live in logs/controllers/; controller-state.json and controller.lock stay in runs/delivery/.
 
 ## Pipeline

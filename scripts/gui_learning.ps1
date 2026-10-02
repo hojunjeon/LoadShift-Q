@@ -2,6 +2,7 @@
 param(
     [ValidateSet('Start','Heartbeat','Install','DryRun','Detach','Check')][string]$Mode = 'Start',
     [string]$Run = '',
+    [switch]$ResumeUserStop,
     [int]$TurnGraceSeconds = 30,
     # -Mode Detach: start a background process that inherits nothing from the caller (GPU jobs); returns after a bounded startup check.
     [string]$Program = '',
@@ -485,8 +486,14 @@ if ($Mode -eq 'Detach') {
 }
 
 $CodexExe = Resolve-Codex
+$ResumeAuthorization = ''
+if ($ResumeUserStop) {
+    if ($Mode -notin @('Start','DryRun') -or -not $Run) { throw '-ResumeUserStop requires a requested run and Start/DryRun mode' }
+    $ResumeAuthorization = 'The human explicitly requested resuming this user-stopped run in this conversation. Use continue --gui --resume-user-stop on the requested logical run through -Mode Detach, preserving its latest policy/optimizer/count/seed/episode. Keep the configured quiet runtime mode. This is authorization for this requested run only; verify first completed update/native frame and return without archive-wide rechecks or boundary waiting.'
+}
 $Instruction = @"
 Use the skill at $Skill\SKILL.md in $ProjectRoot, and follow AGENTS.md and docs/BELLY_DOCKING_WORKFLOW.md. ControllerLauncher=gui_learning.ps1; Mode: $Mode; requested run: $Run. The model settings are already applied: never run this launcher with -Mode Start or -Mode Heartbeat again.
+$ResumeAuthorization
 Complete one bounded controller turn and return. Never watch training or wait for a boundary. The pipeline continues independently, counts completed PPO updates per stage only, and at every500 freezes model_N.pt and generates one full-sweep: stages1..current twice, every mission a fresh seed/map/cargo and full2m. These include the two current-stage missions, so no duplicate current-stage exams. The pipeline never judges or promotes. Review the latest COMPLETE500 full-sweep with video and full timeseries: maintain, repair or promote. Verify READY/freeze/checkpoint hashes; never read or copy writing files. Repeated or critical failures require concrete reward/strategy/control/policy correction, not repeated failure reports. Keep the10cm/8cm and supported-stop/speed/cargo contract. Repair saves the current policy then restarts; do not reset a learned crouch to a cold walking policy.
 Promotion: only review/promote a complete passing500 full-sweep, below stage9. Follow awaiting_stage_change and resume --gui on the returned resume_run once, with a new stage-local counter0. Stage9 passing evidence means curriculum complete, maintain and report, never stop. Interrupted/smoke/0m practice are not promotion evidence. Completed772/852 manual exams are not revived.
 One logical run is runs/delivery/<session_id>/. Its stage_<S>/model_<N>/ contains model_<N>.pt, freeze.json and full-sweep/. Restarts only create sibling metadata directories runtime/<execution-id>/ inside that logical run, never inside another execution. Resolve logical run.json.active_execution, active-run.json and artifact-paths.json through src/loadshift_q/run_paths.py; resolve migrated old paths with runs/delivery/path-redirects.json rather than recreating them. Keep diagnostics in logicalrun/diagnostics/, PPO logs in logs/learning/<session_id>/<execution-id>/ and controller logs in logs/controllers/. Preserve source_run/session_id, actual count/policy rollback/seed/episode/mass and immutable evidence bytes. Publication remains artifacts/training/<session_id>/stage_<S>/model_<N>/. The current session is20261001-143859. No worktrees, extra reviewers or delegation.
@@ -496,7 +503,7 @@ Only the human may stop learning: repair and restart failures, including interme
 $Arguments = @('exec', '--model', 'gpt-6.1-sol', '--config', 'model_reasoning_effort="high"', '--config', 'service_tier="default"',
     '--config', 'approval_policy="never"', '--sandbox', 'danger-full-access', '--cd', $ProjectRoot, '--json', '-')
 if ($Mode -eq 'DryRun') {
-    [pscustomobject]@{model = 'gpt-6.1-sol'; reasoning = 'high'; speed = 'default'; command = $CodexExe; arguments = $Arguments; command_line = (ConvertTo-CommandLine (@($CodexExe) + $Arguments))
+    [pscustomobject]@{model = 'gpt-6.1-sol'; reasoning = 'high'; speed = 'default'; human_resume_authorized = [bool]$ResumeUserStop; command = $CodexExe; arguments = $Arguments; command_line = (ConvertTo-CommandLine (@($CodexExe) + $Arguments))
         stdio = 'files (stdin prompt file, stdout/stderr logs); no pipes'; turn_grace_seconds = $TurnGraceSeconds; skill = $Skill} | ConvertTo-Json -Depth 3
     exit 0
 }
