@@ -43,7 +43,9 @@ def replay(series, deadline, tolerance=TOLERANCE):
     approach_time = done_at = hold_start = failure = None
     previous_time, previous_linear, max_tilt = 0., None, 0.
     for s in series:
-        now = float(s["time_s"]); dt = now-previous_time; previous_time = now
+        # Rounded: the arrival snapshot stores its time in float32 (11.239999771 for 11.24), and that last raw step would leave an
+        # exactly-1 s hold at 0.9999998 s.
+        now = float(s["time_s"]); dt = round(now-previous_time, 6); previous_time = now
         tilt = max(abs(s["roll_deg"]), abs(s["pitch_deg"])); max_tilt = max(max_tilt, tilt)
         stable = s["speed"] < t["stable_speed"] and tilt <= t["tilt_deg"]
         inside = s["distance"] < RADIUS

@@ -26,10 +26,10 @@ def mission(walk_s=6., roll=4., clearance=.05, fall_at=None, cargo_lost_at=None)
 
 
 def production_phases(series):
-    state, phases, previous = DockingState(), [], 0.
+    """The production machine as the env steps it: exactly one 20 ms control step per sample."""
+    state, phases = DockingState(), []
     for s in series:
-        sample = dict(s, previous_linear_speed=0.)
-        state.update(sample, s["time_s"]-previous);previous = s["time_s"];phases.append(state.phase)
+        state.update(dict(s, previous_linear_speed=0.), .02);phases.append(state.phase)
     return phases
 
 
@@ -64,3 +64,13 @@ def test_far_misses_and_safety_failures_never_pass():
     assert not fallen["passed"] and fallen["failure"]["kind"] == "fall"
     lost = replay(mission(cargo_lost_at=20.), 8.)
     assert not lost["passed"] and lost["failure"]["kind"] == "cargo_lost"
+
+
+def test_float_accumulated_times_still_count_a_full_hold():
+    """The arrival snapshot records its time in float32 (11.239999771 for 11.24): a mission that ends on the step its hold reaches
+    exactly 1 s must still count as held (stage 2, 1500 trial 1, native success)."""
+    series = mission()
+    series = series[:production_phases(series).index("done")+1]
+    series[-1]["time_s"] -= 2.3e-7  # float32 rounding of the final timestamp
+    strict = replay(series, 8., 1.)
+    assert strict["done_at_s"] is not None and strict["passed"]
