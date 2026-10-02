@@ -75,3 +75,13 @@ def test_orientation_cost_uses_existing_measured_gravity_in_all_phases():
     assert torch.allclose(term.func(env),angles.sin().square())
     assert torch.allclose(term.func(env)*term.weight,-20.*angles.sin().square())
     assert TILT_DEG==10., 'reward correction cannot relax success posture'
+
+
+def test_approach_time_cost_preserves_lowering_and_hold_rewards():
+    from loadshift_q.isaac.delivery import DeliveryCfg, approach_time_cost
+    from loadshift_q.mission_speed import approach_deadline, speed_for_level
+    env=NS(dock=NS(phase=torch.arange(5)))
+    term=DeliveryCfg().rewards.approach_time
+    assert term.func is approach_time_cost
+    assert torch.equal(term.func(env)*term.weight,torch.tensor([-8.,-8.,0.,0.,0.]))
+    assert approach_deadline(0)==8. and speed_for_level(0)==.55
