@@ -242,7 +242,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
         self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
-        self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-1.)
+        self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-4.)
         self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)
         self.terminations.arrived=TerminationTermCfg(func=arrived)
         self.terminations.cargo_lost=TerminationTermCfg(func=cargo_lost)

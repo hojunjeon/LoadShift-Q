@@ -58,4 +58,5 @@ def test_turn_error_rewards_rotation_without_changing_walk_or_lower_rewards():
     env=NS(command_manager=NS(get_command=lambda _:command),dock=NS(phase=torch.tensor([0,0,0,2,0])),
            scene={'robot':NS(data=NS(root_ang_vel_b=NS(torch=angular)))})
     assert torch.allclose(turn_error(env),torch.tensor([1.44,0.,0.,0.,0.]))
-    cfg=DeliveryCfg();assert cfg.rewards.turn_error.func is turn_error and cfg.rewards.turn_error.weight==-1.
+    cfg=DeliveryCfg();assert cfg.rewards.turn_error.func is turn_error and cfg.rewards.turn_error.weight==-4.
+    assert torch.allclose(turn_error(env)*cfg.rewards.turn_error.weight,torch.tensor([-5.76,0.,0.,0.,0.]))
