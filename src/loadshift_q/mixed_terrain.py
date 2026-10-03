@@ -1,0 +1,229 @@
+"""One connected rough-ground scene with clustered stones, fragments and rock ledges.
+
+Static training proxies, not scanned geology or deformable soil. No simulator/GPU dependency.
+"""
+import math
+import numpy as np
+import trimesh
+from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
+
+CONTRACT = "mixed-natural-initial-v2"
+SPACING = .2
+COLORS = {"ground": (142,119,87,255), "rocks": (117,120,116,255),
+          "rubble": (151,144,129,255), "ledges": (111,108,96,255)}
+
+
+def stage_parameters(stage):
+    if isinstance(stage, bool) or not isinstance(stage, int) or not 1 <= stage <= 9:
+        raise ValueError("stage must be an integer from 1 to 9")
+    i = stage-1
+    grades=(3,5,8,12,18,24,28,32,36)
+    profiles=('요철 흙길','돌 섞인 낮은 사면','불규칙 돌길','암반 구릉','거친 바위 사면',
+              '산악 진입 사면','산악 너덜·암반','암반 능선·골','급경사 산악 복합구간')
+    return dict(stage=stage, terrain_profile=profiles[i],roughness_m=(.03,.04,.06,.08,.12,.16,.20,.25,.30)[i],
+                rock_height_m=(.03,.05,.08,.12,.18,.24,.32,.42,.55)[i],
+                rubble_height_m=(.02,.04,.06,.09,.13,.18,.22,.28,.35)[i],
+                step_height_m=(.015,.035,.06,.09,.13,.18,.22,.28,.35)[i],
+                rocks=(28,35,42,52,62,72,86,100,116)[i],rubble=(12,16,20,24,32,42,54,66,80)[i],
+                ledges=3+i//2,mountain_strength=max(0.,(stage-5)/4),
+                macro_slope_deg=grades[i],
+                residual_slope_limit_deg=4+i,soil_transition_limit_deg=grades[i]+12,
+                spacing_m=SPACING)
+
+
+def _prism(polygon, bottom, top):
+    """A jagged convex stone slab with exact vertical sides and level top."""
+    n = len(polygon)
+    vertices = np.vstack([np.column_stack([polygon,np.full(n,bottom)]),
+                          np.column_stack([polygon,np.full(n,top)])])
+    faces = [[0,k+1,k] for k in range(1,n-1)] + [[n,n+k,n+k+1] for k in range(1,n-1)]
+    for k in range(n):
+        j=(k+1)%n
+        faces.extend([[k,j,n+j],[k,n+j,n+k]])
+    return trimesh.Trimesh(vertices=vertices,faces=faces,process=False)
+
+
+def build_scene(stage, seed, heading, distance=2., size=(8.,8.)):
+    """Return collision meshes, native tile origin, and measured construction metadata."""
+    p = stage_parameters(stage)
+    if tuple(size) != (8.,8.) or not math.isfinite(heading) or not 0 <= distance <= 2.5:
+        raise ValueError("Expected an 8m tile, finite heading and 0..2.5m mission")
+    rng = np.random.default_rng(seed)
+    t = (stage-1)/8
+    center = np.array([4.,4.]); forward=np.array([math.cos(heading),math.sin(heading)])
+    side=np.array([-forward[1],forward[0]]); goal=center+distance*forward
+    axis=np.linspace(0,8,41); x,y=np.meshgrid(axis,axis,indexing="ij")
+    xy=np.stack([x,y],axis=-1)
+    fields=[]
+    for sigma in (1.2,3.4,8.):
+        noise=gaussian_filter(rng.normal(size=x.shape),sigma,mode="reflect")
+        fields.append(noise/max(float(noise.std()),1.e-9))
+    noise=.25*fields[0]+.45*fields[1]+.30*fields[2]
+    noise *= p["roughness_m"]/max(float(np.ptp(noise)),1.e-9)
+    # Broad asymmetric hills overlap local surface noise; no square pyramid or cell tops.
+    hill=center+rng.uniform(-1.4,1.4,2)
+    h=noise+(.06+.5*t)*np.exp(-((x-hill[0])/1.7)**2-((y-hill[1])/2.3)**2)
+    slope=np.hypot(*np.gradient(h,SPACING))
+    h *= min(1.,math.tan(math.radians(p["residual_slope_limit_deg"]))/max(float(slope.max()),1.e-9))
+    residual_slope=math.degrees(math.atan(float(np.hypot(*np.gradient(h,SPACING)).max())))
+    macro_angle=heading+rng.uniform(-math.pi/6,math.pi/6)
+    macro_sign=1 if rng.random()<.5 else -1
+    macro_direction=np.array([math.cos(macro_angle),math.sin(macro_angle)])
+    h += macro_sign*math.tan(math.radians(p['macro_slope_deg']))*((xy-center)@macro_direction)
+    without_landform=h.copy()
+    uphill=macro_sign*macro_direction
+    across=np.array([-uphill[1],uphill[0]])
+    along=(xy-center)@uphill;cross=(xy-center)@across
+    strength=p['mountain_strength']
+    # A curved ridge and incised gully are landforms, separate from small surface roughness.
+    spine=.75+.35*np.sin(along*.85)+.18*np.sin(along*1.9)
+    ridge=np.exp(-((cross-spine)/(.95-.2*strength))**2)
+    gully=np.exp(-((cross-spine+1.15)/.48)**2)
+    h += strength*(1.5*ridge-.65*gully)*(1.+.12*np.sin(along*1.4))
+    raw=h.copy()
+    sample_raw=lambda point:float(map_coordinates(raw,(np.asarray(point)/SPACING)[:,None],order=1,mode='nearest')[0])
+    # Local slope envelopes preserve the large hillside and bound the transitions into benches.
+    spawn_distance=np.linalg.norm(xy-center,axis=-1)
+    spawn_height=sample_raw(center+forward*.65)
+    goal_half=.7
+    goal_entry=goal-forward*(goal_half/np.abs(forward).max())
+    goal_height=sample_raw(goal_entry)
+    spawn_mask=spawn_distance<=.65
+    goal_mask=np.max(np.abs(xy-goal),axis=-1)<=goal_half
+    spawn_distance=distance_transform_edt(~spawn_mask)*SPACING
+    goal_distance=distance_transform_edt(~goal_mask)*SPACING
+    slope_bound=math.tan(math.radians(p['soil_transition_limit_deg']))
+    gap=float(spawn_distance[goal_mask].min())
+    goal_height=float(np.clip(goal_height,spawn_height-.85*slope_bound*gap,spawn_height+.85*slope_bound*gap))
+    lower=np.maximum(spawn_height-slope_bound*spawn_distance,goal_height-slope_bound*goal_distance)
+    upper=np.minimum(spawn_height+slope_bound*spawn_distance,goal_height+slope_bound*goal_distance)
+    if (lower>upper+1.e-8).any():raise ValueError('Incompatible spawn and goal benches')
+    h=np.clip(raw,lower,upper)
+
+    def height(points):
+        points=np.asarray(points)
+        return map_coordinates(h,(points/SPACING).T,order=1,mode="nearest")
+
+    def safe(point,radius):
+        return (np.linalg.norm(point-center)>.65+radius and
+                np.max(np.abs(point-goal))>.55+radius and
+                (point-radius>.12).all() and (point+radius<7.88).all())
+
+    vertices=np.column_stack([x.ravel(),y.ravel(),h.ravel()])
+    a=np.arange(40)[:,None]*41+np.arange(40)[None,:]
+    faces=np.stack([a,a+41,a+42,a,a+42,a+1],axis=-1).reshape(-1,3)
+    ground=trimesh.Trimesh(vertices=vertices,faces=faces,process=False)
+    ground.visual.face_colors=COLORS["ground"];ground.metadata["component"]="ground"
+    meshes=[ground]; placements=[]
+
+    # Overlapping natural regions, not four rectangular terrain types.
+    rock_centers=[center+forward*.85+side*1.05,center-forward*1.8-side*1.3]
+    rubble_center=center+forward*1.3-side*1.25
+    ledge_center=center-forward*.4+side*2.
+    region_centers=np.array([*rock_centers,rubble_center,ledge_center]) + rng.uniform(-.3,.3,(4,2))
+    if strength:
+        # Talus profile: fine fragments near the upper apron, larger boulders lower down.
+        region_centers=np.array([center-uphill*.8+across*1.1,center-uphill*1.7-across*1.2,
+                                 center+uphill*1.35+across*.35,center+uphill*1.2+across*1.7]) + rng.uniform(-.3,.3,(4,2))
+    weights=np.stack([np.full(x.shape,.32),
+                      np.maximum(*[np.exp(-np.sum(((xy-c)/1.9)**2,axis=-1)) for c in region_centers[:2]]),
+                      np.exp(-np.sum(((xy-region_centers[2])/1.5)**2,axis=-1)),
+                      np.exp(-np.sum(((xy-region_centers[3])/1.45)**2,axis=-1))])
+    labels=weights.argmax(0)
+    counts={"rocks":0,"rubble":0,"ledges":0}
+
+    def slab(point,length,width,top,bottom,angle,component):
+        angles=np.linspace(0,2*np.pi,8,endpoint=False)+rng.uniform(-.1,.1,8)
+        polygon=np.column_stack([np.cos(angles)*length/2,np.sin(angles)*width/2])
+        polygon*=rng.uniform(.85,1.1,(8,1))
+        # Convex hull keeps all cap fans valid while retaining an irregular outline.
+        from scipy.spatial import ConvexHull
+        polygon=polygon[ConvexHull(polygon).vertices]
+        rotation=np.array([[math.cos(angle),-math.sin(angle)],[math.sin(angle),math.cos(angle)]])
+        polygon=polygon@rotation.T+point
+        mesh=_prism(polygon,bottom,top)
+        if component=="rubble":
+            n=len(polygon)
+            direction=rng.uniform(0,2*math.pi)
+            slope=math.tan(math.radians(rng.uniform(3.,8.+10*t)))
+            roof=top+(polygon-point)@np.array([math.cos(direction),math.sin(direction)])*slope
+            roof-=roof.max()-top
+            mesh.vertices[n:,2]=roof
+            mesh.vertices[:n,2]=min(bottom,float(roof.min())-.03)
+        mesh.visual.face_colors=COLORS[component];mesh.metadata["component"]=component
+        meshes.append(mesh);counts[component]+=1
+        placements.append(dict(component=component,xy=point.tolist(),top_m=float(top),bottom_m=float(bottom)))
+
+    # A narrow fractured ledge lies on the real 2m mission, not only in background scenery.
+    route_point=center+forward*.95
+    route_base=float(height([route_point])[0])
+    slab(route_point,.6+.4*t,.16+.08*t,route_base+p["step_height_m"],route_base-.2,
+         heading+math.pi/2,"ledges")
+    ledge_top=None
+    ledge_direction=macro_sign*macro_direction
+    for i in range(p["ledges"]-1):
+        point=region_centers[3]+ledge_direction*(i-(p["ledges"]-1)/2)*(.35+.18*t)+side*rng.uniform(-.18,.18)
+        length=rng.uniform(.7,1.1)+.45*t;width=rng.uniform(.32,.5)+.2*t
+        if not safe(point,math.hypot(length,width)/2):
+            point=region_centers[3]+side*(.65+i*.42)
+        if not safe(point,math.hypot(length,width)/2):continue
+        base=float(height([point])[0]);step=p["step_height_m"]*rng.uniform(.75,1.)
+        ledge_top=(base if ledge_top is None else max(base,ledge_top))+step
+        slab(point,length,width,ledge_top,base-.2,macro_angle+math.pi/2+rng.uniform(-.3,.3),"ledges")
+
+    # Stones and fragments are placed on the existing ground/bedrock, not floating over it.
+    from loadshift_q.terrain_lookup import surface_heights
+    bedrock=trimesh.util.concatenate(meshes)
+    occupied=[]
+    for component,target in (("rocks",p["rocks"]),("rubble",p["rubble"])):
+        placed=0
+        for attempt in range(target*80):
+            if placed==target:break
+            if component=="rocks":
+                c=region_centers[int(rng.integers(0,2))];point=c+rng.normal(0,1.35,2)
+                radius=rng.uniform(.085+.065*t,.16+.20*t)
+            else:
+                point=region_centers[2]+rng.normal(0,1.1,2);radius=rng.uniform(.07+.04*t,.15+.11*t)
+            if not safe(point,radius):continue
+            if any(np.linalg.norm(point-q)<(.8-.12*strength)*(radius+r) for q,r in occupied):continue
+            base=float(surface_heights(bedrock.vertices,bedrock.faces,point[None,:],tile_size=(1.,1.))[0])
+            height_m=p["rock_height_m" if component=="rocks" else "rubble_height_m"]*rng.uniform(.35,1.)
+            if component=="rocks":height_m=min(height_m,2.5*radius)
+            else:height_m=min(height_m,.9*radius)
+            if component=="rocks":
+                points=rng.normal(size=(18,3));points/=np.linalg.norm(points,axis=1)[:,None]
+                points*=np.array([radius,radius*rng.uniform(.65,1.),height_m])
+                mesh=trimesh.convex.convex_hull(points)
+                mesh.apply_transform(trimesh.transformations.rotation_matrix(rng.uniform(0,2*math.pi),(0,0,1)))
+                mesh.apply_translation((point[0],point[1],base+height_m-mesh.vertices[:,2].max()))
+                mesh.visual.face_colors=COLORS[component];mesh.metadata["component"]=component
+                meshes.append(mesh);counts[component]+=1
+                placements.append(dict(component=component,xy=point.tolist(),height_m=float(height_m)))
+            else:
+                slab(point,radius*2,radius*rng.uniform(.65,1.3),base+height_m,base-.08,
+                     rng.uniform(0,2*math.pi),component)
+            occupied.append((point,radius));placed+=1
+        if placed<target:raise ValueError(f"Insufficient room for {component}: {placed}/{target}")
+
+    assert all(counts[k]>0 for k in counts)
+    metadata=dict(contract=CONTRACT,parameters=p,counts=counts,placements=placements,
+                  region_area_percent={name:float((labels==i).mean()*100) for i,name in enumerate(("ground","rocks","rubble","ledges"))},
+                  ground_height_range_m=[float(h.min()),float(h.max())],
+                  ground_max_slope_deg=math.degrees(math.atan(float(np.hypot(*np.gradient(h,SPACING)).max()))),
+                  residual_max_slope_deg=residual_slope,macro_slope_deg=p['macro_slope_deg'],
+                  macro_heading=macro_angle,macro_sign=macro_sign,
+                  mountain_landforms=dict(ridge_amplitude_m=1.5*strength,gully_depth_m=.65*strength),
+                  actual_landform_signal_range_m=float(np.ptp(h-np.clip(without_landform,lower,upper))),
+                  ground_area_above_25deg_percent=float((np.degrees(np.arctan(np.hypot(*np.gradient(h,SPACING))))>25).mean()*100),
+                  mission_ground_elevation_delta_m=goal_height-float(h[20,20]),
+                  triangles=sum(len(m.faces) for m in meshes),static_objects=True,
+                  origin_xy=center.tolist(),goal_xy=goal.tolist(),seed=int(seed),
+                  route_ledge_xy=route_point.tolist(),route_ledge_ground_m=route_base)
+    return meshes,np.array([4.,4.,float(h[20,20])]),metadata
+
+
+def mixed_terrain(difficulty,cfg):
+    """Native TerrainGenerator callback; global seed stream supplies distinct tiles."""
+    seed=int(np.random.randint(0,2**31-1))
+    meshes,origin,_=build_scene(cfg.stage,seed,cfg.heading,cfg.distance,cfg.size)
+    return meshes,origin

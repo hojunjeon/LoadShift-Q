@@ -187,7 +187,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     cargo_mass: float = 8.0
     level: int = 0
     mission_distance: float = 2.0
-    goal_heading: float | None = None  # flat: new angle per world/reset; rough: matches the generated landing patch
+    goal_heading: float | None = None  # baseline: new angle; composite scenes: matches the generated landing patch
     cargo_enabled: bool = True
     evaluation: bool = False
     docking_required: bool = True

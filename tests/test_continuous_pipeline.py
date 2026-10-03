@@ -1427,7 +1427,7 @@ def delivery_cfg_class(contract=True):
     class Cfg(StandIn):
         missing=() if contract else ("defer_rough_reset",)
         def __init__(self):
-            self.scene=StandIn();self.scene.terrain.terrain_generator=None
+            self.scene=StandIn();self.scene.terrain.terrain_generator=None;self.goal_heading=None
     if contract:Cfg.defer_rough_reset=False
     return Cfg
 
@@ -1518,14 +1518,14 @@ def test_n2_make_cfg_defers_by_the_requested_stage_so_a_flat_replay_batch_waits_
     for to in (0,1):  # stage 3 replays either earlier stage; flat or rough, the batch is a synchronized one
         cfg=workflow.make_cfg(batch_args(2),replay_seed(2,True,to),0);assert (cfg.level,cfg.defer_rough_reset)==(to,True)
     for seed in (0,1,replay_seed(1,True),replay_seed(1,False)):  # stage 1 never replays and never defers
-        cfg=workflow.make_cfg(batch_args(0),seed,0);assert (cfg.level,cfg.defer_rough_reset)==(0,False)
+        cfg=workflow.make_cfg(batch_args(0),seed,0);assert (cfg.level,cfg.defer_rough_reset)==(0,True)
     for baseline in (False,True):  # evidence and baseline worlds are single native worlds, whatever the stage
         cfg=workflow.make_cfg(batch_args(1),replay_seed(1,True),0,record_dir=tmp_path/"clip",baseline=baseline)
         assert (cfg.level,cfg.defer_rough_reset,cfg.evaluation)==(1,False,True)
     assert workflow.make_cfg(batch_args(1),replay_seed(1,True),0,baseline=True).defer_rough_reset is False
     native_standins(workflow,monkeypatch,tmp_path,contract=False)  # a physics env without the contract is refused for a rough stage, never worked around
     with pytest.raises(RuntimeError,match="defer_rough_reset is missing"):workflow.make_cfg(batch_args(1),replay_seed(1,True),0)
-    assert workflow.make_cfg(batch_args(0),3,0).level==0  # stage 1 does not need it
+    with pytest.raises(RuntimeError,match="defer_rough_reset is missing"):workflow.make_cfg(batch_args(0),3,0)
 
 def test_n2_a_flat_replay_batch_waits_for_every_world_and_the_rebuild_redraws_seed_and_stage_mix(workflow,tmp_path,monkeypatch):
     native=native_standins(workflow,monkeypatch,tmp_path)
@@ -1533,8 +1533,8 @@ def test_n2_a_flat_replay_batch_waits_for_every_world_and_the_rebuild_redraws_se
     folder=tmp_path/"batch";folder.mkdir();native.script[:]=list(ROUGH_SCRIPT)
     env=workflow.EpisodeEnv(batch_args(1,master),folder)
     first=native.cfgs[0]
-    assert (first.level,first.defer_rough_reset,env.deferred,env.scenario["family"])==(0,True,True,"flat")  # a flat replay of stage 2, still a synchronized batch
-    assert first.seed==scenario_seed(master,0,"train") and env.scenario["terrain_sha256"]=="flat-plane"
+    assert (first.level,first.defer_rough_reset,env.deferred,env.scenario["family"])==(0,True,True,"mixed")
+    assert first.seed==scenario_seed(master,0,"train") and env.scenario["terrain_sha256"]!="flat-plane"
     ones=torch.ones(4,3)
     for _ in range(3):obs,reward,dones,extras=env.step(ones.clone())  # world 2 falls at step 1, worlds 0 and 1 finish at step 3
     assert native.log==["enter"] and env.episode==3 and dones.tolist()==[1,1,1,0]  # no rebuild, and the healthy world 3 was never cut short
@@ -1544,23 +1544,24 @@ def test_n2_a_flat_replay_batch_waits_for_every_world_and_the_rebuild_redraws_se
     second=native.cfgs[1]
     assert second.seed==scenario_seed(master,4,"train")!=first.seed and env.episode==4  # a fresh seed from the advanced episode counter
     assert (second.level,second.defer_rough_reset,env.deferred)==(1,True,True)  # the stage mix was drawn again: this batch is rough, and synchronized as well
-    assert env.scenario["level"]==1 and env.scenario["family"] in ("slope","blocks","rocks") and env.scenario["terrain_sha256"]!="flat-plane"
+    assert env.scenario["level"]==1 and env.scenario["family"]=="mixed" and env.scenario["terrain_sha256"]!="flat-plane"
     assert native.envs[1].heights and obs["policy"].tolist()==[[0.,0.]]*4 and env.fresh.tolist()==[False,False,False,True]
     obs,reward,dones,extras=env.step(ones.clone())  # the rebuilt batch runs on, with nobody waiting
     assert dones.tolist()==[0,0,0,0] and env.env.rough_waiting.tolist()==[False]*4
     levels=[json.loads(line)["level"] for line in (folder/"episodes.jsonl").read_text().splitlines()]
     assert levels==[0,1]
 
-def test_n2_stage_one_evidence_and_baseline_worlds_stay_native(workflow,tmp_path,monkeypatch):
+def test_n2_stage_one_rebuilds_while_evidence_and_baseline_worlds_stay_native(workflow,tmp_path,monkeypatch):
     native=native_standins(workflow,monkeypatch,tmp_path);folder=tmp_path/"native";folder.mkdir()
     env=workflow.EpisodeEnv(batch_args(0),folder)
-    assert env.deferred is False and native.cfgs[0].defer_rough_reset is False
+    assert env.deferred is True and native.cfgs[0].defer_rough_reset is True
     native.script[:]=[([1,1,1,1],[1,1,1,1],batch_rows(i),[0,0,0,0],[{"world":w,"arrived":False,"cargo_lost":False} for w in range(4)]) for i in range(6)]
     for _ in range(6):env.step(torch.ones(4,3))
-    assert native.log==["enter"] and env.episode==24 and len(env.history)==24  # every world resets natively: no waiting, no rebuild
+    assert native.log.count("env-close")==6 and env.episode==24 and len(env.history)==24
     for baseline in (False,True):
         evidence=workflow.EpisodeEnv(batch_args(1),folder,baseline=baseline,record_dir=tmp_path/"clip")
         assert evidence.deferred is False and native.cfgs[-1].defer_rough_reset is False and native.cfgs[-1].level==1
+        assert (native.cfgs[-1].scene.terrain.terrain_generator is None)==baseline
         evidence.close()
 
 def test_n3_a_failure_before_the_durable_record_keeps_the_rollback_in_state_and_in_the_next_recovery(workflow,tmp_path,monkeypatch):

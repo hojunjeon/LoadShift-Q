@@ -29,7 +29,7 @@ PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
+    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/mixed_terrain.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
 MISSION_STEPS=1200
 # A rough training batch shares at most 23x23 sub-terrains (~15 worlds per tile at 8192). Separate Newton worlds never collide, the
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
@@ -77,13 +77,6 @@ def provenance_drift():
     for key in ("profile_sha256","asset_sha256","runtime_sha256"):
         if now[key]!=was[key]:drift[key]={"at_process_start":was[key],"on_disk_now":now[key]}
     return drift
-
-def scaled_rocks(difficulty,cfg):
-    from terrain_cargo_reference_check import fixed_rock_field
-    meshes,origin=fixed_rock_field(difficulty,cfg)
-    peak=max(float(m.vertices[:,2].max()) for m in meshes[1:])
-    for mesh in meshes[1:]:mesh.vertices[:,2]*=getattr(cfg,"rock_height",.2*difficulty)/peak
-    return meshes,origin
 
 def landing_terrain(difficulty,cfg):
     """Keep the randomized route, with a level ground patch for the final belly hold."""
@@ -170,11 +163,9 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
     cfg.evaluation=record_dir is not None or preview
-    # A training batch of a rough stage resets as one: finished worlds wait (EpisodeEnv.absorb), then one fresh map and a fresh
-    # draw of the stage mix replace the whole batch. That follows the requested stage, not the replay draw: a stage-2 batch that
-    # replayed flat ground must wait and redraw too, or its geometry would never be renewed. Stage 1 batches reset natively,
-    # and evidence and baseline envs are single worlds, so none of them defers.
-    if args.level>0 and record_dir is None and not baseline and not preview:
+    # Every training stage has a composite mesh. Rebuild only after every world ends;
+    # single-world evidence and the unloaded flat baseline do not defer.
+    if record_dir is None and not baseline and not preview:
         if not hasattr(cfg,"defer_rough_reset"):
             raise RuntimeError("DeliveryCfg.defer_rough_reset is missing: rough training needs the deferred-reset contract; refusing a silent same-map or truncating fallback")
         cfg.defer_rough_reset=True
@@ -204,15 +195,19 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     cfg.scene.robot.actuators["legs"].armature=.01
     cfg.scene.env_spacing=8.
     cfg.mission_distance=args.distance
-    # Level 0 stays flat. Each rough episode is a new collision mesh, not an atlas tile.
-    if cfg.level:
+    # Every stage is one composite scene; only the unloaded gait baseline stays flat.
+    if not baseline:
+        from loadshift_q.mixed_terrain import CONTRACT,mixed_terrain
+        cfg.terrain_contract=CONTRACT
         cfg.goal_heading=random.Random(f"goal-heading:{seed}").uniform(-math.pi,math.pi)
         from isaaclab import terrains as t
         from isaaclab.utils import configclass
         @configclass
-        class RocksCfg(t.SubTerrainBaseCfg):
-            function=scaled_rocks
-            rock_height: float=.02
+        class MixedCfg(t.SubTerrainBaseCfg):
+            function=mixed_terrain
+            stage: int=1
+            heading: float=0.
+            distance: float=2.
         @configclass
         class LandingCfg(t.SubTerrainBaseCfg):
             function=landing_terrain
@@ -221,33 +216,15 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             landing_heading: float=0.
         import numpy as np,torch
         np.random.seed(seed);torch.manual_seed(seed)
-        severity=(.02,.05,.09,.14,.18,.22,.26,.30)[cfg.level-1]
-        rng=random.Random(seed)
-        family=rng.choice(("slope","blocks","rocks") if cfg.level<3 else ("slope","blocks","rocks","stairs","rubble"))
-        family=getattr(args,"validation_family",None) or family
-        if family=="slope":
-            variation=rng.uniform(.7,1.2)
-            sub=t.HfPyramidSlopedTerrainCfg(slope_range=(severity/2*variation,severity*2*variation),platform_width=rng.uniform(.9,1.2))
-        elif family=="blocks":sub=t.MeshRandomGridTerrainCfg(grid_width=.45,grid_height_range=(severity/2,severity),platform_width=1.)
-        elif family=="stairs":sub=t.MeshPyramidStairsTerrainCfg(step_height_range=(severity/2,severity*rng.uniform(.8,1.2)),step_width=rng.uniform(.26,.36),platform_width=rng.uniform(.9,1.2))
-        elif family=="rubble":
-            from isaaclab.terrains.trimesh.utils import make_box
-            sub=t.MeshRepeatedBoxesTerrainCfg(object_type=make_box,platform_width=1.,
-                object_params_start=t.MeshRepeatedBoxesTerrainCfg.ObjectCfg(num_objects=25,height=severity/2,size=(.25,.18),max_yx_angle=10),
-                object_params_end=t.MeshRepeatedBoxesTerrainCfg.ObjectCfg(num_objects=45,height=severity,size=(.4,.25),max_yx_angle=15))
-        else:
-            # Rocks are static convex proxies; no claims of granular disaster physics.
-            sub=RocksCfg(rock_height=severity)
+        sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=args.distance)
         sub.size=(8.,8.)
-        if hasattr(sub,"horizontal_scale"):sub.horizontal_scale=.1
-        if hasattr(sub,"vertical_scale"):sub.vertical_scale=.002
         sub=LandingCfg(route_cfg=sub,landing_distance=args.distance,landing_heading=cfg.goal_heading)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
         rows,cols=rough_tile_grid(cfg.scene.num_envs)
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
-            sub_terrains={family:sub},difficulty_range=(min(severity/.2,1.),min(severity/.2,1.)))
+            sub_terrains={"mixed":sub},difficulty_range=(0.,0.),color_scheme="none")
     if args.gui or record_dir:
         cfg.sim.visualizer_cfgs=[NewtonGLVisualizerCfg(headless=not args.gui,streaming_view=False,
             visible_env_indices=[0],randomly_sample_visible_envs=False,
@@ -502,14 +479,14 @@ class EpisodeEnv:
         self.env.training_phase=getattr(self.args,"display_phase","initializing GPU batch")
         self.env.training_stage=self.args.level+1
         self.env.completed_updates=self.completed_updates
-        if cfg.level and cfg.scene.num_envs>1:
+        if cfg.scene.terrain.terrain_generator and cfg.scene.num_envs>1:
             terrain=self.env.scene["terrain"]
             origins=terrain.terrain_origins.reshape(-1,3)
             terrain.env_origins[:]=origins[rough_tile_index(cfg.scene.num_envs,len(origins),origins.device)]
         self.wrapped=RslRlVecEnvWrapper(self.env)
         self.env.last_episode=None
         terrain_hash="flat-plane"
-        if cfg.level:
+        if cfg.scene.terrain.terrain_generator:
             import numpy as np
             from pxr import UsdGeom
             mesh=UsdGeom.Mesh(self.env.sim.stage.GetPrimAtPath("/World/ground/terrain/mesh"))
@@ -520,6 +497,9 @@ class EpisodeEnv:
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
             "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading}
+        if family=="mixed":
+            from loadshift_q.mixed_terrain import CONTRACT,stage_parameters
+            self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
         if self.glass is not None:self.scenario["glass"]=self.glass
         if self.args.gui:
             self.scenario["gui"]={"is_rendering":bool(self.env.sim.is_rendering),
