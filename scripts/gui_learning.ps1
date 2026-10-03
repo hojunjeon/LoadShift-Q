@@ -1,6 +1,8 @@
 <# Native Codex controller for GUI training and recurring boundary review. One bounded controller turn; GPU jobs start detached (-Mode Detach). #>
 param(
-    [ValidateSet('Start','Heartbeat','Artifact','Install','DryRun','Detach','Check')][string]$Mode = 'Start',
+    [ValidateSet('Start','Heartbeat','Artifact','Install','DryRun','Detach','Check','ExitWatch')][string]$Mode = 'Start',
+    [int]$WatchPid = 0,
+    [string]$StartedAt = '',
     [string]$Run = '',
     [switch]$ResumeUserStop,
     [string]$ReviewThread = '',
@@ -68,6 +70,7 @@ public static class NativeProc
     [DllImport("kernel32.dll")] static extern uint WaitForSingleObject(IntPtr h, uint ms);
     [DllImport("kernel32.dll")] static extern bool GetExitCodeProcess(IntPtr h, out uint code);
     [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr h, uint code);
+    [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint rights, bool inherit, uint pid);
 
     static IntPtr Open(string path, bool write)
     {
@@ -137,6 +140,7 @@ public static class NativeProc
 
     public static bool Exited(IntPtr h, int ms) { return WaitForSingleObject(h, (uint)ms) == 0; }
     public static int ExitCode(IntPtr h) { uint c; GetExitCodeProcess(h, out c); return unchecked((int)c); }
+    public static IntPtr Observe(int pid) { return OpenProcess(0x00101000, false, (uint)pid); }
     public static void Terminate(IntPtr h) { TerminateProcess(h, 1); }
     public static void Release(IntPtr h) { CloseHandle(h); }
 }
@@ -473,10 +477,30 @@ if ($Mode -eq 'Install') {
     exit 0
 }
 if ($Mode -eq 'Check') { $script:CheckPassed = $false; Invoke-LifecycleCheck; exit $(if ($script:CheckPassed) { 0 } else { 1 }) }
+if ($Mode -eq 'ExitWatch') {
+    Initialize-NativeProcess
+    $handle=[NativeProc]::Observe($WatchPid);$code=0
+    if ($handle -ne [IntPtr]::Zero) {
+        try { while (-not [NativeProc]::Exited($handle,60000)) {}; $code=[NativeProc]::ExitCode($handle) }
+        finally { [NativeProc]::Release($handle) }
+    }
+    # OS process-exit wait, no reads/polling of training and no model invocation while it runs.
+    & (Join-Path $ProjectRoot 'vendor/IsaacLab/.venv/Scripts/python.exe') -m loadshift_q.review_events --process-exit $Run --started-at $StartedAt --exit-code $code
+    exit $LASTEXITCODE
+}
 if ($Mode -eq 'Detach') {
     if (-not $Program -or -not $StdoutLog -or -not $StderrLog) { throw '-Program, -StdoutLog and -StderrLog are required' }
     $Cwd = if ($WorkingDirectory) { $WorkingDirectory } else { $ProjectRoot }
+    $LaunchTime=(Get-Date).ToString('o')
     $Started = Start-Detached -Exe $Program -ArgumentList $ProgramArguments -Cwd $Cwd -Stdout $StdoutLog -Stderr $StderrLog
+    if ($ProgramArguments.Count -gt 2 -and $ProgramArguments[0] -match 'delivery_workflow\.py$' -and $ProgramArguments[1] -in @('train','continue','correct','resume') -and $ProgramArguments -notcontains '--smoke-updates') {
+        $runIndex=[Array]::IndexOf($ProgramArguments,'--run')
+        if ($runIndex -ge 0) {
+            $watchLog=Join-Path $ProjectRoot ('logs/controllers/exit-'+$Started.Pid)
+            $watch=Start-Detached -Exe (Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe') -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File',$PSCommandPath,'-Mode','ExitWatch','-WatchPid',[string]$Started.Pid,'-Run',$ProgramArguments[$runIndex+1],'-StartedAt',$LaunchTime) -Cwd $Cwd -Stdout ($watchLog+'.stdout') -Stderr ($watchLog+'.stderr')
+            [NativeProc]::Release($watch.Handle)
+        }
+    }
     # Bounded liveness check only: the caller verifies state/GUI itself, then returns. This never waits for training.
     $Died = [NativeProc]::Exited($Started.Handle, 1000 * $StartupSeconds)
     $Result = [ordered]@{ status = $(if ($Died) { 'exited_early' } else { 'running' }); pid = $Started.Pid; started_at = (Get-Date).ToString('o'); program = $Program

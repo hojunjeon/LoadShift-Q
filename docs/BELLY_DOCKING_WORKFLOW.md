@@ -37,3 +37,8 @@
 진단은 시험한 정책 폴더 아래, PPO 로그는 logs/learning/<session_id>/<execution-id>, Detach 로그는 logs/learning/<session_id>/launches/, 운영자 파일은 logs/operator/, 컨트롤러 로그는 logs/controllers/다. 모든 GPU 작업은 gui_learning.ps1 -Mode Detach로 콘솔 숨김/nativeGUI 표시·파일 stdio를 사용한다.
 
 게시본은 artifacts/training/<session_id>/stage_S/model_N/이다. 완료500의 pt를 pending 선게시하고 READY 영상/시계열/수치/리뷰를 추가 게시한다. 실패도 보존하고 해시를 대조한다. 실제 적용 학습 변경은 Trainlog, 구현은 devlog에 남긴다. 관련 파일만 branch 확인 후 명시 stage·UTF8 한글 commit·push·원격 SHA를 확인한다.
+
+
+## GUI 표시 교정
+
+학습 배치의529개 타일은 물리 병렬화를 위한 것이며 GUI에는 선택env의8×8m 타일 하나만 표시한다. 원본 USD 충돌 메시의 좌표/삼각형/displayColor를 그대로 추출하고 renderer에서 전체 static terrain 배치만 숨긴다. 흙·바위·파편·단차 색을 유지하며 선택env가 바뀌면 표시 맵도 바뀐다. 물리/PPO/미션 맵 계약은 유지한다. 공유 창 재바인딩 시 표시·복원·활성화를 수행하고 viewer-status.window의실제 HWND/PID/os_visible/minimized로 검증한다. 닫힌환경의유리renderer참조도해제한다. 렌더 PNG만으로 OS GUI가 열려 있다고 주장하지 않는다.

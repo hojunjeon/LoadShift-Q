@@ -29,7 +29,7 @@ PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
+    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/terrain_visual.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
 MISSION_STEPS=1200
 # A rough training batch shares at most 23x23 sub-terrains (~15 worlds per tile at 8192). Separate Newton worlds never collide, the
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
@@ -349,6 +349,18 @@ def win32_window_restore(window):
     from pyglet.libs.win32.constants import SW_RESTORE
     _user32.ShowWindow(window._hwnd,SW_RESTORE)
 
+def native_window_info(window):
+    info=dict(visible=bool(window.visible),hwnd=int(getattr(window,'_hwnd',0) or 0))
+    if sys.platform=='win32' and info['hwnd']:
+        import ctypes
+        from ctypes import wintypes as w
+        u=ctypes.windll.user32;handle=w.HWND(info['hwnd']);pid=w.DWORD();rect=w.RECT()
+        u.GetWindowThreadProcessId(handle,ctypes.byref(pid));u.GetWindowRect(handle,ctypes.byref(rect))
+        u.GetForegroundWindow.restype=w.HWND
+        info.update(os_visible=bool(u.IsWindowVisible(handle)),minimized=bool(u.IsIconic(handle)),
+            pid=pid.value,rect=[rect.left,rect.top,rect.right,rect.bottom],foreground=u.GetForegroundWindow()==info['hwnd'])
+    return info
+
 class WindowPin:
     """Pins the shared native GL window so its framebuffer is exactly the canonical size while evidence is recorded.
 
@@ -479,6 +491,11 @@ class EpisodeEnv:
             # Native is_rendering resolves cfg types; retain it when reusing the existing window.
             self.env.sim.cfg.visualizer_cfgs=[viz.cfg]
             viz._viewer.register_ui_callback(self.env._ui,position="side")
+            if self.args.gui:
+                window=viz._viewer.renderer.window
+                window.set_visible(True)
+                if sys.platform=='win32' and getattr(window,'_hwnd',None):win32_window_restore(window)
+                window.set_location(80,80);window.activate()
         if self.record_dir and _shared_visualizer is not None:
             # Recorded clips need an exactly canonical native framebuffer; pin the window before the first captured frame.
             self.window_report=pin_recording_window(_shared_visualizer)
@@ -503,6 +520,11 @@ class EpisodeEnv:
             faces=np.asarray(mesh.GetFaceVertexIndicesAttr().Get(),dtype=np.int32)
             terrain_hash=hashlib.sha256(vertices.tobytes()+faces.tobytes()).hexdigest()
             self.place_goals(vertices,faces.reshape(-1,3))
+            if shows and _shared_visualizer is not None and hasattr(cfg,'mission_layout'):
+                from loadshift_q.terrain_visual import attach_terrain
+                colors=np.asarray(mesh.GetDisplayColorPrimvar().Get(),dtype=np.float32)
+                self.terrain_view=attach_terrain(_shared_visualizer._viewer,vertices,faces.reshape(-1,3),colors,
+                    self.env.scene.env_origins.cpu().numpy(),cfg.mission_layout['start_xy'])
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
             "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading}
@@ -614,6 +636,7 @@ class EpisodeEnv:
         if len(running):
             index=int(running[0]);self.env.gui_env_index=index
             _shared_visualizer._viewer.set_visible_worlds([index])
+            if getattr(self,'terrain_view',None) is not None:self.terrain_view.show(index)
             self.env._show_goal()
 
     def place_goals(self,vertices,faces):
@@ -660,6 +683,10 @@ class EpisodeEnv:
                     # rebinds the viewer, the closed batch could not be freed before the next one is built. After env.close(), so the
                     # environment is closed even if the viewer cannot be detached.
                     viz=_shared_visualizer
+                    glass=getattr(viz._viewer.renderer,'_loadshift_glass',None)
+                    if glass is not None:glass.env=None
+                    terrain=getattr(viz._viewer.renderer,'_loadshift_terrain',None)
+                    if terrain is not None:terrain.clear()
                     if hasattr(viz._viewer,"set_model"):viz._viewer.set_model(None)
                     viz._model=None;viz._state=None;viz._scene_data_provider=None
         finally:
@@ -989,7 +1016,7 @@ class Trainer:
             write_json(self.folder/"viewer-status.json",{"schema":SCHEMA,"kind":"actual-gpu-learning-env","state":"running","pid":os.getpid(),
                 "learner_updates":self.completed,"stage":self.args.level+1,"env_index":index,"worlds":env.num_envs,"phase":phase,
                 "rollout_step":getattr(env,"rollout_step",0),"physics_dt":.005,"control_dt":.02,"same_training_state":True,
-                "policy_replay":False,"separate_physics":False,"first_frame":"gui-preview.png","updated_at":stamp(),"sample":sample})
+                "policy_replay":False,"separate_physics":False,"first_frame":"gui-preview.png","window":native_window_info(env.sim.visualizers[0]._viewer.renderer.window),"updated_at":stamp(),"sample":sample})
 
     def publish_live_policy(self):
         """The learner's newest weights for the CPU viewer: a NONBOUNDARY snapshot (save_checkpoint, temporary name, rename) and then its version record

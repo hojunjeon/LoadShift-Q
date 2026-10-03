@@ -15,3 +15,5 @@
 시작 검증은 transport-probe의 실제 응답까지다. 새 계약의 첫500 full-sweep 판정은 그 산출물이 생성되기 전까지 미검증이다. 프레임만 확인했거나 영상 전체를 재생하지 못했다면 maintain/pending_visual로 남기며 승급하지 않는다.
 
 예외 복구도 주기 감시를 사용하지 않는다. 학습 프로세스가 terminal awaiting_correction 상태/정책을 남기고 종료할 때만 main.finally에서 recovery-handoff 이벤트를 만든다. 이 이벤트는500심사/승급이 아니며 저장된 학습을 교정·재개한다. 새 실행이 이미 처리한 과거 복구 이벤트는 superseded로 끝내고 사용자 stop은 이벤트를 만들지 않는다. 운영 활성화 전에 쌓인 이벤트는 활성화 후 동일 큐에서 처리한다.
+
+2026-10-03 GUI 장애 교정: native 종료는 Python finally를 실행하지 않을 수 있다. GPU Detach는 별도 CPU ExitWatch를 연결한다. 이 작업은 OS 프로세스 핸들의 종료만 기다리고 학습 파일/모델을 주기적으로 확인하지 않는다. 종료 순간에만 exit code와 마지막 상태를 읽어 예상하지 않은 종료의 복구 이벤트를 만든다. 사용자 stop·새 실행·GPU lock 보유 시 개입하지 않는다. GUI 증거에는 실제 HWND/Windows 표시·최소화·PID/위치를 함께 기록한다.

@@ -55,10 +55,10 @@ def launch(path):
     if result.returncode:raise RuntimeError(result.stderr[-1500:])
 
 
-def enqueue_recovery():
+def enqueue_recovery(expected_pid=None):
     """Terminal failure artifact only; no periodic liveness check or human-stop recovery."""
     config=read_json(CONFIG) or {};active=read_json(DELIVERY/'active-run.json') or {}
-    if not config.get('thread_id') or active.get('pid')!=os.getpid():return None
+    if not config.get('thread_id') or active.get('pid')!=(os.getpid() if expected_pid is None else expected_pid):return None
     base=resolve_path(active['run']);base.relative_to(DELIVERY)
     state=read_json(base/'state.json') or {}
     if state.get('status')!='awaiting_correction' or state.get('user_stopped') or state.get('smoke'):return None
@@ -70,6 +70,27 @@ def enqueue_recovery():
                             result_path=str(OUTBOX/f'{event_id}.result.json')))
     if config.get('enabled'):launch(path)
     return path
+
+
+def process_exit(logical,started_at,exit_code):
+    """Called once by an OS exit wait, including native crashes that bypass Python finally."""
+    from datetime import datetime
+    from filelock import Timeout
+    from loadshift_q.run_paths import run_root
+    from loadshift_q.training_gate import human_stop
+    active=read_json(DELIVERY/'active-run.json') or {}
+    if not active.get('run') or run_root(active['run'])!=run_root(resolve_path(logical)):return
+    if datetime.fromisoformat(active['started_at']).timestamp()<datetime.fromisoformat(started_at).timestamp()-2:return
+    try:
+        with FileLock(str(DELIVERY/'gpu.lock'),timeout=0):pass
+    except Timeout:return  # another execution is already active
+    base=resolve_path(active['run']);state=read_json(base/'state.json') or {}
+    if human_stop(state,read_json(base/'control.json')):return
+    if state.get('status') in ('training','starting'):
+        state.update(status_before_exit=state['status'],status='awaiting_correction',bootstrap_failed=True,
+                     native_exit_code=exit_code,stop_reason='Unexpected process exit; OS exit event requires recovery')
+        write_json(base/'state.json',state)
+    enqueue_recovery(expected_pid=active['pid'])
 
 
 def process(path):
@@ -122,5 +143,9 @@ def process(path):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--process',type=Path,required=True)
-    process(parser.parse_args().process)
+    parser=argparse.ArgumentParser();group=parser.add_mutually_exclusive_group(required=True)
+    group.add_argument('--process',type=Path);group.add_argument('--process-exit',type=Path)
+    parser.add_argument('--started-at');parser.add_argument('--exit-code',type=int,default=0)
+    args=parser.parse_args()
+    if args.process:process(args.process)
+    else:process_exit(args.process_exit,args.started_at,args.exit_code)

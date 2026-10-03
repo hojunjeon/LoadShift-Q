@@ -80,3 +80,21 @@ def test_native_destination_is_one_closed_selected_world_ring():
     assert np.allclose(ends,np.roll(starts,-1,axis=0))
     assert np.allclose(np.linalg.norm(starts[:,:2]-[5,6],axis=1),.25,atol=1e-6)
     assert np.allclose(starts[:,2],.08)
+
+
+def test_os_exit_handoff_keeps_actual_count_and_honors_user_stop(tmp_path,monkeypatch):
+    from loadshift_q import review_events as events
+    root=tmp_path/'delivery';run=root/'session/runtime/crashed';run.mkdir(parents=True)
+    monkeypatch.setattr(events,'DELIVERY',root);monkeypatch.setattr(events,'CONFIG',root/'config.json');monkeypatch.setattr(events,'OUTBOX',root/'events')
+    write_json(events.CONFIG,dict(enabled=False,thread_id='01a0fef5-fe7b-7ad0-a2d3-59f4b66ae07c'))
+    started='2026-10-03T11:57:00+09:00'
+    write_json(root/'active-run.json',dict(run=str(run),pid=1234,started_at=started))
+    state=dict(status='training',completed_updates=2104,checkpoint_completed_updates=2000,user_stopped=False)
+    write_json(run/'state.json',state)
+    events.process_exit(root/'session',started,-1073741819)
+    saved=read_json(run/'state.json')
+    assert saved['completed_updates']==2104 and saved['checkpoint_completed_updates']==2000 and saved['bootstrap_failed']
+    assert len(list(events.OUTBOX.glob('*.json')))==1
+    write_json(run/'state.json',state);write_json(run/'control.json',dict(action='stop'))
+    events.process_exit(root/'session',started,0)
+    assert read_json(run/'state.json')==state
