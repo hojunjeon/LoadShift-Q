@@ -1288,6 +1288,84 @@ def test_the_rough_batch_waits_for_every_world_then_rebuilds_once_with_a_fresh_m
     assert env.wrapped.actions[4].tolist()==ones.tolist() and dones.tolist()==[0,0,0,0] and reward.tolist()==[1,1,1,1] and env.rebuilt is False
     assert logger.dones[-1]==[0,0,0,0] and env.held is not None and env.rebuilds==["suspend","resume"]
 
+def restart_batch(workflow,script,n=4):
+    """rough_batch in restart mode: the physics env restarts a finished world on its tile, the workflow rebuilds after the first wave."""
+    env=rough_batch(workflow,script,n);env.restart_finished=True;env.finished_once=None;env.nonfinite=None
+    reopen=env.resume
+    def resume(state):
+        env.finished_once=None;env.nonfinite=None  # what build() clears for the new batch
+        return reopen(state)
+    env.resume=resume
+    return env
+
+RESTART_SCRIPT=[
+    ([0,0,1,0],[1,1,-9,1],batch_rows(0),[0,0,0,0],[{"world":2,"arrived":False,"cargo_lost":True}]),  # world 2 falls; the env restarts it on its tile
+    ([0,0,0,0],[1,1,1,1],batch_rows(10),[0,0,0,0],[]),  # world 2 runs its second episode instead of idling
+    ([1,1,0,0],[3,3,1,1],batch_rows(20),[0,1,0,0],[{"world":0,"arrived":True,"cargo_lost":False},{"world":1,"arrived":False,"cargo_lost":False}]),
+    ([0,0,0,1],[1,1,1,2],batch_rows(30),[0,0,0,1],[{"world":3,"arrived":False,"cargo_lost":False}]),  # the last first episode ends
+    ([0,0,0,0],[1,1,1,1],batch_rows(40),[0,0,0,0],[])]  # the new batch
+
+def test_restart_mode_keeps_every_world_running_and_rebuilds_after_the_first_wave(workflow):
+    env=restart_batch(workflow,RESTART_SCRIPT);ones=torch.ones(4,3)
+    logger=SimpleNamespace(cur_reward_sum=torch.ones(4),cur_episode_length=torch.ones(4),dones=[])
+    logger.process_env_step=lambda reward,dones,extras,intrinsic:logger.dones.append(dones.tolist())
+    trainer=SimpleNamespace(runner=SimpleNamespace(logger=logger),env=env)
+    def step(actions=ones):
+        result=env.step(actions.clone());workflow.Trainer.log_step(trainer,result[1],result[2],result[3]);return result
+    obs,reward,dones,extras=step()
+    assert dones.tolist()==[0,0,1,0] and reward.tolist()==[1,1,-9,1] and env.env.rough_waiting.tolist()==[False]*4  # nothing waits
+    assert env.episode==1 and [t["world"] for t in env.history]==[2] and logger.dones[-1]==[0,0,1,0] and env.rebuilds==[]
+    obs,reward,dones,extras=step(torch.full((4,3),-2.))
+    assert dones.tolist()==[0,0,0,0] and reward.tolist()==[1,1,1,1]  # the restarted world is paid for its new episode, not absorbed
+    assert obs["policy"].tolist()==batch_rows(10) and env.wrapped.actions[1].tolist()==[[-2.,-2.,-2.]]*4  # live observation, the policy's own action
+    assert logger.dones[-1]==[0,0,0,0] and env.episode==1
+    obs,reward,dones,extras=step()
+    assert env.episode==3 and env.rebuilds==[] and extras["time_outs"].tolist()==[False,True,False,False] and logger.dones[-1]==[1,1,0,0]
+    obs,reward,dones,extras=step()  # world 3 ends its first episode: every world has now, so one fresh map
+    assert env.rebuilds==["suspend","resume"] and env.rebuilt is True and env.collects==[True]
+    assert dones.tolist()==[1,1,1,1] and extras["time_outs"].tolist()==[True]*4 and reward.tolist()==[1,1,1,2]  # worlds 0-2 were mid-episode: bootstrapped time-outs
+    assert extras["log"]["Delivery/rebuild_truncated_share"]==.75 and obs["policy"].tolist()==[[-1.,-1.]]*4
+    assert logger.dones[-1]==[0,0,0,1] and env.episode==4 and logger.cur_reward_sum.sum()==0  # a cut episode is never counted as one
+    assert sorted(t["world"] for t in env.history)==[0,1,2,3] and env.finished_once is None
+    obs,reward,dones,extras=step()
+    assert dones.tolist()==[0,0,0,0] and env.rebuilt is False and env.rebuilds==["suspend","resume"]
+
+def test_restart_mode_holds_a_numerically_failed_world_until_the_rebuild(workflow):
+    rows=batch_rows(10);rows[1][0]=float("nan")
+    env=restart_batch(workflow,[([0,0,0,0],[1,1,1,1],rows,[0,0,0,0],[]),([0,0,0,0],[1,float("nan"),1,1],rows,[0,0,0,0],[])])
+    ones=torch.ones(4,3)
+    obs,reward,dones,extras=env.step(ones)
+    assert dones.tolist()==[0,1,0,0] and reward.tolist()==[1,-4,1,1] and env.env.rough_waiting.tolist()==[False,True,False,False]
+    obs,reward,dones,extras=env.step(ones)
+    assert reward.tolist()==[1,0,1,1] and dones.tolist()==[0,1,0,0] and torch.isfinite(obs["policy"]).all()  # absorbing, never restarted
+    assert env.episode==1 and len(env.history)==1 and env.rebuilds==[]
+
+def test_rough_training_batches_restart_finished_worlds(workflow,tmp_path,monkeypatch):
+    native_standins(workflow,monkeypatch,tmp_path)
+    for seed in (replay_seed(1,True),replay_seed(1,False)):
+        cfg=workflow.make_cfg(batch_args(1),seed,0);assert (cfg.defer_rough_reset,cfg.restart_finished_worlds)==(True,True)
+    evidence=workflow.make_cfg(batch_args(1),3,0,record_dir=tmp_path/"clip")
+    assert evidence.defer_rough_reset is False and "restart_finished_worlds" not in vars(evidence)  # evidence stays one native world
+
+def test_restarting_worlds_get_the_ground_under_both_of_their_goals_from_one_query(workflow,monkeypatch):
+    from loadshift_q import terrain_lookup
+    calls=[];real=terrain_lookup.surface_heights
+    monkeypatch.setattr(terrain_lookup,"surface_heights",lambda v,f,xy,tile_size=(8.,8.):calls.append(xy.shape) or real(v,f,xy,tile_size=tile_size))
+    vertices=np.array([[-5,-5,0],[5,-5,0],[5,5,0],[-5,5,0]],np.float32);vertices[:,2]=.3*vertices[:,0]-.2*vertices[:,1]+1.
+    faces=np.array([[0,1,2],[0,2,3]],np.int32)
+    starts=torch.tensor([[0.,0.],[1.,-1.],[-2.,1.]]);route=torch.tensor([3.,0.])  # heading 0, 3 m: world 1 practises at its start
+    distance=torch.tensor([3.,0.,3.]);goals=torch.cat((starts+route*(distance>0)[:,None],torch.full((3,1),.04)),1)
+    sets=[];grounds=[];env=workflow.EpisodeEnv.__new__(workflow.EpisodeEnv);env.restart_finished=True
+    env.env=SimpleNamespace(goal=goals,episode_distance=distance,device="cpu",cfg=SimpleNamespace(goal_heading=0.,mission_distance=3.),
+        set_goal_ground_height=lambda index,height:sets.append(height),set_restart_ground=lambda full,practice:grounds.append((full,practice)),_show_goal=lambda:None)
+    env.place_goals(vertices,faces)
+    surface=lambda xy:.3*xy[:,0]-.2*xy[:,1]+1.
+    (full,practice),=grounds
+    assert calls==[(6,2)] and np.allclose(full,surface(starts+route),atol=1e-5) and np.allclose(practice,surface(starts),atol=1e-5)
+    assert torch.allclose(sets[0],surface(goals[:,:2]),atol=1e-5)  # today's goals: a full route or the practice start, each on its own ground
+    env.env.cfg.goal_heading=None
+    with pytest.raises(RuntimeError,match="route heading"):env.place_goals(vertices,faces)
+
 def test_the_logger_gets_plain_dones_when_nothing_is_deferred(workflow):
     logger=SimpleNamespace(cur_reward_sum=torch.ones(2),cur_episode_length=torch.ones(2),dones=[])
     logger.process_env_step=lambda reward,dones,extras,intrinsic:logger.dones.append(dones.tolist())
@@ -1468,12 +1546,14 @@ def native_standins(workflow,monkeypatch,tmp_path,contract=True):
             self.sim=SimpleNamespace(visualizers=list(native.visualizers),cfg=SimpleNamespace(visualizer_cfgs=[]),is_rendering=False,
                 stage=SimpleNamespace(GetPrimAtPath=lambda path:path),get_scene_data_provider=lambda:None)
             self.goal=torch.zeros(n,3);self.rough_waiting=torch.zeros(n,dtype=torch.bool);self.last_episodes=[];self.last_episode=None
+            self.episode_distance=torch.zeros(n);self.restart_grounds=[]
             self.stop_requested=False;self.camera_mode="overview";self.completed_updates=0;self.heights=[]
             self.scene={"terrain":SimpleNamespace(env_origins=torch.zeros(n,3),terrain_origins=torch.zeros(n,1,3))}
             self._show_goal=lambda:None
             if native.fail.get("contract"):del self.rough_waiting
             native.envs.append(self)
         def set_goal_ground_height(self,index,height):self.heights.append((index,height))
+        def set_restart_ground(self,full,practice):self.restart_grounds.append((full,practice))
         def close(self):
             self.closed+=1;native.log.append("env-close")
             if native.fail.get("close"):raise RuntimeError("environment close failed")
@@ -1540,15 +1620,16 @@ def test_n2_make_cfg_defers_by_the_requested_stage_so_a_flat_replay_batch_waits_
 def test_n2_a_flat_replay_batch_waits_for_every_world_and_the_rebuild_redraws_seed_and_stage_mix(workflow,tmp_path,monkeypatch):
     native=native_standins(workflow,monkeypatch,tmp_path)
     master=next(m for m in range(5000) if random.Random(scenario_seed(m,0,"train")).random()<.2 and not random.Random(scenario_seed(m,4,"train")).random()<.2)
-    folder=tmp_path/"batch";folder.mkdir();native.script[:]=list(ROUGH_SCRIPT)
+    folder=tmp_path/"batch";folder.mkdir();native.script[:]=list(RESTART_SCRIPT)  # the physics restarts a finished world on its tile
     env=workflow.EpisodeEnv(batch_args(1,master),folder)
     first=native.cfgs[0]
     assert (first.level,first.defer_rough_reset,env.deferred,env.scenario["family"])==(0,True,True,"mixed")
+    assert (first.restart_finished_worlds,env.restart_finished)==(True,True)
     assert first.seed==scenario_seed(master,0,"train") and env.scenario["terrain_sha256"]!="flat-plane"
     ones=torch.ones(4,3)
-    for _ in range(3):obs,reward,dones,extras=env.step(ones.clone())  # world 2 falls at step 1, worlds 0 and 1 finish at step 3
-    assert native.log==["enter"] and env.episode==3 and dones.tolist()==[1,1,1,0]  # no rebuild, and the healthy world 3 was never cut short
-    assert env.env.rough_waiting.tolist()==[True,True,True,False]
+    for _ in range(3):obs,reward,dones,extras=env.step(ones.clone())  # world 2 falls at step 1 and runs again; worlds 0 and 1 finish at step 3
+    assert native.log==["enter"] and env.episode==3 and dones.tolist()==[1,1,0,0]  # no rebuild, and world 3's first episode was never cut short
+    assert env.env.rough_waiting.tolist()==[False]*4
     obs,reward,dones,extras=env.step(ones.clone())  # the last healthy world finishes: now, and only now, a new batch
     assert native.log==["enter","env-close","exit","enter"] and native.envs[0].closed==1 and native.envs[1].closed==0
     second=native.cfgs[1]
@@ -1573,6 +1654,28 @@ def test_n2_stage_one_rebuilds_while_evidence_and_baseline_worlds_stay_native(wo
         assert evidence.deferred is False and native.cfgs[-1].defer_rough_reset is False and native.cfgs[-1].level==1
         assert (native.cfgs[-1].scene.terrain.terrain_generator is None)==baseline
         evidence.close()
+
+def test_a_profile_change_resumes_only_when_the_user_change_maps_the_saved_profile_to_the_current_one(workflow):
+    change={"from_profile_sha256":"A","to_profile_sha256":"B"}
+    assert workflow.profile_matches(None,"B") and workflow.profile_matches("B","B")  # unrecorded (old) or unchanged
+    assert not workflow.profile_matches("A","B") and workflow.profile_matches("A","B",change)
+    assert not workflow.profile_matches("C","B",change) and not workflow.profile_matches("A","D",change)  # a record for another pair grants nothing
+
+def test_continue_records_the_users_profile_change_with_both_hashes(workflow,tmp_path,monkeypatch):
+    stubbed_native(workflow,monkeypatch)
+    source=tmp_path/"runs/delivery/old/model_500.pt";source.parent.mkdir(parents=True)
+    torch.save({"iter":500,"infos":dict(schema=SCHEMA,pipeline=PIPELINE,counter_scope="stage",completed_updates=500,level=0,cargo_mass=8.,mission_distance=2.,
+        next_episode=900,master_seed=7,profile_sha256="0"*64,frozen_profile={"num_envs":8192})},source)
+    folder=tmp_path/"runs/delivery/failed";folder.mkdir()
+    args=native_args(start_completed=500,episode_start=900,recovery_attempts=1,mode="continue")
+    with pytest.raises(ValueError,match="Frozen training profile changed"):workflow.train(args,folder,source,False)
+    teacher_file(workflow,tmp_path,monkeypatch);seen=[];recording_train(workflow,monkeypatch,seen)
+    run_cli(workflow,monkeypatch,"continue","--run",str(folder),"--profile-change","use the free VRAM")
+    change=seen[0]["profile_change"];current=workflow.provenance()
+    assert (change["kind"],change["requested_by"],change["instruction"])==("profile-change","user","use the free VRAM")
+    assert (change["from_profile_sha256"],change["to_profile_sha256"],change["from_profile"])==("0"*64,current["profile_sha256"],{"num_envs":8192})
+    assert workflow.profile_matches("0"*64,current["profile_sha256"],change)
+    with pytest.raises(SystemExit):run_cli(workflow,monkeypatch,"train","--run",str(tmp_path/"fresh"),"--profile-change","x")  # continue/correct only
 
 def test_n3_a_failure_before_the_durable_record_keeps_the_rollback_in_state_and_in_the_next_recovery(workflow,tmp_path,monkeypatch):
     stubbed_native(workflow,monkeypatch)

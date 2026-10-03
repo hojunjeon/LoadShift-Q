@@ -187,6 +187,14 @@ def arrival_reward(env):
 def failure_reward(env):
     return (delivery_failure(env) & ~env.rough_waiting).float()/env.step_dt
 
+def failure_time_cost(env):
+    """A failure during the approach also pays the approach time it would still have paid up to the horizon.
+
+    Without it a hard start was cheaper to end in a fall (-200 once) than to walk on at -8/s until the time-out: stage 2, 2500,
+    big-turn batches fell within 4 s in 78-80 % of worlds. Counted in steps; RewardManager multiplies by dt."""
+    remaining=(env.max_episode_length-env.episode_length_buf).clamp_min(0).float()
+    return (delivery_failure(env) & ~env.rough_waiting & (env.dock.phase<2)).float()*remaining
+
 
 @configclass
 class DeliveryCfg(AnymalCFlatEnvCfg):
@@ -201,6 +209,9 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     # Rough batches hold finished worlds in place until every world has finished, then rebuild all maps at once (the workflow
     # sets rough_waiting). False: every reset is native, as on flat ground and in exams.
     defer_rough_reset: bool = False
+    # With defer_rough_reset: a finished world restarts natively on its own tile instead of waiting; the workflow still rebuilds all
+    # maps once every world has ended its first episode. Worlds the workflow marks waiting (numerical failures) stay held.
+    restart_finished_worlds: bool = False
 
     def __post_init__(self):
         super().__post_init__()
@@ -246,6 +257,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.goal_progress=RewardTermCfg(func=goal_progress,weight=10.)
         self.rewards.arrived=RewardTermCfg(func=arrival_reward,weight=200.)
         self.rewards.delivery_failure=RewardTermCfg(func=failure_reward,weight=-200.)
+        self.rewards.failure_time=RewardTermCfg(func=failure_time_cost,weight=-APPROACH_TIME_COST_PER_S)
         self.rewards.cargo_motion=RewardTermCfg(func=cargo_motion,weight=-.05)
         self.rewards.docking_progress=RewardTermCfg(func=docking_progress,weight=8.)
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
@@ -274,6 +286,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             if problems:raise RuntimeError("Delivery physics audit failed: "+"; ".join(problems))
         self.goal_ground=torch.zeros(self.num_envs,device=self.device)  # real ground height under each destination [m]
         self.rough_waiting=torch.zeros(self.num_envs,device=self.device,dtype=torch.bool)  # set by the workflow after each step
+        self.restart_ground=None  # (full-mission, practice) ground under each world's goals on its tile; set by the workflow per batch
         self._initial_reset_done=False
         self.gui_env_index=0  # the one world the camera and the panel show
         self.goal=torch.zeros(self.num_envs,3,device=self.device)
@@ -330,6 +343,10 @@ class DeliveryEnv(ManagerBasedRLEnv):
         for viewer in viewers:
             viewer.renderer.line_width=4.
             viewer.log_lines('loadshift/destination-ring',starts,ends,(1.,1.,0.))
+
+    def set_restart_ground(self,full,practice):
+        """Ground [m] under each world's full-mission goal and practice goal on its current tile, for worlds that restart there."""
+        self.restart_ground=tuple(torch.as_tensor(h,dtype=self.goal_ground.dtype,device=self.device) for h in (full,practice))
 
     def set_goal_ground_height(self,indices,height):
         """Real ground height [m] under the destinations of `indices` (None: every world), scalar or one value per world.
@@ -436,7 +453,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             min_hfe_abs=d.joint_pos.torch[:,self.hfe_ids].abs().amin(-1),min_kfe_abs=d.joint_pos.torch[:,self.kfe_ids].abs().amin(-1),cargo_lost=cargo_lost(self))
 
     def _reset_idx(self,env_ids):
-        # The initial reset is always native; afterwards a deferred rough batch keeps finished worlds where they ended.
+        # The initial reset is always native; afterwards a deferred rough batch keeps finished worlds where they ended, or restarts
+        # them natively on their own tile (restart_finished_worlds). A world the workflow marks waiting is always held.
         deferred=self.cfg.defer_rough_reset and getattr(self,"_initial_reset_done",False)
         # Capture terminal evidence BEFORE the native reset overwrites robot/cargo state.
         if hasattr(self,"goal"):
@@ -444,7 +462,10 @@ class DeliveryEnv(ManagerBasedRLEnv):
             fresh=env_ids[~self.rough_waiting[env_ids]] if deferred else env_ids
             self.last_episodes=self.snapshots(fresh[self.episode_length_buf[fresh]>0])
             self.last_episode=self.last_episodes[0] if self.last_episodes else None
-            if deferred or (self.cfg.evaluation and bool((self.episode_length_buf[env_ids]>0).any())):
+            if deferred and self.cfg.restart_finished_worlds:
+                env_ids=fresh
+                if not len(env_ids):return
+            elif deferred or (self.cfg.evaluation and bool((self.episode_length_buf[env_ids]>0).any())):
                 return
         super()._reset_idx(env_ids)
         if not hasattr(self,"goal"):
@@ -461,7 +482,12 @@ class DeliveryEnv(ManagerBasedRLEnv):
                 distance=torch.where(env_ids==self.gui_env_index,self.cfg.mission_distance,distance)
         self.episode_distance[env_ids]=distance
         self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)
-        self.goal_ground[env_ids]=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
+        ground=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
+        if deferred and self.restart_ground is not None:
+            # A world restarting on its tile redraws a practice or a full mission: the ground the workflow measured under that goal.
+            full,practice=self.restart_ground
+            ground=torch.where(distance==DOCK_PRACTICE_DISTANCE,practice[env_ids],full[env_ids])
+        self.goal_ground[env_ids]=ground
         self.goal[env_ids,2]=self.goal_ground[env_ids]+self.goal_marker_lift
         state=self.scene["cargo"].data.default_root_state.torch[env_ids].clone()
         offset=torch.zeros(len(env_ids),3,device=self.device)

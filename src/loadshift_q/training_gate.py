@@ -177,7 +177,8 @@ def crash_recovery(state):
         "recorded_status":effective_status(state),"note":"Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."}
     return {"start_completed":actual,"level":lineage["level"],"episode_start":lineage["next_episode"],"cargo_mass":lineage["cargo_mass"],
         "distance":lineage["mission_distance"],"seed":lineage["master_seed"],"recovery_attempts":lineage["recovery_attempts"]+1,
-        "migration":lineage.get("migration"),"stage_entry":lineage.get("stage_entry"),"rollback":rollback}
+        "migration":lineage.get("migration"),"stage_entry":lineage.get("stage_entry"),"rollback":rollback,
+        "profile_change":lineage.get("profile_change")}
 
 def recovery_metadata(state, infos, resume_user_stop=False, asserted_stage_updates=None, control=None):
     """Continue/correct any saved v2 update in the SAME stage without a boundary or retry-count gate."""
@@ -190,7 +191,8 @@ def recovery_metadata(state, infos, resume_user_stop=False, asserted_stage_updat
     return {"start_completed":counter["stage_updates"],"level":infos["level"],"episode_start":infos.get("next_episode",0),
         "cargo_mass":infos["cargo_mass"],"distance":infos["mission_distance"],
         "seed":infos.get("master_seed",20260930),"recovery_attempts":infos.get("recovery_attempts",0)+1,
-        "migration":counter["migration"],"stage_entry":infos.get("stage_entry"),"rollback":infos.get("rollback")}
+        "migration":counter["migration"],"stage_entry":infos.get("stage_entry"),"rollback":infos.get("rollback"),
+        "profile_change":infos.get("profile_change")}
 
 def stamp_user_stop(run):
     """Record a human stop on a run whose process already ended, so recovery honors it from state alone. False if nothing changed."""

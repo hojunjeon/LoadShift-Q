@@ -225,8 +225,61 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
     return meshes,np.array([*spawn,float(height([spawn])[0])]),metadata
 
 
+# A rough training batch builds hundreds of tiles one after another (~180 ms each at stage 2, 95 s for 529 while the GPU idles). The
+# workflow registers the batch's tile seeds and may queue the tiles on worker processes first (prefetch_tiles). build_scene depends only
+# on its arguments, so a prefetched tile and an inline one are the same tile. The seeds come from the registered list, not from the global
+# stream: build_scene itself draws ~945 global doubles per tile, so global seeds could only ever be drawn one tile at a time. Anything
+# not registered (single-world evidence) keeps the generator's global seed stream, as before.
+_PREFETCHED={}
+_SEEDS=[]
+_STATS={"queued":0,"hits":0,"misses":0,"worker_errors":0}
+
+
+def _tile(stage,seed,heading,distance,start_xy):
+    meshes,origin,_=build_scene(stage,seed,heading,distance,(8.,8.),start_xy)
+    return meshes,origin
+
+
+def _key(stage,seed,heading,distance,start_xy):
+    return int(stage),int(seed),float(heading),float(distance),tuple(float(v) for v in start_xy)
+
+
+def batch_tile_seeds(seed,count):
+    """The tile seeds of one rough batch, in generator order: a fixed function of the batch seed."""
+    rng=np.random.RandomState(seed)
+    return [int(rng.randint(0,2**31-1)) for _ in range(count)]
+
+
+def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy):
+    """Register the next batch's tile seeds and queue its tiles on `pool` (an executor, or None to build them inline)."""
+    clear_prefetch()
+    _SEEDS.extend(reversed(seeds))
+    if pool is not None:
+        for seed in seeds:
+            key=_key(stage,seed,heading,distance,start_xy)
+            _PREFETCHED[key]=pool.submit(_tile,*key)
+    _STATS["queued"]=len(_PREFETCHED)
+    return _STATS["queued"]
+
+
+def clear_prefetch():
+    for future in _PREFETCHED.values():future.cancel()
+    _PREFETCHED.clear();_SEEDS.clear();_STATS.update(queued=0,hits=0,misses=0,worker_errors=0)
+
+
+def prefetch_stats():
+    return dict(_STATS)
+
+
 def mixed_terrain(difficulty,cfg):
-    """Native TerrainGenerator callback; global seed stream supplies distinct tiles."""
-    seed=int(np.random.randint(0,2**31-1))
+    """Native TerrainGenerator callback: the registered batch seeds, else the global seed stream supplies distinct tiles."""
+    seed=_SEEDS.pop() if _SEEDS else int(np.random.randint(0,2**31-1))
+    future=_PREFETCHED.pop(_key(cfg.stage,seed,cfg.heading,cfg.distance,cfg.start_xy),None)
+    if future is not None:
+        try:
+            tile=future.result();_STATS["hits"]+=1
+            return tile
+        except Exception:_STATS["worker_errors"]+=1  # a broken worker never stops training: build the tile here instead
+    else:_STATS["misses"]+=1
     meshes,origin,_=build_scene(cfg.stage,seed,cfg.heading,cfg.distance,cfg.size,cfg.start_xy)
     return meshes,origin

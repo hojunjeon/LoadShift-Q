@@ -35,6 +35,10 @@ MISSION_STEPS=1200
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
 # rock triangles, 16 min of CPU generation) filled the 8 GB GPU and stalled stage 2 at update 3 on 2026-10-02.
 ROUGH_TILE_GRID=23
+# Worker processes that build a rough batch's tiles while the env starts (the learner itself keeps one core busy; leave a few for the OS
+# and the GUI). Measured 2026-10-03: one stage-2 tile takes ~180 ms, so 529 tiles cost ~95 s of each ~150 s rebuild on one core.
+TILE_WORKERS=max(1,min(14,(os.cpu_count() or 2)-4))
+_tile_pool=None
 SPEED_KEYS=("approach_time_s","approach_deadline_s","speed_verified")  # the stage speed budget the physics reports with every snapshot
 VIEWER_MODES=("train","continue","correct","resume")  # the runs --gui gives an independent CPU preview
 
@@ -68,6 +72,12 @@ def provenance(refresh=False):
 
 def code_hashes():
     return provenance()["code"]
+
+def profile_matches(saved,current,change=None):
+    """A checkpoint resumes under the current fixed profile only if it was saved under it, or the user's recorded change maps one to the other."""
+    if not saved or saved==current:return True
+    change=change or {}
+    return change.get("from_profile_sha256")==saved and change.get("to_profile_sha256")==current
 
 def provenance_drift():
     """Files whose on-disk hash differs now from what this process started with (empty when nothing changed)."""
@@ -105,6 +115,21 @@ def release_view_caches():
     for name in ("_get_attribute_array","_get_actuator_dof_mapping"):
         cached=getattr(ArticulationView,name,None)
         if hasattr(cached,"cache_clear"):cached.cache_clear()
+
+def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed):
+    """Register a rough batch's tile seeds and queue its tiles on worker processes while the env starts."""
+    global _tile_pool
+    from concurrent.futures import ProcessPoolExecutor
+    from concurrent.futures.process import BrokenProcessPool
+    from loadshift_q.mixed_terrain import batch_tile_seeds,prefetch_tiles
+    seeds=batch_tile_seeds(seed,count)
+    for attempt in range(2):
+        if _tile_pool is None:
+            import multiprocessing
+            _tile_pool=ProcessPoolExecutor(max_workers=TILE_WORKERS,mp_context=multiprocessing.get_context("spawn"))
+        try:return prefetch_tiles(_tile_pool,stage,seeds,heading,distance,start_xy)
+        except BrokenProcessPool:_tile_pool=None  # a dead pool is replaced once; after that the same seeds are built inline
+    return prefetch_tiles(None,stage,seeds,heading,distance,start_xy)
 
 def rough_tile_grid(num_envs):
     """(rows, cols) of rough sub-terrains: one per world up to ROUGH_TILE_GRID**2 tiles, shared beyond that."""
@@ -163,12 +188,13 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
     cfg.evaluation=record_dir is not None or preview
-    # Every training stage has a composite mesh. Rebuild only after every world ends;
-    # single-world evidence and the unloaded flat baseline do not defer.
+    # Every training stage has a composite mesh. Rebuild only after every world has ended its first episode; a world that ends
+    # earlier restarts on its own tile meanwhile instead of idling. Single-world evidence and the unloaded flat baseline do not defer.
     if record_dir is None and not baseline and not preview:
         if not hasattr(cfg,"defer_rough_reset"):
             raise RuntimeError("DeliveryCfg.defer_rough_reset is missing: rough training needs the deferred-reset contract; refusing a silent same-map or truncating fallback")
         cfg.defer_rough_reset=True
+        cfg.restart_finished_worlds=True
     cfg.cargo_mass=0.001 if baseline else args.cargo_mass
     cfg.scene.cargo.spawn.mass_props.mass=cfg.cargo_mass
     if baseline:
@@ -231,6 +257,9 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
         rows,cols=rough_tile_grid(cfg.scene.num_envs)
+        from loadshift_q.mixed_terrain import clear_prefetch
+        if rows*cols>1:prefetch_batch_tiles(cfg.level+1,rows*cols,cfg.goal_heading,cfg.mission_distance,start_xy,seed)
+        else:clear_prefetch()  # a single world keeps the generator's global seed stream
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
             sub_terrains={"mixed":sub},difficulty_range=(0.,0.),color_scheme="none")
@@ -465,6 +494,7 @@ class EpisodeEnv:
         from loadshift_q.isaac.delivery import DeliveryEnv
         self.env=DeliveryEnv(cfg)
         self.deferred=bool(getattr(cfg,"defer_rough_reset",False));self.held=None;self.fresh=None;self.rebuilt=False
+        self.restart_finished=self.deferred and bool(getattr(cfg,"restart_finished_worlds",False));self.finished_once=None;self.nonfinite=None
         self.terminal_actions=None
         if self.deferred and not hasattr(self.env,"rough_waiting"):
             raise RuntimeError("DeliveryEnv.rough_waiting is missing: the deferred rough reset is not integrated; refusing a silent same-map or truncating fallback")
@@ -531,8 +561,9 @@ class EpisodeEnv:
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
             "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading}
         if family=="mixed":
-            from loadshift_q.mixed_terrain import CONTRACT,stage_parameters
+            from loadshift_q.mixed_terrain import CONTRACT,prefetch_stats,stage_parameters
             self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
+            if cfg.scene.num_envs>1:self.scenario["terrain_prefetch"]={**prefetch_stats(),"workers":TILE_WORKERS}
             if self.args.distance>=5.:
                 self.scenario.update(mission_contract=cfg.mission_contract,mission_layout=cfg.mission_layout)
         if self.glass is not None:self.scenario["glass"]=self.glass
@@ -584,6 +615,7 @@ class EpisodeEnv:
         if "Metrics/success_rate" in log:
             log["Locomotion/velocity_tracking_rate"]=log.pop("Metrics/success_rate")
         if self.deferred:
+            self.nonfinite=None
             result=self.terminate_nonfinite(result,previous,preceding_obs)
             fresh=result[2].bool()&~previous
             if bool(fresh.any()):self.terminal_actions[fresh]=actions[fresh]
@@ -608,6 +640,7 @@ class EpisodeEnv:
         for value in obs.values():bad|=~torch.isfinite(value).flatten(1).all(1)
         bad&=~previous  # already absorbed rows are restored by absorb(), never counted twice
         if not bool(bad.any()):return result
+        self.nonfinite=bad  # in restart mode these worlds wait for the rebuild instead of restarting
         ids=bad.nonzero().flatten()
         # A finite previous observation is a terminal placeholder, never a simulated measurement or bootstrap value.
         if any(not bool(torch.isfinite(value[ids]).all()) for value in preceding_obs.values()):
@@ -637,7 +670,12 @@ class EpisodeEnv:
         """Rough training batch. A world that finished (fell, arrived, timed out) keeps its terminal data and waits, absorbing and
         reward-free, until every world has finished; then one fresh map is built for the whole batch. No healthy mission is cut
         short when one world falls, and each world is counted once. ponytail: the global mesh rebuild per batch remains the
-        cost ceiling (UNVERIFIED, unmeasured); per-world mesh mutation would remove it."""
+        cost ceiling (UNVERIFIED, unmeasured); per-world mesh mutation would remove it.
+
+        Restart mode (restart_finished): the env has already restarted a finished world on its own tile, so it runs another episode
+        instead of idling (stage 2 batches had idled 64 % of their simulated world-time). Only a numerically failed world waits. The
+        map is still rebuilt once every world has ended its first episode; the worlds then mid-episode end there as time-outs
+        (bootstrapped, not counted as episodes)."""
         import torch
         obs,reward,dones,extras=result
         extras.setdefault("log",{})
@@ -659,10 +697,25 @@ class EpisodeEnv:
             dones=dones.clone();dones[previous]=1
             timeouts=extras.get("time_outs")
             extras=dict(extras);extras["time_outs"]=(torch.zeros_like(previous) if timeouts is None else timeouts.clone());extras["time_outs"][previous]=False
-        waiting=previous|fresh
+        restart=getattr(self,"restart_finished",False)
+        if restart:
+            nonfinite=self.nonfinite if getattr(self,"nonfinite",None) is not None else torch.zeros_like(fresh)
+            waiting=previous|(fresh&nonfinite)
+            self.finished_once=fresh.clone() if getattr(self,"finished_once",None) is None else self.finished_once|fresh
+            complete=bool(self.finished_once.all())
+        else:
+            waiting=previous|fresh;complete=bool(waiting.all())
         self.env.rough_waiting[:]=waiting
         rebuilt=False
-        if bool(waiting.all()):
+        if complete:
+            if restart:
+                running=~(fresh|previous)
+                extras["log"]["Delivery/rebuild_truncated_share"]=float(running.float().mean())
+                if bool(running.any()):
+                    dones=dones.clone();dones[running]=1
+                    timeouts=extras.get("time_outs")
+                    extras=dict(extras);extras["time_outs"]=torch.zeros_like(running) if timeouts is None else timeouts.clone()
+                    extras["time_outs"][running]=True
             # Every world finished: one fresh map for the whole batch, the closed one collected like an evidence suspension.
             # Why closed batches used to stay on the GPU: release_view_caches.
             obs=self.resume(self.suspend(collect=True));rebuilt=True
@@ -687,7 +740,20 @@ class EpisodeEnv:
         import torch
         if not hasattr(self.env,"set_goal_ground_height"):
             raise RuntimeError("DeliveryEnv.set_goal_ground_height is missing; the physics repair is not integrated")
-        heights=surface_heights(vertices,faces,self.env.goal[:,:2].cpu().numpy(),tile_size=(8.,8.))
+        if getattr(self,"restart_finished",False):
+            # A world restarting on its tile redraws practice (its start) or the full route: measure the ground under both goals now.
+            import numpy as np
+            from loadshift_q.goals import DOCK_PRACTICE_DISTANCE,goal_offsets
+            cfg=self.env.cfg
+            if cfg.goal_heading is None:raise RuntimeError("Restarting worlds need the batch route heading; refusing random goal directions")
+            goals=self.env.goal[:,:2];distance=self.env.episode_distance
+            start=goals-goal_offsets(distance,cfg.goal_heading)
+            route=goal_offsets(torch.full_like(distance,cfg.mission_distance),cfg.goal_heading)
+            both=np.asarray(surface_heights(vertices,faces,torch.cat((start+route,start)).cpu().numpy(),tile_size=(8.,8.)))
+            full,practice=both[:len(goals)],both[len(goals):]
+            self.env.set_restart_ground(full,practice)
+            heights=np.where((distance==DOCK_PRACTICE_DISTANCE).cpu().numpy(),practice,full)
+        else:heights=surface_heights(vertices,faces,self.env.goal[:,:2].cpu().numpy(),tile_size=(8.,8.))
         self.env.set_goal_ground_height(None,torch.as_tensor(heights,dtype=torch.float32,device=self.env.device))
         self.env._show_goal()
 
@@ -958,7 +1024,8 @@ class Trainer:
         fixed=provenance()  # code, fixed profile and asset are hashed once, here, before the lazily imported modules load
         saved=torch.load(self.checkpoint,map_location="cpu",weights_only=True)
         saved_profile=(saved.get("infos") or {}).get("profile_sha256")
-        if saved_profile and saved_profile!=fixed["profile_sha256"]:raise ValueError("Frozen training profile changed; restore the saved profile before recovery")
+        if not profile_matches(saved_profile,fixed["profile_sha256"],getattr(args,"profile_change",None)):
+            raise ValueError("Frozen training profile changed; restore the saved profile before recovery, or record the user's change with --profile-change")
         if getattr(args,"episode_start",None) is None:
             args.episode_start=0 if self.pretrained else saved["infos"].get("next_episode",0)
         self.source_hash=digest(self.checkpoint)
@@ -1181,7 +1248,8 @@ class Trainer:
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
             "boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},"smoke":self.schedule.smoke,
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
-            "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None)}
+            "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
+            "profile_change":getattr(args,"profile_change",None)}
 
     def init_durable(self,raw_count=None):
         """The latest durable policy file and how many of THIS stage's updates its weights embody. After a rollback that is less than the actual count."""
@@ -1198,7 +1266,7 @@ class Trainer:
         args=self.args
         return {"level":args.level,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"master_seed":args.seed,
             "recovery_attempts":args.recovery_attempts,"next_episode":self.next_episode(),"migration":getattr(args,"migration",None),
-            "stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None)}
+            "stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),"profile_change":getattr(args,"profile_change",None)}
 
     def durable_fields(self):
         """What recovery needs from state alone: the durable checkpoint and the weights' own count, beside the actual count and lineage."""
@@ -1582,6 +1650,7 @@ def _main():
     p.add_argument("--smoke-boundary",type=int,help="Verification only, needs --smoke-updates: evidence every N updates, a sweep every 2N")
     p.add_argument("--learning-rate",type=float,default=None,help="Must match the frozen project profile")
     p.add_argument("--num-envs",type=int,help="Benchmark override, allowed only with --smoke-updates")
+    p.add_argument("--profile-change",dest="profile_change_request",help="continue/correct only: the user's instruction that changed configs/gui_learning.json; the restart records it with both hashes")
     p.add_argument("--scope",choices=("auto",CURRENT_STAGE,FULL_SWEEP,"both"),default="auto",help="evaluate: evidence scope; auto is what the stage-local count is due for")
     p.add_argument("--legacy-stage-updates",type=int,help="Explicit stage-local count for a legacy later-stage checkpoint whose saved count may include earlier stages")
     p.add_argument("--smoke-allow-locked-stage",action="store_true",help="Verification only, train with --smoke-updates: allow a terrain stage that is not unlocked. The run stays a never-promotable smoke run and touches neither the production pointer nor the unlock state; refused for production")
@@ -1592,6 +1661,7 @@ def _main():
     mission_maximum=args.distance
     if args.mission_upgrade and (args.mode not in ('continue','resume') or not 5.<=mission_maximum<=8.):
         p.error('mission-upgrade requires continue/resume and a maximum distance of 5..8m')
+    if args.profile_change_request and args.mode not in ("continue","correct"):p.error("--profile-change applies to continue/correct only")
     if args.mode not in ("train","baseline","evaluate","verify","review","promote"):args.run=execution_path(args.run)
     if args.checkpoint:args.checkpoint=resolve_path(args.checkpoint)
     if args.diagnostic_distance is not None:
@@ -1617,6 +1687,7 @@ def _main():
     args.recovery_attempts=0
     args.episode_start=None
     args.migration=None
+    args.profile_change=None
     args.stage_entry=None
     args.rollback=None
     args.source_run=None
@@ -1779,6 +1850,13 @@ def _main():
         if args.mission_upgrade:
             args.migration={"kind":"mission-contract-upgrade","from_distance":args.distance,"to_range":[5.,mission_maximum]}
             args.distance=mission_maximum
+        if args.profile_change_request:
+            # The fixed profile changes only on the user's word, once, recorded with both hashes; the restart then saves under the new one.
+            fixed=provenance()
+            if infos.get("profile_sha256")==fixed["profile_sha256"]:p.error("--profile-change was given but configs/gui_learning.json is unchanged")
+            args.profile_change={"kind":"profile-change","requested_by":"user","instruction":args.profile_change_request,"recorded_at":stamp(),
+                "from_profile_sha256":infos.get("profile_sha256"),"to_profile_sha256":fixed["profile_sha256"],
+                "from_profile":infos.get("frozen_profile"),"to_profile":fixed["profile"]}
         args.source_run=args.run  # frozen checkpoints and evidence of this stage live here and in the runs it restarted from
         args.session_id=session_name(args.source_run)
         if args.mode=="continue":args.checkpoint=failed_checkpoint
