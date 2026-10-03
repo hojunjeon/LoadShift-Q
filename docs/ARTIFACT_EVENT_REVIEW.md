@@ -17,3 +17,8 @@
 예외 복구도 주기 감시를 사용하지 않는다. 학습 프로세스가 terminal awaiting_correction 상태/정책을 남기고 종료할 때만 main.finally에서 recovery-handoff 이벤트를 만든다. 이 이벤트는500심사/승급이 아니며 저장된 학습을 교정·재개한다. 새 실행이 이미 처리한 과거 복구 이벤트는 superseded로 끝내고 사용자 stop은 이벤트를 만들지 않는다. 운영 활성화 전에 쌓인 이벤트는 활성화 후 동일 큐에서 처리한다.
 
 2026-10-03 GUI 장애 교정: native 종료는 Python finally를 실행하지 않을 수 있다. GPU Detach는 별도 CPU ExitWatch를 연결한다. 이 작업은 OS 프로세스 핸들의 종료만 기다리고 학습 파일/모델을 주기적으로 확인하지 않는다. 종료 순간에만 exit code와 마지막 상태를 읽어 예상하지 않은 종료의 복구 이벤트를 만든다. 사용자 stop·새 실행·GPU lock 보유 시 개입하지 않는다. GUI 증거에는 실제 HWND/Windows 표시·최소화·PID/위치를 함께 기록한다.
+
+
+## 사용자 중단 전 지속 오푸스카운터
+
+2026-10-03 인간이 모든 이후500n 승급심사의 지속 오푸스카운터를 승인했다. review-dispatch.json의 review_mode와 counter_authorization으로 유지한다. Artifact는 매 호출 직전에 유효한 모드를 읽고, Codex의 독립 초기 판단→읽기 전용 Opus5.5/high 하나→의견 대조→최종 판단/실제 조치→추가 검토 게시를 요구한다. 정확 모델/effort/READY/결과SHA/종합판정이 일치한 영수증이 있어야 queued 이벤트가 완료된다. 단독 영수증/다른 정책의 결과는 거부되며 Opus 미완료는 pending_opus다. 인간의 중단까지 재개·교정·승급을 지나 유지하고, 인간 학습 stop은 프로세스 종료 이벤트로 해제한다. OS 핸들 종료 대기만 사용하며 상태 파일이나 모델을 주기적으로 감시하지 않는다.

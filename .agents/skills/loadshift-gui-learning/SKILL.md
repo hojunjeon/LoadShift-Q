@@ -49,3 +49,5 @@ Publication is artifacts/training/<session_id>/stage_S/model_N/. Stable session_
 ## 명시적 오푸스카운터
 
 기본은 총괄 단독이다. 사람이 `오푸스카운터`를 요청한 심사에만 ../opus-counter/SKILL.md를 적용해 Opus5.5/high 읽기 전용 적대 검토 하나를 추가한다. Opus의 실패 원인 제거 수정안을 총괄의 독립 의견과 종합하고 적용/최종판정을 총괄이 담당한다. 이후500n 반복 적용은 사람이 범위를 명시한 경우에만 허용한다.
+
+2026-10-03 인간의 지속 호출이 활성화됐다: 중단 전까지 모든 이후500n 심사에 opus-counter를 적용한다. review-dispatch.json의 유효한 counter_authorization이 활성인 동안은 기본 단독 규칙을 적용하지 않는다. 교정/재개/승급 후에도 유지하며 인간 중단 때만 종료한다. Artifact 영수증은 정확한 Opus5.5/high/READY와 synthesis를 검증해야 완료다.

@@ -5,7 +5,7 @@ description: "오푸스카운터. 사용자가 명시적으로 실행을 요청�
 
 # 오푸스카운터
 
-`오푸스 카운터 실행`, `오푸스카운터 방식`, `$opus-counter`를 사람이 요청했을 때만 실행한다. 500n 도달·실패·정체만으로 자동 적용하지 않는다. 기본은 Codex 단독 운영이며 호출 하나는 지정한 완료500 증거 하나에 적용한다. 사용자가 현재 세션의 이후500n에도 명시적으로 적용하면 그 범위·종료 조건을 별도로 기록한다. 호출이 모델/증거 검증에 실패하면 Opus 의견을 지어내거나 다른 모델로 대체하지 않는다.
+`오푸스 카운터 실행`, `오푸스카운터 방식`, `$opus-counter`를 사람이 요청했을 때만 실행한다. 500n 도달·실패·정체만으로 자동 적용하지 않는다. 기본은 Codex 단독 운영이며 호출 하나는 지정한 완료500 증거 하나에 적용한다. 사용자가 이후500n에도 지속 적용을 명시하면 runs/delivery/review-dispatch.json의 review_mode=opus-counter와 counter_authorization(status=active)에 인간 요청·범위·중단 조건을 기록한다. 이 유효한 지속 호출 동안은 각500n READY가 별도 재승인 없이 Opus5.5/high 검토를 실행한다. 재시작/승급으로 해제하지 않으며 인간의 모드 중단·단독 전환·학습 중단 때만 종료한다. 기본 단독 모드는 활성 지속 호출이 없을 때 적용한다. 호출이 모델/증거 검증에 실패하면 Opus 의견을 지어내거나 다른 모델로 대체하지 않는다.
 
 LoadShift-Q의 AGENTS.md와 loadshift-gui-learning 계약을 따른다. 완료500의 READY/freeze/pt/manifest/files SHA, 모든 이전단계 두 순회, 전체5~8m,25%0m연습 구분을 검증한다. 새 요청은 기존 완료리뷰를 덮어쓰지 않고 동일 정책 폴더의 `operator-review/opus-counter/<id>/`에 추가 검토로 남긴다. 새 경계를 기다리거나 학습을 중단하지 않는다.
 
@@ -16,3 +16,6 @@ LoadShift-Q의 AGENTS.md와 loadshift-gui-learning 계약을 따른다. 완료50
 5. 교정이 필요하면 기존 repair 저장→GPU 해제→변경/관련검사→continue 또는 근거 있는 correct→첫 update/nativeframe 순서를 따른다. 정책/optimizer/카운터/seed/episode/계보를 보존한다. 실제 적용 후 Trainlog, 구현 후 devlog, 원본/게시 SHA와 관련 commit/push를 기록한다. Opus가 낸 제안과 실제 적용은 구분한다.
 
 산출물: `codex-initial.json`, `evidence-packet.json`, `opus-review.json`, `execution.json`, `synthesis.json`(최종판정·의견대조·채택/기각·실제조치·검증/보류). 실행원문/프롬프트/일시작업은 `logs/operator/opus-counter/<id>/`에 둔다. 심사 프레임은 시험 정책의 counter 폴더 아래에 둔다. 인증 정보는 기록하지 않는다.
+
+
+지속 모드의 실행 경로는 scripts/gui_learning.ps1 -Mode Artifact다. [모드/영수증 검증](scripts/review_mode.py)은 단독 결과·다른 모델·다른 READY의 Opus 결과를 거부한다. 영수증에는 review_mode, opus_execution_path, opus_review_path, synthesis_path가 필요하다. 검토 실패/누락은 pending_opus로 남기고 단독으로 우회하지 않는다. 인간의 학습 stop은 OS 프로세스 종료 이벤트에서 모드 종료를 기록한다. 하트비트/학습 감시 루프는 쓰지 않는다.
