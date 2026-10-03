@@ -74,3 +74,66 @@ def test_float_accumulated_times_still_count_a_full_hold():
     series[-1]["time_s"] -= 2.3e-7  # float32 rounding of the final timestamp
     strict = replay(series, 8., 1.)
     assert strict["done_at_s"] is not None and strict["passed"]
+
+
+
+def corner_report(folder, distances=(5.44, 6.3), short_start=None):
+    """A stage-1 500n corner sweep on disk: each mission walks its own sampled 5..8 m and records its float32 deadline.
+    short_start=(trial, metres) starts that recorded robot that much closer than its mission claims."""
+    import hashlib
+    import json
+
+    import numpy as np
+    import torch
+    from loadshift_q.docking import DOCKING_CONTRACT
+    from loadshift_q.mission_speed import approach_deadline
+    from loadshift_q.training_gate import FULL_SWEEP, SCHEMA
+    folder.mkdir(parents=True, exist_ok=True)
+    sha = lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
+    checkpoint = folder/"model_500.pt"
+    torch.save({"infos": {"schema": SCHEMA, "completed_updates": 500, "level": 0}}, checkpoint)
+    trials = []
+    for index, distance in enumerate(distances):
+        series = mission()
+        for s in series:
+            s["mission_distance"] = float(np.float32(distance))
+            if s["distance"] > .06:s["distance"] *= distance/2.
+        if short_start and short_start[0] == index:series[0]["distance"] -= short_start[1]
+        phases = production_phases(series)
+        trial = folder/f"trial-{index}";trial.mkdir()
+        (trial/"video.mp4").write_bytes(b"video %d" % index)
+        (trial/"timeseries.json").write_text(json.dumps(series), encoding="utf-8")
+        trials.append({"round": index, "seed": 100+index, "scenario": {"level": 0, "seed": 100+index, "mission_contract": "corner-5to8-v1"},
+            "mission_distance": float(np.float32(distance)), "approach_deadline_s": float(np.float32(approach_deadline(0, distance))),
+            "approach_time_s": next(s["time_s"] for s, p in zip(series, phases) if p in ("lower", "hold", "done")),
+            "docking_verified": "done" in phases, "docking_required": True, "docking_contract": DOCKING_CONTRACT, "success": "done" in phases,
+            "recording": {"complete": True}, "video": f"trial-{index}/video.mp4", "video_sha256": sha(trial/"video.mp4"),
+            "timeseries": f"trial-{index}/timeseries.json", "timeseries_sha256": sha(trial/"timeseries.json")})
+    report = {"schema": SCHEMA, "evidence_scope": FULL_SWEEP, "gate_scope": FULL_SWEEP, "freeze_sha256": "f"*64, "completed_updates": 500,
+        "level": 0, "mission_distance": 8., "mission_contract": "corner-5to8-v1", "checkpoint": str(checkpoint), "checkpoint_name": checkpoint.name,
+        "checkpoint_sha256": sha(checkpoint), "trials": trials}
+    report["evaluation_sha256"] = hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest()
+    review = {"verdict": "pass", "reviewer": "test", "evidence": "every frame", "checkpoint_sha256": report["checkpoint_sha256"],
+        "evaluation_sha256": report["evaluation_sha256"], "leniency": {"authorized_by": "user", "tolerance": 1.25}}
+    return report, review
+
+
+STRICT_FAILED = {"evidence_verified": True, "checkpoint_intact": True, "passed": False}
+
+
+def test_corner_missions_use_their_own_distance_and_deadline(tmp_path):
+    """Corner sweeps (5..8 m): each mission's deadline scales with its own distance and is recorded in float32
+    (21.757099 s for 5.44 m at stage 1)."""
+    from loadshift_q.lenient_gate import lenient_gate
+    gate = lenient_gate(*corner_report(tmp_path), tmp_path, STRICT_FAILED)
+    assert gate["passed"], gate["problems"] or [t["problems"] for t in gate["trials"]]
+    assert [round(t["lenient"]["approach_limit_s"], 3) for t in gate["trials"]] == [round(8.*5.44/2*1.25, 3), round(8.*6.3/2*1.25, 3)]
+
+
+def test_a_mission_outside_the_contract_or_started_short_is_never_widened(tmp_path):
+    from loadshift_q.lenient_gate import lenient_gate
+    for name, kwargs, trial, problem in (("below-5m", {"distances": (4.2, 6.3)}, 0, "not a full contract mission"),
+            ("started-short", {"short_start": (1, 2.)}, 1, "not the full mission")):
+        report, review = corner_report(tmp_path/name, **kwargs)
+        gate = lenient_gate(report, review, tmp_path/name, STRICT_FAILED)
+        assert not gate["passed"] and problem in gate["trials"][trial]["problems"], gate["trials"][trial]["problems"]

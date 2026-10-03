@@ -6,7 +6,7 @@ machine of loadshift_q.docking and widens only the magnitude thresholds by TOLER
 supported-stop speed, the posture tilt, the brake radius, the leg-fold angles, the belly clearance, the hold linear/angular
 speeds and the touchdown speed.
 
-Never widened: the full 2 m mission, the .25 m arrival circle (base and belly bottom), >= 3 supported feet, the .5 s supported
+Never widened: the full mission distance (each corner mission's sampled 5..8 m, or 2 m on legacy records), the .25 m arrival circle (base and belly bottom), >= 3 supported feet, the .5 s supported
 stop and the 1 s hold durations, and every safety failure (tilt > 45 deg, cargo loss, belly contact force, body contact the
 docking state does not allow). Integrity (READY/freeze/checkpoint/evaluation/video/timeseries hashes, stages 1..current twice,
 fresh seeds, complete recordings) stays exactly the strict gate's. Pure Python except the checkpoint check, which loads torch.
@@ -18,6 +18,7 @@ from pathlib import Path
 
 from loadshift_q.docking import (BELLY_CLEARANCE_MAX, BRAKE_RADIUS, CONTACT_FORCE_MAX, DOCKING_CONTRACT, HFE_MIN, KFE_MIN, RADIUS,
     TILT_DEG, TOUCHDOWN_SPEED)
+from loadshift_q.goals import MISSION_CONTRACT, MISSION_DISTANCE_RANGE
 
 TOLERANCE = 1.25
 FALL_TILT_DEG = 45.
@@ -140,12 +141,20 @@ def lenient_gate(report, review, base, strict, tolerance=TOLERANCE):
             if not series_path or not series_path.is_file() or t.get("timeseries_sha256") != digest(series_path):entry["problems"].append("timeseries missing or changed")
             if (t.get("recording") or {}).get("complete") is not True:entry["problems"].append("recording incomplete")
             if not t.get("docking_required") or t.get("docking_contract") != DOCKING_CONTRACT:entry["problems"].append("not the docking contract")
-            deadline = approach_deadline(t["scenario"]["level"])
-            if t.get("approach_deadline_s") != deadline:entry["problems"].append("recorded deadline differs from the stage deadline")
+            corner = report.get("mission_contract") == MISSION_CONTRACT
+            mission = float(t.get("mission_distance") if corner else report.get("mission_distance"))
+            if not ((MISSION_DISTANCE_RANGE[0] <= mission <= MISSION_DISTANCE_RANGE[1]
+                    and t["scenario"].get("mission_contract") == MISSION_CONTRACT) if corner else mission == 2.):
+                entry["problems"].append("not a full contract mission")
+            # The stage deadline scales with this mission's distance; records store it in float32.
+            deadline = approach_deadline(t["scenario"]["level"], mission)
+            recorded = t.get("approach_deadline_s")
+            if recorded is None or not math.isclose(recorded, deadline, rel_tol=1e-6, abs_tol=1e-5):
+                entry["problems"].append("recorded deadline differs from the stage deadline")
             series = json.loads(series_path.read_text(encoding="utf-8")) if not entry["problems"] else []
-            mission = report.get("mission_distance")
-            if series and (mission != 2. or any(s.get("mission_distance") != mission for s in series) or abs(series[0]["distance"]-mission) > .05):
-                entry["problems"].append("not the full 2 m mission")
+            if series and (any(not math.isclose(s.get("mission_distance") or 0., mission, rel_tol=1e-6, abs_tol=1e-5) for s in series)
+                    or abs(series[0]["distance"]-mission) > .05):
+                entry["problems"].append("not the full mission")
             if series:
                 strict_replay, widened = replay(series, deadline, 1.), replay(series, deadline, tolerance)
                 entry.update(strict_replay=strict_replay, lenient=widened)
@@ -161,6 +170,6 @@ def lenient_gate(report, review, base, strict, tolerance=TOLERANCE):
         if not (infos.get("schema") == SCHEMA and infos.get("completed_updates") == report["completed_updates"] and infos.get("level") == report["level"]):
             problems.append("checkpoint infos do not match the report"); passed = False
     return {**strict, "passed": passed, "gate_mode": "user-lenient", "strict_passed": strict.get("passed"), "tolerance": tolerance,
-        "thresholds": thresholds(tolerance), "never_widened": ["2 m mission", ".25 m arrival circle", ">=3 supported feet", ".5 s stop", "1 s hold",
+        "thresholds": thresholds(tolerance), "never_widened": ["full mission distance", ".25 m arrival circle", ">=3 supported feet", ".5 s stop", "1 s hold",
             "fall >45 deg", "cargo loss", "contact force", "unsafe body contact", "evidence integrity"],
         "authorization": {"by": "user", "date": "2026-10-02", "instruction": INSTRUCTION}, "problems": problems, "trials": results}
