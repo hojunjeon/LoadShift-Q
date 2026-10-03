@@ -29,7 +29,7 @@ PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/mixed_terrain.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
+    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
 MISSION_STEPS=1200
 # A rough training batch shares at most 23x23 sub-terrains (~15 worlds per tile at 8192). Separate Newton worlds never collide, the
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
@@ -200,6 +200,14 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         from loadshift_q.mixed_terrain import CONTRACT,mixed_terrain
         cfg.terrain_contract=CONTRACT
         cfg.goal_heading=random.Random(f"goal-heading:{seed}").uniform(-math.pi,math.pi)
+        start_xy=(4.,4.)
+        if args.distance>=5. and getattr(args,'diagnostic_distance',None) is None:
+            from loadshift_q.goals import corner_mission
+            route=corner_mission(seed,args.distance)
+            start_xy=route['start_xy'];cfg.goal_heading=route['heading'];cfg.mission_distance=route['distance']
+            cfg.mission_contract=route['contract'];cfg.mission_layout=route
+            from loadshift_q.mission_speed import approach_deadline
+            cfg.episode_length_s=math.ceil(approach_deadline(cfg.level,cfg.mission_distance)+8.)
         from isaaclab import terrains as t
         from isaaclab.utils import configclass
         @configclass
@@ -208,6 +216,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             stage: int=1
             heading: float=0.
             distance: float=2.
+            start_xy: tuple=(4.,4.)
         @configclass
         class LandingCfg(t.SubTerrainBaseCfg):
             function=landing_terrain
@@ -216,9 +225,9 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             landing_heading: float=0.
         import numpy as np,torch
         np.random.seed(seed);torch.manual_seed(seed)
-        sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=args.distance)
+        sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=cfg.mission_distance,start_xy=start_xy)
         sub.size=(8.,8.)
-        sub=LandingCfg(route_cfg=sub,landing_distance=args.distance,landing_heading=cfg.goal_heading)
+        sub=LandingCfg(route_cfg=sub,landing_distance=cfg.mission_distance,landing_heading=cfg.goal_heading)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
         rows,cols=rough_tile_grid(cfg.scene.num_envs)
@@ -234,7 +243,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if record_dir:
         from isaaclab.envs.utils.video_recorder_cfg import VideoRecorderCfg
         cfg.video_recorders=[VideoRecorderCfg(source="visualizer:newton",output_dir=str(record_dir),
-            video_length=MISSION_STEPS,fps=25,frame_stride=2,output_filename_prefix="mission")]
+            video_length=math.ceil(cfg.episode_length_s/.02) if args.distance>=5. else MISSION_STEPS,fps=25,frame_stride=2,output_filename_prefix="mission")]
     return cfg
 
 def canonical_frame(frame,size=FRAME_SIZE):
@@ -500,6 +509,8 @@ class EpisodeEnv:
         if family=="mixed":
             from loadshift_q.mixed_terrain import CONTRACT,stage_parameters
             self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
+            if self.args.distance>=5.:
+                self.scenario.update(mission_contract=cfg.mission_contract,mission_layout=cfg.mission_layout)
         if self.glass is not None:self.scenario["glass"]=self.glass
         if self.args.gui:
             self.scenario["gui"]={"is_rendering":bool(self.env.sim.is_rendering),
@@ -603,6 +614,7 @@ class EpisodeEnv:
         if len(running):
             index=int(running[0]);self.env.gui_env_index=index
             _shared_visualizer._viewer.set_visible_worlds([index])
+            self.env._show_goal()
 
     def place_goals(self,vertices,faces):
         """Ground height under every goal from one indexed batch query (not a scan of all faces per world), set through the env so the height reference and the marker agree."""
@@ -612,7 +624,7 @@ class EpisodeEnv:
             raise RuntimeError("DeliveryEnv.set_goal_ground_height is missing; the physics repair is not integrated")
         heights=surface_heights(vertices,faces,self.env.goal[:,:2].cpu().numpy(),tile_size=(8.,8.))
         self.env.set_goal_ground_height(None,torch.as_tensor(heights,dtype=torch.float32,device=self.env.device))
-        self.env.goal_marker.visualize(self.env.goal)
+        self.env._show_goal()
 
     def suspend(self,collect=False):
         """Release the simulator but keep this object: episode counter, teacher, camera and a pending GUI stop survive."""
@@ -728,13 +740,13 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         policy=runner.get_inference_policy(env.device)
         rows=[];env.env.camera_mode="overview"
         with torch.inference_mode():
-            for step in range(MISSION_STEPS):
+            for step in range(env.max_episode_length if local.distance>=5. else MISSION_STEPS):
                 if env.env.stop_requested or (abort is not None and abort()):raise KeyboardInterrupt("Stop requested during evidence generation")
                 obs=env.get_observations(); result=env.step(policy(obs))
                 snapshot=env.history[-1] if bool(result[2][0]) else env.env.snapshot()
                 rows.append(snapshot)
                 # Capture multiple views at fixed times, including failures.
-                env.env.camera_mode="follow" if snapshot.get("dock_phase") in ("lower","hold","done") else ("overview","follow","cargo")[min(step//350,2)]
+                env.env.camera_mode="follow" if snapshot.get("dock_phase") in ("lower","hold","done") else "overview"
                 env.env._camera()
                 if bool(result[2][0]): break
         steps=step+1;scenario=env.scenario;audit=env.audit
@@ -750,7 +762,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         "fall":outcome.get("unsafe_body_contact",False) or max(abs(outcome["roll_deg"]),abs(outcome["pitch_deg"]))>45,
         "cargo_loss":False if baseline else outcome["cargo_lost"],"final_distance":outcome["distance"],
         "max_tilt_deg":max(max(abs(r["roll_deg"]),abs(r["pitch_deg"])) for r in rows),
-        "duration_s":steps*.02,"scenario":scenario}
+        "duration_s":steps*.02,"scenario":scenario,"mission_distance":rows[0].get('mission_distance',local.distance)}
     record.update({key:outcome[key] for key in ("docking_required","docking_verified","hold_s","touchdown_speed")})
     record.update({key:outcome.get(key) for key in ("docking_contract","belly_clearance_m","belly_bottom_position")})
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
@@ -820,7 +832,8 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
             "diagnostic_distance_m":getattr(args,"diagnostic_distance",None),
             "checkpoint":str(checkpoint.resolve()),"checkpoint_name":checkpoint.name,"checkpoint_sha256":sha,"freeze_sha256":freeze_sha,
             "level":args.level,"stage":args.level+1,"baseline":baseline,"trials":trials,"cargo_mass":args.cargo_mass,
-            "mission_distance":args.distance,"master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
+            "mission_distance":args.distance,"mission_contract":"corner-5to8-v1" if args.distance>=5. else None,
+            "master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
             "smoke":schedule.smoke,"boundary_interval":schedule.interval,"sweep_interval":schedule.sweep,
             "generation":{"started_at":started,"finished_at":stamp(),"code_sha256":code_hashes(),"code_drift":provenance_drift(),
                 "profile_sha256":provenance()["profile_sha256"],"asset_sha256":provenance()["asset_sha256"],"frame_size":list(FRAME_SIZE),"missions":len(missions)}})
@@ -1054,6 +1067,13 @@ class Trainer:
         print(json.dumps({"evidence":"start","scope":job.scope,"stage_updates":job.stage_updates,"attempt":job.attempts+1}),flush=True)
         report=evaluate(self.args,job.checkpoint,target,scope=job.scope,freeze_path=job.freeze,abort=self.stop_requested,completed=job.stage_updates)
         print(json.dumps({"evidence":"complete","scope":job.scope,"stage_updates":job.stage_updates,"dir":str(target)}),flush=True)
+        if not self.schedule.smoke and job.scope==FULL_SWEEP:
+            try:
+                from loadshift_q.review_events import enqueue
+                event=enqueue(target)
+                if event:print(json.dumps({"review_event":str(event),"stage_updates":job.stage_updates}),flush=True)
+            except Exception as exc:
+                print(f"READY review dispatch failed; complete evidence preserved: {exc}",file=sys.stderr,flush=True)
         return report
 
     def suspend(self):
@@ -1073,7 +1093,8 @@ class Trainer:
     def infos(self,completed):
         args=self.args;fixed=provenance()
         return {"schema":SCHEMA,"pipeline":PIPELINE,"counter_scope":"stage","completed_updates":completed,"level":args.level,"stage":args.level+1,
-            "recovery_attempts":args.recovery_attempts,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"next_episode":self.episode()+1,
+            "recovery_attempts":args.recovery_attempts,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,
+            "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"next_episode":self.episode()+1,
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
@@ -1473,7 +1494,8 @@ def _main():
     p.add_argument("--level",type=int,choices=range(STAGE_COUNT),help="Internal 0..8; user-facing stages are 1..9")
     p.add_argument("--stage",type=int,choices=range(1,STAGE_COUNT+1),help="User-facing static terrain difficulty 1..9")
     p.add_argument("--cargo-mass",type=float,default=8.)
-    p.add_argument("--distance",type=float,default=2.)
+    p.add_argument("--distance",type=float,default=8.,help="Maximum full distance; 5..8m corner sampling for the current contract")
+    p.add_argument("--mission-upgrade",action="store_true",help="Apply the explicitly requested 5..8m corner contract while preserving saved policy/optimizer/count")
     p.add_argument("--diagnostic-distance",type=float,help="evaluate/current-stage only: near-goal lowering test, never promotion evidence")
     p.add_argument("--smoke-updates",type=int,default=0,help="Verification only; the run ends after N updates and is never promotion evidence")
     p.add_argument("--smoke-boundary",type=int,help="Verification only, needs --smoke-updates: evidence every N updates, a sweep every 2N")
@@ -1486,6 +1508,9 @@ def _main():
     p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 500 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     args=p.parse_args();args.run=resolve_path(args.run)
+    mission_maximum=args.distance
+    if args.mission_upgrade and (args.mode not in ('continue','resume') or not 5.<=mission_maximum<=8.):
+        p.error('mission-upgrade requires continue/resume and a maximum distance of 5..8m')
     if args.mode not in ("train","baseline","evaluate","verify","review","promote"):args.run=execution_path(args.run)
     if args.checkpoint:args.checkpoint=resolve_path(args.checkpoint)
     if args.diagnostic_distance is not None:
@@ -1638,6 +1663,9 @@ def _main():
         lineage=handoff["lineage"]
         args.level=handoff["to_level"];args.checkpoint=resolve_path(handoff["start"]["checkpoint"])
         args.cargo_mass=lineage["cargo_mass"];args.distance=lineage["mission_distance"];args.seed=lineage["master_seed"];args.episode_start=lineage["next_episode"]
+        if args.mission_upgrade:
+            args.migration={"kind":"mission-contract-upgrade","from_distance":args.distance,"to_range":[5.,mission_maximum]}
+            args.distance=mission_maximum
         args.retry_episode=None
         # A retry (the consumer made no update, whatever ended it: user stop, failed start or hard crash) never replays the episodes it already used.
         if consumer is not None:args.episode_start,args.retry_episode=retry_episode(lineage["next_episode"],consumer)
@@ -1667,6 +1695,9 @@ def _main():
         except ValueError as exc:p.error(str(exc))
         if requested_level and args.level!=metadata["level"]:p.error("Correction/continuation cannot change difficulty")
         for key,value in metadata.items():setattr(args,key,value)
+        if args.mission_upgrade:
+            args.migration={"kind":"mission-contract-upgrade","from_distance":args.distance,"to_range":[5.,mission_maximum]}
+            args.distance=mission_maximum
         args.source_run=args.run  # frozen checkpoints and evidence of this stage live here and in the runs it restarted from
         args.session_id=session_name(args.source_run)
         if args.mode=="continue":args.checkpoint=failed_checkpoint
@@ -1696,6 +1727,12 @@ def close_shared_viewer():
 def main():
     try:
         return _main()
-    finally:close_shared_viewer()
+    finally:
+        close_shared_viewer()
+        if len(sys.argv)>1 and sys.argv[1] in ('train','continue','correct','resume'):
+            try:
+                from loadshift_q.review_events import enqueue_recovery
+                enqueue_recovery()
+            except Exception as exc:print(f'Recovery event enqueue failed: {exc}',file=sys.stderr,flush=True)
 
 if __name__=="__main__":main()

@@ -5,14 +5,14 @@ torch is imported only when a clock is built. `level` is the 0-based terrain sta
 
 Applied values:
   walking command    speed_for_level(level) = .55/(1+.08*level) m/s toward the destination (was .35 m/s on every stage)
-  approach deadline  approach_deadline(level) = 8+1.5*level s for the full 2 m mission, from episode start to the first
+  approach deadline  approach_deadline(level,distance) = (8+1.5*level)*max(1,distance/2) s, from episode start to the first
                      supported stop (dock phase >= 2: same >= 3 feet, stable .5 s); lowering and the 1 s hold are not counted
   time cost          -8 reward per second while the dock phase is below lower (approach and brake); outweighs idle tracking
                      sooner, never a stop, an abort or a PPO change
 Arrival (the arrived termination and its reward) needs the existing belly hold AND an on-time approach. A late arrival keeps
 playing out; nothing ends the run early.
 Training also draws 25 % of the worlds of every batch at the goal (0 m, DeliveryEnv._reset_idx) as lowering practice, on every
-stage. They are practice, not speed evidence: evidence and the CPU preview always walk the full 2 m.
+stage. They are practice, not speed evidence: evidence and the CPU preview always walk the full sampled 5..8 m (legacy records remain 2 m).
 """
 
 APPROACH_TIME_COST_PER_S = 8.
@@ -38,8 +38,8 @@ def goal_velocity(local_xy, distance, level):
     return velocity
 
 
-def approach_deadline(level):
-    return 8.+1.5*level
+def approach_deadline(level, distance=2.):
+    return (8.+1.5*level)*max(1.,float(distance)/2.)
 
 
 class ApproachClock:
@@ -55,7 +55,7 @@ class ApproachClock:
         import torch
         self.time_s = torch.where((phase >= 2) & self.time_s.isnan(), elapsed_s, self.time_s)
 
-    def verified(self, level):
+    def verified(self, level, distance=2.):
         # ponytail: one stage per env instance; mixed-stage worlds would need a per-world deadline tensor.
         # NaN (not stopped yet) compares False.
-        return self.time_s <= approach_deadline(level)
+        return self.time_s <= approach_deadline(level,distance)

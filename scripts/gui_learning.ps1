@@ -1,8 +1,10 @@
 <# Native Codex controller for GUI training and recurring boundary review. One bounded controller turn; GPU jobs start detached (-Mode Detach). #>
 param(
-    [ValidateSet('Start','Heartbeat','Install','DryRun','Detach','Check')][string]$Mode = 'Start',
+    [ValidateSet('Start','Heartbeat','Artifact','Install','DryRun','Detach','Check')][string]$Mode = 'Start',
     [string]$Run = '',
     [switch]$ResumeUserStop,
+    [string]$ReviewThread = '',
+    [string]$EventPath = '',
     [int]$TurnGraceSeconds = 30,
     # -Mode Detach: start a background process that inherits nothing from the caller (GPU jobs); returns after a bounded startup check.
     [string]$Program = '',
@@ -247,6 +249,9 @@ function Invoke-ControllerTurn {
             $exited = [NativeProc]::Exited($proc.Handle, 250)
             foreach ($line in (Read-NewLines $tail $exited)) {
                 Write-Output $line
+                if ($line -match '"type"\s*:\s*"thread.started"') {
+                    try { $state.actual_thread_id = ($line | ConvertFrom-Json).thread_id; Save-Json $statePath $state } catch {}
+                }
                 if (-not $terminal -and $line -match '^\s*\{\s*"type"\s*:\s*"turn\.(completed|failed)"') {
                     $terminal = 'turn.' + $Matches[1]
                     $deadline = (Get-Date).AddSeconds($GraceSeconds)
@@ -486,15 +491,16 @@ if ($Mode -eq 'Detach') {
 }
 
 $CodexExe = Resolve-Codex
+if ($Mode -eq 'Heartbeat') { throw 'Periodic heartbeat was replaced by READY artifact events. Use Artifact mode.' }
 $ResumeAuthorization = ''
 if ($ResumeUserStop) {
     if ($Mode -notin @('Start','DryRun') -or -not $Run) { throw '-ResumeUserStop requires a requested run and Start/DryRun mode' }
     $ResumeAuthorization = 'The human explicitly requested resuming this user-stopped run in this conversation. Use continue --gui --resume-user-stop on the requested logical run through -Mode Detach, preserving its latest policy/optimizer/count/seed/episode. Keep the configured quiet runtime mode. This is authorization for this requested run only; verify first completed update/native frame and return without archive-wide rechecks or boundary waiting.'
 }
 $Instruction = @"
-Use the skill at $Skill\SKILL.md in $ProjectRoot, and follow AGENTS.md and docs/BELLY_DOCKING_WORKFLOW.md. ControllerLauncher=gui_learning.ps1; Mode: $Mode; requested run: $Run. The model settings are already applied: never run this launcher with -Mode Start or -Mode Heartbeat again.
+Use the skill at $Skill\SKILL.md in $ProjectRoot, and follow AGENTS.md and docs/BELLY_DOCKING_WORKFLOW.md. ControllerLauncher=gui_learning.ps1; Mode: $Mode; requested run: $Run. The model settings are already applied: never run this launcher with -Mode Start or -Mode Artifact again.
 $ResumeAuthorization
-Complete one bounded controller turn and return. Never watch training or wait for a boundary. The pipeline continues independently, counts completed PPO updates per stage only, and at every500 freezes model_N.pt and generates one full-sweep: stages1..current twice, every mission a fresh seed/map/cargo and full2m. These include the two current-stage missions, so no duplicate current-stage exams. The pipeline never judges or promotes. Review the latest COMPLETE500 full-sweep with video and full timeseries: maintain, repair or promote. Verify READY/freeze/checkpoint hashes; never read or copy writing files. Repeated or critical failures require concrete reward/strategy/control/policy correction, not repeated failure reports. Keep the10cm/8cm and supported-stop/speed/cargo contract. Repair saves the current policy then restarts; do not reset a learned crouch to a cold walking policy.
+Complete one bounded controller turn and return. Never watch training or wait for a boundary. The pipeline continues independently, counts completed PPO updates per stage only, and at every500 freezes model_N.pt and generates one full-sweep: stages1..current twice, every mission a fresh seed/map/cargo and full5..8m corner-to-goal. These include the two current-stage missions, so no duplicate current-stage exams. The pipeline never judges or promotes. Review the latest COMPLETE500 full-sweep with video and full timeseries: maintain, repair or promote. Verify READY/freeze/checkpoint hashes; never read or copy writing files. Repeated or critical failures require concrete reward/strategy/control/policy correction, not repeated failure reports. Keep the10cm/8cm and supported-stop/speed/cargo contract. Repair saves the current policy then restarts; do not reset a learned crouch to a cold walking policy.
 Promotion: only review/promote a complete passing500 full-sweep, below stage9. Follow awaiting_stage_change and resume --gui on the returned resume_run once, with a new stage-local counter0. Stage9 passing evidence means curriculum complete, maintain and report, never stop. Interrupted/smoke/0m practice are not promotion evidence. Completed772/852 manual exams are not revived.
 One logical run is runs/delivery/<session_id>/. Its stage_<S>/model_<N>/ contains model_<N>.pt, freeze.json and full-sweep/. Restarts only create sibling metadata directories runtime/<execution-id>/ inside that logical run, never inside another execution. Resolve logical run.json.active_execution, active-run.json and artifact-paths.json through src/loadshift_q/run_paths.py; resolve migrated old paths with runs/delivery/path-redirects.json rather than recreating them. Follow the AGENTS.md output path rules: diagnostics under the tested policy folder (stage_S/<model_N|manual-exam_N>/diagnostics/<id>/), PPO logs in logs/learning/<session_id>/<execution-id>/, Detach stdout/stderr in logs/learning/<session_id>/launches/<yyyymmdd-hhmmss>-<label>/, operator files in logs/operator/ and controller logs in logs/controllers/. Preserve source_run/session_id, actual count/policy rollback/seed/episode/mass and immutable evidence bytes. Publication remains artifacts/training/<session_id>/stage_<S>/model_<N>/. The current session is20261001-143859. No worktrees, extra reviewers or delegation.
 Start every GPU job through this launcher with -Mode Detach (no inherited pipes), verify startup within its bounded wait and the first update/native frame, then return. configs/gui_learning.json is frozen: never retune hyperparameters or parallel count. Resource-probe runs are benchmarks, never recovery targets.
@@ -502,6 +508,27 @@ Only the human may stop learning: repair and restart failures, including interme
 "@
 $Arguments = @('exec', '--model', 'gpt-6.1-sol', '--config', 'model_reasoning_effort="high"', '--config', 'service_tier="default"',
     '--config', 'approval_policy="never"', '--sandbox', 'danger-full-access', '--cd', $ProjectRoot, '--json', '-')
+if ($Mode -eq 'Artifact') {
+    if (-not $ReviewThread -or -not $EventPath) { throw 'Artifact mode requires ReviewThread and EventPath' }
+    $event = Get-Content -LiteralPath $EventPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($event.kind -notin @('transport-probe','ready-review','recovery-handoff') -or $event.thread_id -ne $ReviewThread) { throw 'Event kind/thread mismatch' }
+    # The desktop owns its conversation writer even while idle. Use the existing single controller,
+    # ephemeral (no second saved chat), with durable project/event state instead of stealing that writer.
+    $Arguments = $Arguments[0..($Arguments.Count-2)] + @('--ephemeral', '-')
+    if ($event.kind -eq 'transport-probe') {
+        $Instruction = "Read-only artifact-dispatch transport probe authorized by the human. This is the project's single ephemeral Codex controller, not a reviewer or another saved chat. Read $EventPath and return exactly EVENT_REVIEW_TRANSPORT_OK followed by its nonce. Do not start training, edit files, send messages, create agents or continue another task."
+    } elseif ($event.kind -eq 'recovery-handoff') {
+        $Instruction = @"
+ControllerLauncher=gui_learning.ps1; Mode=Artifact. The human authorized continuous learning and event-triggered management. This is a terminal failure artifact, NOT a500 exam or promotion. Read $EventPath, AGENTS.md, .agents/skills/loadshift-gui-learning/SKILL.md and docs/BELLY_DOCKING_WORKFLOW.md. No heartbeat, monitoring, extra agent, saved chat, delegation or recursive controller. Verify exact state_sha256, terminal awaiting_correction, source policy/optimizer/count/seed/episode/8kg, current active pointer and free GPU lock. Respect a newer human stop and never revive a superseded execution. Identify and repair the actual failure, run affected checks, continue the current learned policy with --gui via Detach, verify first completed update/native frame and return. Preserve stage-local count; no cold reset, no failure ceiling or approval wait. Record applied changes/implementation and publish related records following the project rules. Write the event result_path JSON with event_id, state_sha256, decision (correct or maintain), reason, evidence. This event conveys no promotion authority.
+"@
+    } else {
+        $Instruction = @"
+This is the human-authorized READY event for the project's single training-manager controller. This ephemeral controller is the existing operator, not an extra reviewer or saved chat. ControllerLauncher=gui_learning.ps1; Mode=Artifact. Read $EventPath and the current AGENTS.md, .agents/skills/loadshift-gui-learning/SKILL.md, docs/BELLY_DOCKING_WORKFLOW.md. Do not invoke Start/Artifact recursively, create reviewers or delegate. The pipeline has completed one stage-local500 full-sweep and continues independently.
+Verify this exact event's READY/freeze/checkpoint/files SHA and corner-5to8-v1 mission contract. Inspect all-stage twice complete clips and full timeseries. Distinguish sampled frames from continuous playback. Decide maintain/correct/promote and act within the existing learning authority. Never certify from selected pictures or0m practice. Repair saves and releases GPU before code changes; preserve learned policy/optimizer/count/seed/episode/8kg. Promotion uses returned resume_run and resume --gui through Detach exactly once. Stage9 pass means maintain/report, not stop. Respect any new human stop.
+Publish every completed500 under the stable session archive, preserving original bytes/SHA; record applied changes in Trainlog and implementations in devlog; related files only, branch check before Git mutations, push/remote SHA. Then write the result JSON to the event's result_path with event_id, ready_sha256, decision (maintain/correct/promote), reason and evidence, and return. If video could not be fully checked, maintain with explicit pending_visual status; never fabricate a pass. No training polling or boundary waiting. The next READY event executes this controller again with the durable project state.
+"@
+    }
+}
 if ($Mode -eq 'DryRun') {
     [pscustomobject]@{model = 'gpt-6.1-sol'; reasoning = 'high'; speed = 'default'; human_resume_authorized = [bool]$ResumeUserStop; command = $CodexExe; arguments = $Arguments; command_line = (ConvertTo-CommandLine (@($CodexExe) + $Arguments))
         stdio = 'files (stdin prompt file, stdout/stderr logs); no pipes'; turn_grace_seconds = $TurnGraceSeconds; skill = $Skill} | ConvertTo-Json -Depth 3
@@ -509,5 +536,6 @@ if ($Mode -eq 'DryRun') {
 }
 $RunRoot = Join-Path $ProjectRoot 'runs\delivery'
 $Evidence = @{ mode = $Mode; requested_run = $Run; model = 'gpt-6.1-sol'; reasoning = 'high'; service_tier = 'default'; sandbox = 'danger-full-access' }
+if ($Mode -eq 'Artifact') { $Evidence.review_thread=$ReviewThread; $Evidence.event_path=$EventPath }
 $script:TurnResult = $null
 Invoke-ControllerTurn -RunRoot $RunRoot -LogRoot (Join-Path $ProjectRoot 'logs\controllers') -Exe $CodexExe -ControllerArguments $Arguments -Prompt $Instruction -Cwd $ProjectRoot -GraceSeconds $TurnGraceSeconds -Evidence $Evidence

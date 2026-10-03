@@ -298,10 +298,6 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.kfe_ids=self.scene["robot"].find_joints(".*KFE")[0]
         self.previous_dock_potential=torch.zeros(self.num_envs,device=self.device)
         self.foot_sensor_ids=self.scene["contact_forces"].find_bodies(".*FOOT")[0]
-        from isaaclab.markers import VisualizationMarkers,VisualizationMarkersCfg
-        self.goal_marker=VisualizationMarkers(VisualizationMarkersCfg(prim_path="/Visuals/DeliveryGoal",
-            markers={"goal":sim_utils.SphereCfg(radius=.012,
-                visual_material=sim_utils.PreviewSurfaceCfg(diffuse_color=(1.,.9,.05)))}))
         for viz in self.sim.visualizers:
             if getattr(viz,"_viewer",None) is not None:
                 viz._viewer.register_ui_callback(self._ui,position="side")
@@ -309,14 +305,22 @@ class DeliveryEnv(ManagerBasedRLEnv):
     @property
     def goal_marker_lift(self):
         """Render-only goal ring height above the real ground; no reward reads it."""
-        return .02 if self.cfg.level==0 else .04
+        return .08
 
     def _show_goal(self):
-        # Native markers are renderer objects, not colliders. Show one open ring so ground/pad contact stays visible.
-        angle=torch.arange(48,device=self.device)*(2*math.pi/48)
-        ring=self.goal[self.gui_env_index].expand(48,3).clone()
+        # One selected-world ring; every caller uses this path instead of overwriting it with goal points.
+        # It is unlit yellow, screen-width4px, render-only; the real docking radius stays .25m.
+        viewers=[viz._viewer for viz in self.sim.visualizers if getattr(viz,'_viewer',None) is not None]
+        if not viewers:return
+        import warp as wp
+        angle=torch.arange(72,device=self.device)*(2*math.pi/72)
+        ring=self.goal[self.gui_env_index].expand(72,3).clone()
         ring[:,0]+=.25*angle.cos();ring[:,1]+=.25*angle.sin()
-        self.goal_marker.visualize(ring)
+        starts=wp.from_torch(ring.contiguous(),dtype=wp.vec3)
+        ends=wp.from_torch(ring.roll(-1,0).contiguous(),dtype=wp.vec3)
+        for viewer in viewers:
+            viewer.renderer.line_width=4.
+            viewer.log_lines('loadshift/destination-ring',starts,ends,(1.,1.,0.))
 
     def set_goal_ground_height(self,indices,height):
         """Real ground height [m] under the destinations of `indices` (None: every world), scalar or one value per world.
@@ -383,7 +387,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             done=self.dock.update(self.dock_sample,self.step_dt,active)
             self.approach.update(self.dock.phase,self.episode_length_buf*self.step_dt)
             # Arrival needs the belly hold AND an on-time approach. A late world plays on to the time-out; nothing aborts it.
-            self.arrival_steps=(done&self.approach.verified(self.cfg.level)).long()*50
+            self.arrival_steps=(done&self.approach.verified(self.cfg.level,self.cfg.mission_distance)).long()*50
             self.previous_linear_speed=torch.where(active,self.dock_sample["linear_speed"],self.previous_linear_speed)
             # Keep the destination visible in the existing velocity observation while crouching. Erasing it made drift
             # outside the circle unobservable to the 49-input policy. Only a tiny translation correction is allowed.
@@ -444,6 +448,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             # Training-only near-goal samples teach lowering on every stage (a rough world practises on its tile's central platform);
             # every exam still walks the full mission. Flat-only practice faded to ~5 % of stage-2 worlds and the lowering decayed.
             distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,DOCK_PRACTICE_DISTANCE,distance)
+            if self.cfg.mission_distance>=5. and self.sim.visualizers:
+                distance=torch.where(env_ids==self.gui_env_index,self.cfg.mission_distance,distance)
         self.episode_distance[env_ids]=distance
         self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)
         self.goal_ground[env_ids]=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
@@ -520,7 +526,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         if contact:fields.update(zip(CONTACT_KEYS,contact))
         fields.update(dock_allowed=self.dock.allowed,dock_holding=self.dock.holding,base_contact_force_n=self.base_contact_force(),
             contact_point_goal_distance_m=self.contact_point_goal_distance(),approach_time_s=self.approach.time_s,
-            approach_deadline_s=torch.full_like(self.approach.time_s,approach_deadline(self.cfg.level)),speed_verified=self.approach.verified(self.cfg.level))
+            approach_deadline_s=torch.full_like(self.approach.time_s,approach_deadline(self.cfg.level,self.cfg.mission_distance)),speed_verified=self.approach.verified(self.cfg.level,self.cfg.mission_distance))
         fields.update(self._navigation_telemetry())
         widths=[v.shape[1] if v.ndim==2 else 1 for v in fields.values()]
         rows=torch.cat([v.reshape(self.num_envs,-1).float() for v in fields.values()],-1)[ids].cpu().tolist()
@@ -560,7 +566,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         sample.update(docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],
             hold_s=float(self.dock.held_s[index]),docking_verified=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),
             touchdown_speed=float(self.dock.touchdown_speed[index]))
-        approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level)
+        approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level,self.cfg.mission_distance)
         sample.update(approach_time_s=approach if math.isfinite(approach) else None,approach_deadline_s=deadline,speed_verified=approach<=deadline)  # NaN: not stopped, not verified
         if self.dock_sample:
             sample.update({key:float(self.dock_sample[key][index]) for key in ("belly_force_n","belly_clearance_m","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed")})
@@ -589,7 +595,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
         elif self.camera_mode=="cargo": eye=(p[0]+.8,p[1]-.9,p[2]+.9);target=(p[0],p[1],p[2]+.34)
         else:
             goal=self.goal[self.gui_env_index].tolist(); target=((p[0]+goal[0])/2,(p[1]+goal[1])/2,p[2])
-            eye=(target[0]+2.5,target[1]-4.,target[2]+3.)
+            span=max(4.,float(self.episode_distance[self.gui_env_index])*.8)
+            target=(target[0],target[1],(p[2]+goal[2])/2)
+            eye=(target[0]+span*.7,target[1]-span,target[2]+span*.75)
         self.sim.set_camera_view(eye=eye,target=target)
 
     def _ui(self, _imgui=None):
@@ -610,7 +618,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             index=int(self.dock.phase[shown])
             phase=("approach","brake","lower","hold","done")[index]
             imgui.text(f"Destination: {self.distance[shown]:.2f} m | {phase} | hold {float(self.dock.held_s[shown]):.2f}s")
-            stopped,deadline=float(self.approach.time_s[shown]),approach_deadline(self.cfg.level)
+            stopped,deadline=float(self.approach.time_s[shown]),approach_deadline(self.cfg.level,self.cfg.mission_distance)
             elapsed=stopped if math.isfinite(stopped) else float(self.episode_length_buf[shown])*self.step_dt
             command=self.command_manager.get_term("base_velocity").vel_command_b[shown]
             intent=INTENT[index] if index else f"command {float(command[:2].norm()):.2f} m/s, turn {float(command[2]):.2f} rad/s"

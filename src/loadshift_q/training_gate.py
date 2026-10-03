@@ -608,7 +608,8 @@ def approach_on_time(t):
     time_s,deadline,level=t.get("approach_time_s"),t.get("approach_deadline_s"),t.get("scenario",{}).get("level")
     if t.get("speed_verified") is not True or not isinstance(level,int):return False
     if not all(isinstance(v,(int,float)) and not isinstance(v,bool) and math.isfinite(v) for v in (time_s,deadline)):return False
-    return deadline==approach_deadline(level) and 0<time_s<=deadline
+    # Native distances are float32; the configured sampled distance is Python float.
+    return math.isclose(deadline,approach_deadline(level,t.get('mission_distance',2.)),rel_tol=1.e-6,abs_tol=1.e-5) and 0<time_s<=deadline
 
 def promotion_gate(report,review,base=None):
     """Only a reviewed 500n full sweep of one frozen policy, every approach on time, can certify promotion."""
@@ -621,6 +622,7 @@ def promotion_gate(report,review,base=None):
     level=report.get("level")
     if not isinstance(level,int) or level<0:return False
     trials=report["trials"]
+    if report.get('mission_contract')=='corner-5to8-v1' and not all(5.<=t.get('mission_distance',0.)<=8. and t.get('scenario',{}).get('mission_contract')=='corner-5to8-v1' for t in trials):return False
     if [(t.get("round"),t.get("scenario",{}).get("level")) for t in trials]!=exam_schedule(level):return False
     return (len({t["seed"] for t in trials})==len(trials)
         and all(t.get("docking_required") and t.get("docking_verified") for t in trials)

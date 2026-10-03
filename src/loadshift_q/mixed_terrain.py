@@ -7,7 +7,7 @@ import numpy as np
 import trimesh
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
 
-CONTRACT = "mixed-natural-initial-v2"
+CONTRACT = "mixed-natural-initial-v3"
 SPACING = .2
 COLORS = {"ground": (142,119,87,255), "rocks": (117,120,116,255),
           "rubble": (151,144,129,255), "ledges": (111,108,96,255)}
@@ -43,15 +43,18 @@ def _prism(polygon, bottom, top):
     return trimesh.Trimesh(vertices=vertices,faces=faces,process=False)
 
 
-def build_scene(stage, seed, heading, distance=2., size=(8.,8.)):
+def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.)):
     """Return collision meshes, native tile origin, and measured construction metadata."""
     p = stage_parameters(stage)
-    if tuple(size) != (8.,8.) or not math.isfinite(heading) or not 0 <= distance <= 2.5:
-        raise ValueError("Expected an 8m tile, finite heading and 0..2.5m mission")
+    if tuple(size) != (8.,8.) or not math.isfinite(heading) or not 0 <= distance <= 8.:
+        raise ValueError("Expected an 8m tile, finite heading and 0..8m mission")
     rng = np.random.default_rng(seed)
     t = (stage-1)/8
-    center = np.array([4.,4.]); forward=np.array([math.cos(heading),math.sin(heading)])
-    side=np.array([-forward[1],forward[0]]); goal=center+distance*forward
+    center=np.array([4.,4.]);spawn=np.asarray(start_xy,dtype=float)
+    forward=np.array([math.cos(heading),math.sin(heading)])
+    side=np.array([-forward[1],forward[0]]);goal=spawn+distance*forward
+    if not np.isfinite(spawn).all() or (spawn<.7).any() or (spawn>7.3).any() or (goal<.7).any() or (goal>7.3).any():
+        raise ValueError("Spawn and goal support areas must fit inside the tile")
     axis=np.linspace(0,8,41); x,y=np.meshgrid(axis,axis,indexing="ij")
     xy=np.stack([x,y],axis=-1)
     fields=[]
@@ -83,8 +86,8 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.)):
     raw=h.copy()
     sample_raw=lambda point:float(map_coordinates(raw,(np.asarray(point)/SPACING)[:,None],order=1,mode='nearest')[0])
     # Local slope envelopes preserve the large hillside and bound the transitions into benches.
-    spawn_distance=np.linalg.norm(xy-center,axis=-1)
-    spawn_height=sample_raw(center+forward*.65)
+    spawn_distance=np.linalg.norm(xy-spawn,axis=-1)
+    spawn_height=sample_raw(spawn+forward*.65)
     goal_half=.7
     goal_entry=goal-forward*(goal_half/np.abs(forward).max())
     goal_height=sample_raw(goal_entry)
@@ -105,7 +108,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.)):
         return map_coordinates(h,(points/SPACING).T,order=1,mode="nearest")
 
     def safe(point,radius):
-        return (np.linalg.norm(point-center)>.65+radius and
+        return (np.linalg.norm(point-spawn)>.65+radius and
                 np.max(np.abs(point-goal))>.55+radius and
                 (point-radius>.12).all() and (point+radius<7.88).all())
 
@@ -155,7 +158,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.)):
         placements.append(dict(component=component,xy=point.tolist(),top_m=float(top),bottom_m=float(bottom)))
 
     # A narrow fractured ledge lies on the real 2m mission, not only in background scenery.
-    route_point=center+forward*.95
+    route_point=spawn+forward*.95
     route_base=float(height([route_point])[0])
     slab(route_point,.6+.4*t,.16+.08*t,route_base+p["step_height_m"],route_base-.2,
          heading+math.pi/2,"ledges")
@@ -215,15 +218,15 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.)):
                   mountain_landforms=dict(ridge_amplitude_m=1.5*strength,gully_depth_m=.65*strength),
                   actual_landform_signal_range_m=float(np.ptp(h-np.clip(without_landform,lower,upper))),
                   ground_area_above_25deg_percent=float((np.degrees(np.arctan(np.hypot(*np.gradient(h,SPACING))))>25).mean()*100),
-                  mission_ground_elevation_delta_m=goal_height-float(h[20,20]),
+                  mission_ground_elevation_delta_m=goal_height-float(height([spawn])[0]),
                   triangles=sum(len(m.faces) for m in meshes),static_objects=True,
-                  origin_xy=center.tolist(),goal_xy=goal.tolist(),seed=int(seed),
+                  origin_xy=spawn.tolist(),goal_xy=goal.tolist(),seed=int(seed),
                   route_ledge_xy=route_point.tolist(),route_ledge_ground_m=route_base)
-    return meshes,np.array([4.,4.,float(h[20,20])]),metadata
+    return meshes,np.array([*spawn,float(height([spawn])[0])]),metadata
 
 
 def mixed_terrain(difficulty,cfg):
     """Native TerrainGenerator callback; global seed stream supplies distinct tiles."""
     seed=int(np.random.randint(0,2**31-1))
-    meshes,origin,_=build_scene(cfg.stage,seed,cfg.heading,cfg.distance,cfg.size)
+    meshes,origin,_=build_scene(cfg.stage,seed,cfg.heading,cfg.distance,cfg.size,cfg.start_xy)
     return meshes,origin

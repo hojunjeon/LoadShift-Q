@@ -1290,11 +1290,12 @@ def test_the_gui_view_moves_to_a_running_world_when_its_world_has_finished(workf
     shown=[]
     monkeypatch.setattr(workflow,"_shared_visualizer",SimpleNamespace(_viewer=SimpleNamespace(set_visible_worlds=lambda worlds:shown.append(worlds))))
     env=rough_batch(workflow,[],gui=True)
+    rings=[];env.env._show_goal=lambda:rings.append(env.env.gui_env_index)
     env.show_running_world(torch.tensor([False,False,False,False]));assert shown==[] and env.env.gui_env_index==0  # its world is running: nothing moves
     env.show_running_world(torch.tensor([True,False,False,False]));assert shown==[[1]] and env.env.gui_env_index==1
     env.show_running_world(torch.tensor([True,False,False,False]));assert shown==[[1]]  # still running: no repeated call
     env.show_running_world(torch.tensor([True,True,True,False]));assert shown==[[1],[3]] and env.env.gui_env_index==3
-    env.show_running_world(torch.tensor([True,True,True,True]));assert shown==[[1],[3]]  # nothing left to show: the batch is rebuilt instead
+    env.show_running_world(torch.tensor([True,True,True,True]));assert shown==[[1],[3]] and rings==[1,3]  # refresh the selected ring only when the view moves
 
 def test_goal_heights_come_from_one_batch_query_and_go_through_the_env(workflow,monkeypatch):
     from loadshift_q import terrain_lookup
@@ -1306,7 +1307,7 @@ def test_goal_heights_come_from_one_batch_query_and_go_through_the_env(workflow,
     vertices=np.array([[-5,-5,0],[5,-5,0],[5,5,0],[-5,5,0]],np.float32);vertices[:,2]=.3*vertices[:,0]-.2*vertices[:,1]+1.  # a slope z = .3x - .2y + 1
     faces=np.array([[0,1,2],[0,2,3]],np.int32);goals=torch.tensor([[0.,0.,.04],[1.,.5,.04],[2.,-1.,.04]])
     sets=[];marker=[];env=workflow.EpisodeEnv.__new__(workflow.EpisodeEnv)
-    env.env=SimpleNamespace(goal=goals,device="cpu",set_goal_ground_height=lambda index,height:sets.append((index,height)),goal_marker=SimpleNamespace(visualize=marker.append))
+    env.env=SimpleNamespace(goal=goals,device="cpu",set_goal_ground_height=lambda index,height:sets.append((index,height)),_show_goal=lambda:marker.append("ring"))
     env.place_goals(vertices,faces)
     assert calls==[("float32",(2,3),(3,2),(8.,8.))]  # one query for the whole batch, not one scan of every face per world
     (index,heights),=sets
@@ -1314,7 +1315,7 @@ def test_goal_heights_come_from_one_batch_query_and_go_through_the_env(workflow,
     assert torch.allclose(heights,.3*goals[:,0]-.2*goals[:,1]+1.,atol=1e-5)  # the real surface height; the env adds its own marker lift
     env.env=SimpleNamespace(goal=goals,device="cpu")  # a physics env without the setter is refused, never silently skipped
     with pytest.raises(RuntimeError,match="set_goal_ground_height"):env.place_goals(vertices,faces)
-    env.env=SimpleNamespace(goal=torch.tensor([[50.,0.,.04]]),device="cpu",set_goal_ground_height=lambda index,height:None,goal_marker=SimpleNamespace(visualize=marker.append))
+    env.env=SimpleNamespace(goal=torch.tensor([[50.,0.,.04]]),device="cpu",set_goal_ground_height=lambda index,height:None,_show_goal=lambda:marker.append("ring"))
     with pytest.raises(ValueError):env.place_goals(vertices,faces)  # a goal off the terrain is an error, never a default height
 
 # ---- The handoff states the gap between the actual count and the updates the saved weights embody -------------------------------
@@ -1460,7 +1461,7 @@ def native_standins(workflow,monkeypatch,tmp_path,contract=True):
             self.goal=torch.zeros(n,3);self.rough_waiting=torch.zeros(n,dtype=torch.bool);self.last_episodes=[];self.last_episode=None
             self.stop_requested=False;self.camera_mode="overview";self.completed_updates=0;self.heights=[]
             self.scene={"terrain":SimpleNamespace(env_origins=torch.zeros(n,3),terrain_origins=torch.zeros(n,1,3))}
-            self.goal_marker=SimpleNamespace(visualize=lambda goal:None)
+            self._show_goal=lambda:None
             if native.fail.get("contract"):del self.rough_waiting
             native.envs.append(self)
         def set_goal_ground_height(self,index,height):self.heights.append((index,height))
