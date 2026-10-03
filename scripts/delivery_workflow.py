@@ -571,6 +571,7 @@ class EpisodeEnv:
         previous=None
         if self.deferred:
             previous=self.env.rough_waiting.clone()
+            preceding_obs=self.get_observations().clone()
             if getattr(self,'terminal_actions',None) is None:self.terminal_actions=actions.clone()
             if bool(previous.any()):
                 # Raw zero means default standing joint targets, not disabled motors.
@@ -583,6 +584,7 @@ class EpisodeEnv:
         if "Metrics/success_rate" in log:
             log["Locomotion/velocity_tracking_rate"]=log.pop("Metrics/success_rate")
         if self.deferred:
+            result=self.terminate_nonfinite(result,previous,preceding_obs)
             fresh=result[2].bool()&~previous
             if bool(fresh.any()):self.terminal_actions[fresh]=actions[fresh]
             result=self.absorb(result,previous)
@@ -597,6 +599,39 @@ class EpisodeEnv:
                 result[3]["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
         self.pacer.pause(started)
         return result
+
+    def terminate_nonfinite(self,result,previous,preceding_obs):
+        """A numerically invalid world fails once; it cannot poison the whole PPO batch or count as a timeout/success."""
+        import torch
+        obs,reward,dones,extras=result
+        bad=~torch.isfinite(reward)
+        for value in obs.values():bad|=~torch.isfinite(value).flatten(1).all(1)
+        bad&=~previous  # already absorbed rows are restored by absorb(), never counted twice
+        if not bool(bad.any()):return result
+        ids=bad.nonzero().flatten()
+        # A finite previous observation is a terminal placeholder, never a simulated measurement or bootstrap value.
+        if any(not bool(torch.isfinite(value[ids]).all()) for value in preceding_obs.values()):
+            raise ValueError("Numerical failure has no finite preceding observation")
+        original_dones=dones.bool()
+        terminals=self.env.snapshots(ids[~original_dones[ids]])
+        self.env.last_episodes.extend(terminals)
+        failures=[]
+        for index in ids.tolist():
+            failures.append({"env_index":index,"observation_components":{key:(~torch.isfinite(value[index])).nonzero().tolist()
+                for key,value in obs.items()},"reward":float(reward[index])})
+        failures_by_id={f["env_index"]:f for f in failures}
+        for terminal in self.env.last_episodes:
+            if terminal.get("env_index") in failures_by_id:
+                terminal.update(numerical_failure=failures_by_id[terminal["env_index"]],arrived=False,docking_verified=False,speed_verified=False)
+        print(json.dumps({"numerical_failure":jsonable(failures)}),flush=True)
+        obs=obs.clone()
+        for key in obs.keys():obs[key][bad]=preceding_obs[key][bad]
+        reward=reward.clone();reward[bad]=-200.*self.env.step_dt  # existing delivery-failure cost, paid once
+        dones=dones.clone();dones[bad]=1
+        extras=dict(extras);timeouts=extras.get("time_outs")
+        extras["time_outs"]=torch.zeros_like(previous) if timeouts is None else timeouts.clone()
+        extras["time_outs"][bad]=False
+        return obs,reward,dones,extras
 
     def absorb(self,result,previous):
         """Rough training batch. A world that finished (fell, arrived, timed out) keeps its terminal data and waits, absorbing and

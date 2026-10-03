@@ -1,0 +1,238 @@
+{
+  "event": {
+    "kind": "recovery-handoff",
+    "event_id": "recovery-continue-s2-u2269-1790999621760169300-d733a3a0ea93798a",
+    "thread_id": "01a0fef5-fe7b-7ad0-a2d3-59f4b66ae07c",
+    "evidence": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2269-1790999621760169300",
+    "state_sha256": "d733a3a0ea93798a0cb8641d2f3152a94dd0fe9247af8c89c55a48db8deb041d",
+    "status": "queued",
+    "result_path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\review-events\\recovery-continue-s2-u2269-1790999621760169300-d733a3a0ea93798a.result.json"
+  },
+  "source_run": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2269-1790999621760169300",
+  "source_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2269-1790999621760169300\\interrupt_2393.pt",
+  "source_state": {
+    "status": "awaiting_correction",
+    "completed_updates": 2393,
+    "stop_reason": "Interrupted/error: ValueError: The observation group 'policy' returned by the environment contains NaN values. This usually indicates a bug in the environment's step() or reset() function.",
+    "schema": "delivery49-bellydock-v2",
+    "pipeline": "continuous-stage-v1",
+    "level": 1,
+    "stage": 2,
+    "counter_scope": "stage",
+    "recovery_attempts": 11,
+    "user_stopped": false,
+    "stage_change": false,
+    "evidence_pending": [],
+    "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2269-1790999621760169300\\interrupt_2393.pt",
+    "checkpoint_sha256": "a2f516b6dab35359a1ef8a2f08972eae919afa1381812ec6d59ba39bf8b6c9f4",
+    "checkpoint_completed_updates": 2393,
+    "restored_policy_count": 2286,
+    "rollback": {
+      "kind": "bootstrap-rollback",
+      "actual_count": 2104,
+      "restored_policy_count": 1997,
+      "lost_policy_updates": 107,
+      "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_2000\\model_2000.pt",
+      "recorded_status": "awaiting_correction",
+      "note": "Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."
+    },
+    "next_episode": 2287026,
+    "lineage": {
+      "level": 1,
+      "cargo_mass": 8.0,
+      "mission_distance": 8.0,
+      "master_seed": 20260930,
+      "recovery_attempts": 11,
+      "next_episode": 2287026,
+      "migration": {
+        "kind": "mission-contract-upgrade",
+        "from_distance": 2.0,
+        "to_range": [
+          5.0,
+          8.0
+        ]
+      },
+      "stage_entry": {
+        "from_level": 0,
+        "to_level": 1,
+        "certified_checkpoint_sha256": "95b46aa8e16e89b0b552fee0a85f57c99504431db06aa5f604a31ff06c07298d",
+        "certified_stage_updates": 7500,
+        "evaluation_sha256": "f3e95bf8acdb48f9f81ceac7e6cde56eff3fdc22f4d32c06a9ce933f0b3d940c",
+        "start_checkpoint_sha256": "65c06f14c99cb496e157488164e7b7089c3a8f0a79d9b5da7c4a916742d6b801",
+        "start_relation": "later-than-certified",
+        "previous_stage_updates": 7519,
+        "lost_policy_updates": 2354
+      },
+      "rollback": {
+        "kind": "bootstrap-rollback",
+        "actual_count": 2104,
+        "restored_policy_count": 1997,
+        "lost_policy_updates": 107,
+        "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_2000\\model_2000.pt",
+        "recorded_status": "awaiting_correction",
+        "note": "Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."
+      }
+    },
+    "pid": 19136,
+    "error_traceback": "Traceback (most recent call last):\n  File \"C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\scripts\\delivery_workflow.py\", line 1393, in run\n    loss,collected,learned=self.update()\n                           ^^^^^^^^^^^^^\n  File \"C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\scripts\\delivery_workflow.py\", line 991, in update\n    check_nan(self.obs,reward,dones)\n  File \"C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\vendor\\IsaacLab\\.venv\\Lib\\site-packages\\rsl_rl\\utils\\utils.py\", line 279, in check_nan\n    raise ValueError(\nValueError: The observation group 'policy' returned by the environment contains NaN values. This usually indicates a bug in the environment's step() or reset() function.\n"
+  },
+  "checkpoint_infos": {
+    "schema": "delivery49-bellydock-v2",
+    "pipeline": "continuous-stage-v1",
+    "counter_scope": "stage",
+    "completed_updates": 2393,
+    "level": 1,
+    "stage": 2,
+    "recovery_attempts": 11,
+    "cargo_mass": 8.0,
+    "mission_distance": 8.0,
+    "mission_contract": "corner-5to8-v1",
+    "next_episode": 2287026,
+    "master_seed": 20260930,
+    "frozen_profile": {
+      "num_envs": 8192,
+      "num_steps_per_env": 32,
+      "num_learning_epochs": 4,
+      "num_mini_batches": 4,
+      "learning_rate": 0.0001,
+      "schedule": "fixed",
+      "entropy_coef": 0.001,
+      "clip_param": 0.1,
+      "cpu_threads": 8,
+      "nconmax": 64,
+      "njmax": 256
+    },
+    "profile_sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+    "runtime_mode": {
+      "mode": "normal",
+      "gpu_duty_cycle": 1.0
+    },
+    "runtime_sha256": "4d239cfb54e030b8ca152bd4d24b576a76381833bf6b45d8321b3abdbbcf3baf",
+    "asset_sha256": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7",
+    "source_checkpoint_sha256": "422735ec087e8c599a42601bed52633eef1ae37564e2d0e16a1da0490dff5a0b",
+    "boundary": {
+      "interval": 500,
+      "sweep_interval": 500
+    },
+    "smoke": false,
+    "source_run": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2264-1790999032135109200",
+    "session_id": "20261001-143859",
+    "migration": {
+      "kind": "mission-contract-upgrade",
+      "from_distance": 2.0,
+      "to_range": [
+        5.0,
+        8.0
+      ]
+    },
+    "stage_entry": {
+      "from_level": 0,
+      "to_level": 1,
+      "certified_checkpoint_sha256": "95b46aa8e16e89b0b552fee0a85f57c99504431db06aa5f604a31ff06c07298d",
+      "certified_stage_updates": 7500,
+      "evaluation_sha256": "f3e95bf8acdb48f9f81ceac7e6cde56eff3fdc22f4d32c06a9ce933f0b3d940c",
+      "start_checkpoint_sha256": "65c06f14c99cb496e157488164e7b7089c3a8f0a79d9b5da7c4a916742d6b801",
+      "start_relation": "later-than-certified",
+      "previous_stage_updates": 7519,
+      "lost_policy_updates": 2354
+    },
+    "rollback": {
+      "kind": "bootstrap-rollback",
+      "actual_count": 2104,
+      "restored_policy_count": 1997,
+      "lost_policy_updates": 107,
+      "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_2000\\model_2000.pt",
+      "recorded_status": "awaiting_correction",
+      "note": "Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."
+    }
+  },
+  "checkpoint_iter": 2393,
+  "optimizer_param_groups": [
+    {
+      "lr": 0.0001,
+      "betas": [
+        0.9,
+        0.999
+      ],
+      "eps": 1e-08,
+      "weight_decay": 0,
+      "amsgrad": false,
+      "maximize": false,
+      "foreach": null,
+      "capturable": false,
+      "differentiable": false,
+      "fused": null,
+      "decoupled_weight_decay": false,
+      "params": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16
+      ]
+    }
+  ],
+  "all_policy_optimizer_tensors_finite": true,
+  "gpu_lock_free": true,
+  "active_pointer_matches": true,
+  "newer_human_stop": false,
+  "recovery_metadata": {
+    "start_completed": 2393,
+    "level": 1,
+    "episode_start": 2287026,
+    "cargo_mass": 8.0,
+    "distance": 8.0,
+    "seed": 20260930,
+    "recovery_attempts": 12,
+    "migration": {
+      "kind": "mission-contract-upgrade",
+      "from_distance": 2.0,
+      "to_range": [
+        5.0,
+        8.0
+      ]
+    },
+    "stage_entry": {
+      "from_level": 0,
+      "to_level": 1,
+      "certified_checkpoint_sha256": "95b46aa8e16e89b0b552fee0a85f57c99504431db06aa5f604a31ff06c07298d",
+      "certified_stage_updates": 7500,
+      "evaluation_sha256": "f3e95bf8acdb48f9f81ceac7e6cde56eff3fdc22f4d32c06a9ce933f0b3d940c",
+      "start_checkpoint_sha256": "65c06f14c99cb496e157488164e7b7089c3a8f0a79d9b5da7c4a916742d6b801",
+      "start_relation": "later-than-certified",
+      "previous_stage_updates": 7519,
+      "lost_policy_updates": 2354
+    },
+    "rollback": {
+      "kind": "bootstrap-rollback",
+      "actual_count": 2104,
+      "restored_policy_count": 1997,
+      "lost_policy_updates": 107,
+      "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_2000\\model_2000.pt",
+      "recorded_status": "awaiting_correction",
+      "note": "Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."
+    }
+  },
+  "physics_nan_origin": "UNVERIFIED: prior traceback contains no per-world/component data",
+  "repair": "Numerically invalid rough worlds explicitly terminate as failure, with finite preceding observation and no timeout bootstrap; healthy rows unchanged.",
+  "source_training_history": {
+    "path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2269-1790999621760169300\\training-windows\\episodes-2269-2393.json",
+    "bytes": 67866882,
+    "sha256": "3dfca4c192d8298535cbd70ffc6cee888ddfa631ad521effa2a0acef77c8a645",
+    "episodes": 17941,
+    "nonfinite_terminal_position_or_distance": 0,
+    "interpretation": "Existing records do not locate the first NaN observation."
+  }
+}

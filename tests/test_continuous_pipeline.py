@@ -1208,15 +1208,24 @@ class FakePhysics:
     """What DeliveryEnv exposes to the workflow for a deferred rough batch."""
     def __init__(self,n):
         self.rough_waiting=torch.zeros(n,dtype=torch.bool);self.last_episodes=[];self.gui_env_index=0;self.stop_requested=False;self.camera_mode="overview"
+        self.step_dt=.02
+
+    def snapshots(self,ids):
+        return [{"env_index":int(i),"arrived":False,"cargo_lost":False} for i in ids]
 
 class ScriptedBatch:
     """The wrapped env: each step replays one scripted physics result, as the real env reports it (a finished world keeps reporting every step)."""
-    def __init__(self,physics,script):self.physics=physics;self.script=list(script);self.actions=[]
+    def __init__(self,physics,script):self.physics=physics;self.script=list(script);self.actions=[];self.observation=None
+    def get_observations(self):
+        from tensordict import TensorDict
+        if self.observation is None:self.observation=TensorDict({"policy":torch.zeros(len(self.physics.rough_waiting),2)},batch_size=[len(self.physics.rough_waiting)])
+        return self.observation
     def step(self,actions):
         from tensordict import TensorDict
         self.actions.append(actions.clone());done,reward,obs,timeouts,terminals=self.script.pop(0)
         self.physics.last_episodes=[dict(t) for t in terminals]
-        return (TensorDict({"policy":torch.tensor(obs,dtype=torch.float32)},batch_size=[len(done)]),torch.tensor(reward,dtype=torch.float32),
+        self.observation=TensorDict({"policy":torch.tensor(obs,dtype=torch.float32)},batch_size=[len(done)])
+        return (self.observation,torch.tensor(reward,dtype=torch.float32),
             torch.tensor(done,dtype=torch.long),{"log":{},"time_outs":torch.tensor(timeouts,dtype=torch.bool)})
 
 def rough_batch(workflow,script,n=4,gui=False):
@@ -2038,3 +2047,21 @@ def test_absorbing_world_keeps_terminal_joint_target_against_new_policy_actions(
     env.step(torch.full((4,3),-2.))
     assert env.wrapped.actions[1][2].tolist()==[3.,3.,3.]
     assert env.wrapped.actions[1][0].tolist()==[-2.,-2.,-2.]
+
+
+@pytest.mark.parametrize('already_terminal',[False,True])
+def test_nonfinite_active_world_fails_once_without_poisoning_healthy_rollouts(workflow,already_terminal):
+    rows=batch_rows(10);rows[1][0]=float('nan');rows[2][0]=float('inf')
+    terminals=[{'env_index':1,'arrived':True,'cargo_lost':False}] if already_terminal else []
+    env=rough_batch(workflow,[([0,int(already_terminal),0,0],[1,1,1,1],rows,[0,1,1,0],terminals),
+        ([0,0,0,0],[1,float('nan'),float('inf'),1],rows,[0,1,1,0],[])])
+    ones=torch.ones(4,3)
+    obs,reward,dones,extras=env.step(ones)
+    assert obs['policy'].tolist()==[[10,10],[0,0],[0,0],[13,13]]
+    assert reward.tolist()==[1,-4,-4,1] and dones.tolist()==[0,1,1,0]
+    assert extras['time_outs'].tolist()==[False]*4 and env.episode==2
+    assert [t['numerical_failure']['observation_components']['policy'] for t in env.history]==[[[0]],[[0]]]
+    assert all(not t['arrived'] and not t['docking_verified'] for t in env.history)
+    obs,reward,dones,extras=env.step(ones)
+    assert torch.isfinite(obs['policy']).all() and reward.tolist()==[1,0,0,1]
+    assert env.episode==2 and len(env.history)==2  # no duplicate numerical terminals
