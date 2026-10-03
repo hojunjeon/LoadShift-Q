@@ -465,6 +465,7 @@ class EpisodeEnv:
         from loadshift_q.isaac.delivery import DeliveryEnv
         self.env=DeliveryEnv(cfg)
         self.deferred=bool(getattr(cfg,"defer_rough_reset",False));self.held=None;self.fresh=None;self.rebuilt=False
+        self.terminal_actions=None
         if self.deferred and not hasattr(self.env,"rough_waiting"):
             raise RuntimeError("DeliveryEnv.rough_waiting is missing: the deferred rough reset is not integrated; refusing a silent same-map or truncating fallback")
         # Recorded clips always use the native GL capture, made canonical so a resized window cannot break or hide a clip.
@@ -518,6 +519,7 @@ class EpisodeEnv:
             mesh=UsdGeom.Mesh(self.env.sim.stage.GetPrimAtPath("/World/ground/terrain/mesh"))
             vertices=np.asarray(mesh.GetPointsAttr().Get(),dtype=np.float32)
             faces=np.asarray(mesh.GetFaceVertexIndicesAttr().Get(),dtype=np.int32)
+            self.terrain_vertices=vertices;self.terrain_faces=faces.reshape(-1,3)
             terrain_hash=hashlib.sha256(vertices.tobytes()+faces.tobytes()).hexdigest()
             self.place_goals(vertices,faces.reshape(-1,3))
             if shows and _shared_visualizer is not None and hasattr(cfg,'mission_layout'):
@@ -569,8 +571,11 @@ class EpisodeEnv:
         previous=None
         if self.deferred:
             previous=self.env.rough_waiting.clone()
+            if getattr(self,'terminal_actions',None) is None:self.terminal_actions=actions.clone()
             if bool(previous.any()):
-                actions=actions.clone();actions[previous]=0.  # a finished world is no longer driven by the policy
+                # Raw zero means default standing joint targets, not disabled motors.
+                # Preserve the finite terminal target instead of abruptly unfolding a finished dock.
+                actions=actions.clone();actions[previous]=self.terminal_actions[previous]
         result=self.wrapped.step(actions)
         if self.args.gui and not any(v.is_running() for v in self.env.sim.visualizers):
             raise KeyboardInterrupt("GUI window closed; preserve last completed PPO update")
@@ -578,6 +583,8 @@ class EpisodeEnv:
         if "Metrics/success_rate" in log:
             log["Locomotion/velocity_tracking_rate"]=log.pop("Metrics/success_rate")
         if self.deferred:
+            fresh=result[2].bool()&~previous
+            if bool(fresh.any()):self.terminal_actions[fresh]=actions[fresh]
             result=self.absorb(result,previous)
             self.pacer.pause(started)
             return result
@@ -771,6 +778,18 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
                 if env.env.stop_requested or (abort is not None and abort()):raise KeyboardInterrupt("Stop requested during evidence generation")
                 obs=env.get_observations(); result=env.step(policy(obs))
                 snapshot=env.history[-1] if bool(result[2][0]) else env.env.snapshot()
+                if hasattr(env,'terrain_vertices') and snapshot.get('belly_bottom_position'):
+                    from loadshift_q.terrain_lookup import surface_heights
+                    import numpy as np
+                    points=np.asarray([snapshot['belly_bottom_position'],*snapshot.get('foot_positions_w',[])])
+                    heights=[]
+                    for point in points:
+                        try:height=float(surface_heights(env.terrain_vertices,env.terrain_faces,point[None,:2],tile_size=(8.,8.))[0])
+                        except ValueError:height=None  # actual void/outside mesh, never fake a ground height
+                        heights.append(height)
+                    snapshot['belly_local_ground_m']=heights[0]
+                    snapshot['belly_clearance_local_m']=None if heights[0] is None else float(points[0,2]-heights[0])
+                    snapshot['foot_local_ground_m']=heights[1:]
                 rows.append(snapshot)
                 # Capture multiple views at fixed times, including failures.
                 env.env.camera_mode="follow" if snapshot.get("dock_phase") in ("lower","hold","done") else "overview"

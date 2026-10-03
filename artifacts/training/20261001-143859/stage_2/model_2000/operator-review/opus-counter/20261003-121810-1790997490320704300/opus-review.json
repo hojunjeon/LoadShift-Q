@@ -1,0 +1,121 @@
+{
+  "advisory_decision": "correct",
+  "advisory_note": "update 2000은 승급할 수 없다. 운영자가 정한 maintain(pending_visual)도 증거상 맞다. 다만 실패 원인 중 일부가 지형 생성, 학습 분포, 보상 쪽에 있다는 근거가 있어 학습을 그대로 두는 것만으로는 부족하다. 그래서 권고는 correct이며, 아래 수정은 모두 제안이다. 적용 권한은 없고 아무것도 적용하지 않았다.",
+  "findings": [
+    {
+      "id": "F1-exam-fail",
+      "severity": "critical",
+      "claim": "고정된 stage2 update2000 전체 시험 결과는 1/4 성공, 3회 넘어짐이다. 1단계 유지 점검에서도 1.94초 만에 넘어졌다. 수치 기준만으로도 승급이 불가능하다.",
+      "evidence": "(관측) evidence-packet report.trials의 결과: trial0(1단계) 성공. 유지 1.0초, 배 바닥 간격 0.086m, 목표 앞 정지까지 11.46초(기한 21.76초). trial1(2단계)은 38.88초에 롤 46.7°로 넘어짐, 남은 거리 3.94m. 이 시점은 접근 기한 37.02초를 이미 넘겼다. trial2(1단계)는 1.94초에 롤 39.4°, 피치 −32.4°, 몸체 접촉으로 넘어짐. trial3(2단계)은 16.52초에 롤 −46.9°로 넘어짐, 남은 거리 6.51m. evidence-check.json의 numeric_gate_passed=false.",
+      "confidence": "high",
+      "failure_mechanism": "원인은 F2, F3, F5, F6에서 따로 다룬다.",
+      "elimination_fix": "이 항목만으로 할 수 있는 조치는 없다. 원인별 수정(F2~F8)을 적용한 뒤 같은 4개 seed를 포함한 전체 시험을 다시 해야 한다. seed와 trial은 하나도 빼면 안 된다.",
+      "before_after": "현재: 1/4, 넘어짐 3. 목표: 모든 단계에서 두 번씩 돈 시험 전부 성공, 넘어짐 0, 기한 이내 도착.",
+      "validation": "evaluation.json, 각 trial의 timeseries, mp4 전체 프레임 해시를 확인하고, 사람이 연속 재생으로 전부 본다.",
+      "tradeoffs": "없음."
+    },
+    {
+      "id": "F2-corner-edge-hazard",
+      "severity": "high",
+      "claim": "지형 생성 결함으로 판단한다. corner-5to8-v1 계약은 출발점을 8×8m 타일 가장자리에서 0.8m 떨어진 곳에 둔다. 그런데 타일 밖은 시험에서는 빈 공간(void)이고, 학습에서는 옆 타일과의 높이 차이로 생긴 절벽이다. 로봇은 항상 yaw 0으로 출발해 그 자리에서 크게 돌아야 하고, 돌고 나면 엉덩이가 출발 코너 쪽을 향한다. 그래서 뒷다리가 가장자리 가까이 가게 된다.",
+      "evidence": "(관측: 코드) goals.corner_mission은 margin=.8이다. mixed_terrain의 지면 격자는 0..8m뿐이고, 출발점 주변 평탄면은 반경 0.65m다. delivery.py:218은 pose_range={}로 출발 yaw를 항상 0으로 둔다. 시험은 num_envs=1이라 rough_tile_grid가 타일 1개만 만든다. (관측: 표본 프레임) trial2 frame-0025와 0047, trial-2-sampled.jpg에서 타일 바깥은 파란 빈 공간이다. (관측: 수치) trial2: 출발 타일좌표 (7.2,7.2)에서 넘어진 지점 (6.71,7.27)까지 이동. y=8 가장자리까지 0.73m, yaw −1.37이라 엉덩이가 +y, 즉 가장자리 쪽을 향했다. 몸체 높이는 0.34초에 0.355m였다가 1.94초에 0.065m로 0.29m 내려갔다. 피치는 1.3초 −8.7°에서 1.94초 −32.4°로 계속 커졌다(머리가 들림 = 뒤쪽이 가라앉음). 이 기울어짐은 xy 걷기 명령이 켜진 시점(1.68~1.70초)보다 먼저 시작됐다. trial3: 넘어진 지점 타일좌표 (5.83,0.65)로 y=0 가장자리까지 0.65m. 마지막 0.9초 동안 타일 y가 0.95에서 0.65로 줄었고, 넘어질 때 월드 속도는 (−1.04,−0.75,−0.79)m/s로 가장자리 쪽이자 아래쪽이었다. yaw 2.11이라 엉덩이 방향은 (0.51,−0.86), 즉 가장자리 쪽이었다. 제자리 회전 중 몸체 기준 속도가 뒤쪽·옆쪽으로 흘렀다: trial1 t=1.02초 (−0.21,0.39), trial3 (−0.17,0.39). (추정) 뒷발이 가장자리에 걸렸거나 넘어갔을 가능성이 있다. 발 위치는 기록되지 않아 확정할 수 없다. 학습에서는 23×23 타일이 테두리 없이 붙어 있고, 타일마다 macro 경사 부호가 무작위라 경계에 수십 cm의 절벽이 생길 것으로 추정한다.",
+      "confidence": "medium",
+      "failure_mechanism": "뒷다리 지지점이 가장자리를 벗어나거나 절벽 턱을 밟는다. 그러면 뒤가 가라앉으며 머리가 들리고, 이어서 롤 방향으로 넘어진다. 0.8m 여유는 몸 길이 약 0.9m인 ANYmal이 회전하며 미끄러지는 거리까지 감당하지 못한다. 이 결함은 corner 계약을 넣은 update 1989와 함께 생겼다.",
+      "elimination_fix": "mixed_terrain.build_scene에서 8×8 미션 영역 바깥으로 폭 1.2m의 연속 지면(apron)을 생성한다. apron 높이는 가장자리 높이를 그대로 이어 붙이고(map_coordinates mode='nearest'), 경사는 soil_transition_limit 이하로 둔다. 바위는 apron에 놓지 않는다(safe() 범위 유지). 이 생성기를 workflow의 TerrainGeneratorCfg.size와 sub.size(10.4, 10.4)에 맞추고, start_xy와 goal_xy는 1.2m씩 평행이동한다. 미션 거리 5~8m, 방위, 출발 코너 0.8m 기준은 그대로다.",
+      "before_after": "현재: 지면 x,y는 [0,8]. 출발점은 가장자리에서 0.8m이고, 그 밖은 void(시험) 또는 옆 타일 절벽(학습)이다. 수정 후: 지면 x,y는 [−1.2,9.2]의 연속면. 미션 사각형, 출발점, 목표, 거리, 기한, 지형 단계 파라미터는 같다.",
+      "validation": "1) 읽기 전용 telemetry로 발과 메시 가장자리의 최소 거리를 기록하고, 같은 4개 seed와 전체 시험에서 모든 trial이 0.5m 이상인지 확인한다. 2) 학습 창에서 '배치 시작 후 8초 이내 full mission 넘어짐 비율'이 현재 추정 약 40%(F4)에서 크게 줄어드는지 본다. 3) 지형 해시, 메시 경계 높이 차가 0인지, 전체 삼각형 수를 기록한다.",
+      "tradeoffs": "지형 해시와 장면 좌표가 바뀌어 기존 증거와 바이트 단위로 비교할 수 없다. 지면 격자 삼각형은 타일당 약 3.2k에서 약 5.4k로 늘지만 바위 삼각형에 비하면 무시할 수준이다. 사람이 '난이도를 낮췄다'고 볼 수 있으나, void와 절벽은 지형 계약(mixed-natural)에 없는 생성 부산물이다. 거리와 단계 난이도는 바뀌지 않는다."
+    },
+    {
+      "id": "F3-approach-crouch-leak",
+      "severity": "high",
+      "claim": "2단계 접근 중에 도킹용 웅크림(다리 접기)이 새어 나온다. 목표에서 6.5m 떨어진 상태인데도 네 다리가 모두 깊게 굽은 채 기어가듯 걷는다. 그래서 전진이 거의 없고(명령 0.47m/s, 실제 약 0.03~0.15m/s), 결국 넘어진다.",
+      "evidence": "(관측: 수치) 아래 min_hfe와 min_kfe는 네 다리 중 최솟값이다. 기본 자세는 |HFE| 약 0.4, |KFE| 약 0.8이고, 접힘 판정 기준은 HFE_MIN 0.85, KFE_MIN 1.7이다. trial3: t≈4.8~5.4초에 min_hfe 0.93~0.99, min_kfe 1.21~1.32. t≈10초에 min_kfe 1.44~1.54. t≈13초에 min_kfe 1.62~1.79, min_hfe 최대 1.11. HFE 접힘 기준을 접근 중에 이미 넘었다. 16.5초 동안 최대 진척은 0.83m. t=5~10초 명령은 (0.43~0.47, ~0.2, 0.6~0.83)인데 vx_b는 0.01~0.16이었다. trial1: t=4.0~5.2초에 min_kfe 0.74~1.26. trial1과 trial3 모두 출발 1초 안에 몸체가 약 0.2m 내려갔다(목표 지면 기준 배 바닥 간격 −0.105→−0.303, 0.006→−0.200. 출발점 주변은 반경 0.65m 평탄면). 비교로 trial0(성공)은 접근 내내 min_kfe가 약 0~0.68 사이를 오가는 정상 보행이다. (관측: 표본 프레임) trial3 frame-0250(10.00초)에서 다리를 옆으로 벌린 채 몸이 지면 가까이 내려가 있다. (관측: 코드) phase<2에서 자세를 제약하는 항은 gait_anchor(2.0)뿐이다. 학습 중 25%는 0m 연습 world로, 출발 직후 명령이 0이고 dock_phase 관측이 0이다. 이때 일찍 접으면 유지 보상과 도착 +200에 더 빨리 닿는다.",
+      "confidence": "medium-high",
+      "failure_mechanism": "(추정) 49개 입력만 받는 정책은 '출발 직후의 0m 연습 world'와 '출발 직후 제자리 회전(xy 명령 0)'을 yaw 명령 외에는 구분하지 못한다. 그래서 출발 직후 접는 습관이 실제 미션 접근으로 일반화됐다. 웅크린 보행은 발 들림 높이와 지지 여유가 작다. 2단계 오르막, 바위, 경로 위 턱(spawn+0.95m 앞, 3.5cm)에서 전진이 막히고 결국 롤 방향으로 넘어진다.",
+      "elimination_fix": "보상 항 rewards.approach_crouch를 추가한다. 함수는 (relu(min_hfe_abs−0.6)/0.25 + relu(min_kfe_abs−1.0)/0.7) × (dock.phase<2) × (distance>0.3), weight −4이다. 네 다리 최솟값을 쓰므로 정상 보행의 지지 다리(최소 KFE ≤0.7)에는 걸리지 않고, 몸 전체가 웅크린 경우에만 걸린다. lower, hold, done 단계와 목표 0.3m 안에서는 0이라 학습된 도킹 웅크림은 그대로 유지된다. 보조 방안: 0m 연습 world의 처음 0.5초는 '정지 유지'만 보상하고, 접기 보상은 dock flag가 1이 된 뒤부터 주는 현재 구조를 유지한다.",
+      "before_after": "현재: phase<2에서 몸 전체 굽힘에 대한 페널티 없음(gait_anchor=2만). 수정 후: 위 항 추가(weight −4, phase<2이고 거리 >0.3m일 때만). PPO 설정, 49입력, 8kg, 기한, 성공 기준은 바뀌지 않는다.",
+      "validation": "같은 seed들의 timeseries에서, 접근 단계 표본(phase=0, 거리 >0.5m) 중 min_hfe>0.7이면서 min_kfe>1.1인 비율을 잰다. 지금 trial3은 4.8초부터 대부분 해당된다. 목표는 2% 미만이다. 도킹 성공 trial은 계속 간격 ≤0.10m, 1초 유지, 기울기 ≤10°를 만족해야 한다. 학습 창의 0m 연습 도착률이 현재(1474건, 연습 world 약 2048개 대비 약 72%)보다 떨어지지 않아야 한다.",
+      "tradeoffs": "보상 크기를 잘못 잡으면 경사 위에서 일부러 낮춘 안정 자세까지 억제할 수 있다. 문턱값(0.6/1.0)은 trial0의 정상 보행 분포에서 정했으므로, 적용 전 2단계 경사에서 걸리는 비율을 기록해 확인해야 한다."
+    },
+    {
+      "id": "F4-training-window-misread",
+      "severity": "high",
+      "claim": "'학습 창의 full mission 0/2430 도착'은 정책 성능 지표로 읽으면 안 된다. 그 창 안에서는 구조적으로 도착이 불가능했다. 대신 이 숫자는 '출발 후 약 7.7초 안에 full mission world의 약 40%가 넘어진다'는 강한 실패 신호로 읽어야 한다.",
+      "evidence": "(관측) evidence-check의 학습 창은 1989..2000 종료 episode만 센다. 같은 창에서 full 2430건 전부 unsafe, 0m 연습은 1474건 전부 도착. trainlog 025에 따르면 PID 2160이 1989에서 새로 시작했다. (계산) 12 update × 32 step × 0.02초 = 7.68초의 시뮬레이션 시간이다. 2단계의 최소 접근 기한은 9.5×(5/2)=23.75초라 이 창 안에서는 도착이 불가능하다. full world는 8192의 약 75%인 약 6144개이므로 2430/6144 ≈ 40%. (추정) 1989에서 시작한 한 batch라는 전제다. 20% 확률로 하위 단계를 재생하는 batch였을 수도 있다.",
+      "confidence": "medium",
+      "failure_mechanism": "출발 직후 단계(회전, 웅크림, 가장자리)에서 넘어지는 일이 학습을 지배하고 있다(F2, F3, F5와 일치). 이것이 도착 0으로 잘못 요약되면 원인 진단이 흐려진다.",
+      "elimination_fix": "학습 창 보고에 batch 시작 update, 경과 시뮬레이션 시간, full mission 넘어짐 시각 분포(0~2, 2~5, 5~10, 10초 이상), 도착 가능 여부(경과시간 ≥ 최소 기한)를 함께 기록한다. 판단 지표는 '경과 시간 대비 넘어짐 비율'로 바꾼다.",
+      "before_after": "현재: arrived/unsafe 개수만 기록. 수정 후: 위 필드를 추가한다. 읽기 전용 기록이며 학습 경로는 바뀌지 않는다.",
+      "validation": "다음 창에서 넘어짐 시각 분포를 보고, F2와 F3 수정 전후로 0~8초 넘어짐 비율을 비교한다.",
+      "tradeoffs": "기록 코드 일부를 수정해야 하지만 학습과 물리에는 영향이 없다."
+    },
+    {
+      "id": "F5-batch-shared-heading",
+      "severity": "medium",
+      "claim": "학습 batch 하나에 들어 있는 8192개 world가 같은 코너, 같은 방위, 같은 출발 yaw 0을 쓴다. batch는 모든 world가 끝나야 다시 만들어진다(최대 약 46초, 약 72 update). 그래서 수십 update 동안 회전 방향과 크기가 하나로 고정된다. 분포가 이렇게 출렁이면 코너 사이에서 배운 것을 잊고 회전이 불안정해지기 쉽다.",
+      "evidence": "(관측: 코드) workflow:35 주석 'the batch already shares one spawn yaw and goal heading'. corner_mission 설명 'shared by every tile of a batch'. absorb()는 waiting.all()일 때만 다시 만든다. 에피소드 길이는 ceil(기한+8)초. (관측: 시험) 제자리 회전의 yaw 추종이 나쁘다. 명령 1.2rad/s에 실제 trial2 약 0.55rad/s, trial1 약 0.44rad/s(4초에 1.75rad). 회전 중 몸체가 뒤쪽·옆쪽으로 0.2~0.4m/s 흐른다. (관측) 시험의 2단계 두 회차가 모두 corner 1(방위 2.21, 2.33rad)이다.",
+      "confidence": "medium",
+      "failure_mechanism": "(추정) 회전 부호와 크기의 다양성이 batch 단위로만 바뀐다. 그러면 정책이 직전 batch의 회전에 맞춰지고, 제자리 회전 중 미끄러짐과 웅크림이 제대로 교정되지 않는다.",
+      "elimination_fix": "학습할 때만(evaluation=False) world마다 출발 yaw를 무작위로 준다: events.reset_base pose_range={'yaw':(-π,π)}. 시험은 yaw 0을 유지한다. F2의 apron을 먼저 적용해야 한다. 그래야 yaw가 무작위일 때 가장자리를 향해 출발해도 void나 절벽을 밟지 않는다.",
+      "before_after": "현재: 모든 world가 yaw 0이라 batch 안의 회전 요구가 하나로 같다. 수정 후: 회전 요구가 world마다 [−π,π]에 고르게 퍼진다. 시험 계약, 거리, 기한, 지형은 같다.",
+      "validation": "batch마다 회전 요구 각도 히스토그램(양쪽 부호 모두)을 기록한다. 회전 각도 구간별 초기 넘어짐 비율과 yaw 추종 오차를 본다. 시험에서는 yaw 0 출발 trial의 회전 시간과 미끄러짐 거리를 본다.",
+      "tradeoffs": "화물 초기 위치는 root 자세를 따라가므로 문제없다. 회전이 필요 없는 world가 섞여 회전 연습 비중이 조금 줄어든다."
+    },
+    {
+      "id": "F6-command-gate-chatter",
+      "severity": "medium",
+      "claim": "goal_velocity는 |angle|=0.6에서 xy 명령을 0과 최고속도 사이에서 계단처럼 켜고 끈다(히스테리시스 없음). 방위 오차가 0.6 근처를 오가면 '멈춤 → 제자리 회전 → 출발'이 반복된다.",
+      "evidence": "(관측) trial3 명령 흐름: t=10.02 (0.43,0.27,0.83) → t=11.02~13.02 (0,0,0.90~0.94) → t=14.02 (0.47,0.20,0.60). 방위 오차는 0.55→0.62→0.40. (관측: 코드) mission_speed.goal_velocity: xy=where((|angle|>.6)&(distance>.3),0,xy). (관측) trial2에서 xy 명령이 켜진 건 1.68~1.70초인데 기울어짐은 약 1.3초부터 시작됐다. 따라서 trial2를 촉발한 원인은 아닌 것으로 판단한다.",
+      "confidence": "medium",
+      "failure_mechanism": "웅크림(F3) 때문에 방위 추종이 나빠지면 명령이 0.6 경계를 넘나든다. 그러면 정지와 회전이 반복되고, 전진 시간이 줄고, 경사에서 정지·재출발할 때 불안정해진다.",
+      "elimination_fix": "계단 대신 비례 감속(taper)을 쓴다: scale=((0.9−|angle|)/0.3).clamp(0,1), xy=xy*scale. distance>.3 조건은 그대로다. 또는 히스테리시스를 둔다: |angle|>0.9이면 제자리 회전으로 들어가고, 0.6보다 작아지면 해제한다(world별 상태 tensor).",
+      "before_after": "현재: |angle|>0.6이면 xy=0, 그 이하면 최고속도. 수정 후: |angle| 0.6~0.9 구간에서 선형으로 감속하고, 0.9 이상이면 0. 최고속도, 기한, 멈춤 반경은 같다.",
+      "validation": "timeseries에서 접근 중 xy 명령이 0과 0이 아닌 값 사이를 오간 횟수가 줄어드는지 본다. 같은 seed들에서 진척 속도와 기한 준수를 본다.",
+      "tradeoffs": "명령 관측의 분포가 바뀌어 정책이 다시 적응하는 기간이 필요하다. 방위 오차가 0.6~0.9일 때 약하게 전진하므로 경로가 약간 휠 수 있다."
+    },
+    {
+      "id": "F7-absorbing-samples-in-ppo",
+      "severity": "medium",
+      "claim": "험지 batch에서 이미 끝난 world는 batch가 다시 만들어질 때까지 보상 0, done=1, 고정된 관측으로 rollout에 남는다. 그런데 정책이 뽑은 행동(env에는 0으로 덮어써짐)은 PPO 손실에 그대로 들어간다. 초기에 넘어진 world 약 40%와 약 3초 만에 끝나는 0m 연습 25% 때문에, batch 후반 표본은 대부분 이런 흡수 상태일 것으로 추정한다.",
+      "evidence": "(관측: 코드) EpisodeEnv.step에서 actions[previous]=0이 env 단계에만 적용된다. absorb()는 reward[previous]=0, dones[previous]=1, 관측을 held 값으로 둔다. rsl_rl은 alg.act에서 행동을 storage에 저장한 뒤 env.step을 호출한다. (추정) 이 표본들의 advantage는 −V(s_held)이고, 효과적인 batch 크기와 advantage 정규화를 희석한다.",
+      "confidence": "medium",
+      "failure_mechanism": "실제로 움직이는 world의 표본 비율이 batch 진행에 따라 크게 줄고, 효과 없는 행동에 대한 gradient 잡음이 섞인다. update 횟수 대비 학습 진척이 실제보다 과대평가된다.",
+      "elimination_fix": "absorb()가 extras['absorbing']=previous를 넘긴다. PPO subclass에서 이 표본을 surrogate, value, entropy 손실의 평균에서 빼고(mask), advantage 정규화도 활성 표본만으로 계산한다. 8192/32/4/4/LR 1e-4/clip 0.1/entropy 0.001은 그대로다.",
+      "before_after": "현재: 흡수 표본이 손실에 포함된다. 수정 후: 마스크로 빠진다. PPO 수치 파라미터는 같다.",
+      "validation": "update마다 흡수 표본 비율과 손실 분모(활성 표본 수)를 기록한다. 수정 전후로 KL과 clip 비율을 비교한다.",
+      "tradeoffs": "rsl_rl 내부를 조금 고쳐야 한다. update마다 실제 사용하는 표본 수가 달라진다."
+    },
+    {
+      "id": "F8-telemetry-observability",
+      "severity": "medium",
+      "claim": "belly_clearance_m는 목표 지면을 기준으로 잰 값(bottom_z − goal_ground)이다. 접근 중 국소 간격이 아니라서 −0.30m 같은 값이 나온다. 또 발 위치, 국소 지면 높이, 가장자리까지 거리가 기록되지 않아, 넘어짐이 가장자리 때문인지 웅크림 때문인지 수치로 확정할 수 없다.",
+      "evidence": "(관측: 코드) delivery._measure_dock: belly_clearance_m=bottom[:,2]-self.goal_ground. (관측) trial1과 trial3은 출발 직후 −0.105~−0.303. 접촉이 없으므로 실제로 지면을 파고든 것이 아니다.",
+      "confidence": "high",
+      "failure_mechanism": "검토자가 숫자를 잘못 읽을 위험이 있고, 가장자리 가설(F2)을 수치로 판별할 수 없다.",
+      "elimination_fix": "읽기 전용 telemetry를 추가한다: foot_positions_w(4×3), 몸체와 발 아래 국소 지면 높이(시험 1 world에서 terrain_lookup 사용), min_foot_mesh_edge_distance_m. 보고서에는 belly_clearance_goal_ref_m이라고 이름을 밝힌다. 정책 입력 49개는 바뀌지 않는다.",
+      "before_after": "현재: 목표 기준 간격만, 발과 가장자리 정보 없음. 수정 후: 위 필드 추가. 판정 로직은 같다.",
+      "validation": "같은 seed를 다시 실행해 trial2와 trial3의 넘어짐 직전 발과 가장자리 거리를 확인하고, F2 가설을 채택하거나 기각한다.",
+      "tradeoffs": "기록 크기가 늘어나고 시험 단계마다 계산이 조금 추가된다."
+    }
+  ],
+  "promotion_blockers": [
+    "수치 기준 불합격: 1/4 성공, 넘어짐 3(1단계 유지 점검 trial2가 1.94초에 넘어짐 포함). trial1은 넘어지기 전에 이미 접근 기한(37.02초)을 넘겼다.",
+    "연속 재생을 하지 않았다. 운영자 기록(continuous_playback=false)과 이번 검토 모두 표본 프레임만 봤다.",
+    "이번 검토에서 READY, freeze, checkpoint, mp4, timeseries의 SHA256을 직접 다시 계산하지 않았다. evidence-check의 integrity_verified=true를 그대로 인용한 것이다.",
+    "corner 출발 가장자리 위험(F2)과 접근 중 웅크림(F3)이 해결되지 않았다.",
+    "학습 창에서 full mission 도착이 한 번도 관측되지 않았다. 창이 7.68초뿐이라 판단 자체가 불가능하다(F4).",
+    "2단계 시험의 두 회차가 모두 corner 1이라 corner 0, 2, 3에서의 2단계 행동 증거가 없다."
+  ],
+  "visual_review_method": "trial2 frame-0025.png와 frame-0047.png, trial-2-sampled.jpg(약 4프레임 간격 contact sheet), trial3 frame-0250.png와 frame-0412.png만 직접 봤다. 모두 독립된 정지 프레임이다. mp4는 열지도 재생하지도 않았다. trial0과 trial1의 프레임은 보지 않았다. 수치는 evidence-packet의 1초 간격 timeline과, raw timeseries.json에서 주요 필드를 직접 읽은 결과다. trial2는 97개 표본 전부의 roll, pitch, 간격, 관절, 위치, 방위 오차. trial3은 관절 최솟값의 넓은 구간, 마지막 1.3초의 자세, 마지막 0.9초의 위치. trial1은 t≈4~5초, 약 20초, 약 34~35초의 관절 값과 마지막 0.9초의 자세와 화물 접촉. trial0은 0~약 11초의 관절 값. 모든 timeseries의 모든 필드를 처음부터 끝까지 읽은 것은 아니다.",
+  "continuous_playback_completed": false,
+  "uncertainties": [
+    "F2의 가장자리 가설은 발 위치가 기록되지 않아 추정이다. trial2에서는 기울어짐 시작이 xy 명령 전환보다 앞섰고 몸체 위치는 가장자리에서 0.73m였다. 다리가 가장자리를 넘었는지는 연속 재생과 발 위치 기록으로 확인해야 한다.",
+    "trial1은 타일 내부(가장자리에서 2.6m 이상)에서 넘어졌다. 마지막 0.8초는 주로 2발 지지였고, 화물 접촉력이 0~381N 사이로 튀었으며, 롤이 17°에서 47°로 커졌다. 돌이나 턱에 걸렸는지, 화물이 옆으로 밀린 영향인지는 재생 없이 구분할 수 없다.",
+    "F4의 40% 추정은 1989~2000이 1989에서 새로 만든 batch 하나라는 전제를 둔다. 20% 하위 단계 재생 batch였는지, GUI world 0의 거리가 강제됐는지는 확인하지 않았다.",
+    "검토했지만 기각한 가설: 시간 비용 −8/s 때문에 일부러 넘어지는 쪽이 이득일 수 있다는 가설. γ=0.99에서는 할인된 누적 시간 비용이 약 −16으로, 넘어짐 −200보다 훨씬 작다. 따라서 근거가 약하다.",
+    "F3의 웅크림 원인(0m 연습에서 출발 직후 접는 습관이 일반화됨)은 메커니즘 추정이다. 0m 연습을 전 단계로 확대한 update 1026 이후 시점(예: 1500)의 접근 중 관절 분포는 보지 않았다.",
+    "Isaac Lab TerrainGeneratorCfg의 border 기본값은 작업 디렉터리 밖이라 확인하지 못했다. 시험 타일 바깥이 void라는 것은 표본 프레임으로 관측했다. 학습 타일 경계에 절벽이 있다는 것은 코드에서 한 추정이다.",
+    "제안한 수정의 효과는 검증하지 않았다. 코드나 GPU를 실행하지 않았고, 현재 학습은 별도로 계속되고 있다."
+  ]
+}

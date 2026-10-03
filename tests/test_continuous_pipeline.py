@@ -1259,7 +1259,7 @@ def test_the_rough_batch_waits_for_every_world_then_rebuilds_once_with_a_fresh_m
     assert env.env.rough_waiting.tolist()==[False,False,True,False] and env.rebuilds==[] and env.rebuilt is False
     assert extras["log"]["Delivery/mission_success"]==0.0 and logger.dones[-1]==[0,0,1,0]
     obs,reward,dones,extras=step()
-    assert env.wrapped.actions[1].tolist()==[[1,1,1],[1,1,1],[0,0,0],[1,1,1]]  # a finished world is no longer driven by the policy
+    assert env.wrapped.actions[1].tolist()==[[1,1,1],[1,1,1],[1,1,1],[1,1,1]]  # retain the terminal target, not zero/default standing
     assert dones.tolist()==[0,0,1,0] and reward.tolist()==[1,1,0,1]  # absorbing: terminal and reward-free
     assert obs["policy"].tolist()==[[10,10],[11,11],[2,2],[13,13]]  # the stale held observation, for the finished world only
     assert extras["time_outs"].tolist()==[False]*4 and env.episode==1 and len(env.history)==1  # never a time-out, never counted twice
@@ -2029,3 +2029,12 @@ def test_speed_fields_reach_the_trial_metrics_the_hud_and_the_success_verdict(wo
     assert workflow.approach_line({**FINAL,"speed_verified":False}).endswith("NOT verified")
     assert workflow.approach_line({**ROW,"approach_time_s":None,"speed_verified":False})=="Approach n/a of 8.0s allowed | speed pending"  # still walking: not a verdict
     assert workflow.approach_line({})=="Approach speed: no stage budget reported" and all("\u2014" not in line for line in lines)
+
+
+def test_absorbing_world_keeps_terminal_joint_target_against_new_policy_actions(workflow):
+    env=rough_batch(workflow,ROUGH_SCRIPT)
+    folded=torch.full((4,3),3.)
+    env.step(folded)
+    env.step(torch.full((4,3),-2.))
+    assert env.wrapped.actions[1][2].tolist()==[3.,3.,3.]
+    assert env.wrapped.actions[1][0].tolist()==[-2.,-2.,-2.]

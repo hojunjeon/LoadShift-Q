@@ -1,0 +1,18 @@
+---
+name: opus-counter
+description: "오푸스카운터. 사용자가 명시적으로 실행을 요청한 LoadShift-Q 500n 심사에만 Claude Opus 5.5 high의 적대적 검토를 추가하고 Codex가 의견을 종합한다. 기본 운영은 Codex 단독이다."
+---
+
+# 오푸스카운터
+
+`오푸스 카운터 실행`, `오푸스카운터 방식`, `$opus-counter`를 사람이 요청했을 때만 실행한다. 500n 도달·실패·정체만으로 자동 적용하지 않는다. 기본은 Codex 단독 운영이며 호출 하나는 지정한 완료500 증거 하나에 적용한다. 사용자가 현재 세션의 이후500n에도 명시적으로 적용하면 그 범위·종료 조건을 별도로 기록한다. 호출이 모델/증거 검증에 실패하면 Opus 의견을 지어내거나 다른 모델로 대체하지 않는다.
+
+LoadShift-Q의 AGENTS.md와 loadshift-gui-learning 계약을 따른다. 완료500의 READY/freeze/pt/manifest/files SHA, 모든 이전단계 두 순회, 전체5~8m,25%0m연습 구분을 검증한다. 새 요청은 기존 완료리뷰를 덮어쓰지 않고 동일 정책 폴더의 `operator-review/opus-counter/<id>/`에 추가 검토로 남긴다. 새 경계를 기다리거나 학습을 중단하지 않는다.
+
+1. Codex가 원본 지표/전체시계열을 읽고 자신의 초기 판단과 수정 가설을 먼저 기록한다. 이 의견은 첫 Opus 입력에 넣지 않는다.
+2. [실행 스크립트](scripts/run_counter.py)에 `--project <repo> --evidence <완료 full-sweep>`를 전달한다. 기존 Claude Code 로그인으로 `claude-opus-5-5 --effort high`를 사용하는 **opus-counter 에이전트 하나**를 만든다. 읽기 도구만 허용한다. 추가위임/코드수정/GPU작업/다른채팅 메시지/승급 권한은 주지 않는다. 실제 modelUsage가 정확한 모델인지 확인한다. 다른 모델·API키·계정·결제 설정으로 우회하지 않는다.
+3. Opus는 총괄의 결론에 동조하지 말고 누락·실패·반증·인과관계를 검토한다. 문제의 발생 원인, 취약 제어·관측·보상·지형 생성 결함을 적극 제거하는 작은 수정안을 제안한다. **실패 seed/영상 삭제, 험지 축소, 목표·성공 기준 완화, 불가능한 원본 변조는 실패 제거가 아니다.** 고정PPO/물리/49입력/8kg 및 검증된 굽힘을 보존한다. 실제 원인과 추론, 표본 프레임과 연속 재생을 구분하고 각 안에 근거 위치·적용 전후·검증·부작용을 붙인다.
+4. Codex가 초기 판단과 Opus 의견을 비교해 채택/수정채택/기각 및 이유를 기록한다. 투표나 평균으로 판정하지 않는다. 유지/교정/승급의 최종 책임은 Codex다. 영상·수치·무결성 중 하나라도 미완료/실패이면 승급하지 않는다. 영상 부족은 보류 사유이지만 확인된 치명적·반복 수치 실패의 교정을 미루는 이유로 쓰지 않는다.
+5. 교정이 필요하면 기존 repair 저장→GPU 해제→변경/관련검사→continue 또는 근거 있는 correct→첫 update/nativeframe 순서를 따른다. 정책/optimizer/카운터/seed/episode/계보를 보존한다. 실제 적용 후 Trainlog, 구현 후 devlog, 원본/게시 SHA와 관련 commit/push를 기록한다. Opus가 낸 제안과 실제 적용은 구분한다.
+
+산출물: `codex-initial.json`, `evidence-packet.json`, `opus-review.json`, `execution.json`, `synthesis.json`(최종판정·의견대조·채택/기각·실제조치·검증/보류). 실행원문/프롬프트/일시작업은 `logs/operator/opus-counter/<id>/`에 둔다. 심사 프레임은 시험 정책의 counter 폴더 아래에 둔다. 인증 정보는 기록하지 않는다.

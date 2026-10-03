@@ -165,6 +165,13 @@ def approach_time_cost(env):
     # RewardManager multiplies by dt, so the weight is per second spent approaching or braking (phase below lower).
     return (env.dock.phase<2).float()
 
+def approach_crouch(env):
+    """Charge whole-body crouching only away from the goal, preserving learned docking."""
+    if not env.dock_sample:return torch.zeros(env.num_envs,device=env.device)
+    sample=env.dock_sample
+    deficit=((sample['min_hfe_abs']-.6)/.25).clamp_min(0)+((sample['min_kfe_abs']-1.)/.7).clamp_min(0)
+    return deficit*(env.dock.phase<2)*(env.distance>.3)
+
 
 def turn_error(env):
     command=env.command_manager.get_command("base_velocity")
@@ -244,6 +251,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
         self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
+        self.rewards.approach_crouch=RewardTermCfg(func=approach_crouch,weight=-4.)
         self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-4.)
         self.rewards.flat_orientation_l2.weight=-20.  # Preserve level posture during turning and lowering; no pose writes.
         self.terminations.base_contact=TerminationTermCfg(func=unsafe_contact)
@@ -298,6 +306,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.kfe_ids=self.scene["robot"].find_joints(".*KFE")[0]
         self.previous_dock_potential=torch.zeros(self.num_envs,device=self.device)
         self.foot_sensor_ids=self.scene["contact_forces"].find_bodies(".*FOOT")[0]
+        self.foot_body_ids=self.scene['robot'].find_bodies('.*FOOT')[0]
         for viz in self.sim.visualizers:
             if getattr(viz,"_viewer",None) is not None:
                 viz._viewer.register_ui_callback(self._ui,position="side")
@@ -528,6 +537,13 @@ class DeliveryEnv(ManagerBasedRLEnv):
             contact_point_goal_distance_m=self.contact_point_goal_distance(),approach_time_s=self.approach.time_s,
             approach_deadline_s=torch.full_like(self.approach.time_s,approach_deadline(self.cfg.level,self.cfg.mission_distance)),speed_verified=self.approach.verified(self.cfg.level,self.cfg.mission_distance))
         fields.update(self._navigation_telemetry())
+        if hasattr(self,'foot_body_ids'):
+            feet=d.body_link_pos_w.torch[:,self.foot_body_ids]
+            fields['foot_positions_w_flat']=feet.reshape(self.num_envs,12)
+            if getattr(self.cfg,'mission_layout',None):
+                start=torch.tensor(self.cfg.mission_layout['start_xy'],device=self.device)
+                lower=self.scene.env_origins[:,:2]-start
+                fields['min_foot_tile_edge_distance_m']=torch.minimum(feet[:,:,:2]-lower[:,None,:],lower[:,None,:]+8.-feet[:,:,:2]).amin((1,2))
         widths=[v.shape[1] if v.ndim==2 else 1 for v in fields.values()]
         rows=torch.cat([v.reshape(self.num_envs,-1).float() for v in fields.values()],-1)[ids].cpu().tolist()
         output=[]
@@ -544,6 +560,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
                 sample[key]=value
             sample["telemetry_schema"]=TELEMETRY_SCHEMA
             sample["dock_phase"]=("approach","brake","lower","hold","done")[int(sample.pop("phase"))]
+            if 'foot_positions_w_flat' in sample:
+                flat=sample.pop('foot_positions_w_flat');sample['foot_positions_w']=[flat[j:j+3] for j in range(0,12,3)]
+                sample['belly_clearance_goal_ref_m']=sample.get('belly_clearance_m')
             sample.update(env_index=index,docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,cargo_relative_speed=math.hypot(*sample["cargo_relative_velocity"]),
                 cargo_contact_source="newton-contact-sensor" if contact else NO_CONTACT_SENSOR)
             if not contact:sample.update(dict.fromkeys(CONTACT_KEYS))
@@ -586,6 +605,14 @@ class DeliveryEnv(ManagerBasedRLEnv):
             sample[key]=None if isinstance(value,float) and not math.isfinite(value) else value
         if not sample["policy_command_valid"]:sample["policy_command_b"]=None
         sample["telemetry_schema"]=TELEMETRY_SCHEMA
+        if hasattr(self,'foot_body_ids'):
+            feet=d.body_link_pos_w.torch[index,self.foot_body_ids].tolist()
+            sample['foot_positions_w']=feet
+            if getattr(self.cfg,'mission_layout',None):
+                origin=self.scene.env_origins[index,:2].tolist();start=self.cfg.mission_layout['start_xy']
+                lower=[origin[j]-start[j] for j in (0,1)]
+                sample['min_foot_tile_edge_distance_m']=min(min(foot[j]-lower[j],lower[j]+8.-foot[j]) for foot in feet for j in (0,1))
+            sample['belly_clearance_goal_ref_m']=sample.get('belly_clearance_m')
         return sample
 
     def _camera(self):

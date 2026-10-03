@@ -31,7 +31,9 @@ def goal_velocity(local_xy, distance, level):
     # Keep walking through the low-command stall zone; supported braking still begins at BRAKE_RADIUS.
     speed=(1.5*(distance-BRAKE_RADIUS)).clamp(min=.20,max=speed_for_level(level))
     xy=local_xy/distance.clamp_min(.01)[:,None]*speed[:,None]
-    xy=torch.where(((angle.abs()>.6)&(distance>.3))[:,None],0.,xy)
+    # Opus counter F6: continuous turn-to-walk transition; rear goals still turn in place.
+    taper=((.9-angle.abs())/.3).clamp(0.,1.)
+    xy=xy*torch.where(distance>.3,taper,torch.ones_like(taper))[:,None]
     yaw=(angle*1.5).clamp(-1.2,1.2)*((distance-BRAKE_RADIUS)/.3).clamp(0.,1.)
     velocity=torch.cat((xy,yaw[:,None]),dim=-1)
     velocity[distance<STOP_COMMAND_RADIUS]=0.

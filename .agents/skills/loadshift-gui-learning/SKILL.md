@@ -44,3 +44,8 @@ The logical run is runs/delivery/<session_id>/. Every500 belongs to its stage_S/
 Migration preserves old evidence bytes and records runs/delivery/path-redirects.json entries {from,to}. Resolve old recorded absolute paths with resolve_path; don't recreate legacy directories or rewrite immutable freeze/READY/evaluation records. run-link.json connects each runtime execution to its logical run/session/stage. Diagnostics attach to the policy they test (stage_S/<model_N|manual-exam_N>/diagnostics/<id>/; logicalrun/diagnostics/ only for unfrozen policies) and are never formal500 evidence. PPO logs live in logs/learning/<session_id>/<execution-id>/, operator files in logs/operator/, finished sessions in runs/archive/<session_id>/, experiments and probes in runs/experiments/. AGENTS.md "산출물 경로 규칙" is the authority.
 
 Publication is artifacts/training/<session_id>/stage_S/model_N/. Stable session_id survivesrepair/promotion. Current20261001-143859 archives500..6500 are consolidated; archive-migration.json maps oldpaths. Stage-localN repeats acrossstages, hence stage_S. Don't duplicate already-publishedsamehash outputs.
+
+
+## 명시적 오푸스카운터
+
+기본은 총괄 단독이다. 사람이 `오푸스카운터`를 요청한 심사에만 ../opus-counter/SKILL.md를 적용해 Opus5.5/high 읽기 전용 적대 검토 하나를 추가한다. Opus의 실패 원인 제거 수정안을 총괄의 독립 의견과 종합하고 적용/최종판정을 총괄이 담당한다. 이후500n 반복 적용은 사람이 범위를 명시한 경우에만 허용한다.
