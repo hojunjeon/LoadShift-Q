@@ -137,3 +137,16 @@ def test_a_mission_outside_the_contract_or_started_short_is_never_widened(tmp_pa
         report, review = corner_report(tmp_path/name, **kwargs)
         gate = lenient_gate(report, review, tmp_path/name, STRICT_FAILED)
         assert not gate["passed"] and problem in gate["trials"][trial]["problems"], gate["trials"][trial]["problems"]
+
+
+def test_float32_timestamps_throughout_a_hold_still_count_it_in_whole_steps():
+    """Recorded times are float32 everywhere (26.239998 for 26.24): summing their differences left a native 1 s hold at
+    0.999999 s (stage 2, 3000 trial 1). The replay counts control steps, as the env does."""
+    import numpy as np
+    for start in (0., 13.37, 25.0):
+        series = mission()
+        series = series[:production_phases(series).index("done")+1]
+        for s in series:s["time_s"] = float(np.float32(s["time_s"]+start))
+        series[0]["time_s"] = float(np.float32(start+.02))
+        strict = replay([dict(s, time_s=s["time_s"]-start) for s in series] if start == 0. else series, 8.+start, 1.)
+        assert strict["done_at_s"] is not None and strict["passed"], (start, strict["longest_hold_s"])
