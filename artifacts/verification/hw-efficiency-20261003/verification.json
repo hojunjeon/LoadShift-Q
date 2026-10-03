@@ -1,0 +1,92 @@
+{
+  "topic": "hw-efficiency-20261003",
+  "by": "Claude (claude-opus-5-5), conductor",
+  "user_instruction": "hw 자원최대로 사용하고 있나? ram gpu vram 최대한 효율적으로 사용하게 학습 파라미터 세팅해",
+  "before": {
+    "num_envs": 8192,
+    "sm_util_median_pct": 88,
+    "sm_util_mean_pct": 75,
+    "power_median_w": 62.6,
+    "vram_mib": 5087,
+    "learner_cpu_cores": 1,
+    "ram_used_gib": 24.0,
+    "idle_absorbing_world_time_share": 0.638,
+    "rebuild_s": "130-160 (95 s single-core tile generation)"
+  },
+  "after": {
+    "num_envs": 12288,
+    "sm_util_median_pct": 100,
+    "sm_util_mean_pct": 81,
+    "power_median_w": 64.6,
+    "power_max_w": 84.3,
+    "vram_mib": 7098,
+    "ram_used_gib": 24.8,
+    "idle_absorbing": "numerical failures only (restart_finished_worlds)",
+    "tile_prefetch": "529/529 hits, 14 workers, 15-19 s for 529 tiles",
+    "first_batch_transitions_per_s": "21-22k (stage-2 batch, policy-dependent)"
+  },
+  "benchmarks": {
+    "8192": {
+      "transitions_per_s": 23799,
+      "vram_max_mib": 5197,
+      "sm_median_pct": 63
+    },
+    "12288": {
+      "transitions_per_s": 25153,
+      "vram_max_mib": 7061,
+      "sm_median_pct": 99
+    }
+  },
+  "resumed": {
+    "execution": "runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2658-1791015826633218000",
+    "first_update": 2659,
+    "state_status": "training",
+    "pid": 32340,
+    "profile_change": {
+      "from_profile_sha256": "db55a451212e373ccd59c809be03275b490faa3c1410359123a61f1b724e3a44",
+      "to_profile_sha256": "fa99110ceb371906c2b3cc1f39631e9616afe8f826b71730145ef8d140b294c1"
+    }
+  },
+  "unverified": [
+    "rebuild time after prefetch in production",
+    "VRAM headroom at later stages",
+    "policy effect of the failure_time correction"
+  ],
+  "files": {
+    "20261003-profile-num-envs-12288.json": {
+      "bytes": 1930,
+      "sha256": "ca9867e17ff5005f404849005bde68d8ae7be291b50f11c5b2693a576ef0fef1"
+    },
+    "bench-12288.stdout.log": {
+      "bytes": 40036,
+      "sha256": "565edd295916e065e6e85f9ae5d217aecdd5beb3bbf01085d1564dc0e8f992bb"
+    },
+    "bench-8192.stdout.log": {
+      "bytes": 39996,
+      "sha256": "b577ab7f41a63f6dd90f1b4e21a1efadf388f934a9a38ed09ab28f81cf56df38"
+    },
+    "episodes.jsonl": {
+      "bytes": 1125,
+      "sha256": "ccb0aee4a506fd6827876dda749b003e68215c94129520c46ae49ad10ede25c2"
+    },
+    "gui-preview.png": {
+      "bytes": 40141,
+      "sha256": "c2774e46f84cdd9df0e07c58a2a841932e9af8a00882e854d68ad2d189fbfb11"
+    },
+    "manifest.json": {
+      "bytes": 5543,
+      "sha256": "c65e55eeeea59deae45d70842cc1f987f64342c5909616e58eafdbf6af2065ee"
+    },
+    "viewer-status.json": {
+      "bytes": 4705,
+      "sha256": "e4cf9dd8217cc35c9a9e21f9b8de13d0e3cde1e31f55cd1f8e8cd4444d914685"
+    }
+  },
+  "byte_identical_to_source": {
+    "viewer-status.json": true,
+    "manifest.json": true,
+    "gui-preview.png": true,
+    "episodes.jsonl": true,
+    "20261003-profile-num-envs-12288.json": true
+  }
+}

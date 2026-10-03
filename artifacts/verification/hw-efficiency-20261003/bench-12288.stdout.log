@@ -1,0 +1,767 @@
+[INFO]: Base environment:
+	Environment device    : cuda:0
+	Environment seed      : 800040701
+	Physics step-size     : 0.005
+	Rendering step-size   : 0.02
+	Environment step-size : 0.02
+[INFO] Generating terrains randomly took Last: 4.770547 s
+[INFO]: Time taken for scene creation Last: 15.964845 s, Mean: 15.964845 s, Std: 0.000000 s, N: 1
+[INFO]: Scene manager:  <class InteractiveScene>
+	Number of environments: 12288
+	Environment spacing   : 8.0
+	Source prim name      : /World/envs/env_0
+	Global prim paths     : ['/World/ground']
+	Replicate physics     : True
+Finalize builder took: Last: 12.207739 s, Mean: 12.207739 s, Std: 0.000000 s, N: 1
+Contact sensor construction took: Last: 0.106024 s, Mean: 0.106024 s, Std: 0.000000 s, N: 1
+Contact sensor construction took: Last: 0.337691 s, Mean: 0.221858 s, Std: 0.163813 s, N: 2
+Initialize solver took: Last: 6.658303 s, Mean: 6.658303 s, Std: 0.000000 s, N: 1
+CUDA graph took: Last: 0.986448 s, Mean: 0.986448 s, Std: 0.000000 s, N: 1
+[INFO]: Time taken for simulation start Last: 52.453836 s, Mean: 52.453836 s, Std: 0.000000 s, N: 1
+[INFO] Command Manager:  <CommandManager> contains 1 active terms.
++------------------------------------------------+
+|              Active Command Terms              |
++-------+---------------+------------------------+
+| Index | Name          |          Type          |
++-------+---------------+------------------------+
+|   0   | base_velocity | UniformVelocityCommand |
++-------+---------------+------------------------+
+
+[INFO] Event Manager:  <EventManager> contains 1 active terms.
++-------------------------------------+
+| Active Event Terms in Mode: 'reset' |
++--------+----------------------------+
+| Index  | Name                       |
++--------+----------------------------+
+|   0    | reset_base                 |
+|   1    | reset_robot_joints         |
++--------+----------------------------+
+
+[INFO] Recorder Manager:  <RecorderManager> contains 0 active terms.
++-----------------------+
+| Active Recorder Terms |
++------------+----------+
+|   Index    | Name     |
++------------+----------+
++------------+----------+
+
+[INFO] Action Manager:  <ActionManager> contains 1 active terms.
++---------------------------------+
+| Active Action Terms (shape: 12) |
++-------+-----------+-------------+
+| Index | Name      |   Dimension |
++-------+-----------+-------------+
+|   0   | joint_pos |          12 |
++-------+-----------+-------------+
+
+[INFO] Observation Manager: <ObservationManager> contains 1 groups.
++------------------------------------------------------------+
+| Active Observation Terms in Group: 'policy' (shape: (49,)) |
++-----------+----------------------------------+-------------+
+|   Index   | Name                             |    Shape    |
++-----------+----------------------------------+-------------+
+|     0     | base_lin_vel                     |     (3,)    |
+|     1     | base_ang_vel                     |     (3,)    |
+|     2     | projected_gravity                |     (3,)    |
+|     3     | velocity_commands                |     (3,)    |
+|     4     | joint_pos                        |    (12,)    |
+|     5     | joint_vel                        |    (12,)    |
+|     6     | actions                          |    (12,)    |
+|     7     | dock_phase                       |     (1,)    |
++-----------+----------------------------------+-------------+
+
+[INFO] Termination Manager:  <TerminationManager> contains 4 active terms.
++---------------------------------+
+|     Active Termination Terms    |
++-------+--------------+----------+
+| Index | Name         | Time Out |
++-------+--------------+----------+
+|   0   | time_out     |   True   |
+|   1   | base_contact |  False   |
+|   2   | arrived      |  False   |
+|   3   | cargo_lost   |  False   |
++-------+--------------+----------+
+
+[INFO] Reward Manager:  <RewardManager> contains 22 active terms.
++-----------------------------------------+
+|           Active Reward Terms           |
++-------+----------------------+----------+
+| Index | Name                 |   Weight |
++-------+----------------------+----------+
+|   0   | track_lin_vel_xy_exp |      1.0 |
+|   1   | track_ang_vel_z_exp  |      0.5 |
+|   2   | lin_vel_z_l2         |     -2.0 |
+|   3   | ang_vel_xy_l2        |    -0.05 |
+|   4   | dof_torques_l2       | -2.5e-05 |
+|   5   | dof_acc_l2           | -2.5e-07 |
+|   6   | action_rate_l2       |    -0.01 |
+|   7   | feet_air_time        |      0.5 |
+|   8   | undesired_contacts   |     -1.0 |
+|   9   | flat_orientation_l2  |    -20.0 |
+|   10  | dof_pos_limits       |      0.0 |
+|   11  | goal_progress        |     10.0 |
+|   12  | arrived              |    200.0 |
+|   13  | delivery_failure     |   -200.0 |
+|   14  | failure_time         |     -8.0 |
+|   15  | cargo_motion         |    -0.05 |
+|   16  | docking_progress     |      8.0 |
+|   17  | supported_stop       |      5.0 |
+|   18  | gait_anchor          |      2.0 |
+|   19  | approach_time        |     -8.0 |
+|   20  | approach_crouch      |     -4.0 |
+|   21  | turn_error           |     -4.0 |
++-------+----------------------+----------+
+
+[INFO] Curriculum Manager:  <CurriculumManager> contains 0 active terms.
++-------------------------+
+| Active Curriculum Terms |
++-------------+-----------+
+|    Index    | Name      |
++-------------+-----------+
++-------------+-----------+
+
+[INFO]: Completed setting up the environment...
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['policy']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=49, out_features=128, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=128, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=12, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=49, out_features=128, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=128, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+--------------------------------------------------------------------------------
+Resolved observation sets: 
+	 actor :  ['policy']
+	 critic :  ['policy']
+--------------------------------------------------------------------------------
+Actor Model: MLPModel(
+  (obs_normalizer): Identity()
+  (distribution): GaussianDistribution()
+  (mlp): MLP(
+    (0): Linear(in_features=49, out_features=128, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=128, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=12, bias=True)
+  )
+)
+Critic Model: MLPModel(
+  (obs_normalizer): Identity()
+  (mlp): MLP(
+    (0): Linear(in_features=49, out_features=128, bias=True)
+    (1): ELU(alpha=1.0)
+    (2): Linear(in_features=128, out_features=128, bias=True)
+    (3): ELU(alpha=1.0)
+    (4): Linear(in_features=128, out_features=128, bias=True)
+    (5): ELU(alpha=1.0)
+    (6): Linear(in_features=128, out_features=1, bias=True)
+  )
+)
+Storing git diff for 'IsaacLab' in: C:\Users\SSAFY\Desktop\Self-PJT\13_LoadShift-Q\logs\learning\hw-envs12288-20261003\train-1791015464017433300\git\IsaacLab.diff
+################################################################################
+[1m                            Learning iteration 1/500                            [0m 
+
+                            Total steps: 393216 
+                       Steps per second: 30429 
+                        Collection time: 12.141s 
+                          Learning time: 0.781s 
+                        Mean value loss: 2.0885
+                    Mean surrogate loss: 0.0134
+                      Mean entropy loss: -5.7295
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: 0.0000
+            Episode_Reward/cargo_motion: 0.0000
+            Episode_Reward/failure_time: 0.0000
+    Episode_Reward/track_lin_vel_xy_exp: 0.0000
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: 0.0000
+       Episode_Termination/base_contact: 0.0000
+            Episode_Reward/lin_vel_z_l2: 0.0000
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: 0.0000
+              Episode_Reward/turn_error: 0.0000
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: 0.0000
+      Episode_Reward/undesired_contacts: 0.0000
+           Episode_Reward/feet_air_time: 0.0000
+     Episode_Reward/track_ang_vel_z_exp: 0.0000
+     Metrics/base_velocity/error_vel_xy: 0.0000
+              Episode_Reward/dof_acc_l2: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: 0.0000
+    Metrics/base_velocity/error_vel_yaw: 0.0000
+           Episode_Reward/ang_vel_xy_l2: 0.0000
+           Episode_Reward/goal_progress: 0.0000
+          Episode_Reward/dof_torques_l2: 0.0000
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: 0.0000
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 12.92s
+                           Time elapsed: 0:00:12
+                                    ETA: 0:53:37
+
+{"completed_updates": 1, "boundary": 500, "next_sweep": 500, "loss": {"value": 2.088483765721321, "surrogate": 0.013403474780716351, "entropy": -5.729472070932388}, "collect_s": 12.140999999988708, "learn_s": 0.7810000000026776, "transitions_per_s": 30429.964401815676, "vram_peak_mib": 1000.0}
+################################################################################
+[1m                            Learning iteration 2/500                            [0m 
+
+                            Total steps: 786432 
+                       Steps per second: 30503 
+                        Collection time: 12.219s 
+                          Learning time: 0.672s 
+                        Mean value loss: 0.9071
+                    Mean surrogate loss: -0.0004
+                      Mean entropy loss: -5.7371
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: 0.0000
+            Episode_Reward/cargo_motion: 0.0000
+            Episode_Reward/failure_time: 0.0000
+    Episode_Reward/track_lin_vel_xy_exp: 0.0000
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: 0.0000
+       Episode_Termination/base_contact: 0.0000
+            Episode_Reward/lin_vel_z_l2: 0.0000
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: 0.0000
+              Episode_Reward/turn_error: 0.0000
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: 0.0000
+      Episode_Reward/undesired_contacts: 0.0000
+           Episode_Reward/feet_air_time: 0.0000
+     Episode_Reward/track_ang_vel_z_exp: 0.0000
+     Metrics/base_velocity/error_vel_xy: 0.0000
+              Episode_Reward/dof_acc_l2: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: 0.0000
+    Metrics/base_velocity/error_vel_yaw: 0.0000
+           Episode_Reward/ang_vel_xy_l2: 0.0000
+           Episode_Reward/goal_progress: 0.0000
+          Episode_Reward/dof_torques_l2: 0.0000
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: 0.0000
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 12.89s
+                           Time elapsed: 0:00:25
+                                    ETA: 1:11:16
+
+{"completed_updates": 2, "boundary": 500, "next_sweep": 500, "loss": {"value": 0.9071358218789101, "surrogate": -0.0003780537681450369, "entropy": -5.737119942903519}, "collect_s": 12.219000000011874, "learn_s": 0.6720000000059372, "transitions_per_s": 30503.141726743983, "vram_peak_mib": 1170.0}
+################################################################################
+[1m                            Learning iteration 3/500                            [0m 
+
+                            Total steps: 1179648 
+                       Steps per second: 25497 
+                        Collection time: 14.750s 
+                          Learning time: 0.672s 
+                        Mean value loss: 4025.5924
+                    Mean surrogate loss: 0.0006
+                      Mean entropy loss: -5.7342
+                            Mean reward: -464.04
+                    Mean episode length: 95.95
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -4.0441
+            Episode_Reward/cargo_motion: -0.0001
+            Episode_Reward/failure_time: -5.2238
+    Episode_Reward/track_lin_vel_xy_exp: 0.0252
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.2762
+       Episode_Termination/base_contact: 0.0142
+            Episode_Reward/lin_vel_z_l2: -0.0010
+      Locomotion/velocity_tracking_rate: 0.9958
+     Episode_Reward/flat_orientation_l2: -0.0402
+              Episode_Reward/turn_error: -0.0054
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0016
+      Episode_Reward/undesired_contacts: -0.0001
+           Episode_Reward/feet_air_time: -0.0014
+     Episode_Reward/track_ang_vel_z_exp: 0.0116
+     Metrics/base_velocity/error_vel_xy: 0.1926
+              Episode_Reward/dof_acc_l2: -0.0025
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0016
+    Metrics/base_velocity/error_vel_yaw: 0.2143
+           Episode_Reward/ang_vel_xy_l2: -0.0018
+           Episode_Reward/goal_progress: 0.1593
+          Episode_Reward/dof_torques_l2: -0.0056
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0004
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.42s
+                           Time elapsed: 0:00:41
+                                    ETA: 1:25:13
+
+{"completed_updates": 3, "boundary": 500, "next_sweep": 500, "loss": {"value": 4025.5924377441406, "surrogate": 0.0006241543815121986, "entropy": -5.734245806932449}, "collect_s": 14.75, "learn_s": 0.6720000000059372, "transitions_per_s": 25497.08209051022, "vram_peak_mib": 1170.0}
+################################################################################
+[1m                            Learning iteration 4/500                            [0m 
+
+                            Total steps: 1572864 
+                       Steps per second: 25090 
+                        Collection time: 15.000s 
+                          Learning time: 0.672s 
+                        Mean value loss: 7942.3578
+                    Mean surrogate loss: 0.0005
+                      Mean entropy loss: -5.7116
+                            Mean reward: -460.42
+                    Mean episode length: 128.00
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0002
+            Episode_Reward/failure_time: -7.4706
+    Episode_Reward/track_lin_vel_xy_exp: 0.0508
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.5294
+       Episode_Termination/base_contact: 0.1630
+            Episode_Reward/lin_vel_z_l2: -0.0021
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: -0.0636
+              Episode_Reward/turn_error: -0.0079
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0030
+      Episode_Reward/undesired_contacts: -0.0001
+           Episode_Reward/feet_air_time: -0.0028
+     Episode_Reward/track_ang_vel_z_exp: 0.0254
+     Metrics/base_velocity/error_vel_xy: 0.2511
+              Episode_Reward/dof_acc_l2: -0.0053
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0099
+    Metrics/base_velocity/error_vel_yaw: 0.2392
+           Episode_Reward/ang_vel_xy_l2: -0.0032
+           Episode_Reward/goal_progress: 0.3186
+          Episode_Reward/dof_torques_l2: -0.0109
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0008
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.67s
+                           Time elapsed: 0:00:56
+                                    ETA: 1:33:53
+
+{"completed_updates": 4, "boundary": 500, "next_sweep": 500, "loss": {"value": 7942.3577880859375, "surrogate": 0.0004990627894585487, "entropy": -5.711577534675598}, "collect_s": 15.0, "learn_s": 0.6720000000059372, "transitions_per_s": 25090.35222051117, "vram_peak_mib": 1170.0}
+################################################################################
+[1m                            Learning iteration 5/500                            [0m 
+
+                            Total steps: 1966080 
+                       Steps per second: 25705 
+                        Collection time: 14.594s 
+                          Learning time: 0.703s 
+                        Mean value loss: 5124.0831
+                    Mean surrogate loss: -0.0002
+                      Mean entropy loss: -5.6751
+                            Mean reward: -455.96
+                    Mean episode length: 158.13
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.3200
+    Episode_Reward/track_lin_vel_xy_exp: 0.0698
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.6800
+       Episode_Termination/base_contact: 0.3905
+            Episode_Reward/lin_vel_z_l2: -0.0029
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: -0.0568
+              Episode_Reward/turn_error: -0.0080
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0038
+      Episode_Reward/undesired_contacts: -0.0004
+           Episode_Reward/feet_air_time: -0.0036
+     Episode_Reward/track_ang_vel_z_exp: 0.0360
+     Metrics/base_velocity/error_vel_xy: 0.2062
+              Episode_Reward/dof_acc_l2: -0.0061
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0199
+    Metrics/base_velocity/error_vel_yaw: 0.1737
+           Episode_Reward/ang_vel_xy_l2: -0.0025
+           Episode_Reward/goal_progress: 0.4179
+          Episode_Reward/dof_torques_l2: -0.0137
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0010
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.30s
+                           Time elapsed: 0:01:12
+                                    ETA: 1:39:04
+
+{"completed_updates": 5, "boundary": 500, "next_sweep": 500, "loss": {"value": 5124.083099365234, "surrogate": -0.00023900500127638225, "entropy": -5.675099432468414}, "collect_s": 14.593999999997322, "learn_s": 0.7029999999940628, "transitions_per_s": 25705.432437747364, "vram_peak_mib": 1170.0}
+################################################################################
+[1m                            Learning iteration 6/500                            [0m 
+
+                            Total steps: 2359296 
+                       Steps per second: 25421 
+                        Collection time: 14.843s 
+                          Learning time: 0.625s 
+                        Mean value loss: 4535.8477
+                    Mean surrogate loss: -0.0001
+                      Mean entropy loss: -5.6389
+                            Mean reward: -453.83
+                    Mean episode length: 173.82
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0004
+            Episode_Reward/failure_time: -7.1982
+    Episode_Reward/track_lin_vel_xy_exp: 0.0841
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.8018
+       Episode_Termination/base_contact: 0.4769
+            Episode_Reward/lin_vel_z_l2: -0.0028
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: -0.0567
+              Episode_Reward/turn_error: -0.0079
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0045
+      Episode_Reward/undesired_contacts: -0.0005
+           Episode_Reward/feet_air_time: -0.0044
+     Episode_Reward/track_ang_vel_z_exp: 0.0435
+     Metrics/base_velocity/error_vel_xy: 0.1943
+              Episode_Reward/dof_acc_l2: -0.0067
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0303
+    Metrics/base_velocity/error_vel_yaw: 0.1611
+           Episode_Reward/ang_vel_xy_l2: -0.0022
+           Episode_Reward/goal_progress: 0.5254
+          Episode_Reward/dof_torques_l2: -0.0154
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0012
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.47s
+                           Time elapsed: 0:01:27
+                                    ETA: 1:42:54
+
+{"completed_updates": 6, "boundary": 500, "next_sweep": 500, "loss": {"value": 4535.847747802734, "surrogate": -7.435733641614206e-05, "entropy": -5.63886022567749}, "collect_s": 14.843000000008033, "learn_s": 0.625, "transitions_per_s": 25421.25678819471, "vram_peak_mib": 1170.0}
+################################################################################
+[1m                            Learning iteration 7/500                            [0m 
+
+                            Total steps: 2752512 
+                       Steps per second: 25292 
+                        Collection time: 14.860s 
+                          Learning time: 0.687s 
+                        Mean value loss: 5771.7123
+                    Mean surrogate loss: -0.0003
+                      Mean entropy loss: -5.6013
+                            Mean reward: -455.15
+                    Mean episode length: 164.87
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.1593
+    Episode_Reward/track_lin_vel_xy_exp: 0.0886
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.8407
+       Episode_Termination/base_contact: 0.5823
+            Episode_Reward/lin_vel_z_l2: -0.0027
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: -0.0577
+              Episode_Reward/turn_error: -0.0075
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0048
+      Episode_Reward/undesired_contacts: -0.0003
+           Episode_Reward/feet_air_time: -0.0043
+     Episode_Reward/track_ang_vel_z_exp: 0.0458
+     Metrics/base_velocity/error_vel_xy: 0.1967
+              Episode_Reward/dof_acc_l2: -0.0063
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0362
+    Metrics/base_velocity/error_vel_yaw: 0.1666
+           Episode_Reward/ang_vel_xy_l2: -0.0025
+           Episode_Reward/goal_progress: 0.5567
+          Episode_Reward/dof_torques_l2: -0.0158
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0012
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.55s
+                           Time elapsed: 0:01:43
+                                    ETA: 1:45:47
+
+{"completed_updates": 7, "boundary": 500, "next_sweep": 500, "loss": {"value": 5771.7122802734375, "surrogate": -0.0003257999372863196, "entropy": -5.601348549127579}, "collect_s": 14.860000000000582, "learn_s": 0.6870000000053551, "transitions_per_s": 25292.082073702313, "vram_peak_mib": 1170.0}
+################################################################################
+[1m                            Learning iteration 8/500                            [0m 
+
+                            Total steps: 3145728 
+                       Steps per second: 24964 
+                        Collection time: 15.110s 
+                          Learning time: 0.641s 
+                        Mean value loss: 5350.6028
+                    Mean surrogate loss: -0.0003
+                      Mean entropy loss: -5.5625
+                            Mean reward: -456.43
+                    Mean episode length: 157.72
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.2061
+    Episode_Reward/track_lin_vel_xy_exp: 0.0835
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.7939
+       Episode_Termination/base_contact: 0.6584
+            Episode_Reward/lin_vel_z_l2: -0.0027
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: -0.0565
+              Episode_Reward/turn_error: -0.0069
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0045
+      Episode_Reward/undesired_contacts: -0.0002
+           Episode_Reward/feet_air_time: -0.0040
+     Episode_Reward/track_ang_vel_z_exp: 0.0430
+     Metrics/base_velocity/error_vel_xy: 0.1996
+              Episode_Reward/dof_acc_l2: -0.0056
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0324
+    Metrics/base_velocity/error_vel_yaw: 0.1744
+           Episode_Reward/ang_vel_xy_l2: -0.0026
+           Episode_Reward/goal_progress: 0.5068
+          Episode_Reward/dof_torques_l2: -0.0151
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0011
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.75s
+                           Time elapsed: 0:01:58
+                                    ETA: 1:48:10
+
+{"completed_updates": 8, "boundary": 500, "next_sweep": 500, "loss": {"value": 5350.602813720703, "surrogate": -0.0003396961692487821, "entropy": -5.562476366758347}, "collect_s": 15.110000000000582, "learn_s": 0.6410000000032596, "transitions_per_s": 24964.51018982313, "vram_peak_mib": 1172.0}
+################################################################################
+[1m                            Learning iteration 9/500                            [0m 
+
+                            Total steps: 3538944 
+                       Steps per second: 25064 
+                        Collection time: 14.985s 
+                          Learning time: 0.703s 
+                        Mean value loss: 3908.5600
+                    Mean surrogate loss: -0.0004
+                      Mean entropy loss: -5.5287
+                            Mean reward: -454.97
+                    Mean episode length: 168.81
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.2038
+    Episode_Reward/track_lin_vel_xy_exp: 0.0838
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.7962
+       Episode_Termination/base_contact: 0.6944
+            Episode_Reward/lin_vel_z_l2: -0.0028
+      Locomotion/velocity_tracking_rate: 0.9982
+     Episode_Reward/flat_orientation_l2: -0.0568
+              Episode_Reward/turn_error: -0.0067
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0046
+      Episode_Reward/undesired_contacts: -0.0003
+           Episode_Reward/feet_air_time: -0.0041
+     Episode_Reward/track_ang_vel_z_exp: 0.0432
+     Metrics/base_velocity/error_vel_xy: 0.1994
+              Episode_Reward/dof_acc_l2: -0.0056
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0321
+    Metrics/base_velocity/error_vel_yaw: 0.1751
+           Episode_Reward/ang_vel_xy_l2: -0.0025
+           Episode_Reward/goal_progress: 0.5046
+          Episode_Reward/dof_torques_l2: -0.0152
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0012
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.69s
+                           Time elapsed: 0:02:14
+                                    ETA: 1:49:58
+
+{"completed_updates": 9, "boundary": 500, "next_sweep": 500, "loss": {"value": 3908.5599975585938, "surrogate": -0.00043473182086017914, "entropy": -5.528658211231232}, "collect_s": 14.985000000000582, "learn_s": 0.7029999999940628, "transitions_per_s": 25064.762876092187, "vram_peak_mib": 1172.0}
+################################################################################
+[1m                           Learning iteration 10/500                            [0m 
+
+                            Total steps: 3932160 
+                       Steps per second: 25215 
+                        Collection time: 14.969s 
+                          Learning time: 0.625s 
+                        Mean value loss: 3560.3245
+                    Mean surrogate loss: -0.0003
+                      Mean entropy loss: -5.4951
+                            Mean reward: -454.27
+                    Mean episode length: 174.41
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: 0.0000
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.1772
+    Episode_Reward/track_lin_vel_xy_exp: 0.0865
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.8228
+       Episode_Termination/base_contact: 0.7110
+            Episode_Reward/lin_vel_z_l2: -0.0028
+      Locomotion/velocity_tracking_rate: 0.9992
+     Episode_Reward/flat_orientation_l2: -0.0590
+              Episode_Reward/turn_error: -0.0066
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0047
+      Episode_Reward/undesired_contacts: -0.0003
+           Episode_Reward/feet_air_time: -0.0043
+     Episode_Reward/track_ang_vel_z_exp: 0.0446
+     Metrics/base_velocity/error_vel_xy: 0.2023
+              Episode_Reward/dof_acc_l2: -0.0058
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0331
+    Metrics/base_velocity/error_vel_yaw: 0.1768
+           Episode_Reward/ang_vel_xy_l2: -0.0026
+           Episode_Reward/goal_progress: 0.5259
+          Episode_Reward/dof_torques_l2: -0.0156
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0012
+        Episode_Reward/docking_progress: 0.0000
+--------------------------------------------------------------------------------
+                         Iteration time: 15.59s
+                           Time elapsed: 0:02:30
+                                    ETA: 1:51:19
+
+{"completed_updates": 10, "boundary": 500, "next_sweep": 500, "loss": {"value": 3560.324478149414, "surrogate": -0.00030780982206124463, "entropy": -5.495098859071732}, "collect_s": 14.968999999997322, "learn_s": 0.625, "transitions_per_s": 25215.852250870048, "vram_peak_mib": 1172.0}
+################################################################################
+[1m                           Learning iteration 11/500                            [0m 
+
+                            Total steps: 4325376 
+                       Steps per second: 25066 
+                        Collection time: 15.000s 
+                          Learning time: 0.687s 
+                        Mean value loss: 4041.7174
+                    Mean surrogate loss: -0.0004
+                      Mean entropy loss: -5.4621
+                            Mean reward: -456.01
+                    Mean episode length: 161.01
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: -0.0002
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.1982
+    Episode_Reward/track_lin_vel_xy_exp: 0.0828
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.7906
+       Episode_Termination/base_contact: 0.7213
+            Episode_Reward/lin_vel_z_l2: -0.0028
+      Locomotion/velocity_tracking_rate: 1.0000
+     Episode_Reward/flat_orientation_l2: -0.0587
+              Episode_Reward/turn_error: -0.0064
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0046
+      Episode_Reward/undesired_contacts: -0.0003
+           Episode_Reward/feet_air_time: -0.0041
+     Episode_Reward/track_ang_vel_z_exp: 0.0429
+     Metrics/base_velocity/error_vel_xy: 0.2060
+              Episode_Reward/dof_acc_l2: -0.0056
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0304
+    Metrics/base_velocity/error_vel_yaw: 0.1794
+           Episode_Reward/ang_vel_xy_l2: -0.0026
+           Episode_Reward/goal_progress: 0.5019
+          Episode_Reward/dof_torques_l2: -0.0152
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0012
+        Episode_Reward/docking_progress: -0.0024
+--------------------------------------------------------------------------------
+                         Iteration time: 15.69s
+                           Time elapsed: 0:02:45
+                                    ETA: 1:52:28
+
+{"completed_updates": 11, "boundary": 500, "next_sweep": 500, "loss": {"value": 4041.7173767089844, "surrogate": -0.0003634738823166117, "entropy": -5.462110102176666}, "collect_s": 15.0, "learn_s": 0.6869999999908032, "transitions_per_s": 25066.360680833208, "vram_peak_mib": 1172.0}
+################################################################################
+[1m                           Learning iteration 12/500                            [0m 
+
+                            Total steps: 4718592 
+                       Steps per second: 24623 
+                        Collection time: 15.329s 
+                          Learning time: 0.640s 
+                        Mean value loss: 4159.4901
+                    Mean surrogate loss: -0.0005
+                      Mean entropy loss: -5.4203
+                            Mean reward: -455.01
+                    Mean episode length: 168.21
+                        Mean action std: 0.15
+         Episode_Termination/cargo_lost: 0.0000
+          Episode_Reward/supported_stop: -0.0001
+        Episode_Reward/delivery_failure: -5.8824
+            Episode_Reward/cargo_motion: -0.0003
+            Episode_Reward/failure_time: -7.2077
+    Episode_Reward/track_lin_vel_xy_exp: 0.0824
+                 Episode_Reward/arrived: 0.0000
+           Episode_Reward/approach_time: -0.7870
+       Episode_Termination/base_contact: 0.7263
+            Episode_Reward/lin_vel_z_l2: -0.0028
+      Locomotion/velocity_tracking_rate: 0.9990
+     Episode_Reward/flat_orientation_l2: -0.0572
+              Episode_Reward/turn_error: -0.0065
+            Episode_Termination/arrived: 0.0000
+             Episode_Reward/gait_anchor: -0.0046
+      Episode_Reward/undesired_contacts: -0.0003
+           Episode_Reward/feet_air_time: -0.0042
+     Episode_Reward/track_ang_vel_z_exp: 0.0427
+     Metrics/base_velocity/error_vel_xy: 0.2032
+              Episode_Reward/dof_acc_l2: -0.0055
+               Delivery/mission_success: 0.0000
+          Episode_Reward/dof_pos_limits: 0.0000
+         Episode_Reward/approach_crouch: -0.0301
+    Metrics/base_velocity/error_vel_yaw: 0.1764
+           Episode_Reward/ang_vel_xy_l2: -0.0026
+           Episode_Reward/goal_progress: 0.4984
+          Episode_Reward/dof_torques_l2: -0.0151
+           Episode_Termination/time_out: 0.0000
+          Episode_Reward/action_rate_l2: -0.0012
+        Episode_Reward/docking_progress: -0.0013
+--------------------------------------------------------------------------------
+                         Iteration time: 15.97s
+                           Time elapsed: 0:03:01
+                                    ETA: 1:53:34
+
+{"completed_updates": 12, "boundary": 500, "next_sweep": 500, "loss": {"value": 4159.490142822266, "surrogate": -0.0005110922393214423, "entropy": -5.420343816280365}, "collect_s": 15.328999999997905, "learn_s": 0.6399999999994179, "transitions_per_s": 24623.70843509712, "vram_peak_mib": 1172.0}
+{"status": "smoke_complete", "completed_updates": 12, "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\experiments\\hw-envs12288-20261003\\runtime\\train-1791015464017433300\\interrupt_12.pt", "stop_reason": "Smoke verification limit reached"}

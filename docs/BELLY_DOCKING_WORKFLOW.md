@@ -14,7 +14,7 @@
 
 원반경0.25m, 자세10도 이내, 저속, 실측 배근접을 확인한다. `belly-near-ground-v2`, 높이 보상목표8cm, 오차−0.005m 허용, 실제 배접촉은 선택이다. 마커 높이가 아니라 실제 quaternion·pad 오프셋·지면 높이를 쓴다.
 
-8192/rollout32/epochs4/minibatches4/LR0.0001fixed/clip0.1/entropy0.001/CPU8/nconmax64/njmax256, 물리5ms/control20ms/49입력은 고정이다. GUI는 같은 실제 GPU batch의 env0이며 `same_training_state=true`, `separate_physics=false`, `policy_replay=false`, ViewerPID=학습PID를 확인한다. CPU 재생을 학습 GUI로 쓰지 않는다. 25% 0m 낮추기 연습은 유지하되 보이는 env0은 전체 거리 미션이다. 0m 연습은 운송 성공 근거가 아니다.
+12288/rollout32/epochs4/minibatches4/LR0.0001fixed/clip0.1/entropy0.001/CPU8/nconmax64/njmax256, 물리5ms/control20ms/49입력은 고정이다. GUI는 같은 실제 GPU batch의 env0이며 `same_training_state=true`, `separate_physics=false`, `policy_replay=false`, ViewerPID=학습PID를 확인한다. CPU 재생을 학습 GUI로 쓰지 않는다. 25% 0m 낮추기 연습은 유지하되 보이는 env0은 전체 거리 미션이다. 0m 연습은 운송 성공 근거가 아니다.
 
 접근/제동 거리감소 보상10, 시간비용8/s, 기존 자세/지지/굽힘/teacher 가이드를 유지한다. 거리·맵 변화의 실제 정책 효과는 새 전체 미션 영상과 시계열로 검증하며 코드 변경만으로 개선을 주장하지 않는다.
 

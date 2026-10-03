@@ -7,6 +7,7 @@
 - 사용자만 학습을 중단할 수 있다. 사용자 stop/GUI close/save-stop/Ctrl+C는 명시적 재개 전까지 존중한다. 에이전트는 반복 실패·정체·게시 오류로 포기하거나 재개 승인을 기다리지 않는다. 문제를 수정하고 재시작한다. 교정 횟수 제한 없음.
 - 학습은 하트비트와 독립적인 지속 파이프라인이다. 경계에서 끝나거나 판정을 기다리지 않는다. 카운터는 단계별 완료 PPO 업데이트이며, 승급만 새 단계0으로 시작한다. 교정/재개는 실제 완료 수·현재 정책·optimizer·seed·episode·8kg 화물·계보를 보존한다. 저장되지 않은 가중치는 롤백으로 기록한다.
 - **사용자 정정(2026-10-02): 승급 심사는500n이다.** 매500 완료 업데이트의 정확한동결 model_N.pt로1→현재→1→현재 두 순회를 생성한다. 각 미션은 새seed/map/화물 상태이며 코너에서 출발해 수평직선거리 5~8m를 이동한다(`corner-5to8-v1`). full-sweep 안에 현재단계 두 미션도 있으므로 별도중복미션을 생성하지 않는다. 과거10000주기를 대체한다. 파이프라인은 증거만 생성하며 판단/승급하지 않는다.
+- **2026-10-03 16:15 총괄 전환(사용자 지시 "학습 재개. 니가 이어서 해. 500n 마다 학습 유지/ 수정/ 승급 을 적대적으로 판단해. 조금이라도 개선의 방향이 보이는 쪽으로 진행해"):** Claude가 총괄이다. 매500n READY 알림을 받아 Claude가 전체 시계열과 영상 표본으로 직접 적대적으로 판단하고 교정을 적용한다. Codex 이벤트 컨트롤러와 오푸스카운터 자동 심사는 비활성이다(runs/delivery/review-dispatch.json enabled=false). 아래 Codex 운영 컨트롤러·오푸스카운터 항목은 이 지시 전 기록이다. 판정 영수증은 같은 review-events 형식으로 남긴다.
 - 2026-10-03 사용자 정정: 30분 하트비트 대신 매500n full-sweep READY 완료 이벤트가 단일 Codex 운영 컨트롤러를 실행해 유지/교정/승급을 판단한다. 학습 감시나 주기적 모델 실행은 없다. 기존30분 자동화는 삭제했다. 예외로 terminal 실패 산출물은 복구 이벤트를 발생시키며500심사/승급으로 취급하지 않는다. 이벤트 큐/판정 영수증은 runs/delivery/review-events/에 있으며 같은 READY SHA는 중복 심사하지 않는다. 현재 데스크톱 채팅은 앱 writer 잠금으로 CLI 재개가 불가능하므로 별도 저장 채팅 없이 기존 운영 컨트롤러를 ephemeral로 실행한다. READY·freeze·pt·manifest SHA가 완전한 증거만 읽는다. 작성 중 파일은 읽거나 복사하지 않는다. 동일SHA/계약의완료리뷰는 반복하지 않는다.
 - 총괄은 판정 전용이 아니다. 반복/치명적문제는 코드결함이 없어도 보상/학습전략/관측/제어/정책을 좁게 확인해 실제교정한다. 검증된굽힘을 공식보행전체리셋으로 지우지 않는다. 첫완료update/nativeframe 확인 뒤 반환하고 새증거에서 효과를 확인한다. 경계를 기다리지 않는다.
 - **2026-10-03 지속 모드 활성화:** 사용자가 중단할 때까지 모든 이후500n 승급심사는 오푸스카운터다. runs/delivery/review-dispatch.json의 활성 인간 요청을 따라 Opus5.5/high 한 명의 읽기 전용 적대 검토와 Codex 독립 의견을 종합한다. 재개·교정·승급으로 단독 모드로 돌아가지 않는다. Opus 완료/정확 모델/동일 READY/종합판정 영수증이 없으면 pending_opus이며 단독 우회·승급을 금지한다. 인간의 모드 중단·단독 전환·학습 중단에만 종료한다.
@@ -15,8 +16,9 @@
 
 ## GUI·물리·성공 기준
 
-- GUI는 실제GPU8192 배치의 선택env(기본0)와 동일상태다. CPU재생/저장정책데모를 학습GUI로 쓰지 않는다. actual env/완료PPO/rollout/PPO최적화/동결영상생성상태를 구분한다. ViewerPID=학습PID, same_training_state=true, separate_physics=false, policy_replay=false와 실제nativeframe을 확인한다.
-- 고정PPO:8192/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256. checkpoint/manifest의값·SHA를 확인한다. 물리5ms/control20ms·49입력 유지. GUI나이벤트컨트롤러가 임의로변경하지 않는다.
+- GUI는 실제GPU 학습 배치의 선택env(기본0)와 동일상태다. CPU재생/저장정책데모를 학습GUI로 쓰지 않는다. actual env/완료PPO/rollout/PPO최적화/동결영상생성상태를 구분한다. ViewerPID=학습PID, same_training_state=true, separate_physics=false, policy_replay=false와 실제nativeframe을 확인한다.
+- 고정PPO:12288/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256. checkpoint/manifest의값·SHA를 확인한다. 물리5ms/control20ms·49입력 유지. GUI나이벤트컨트롤러가 임의로변경하지 않는다. 2026-10-03 사용자 HW 효율 지시로 8192→12288(측정: GPU SM 99%, 전이/초 +5.7%, VRAM 7.06/8.19GB; runs/delivery/migrations/20261003-profile-num-envs-12288.json). 프로필 변경은 사용자 지시가 있을 때만 continue/correct --profile-change로 계보에 기록하며, 이후 단계에서 VRAM이 7.6GB를 넘어 유지되면 되돌린다.
+- 거친 지형 학습 배치는 끝난 월드를 같은 타일에서 즉시 다시 출발시키고(restart_finished_worlds), 모든 월드가 첫 에피소드를 끝내면 맵을 새로 만든다. 그때 진행 중인 에피소드는 시간초과로 잘라 부트스트랩하며 에피소드로 세지 않는다. 배치 타일은 배치 시드로 정한 시드로 작업 프로세스들이 병렬 생성한다.
 - belly-near-ground-v2: 전체5~8m 접근+발3개이상.5초지지정지 완료≤(8+1.5*(단계-1))*(실제거리/2)초. 거리 증가에 맞춰 기존 2m 시간 예산을 비례 확장한다. 원반경.25m/다리굽힘/실제quaternion과pad오프셋에서계산한 배바닥중앙 지면간격≤.10m(오차−.005m 허용)/저속·10도이내자세/1초안정유지/화물보존을 영상과 전체시계열로 확인한다. 높이보상목표8cm. 실제접촉은 필수가아니다.
 - 모든 단계 학습 batch의 25% 도착상태 0m 낮추기 연습은 정식5~8m 주행의 성공/건전성 근거가아니다. 전체mission_distance를 구분한다. 표본프레임검사와 연속재생을 구분하고 대표사진/수치만으로 통과시키지 않는다.
 - 최종9단계미만에서 모든단계 두회가 영상/수치/무결성을 통과한500 full-sweep만review/promote한다. awaiting_stage_change는오류가아니다. promote출력resume_run에resume --gui를Detach로 한번실행하고소비기록·새단계0·계보를확인한다. continue/correct/train으로우회하지않는다. 9단계통과는교육과정완료보고+유지이며 stop하지않는다. 과거772/852수동심사는완료되어재실행하지않는다.
