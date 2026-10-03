@@ -1,0 +1,258 @@
+{
+  "checkpoint_sha256": "346d1484f6323e47a1531c69012484aede725e02e3aff316affaca75d5c2653f",
+  "evaluation_sha256": "fa9844fa34ec8f537f2dd84bb1cb6252f9f22d720141377aad39e11610757250",
+  "scope": "full-sweep",
+  "completed_updates": 3000,
+  "stage": 2,
+  "verdict": "fail",
+  "verdict_basis": "strict",
+  "reviewer": "Claude (claude-opus-5-5) as the user-appointed conductor; direct review, no delegation",
+  "reviewed_at_utc": "2026-10-03T10:53:47Z",
+  "summary": "Fail (one fall); stay in stage 2 and maintain the correction. Strict 3/4, up from 1/4 at 2000 and 2500: both stage-2 missions arrive, and two of the three big start turns now succeed (stage-2 -2.33 rad, stage-1 +2.76 rad). The one failure is the same in-place-turn instability (crouch, backward drift, nose-up, fall as the forward command blends in), here on a 90 deg stage-1 start. Falls are never widened, so the lenient replay cannot promote. Training agrees that the failure-time correction is working: stage-2 big-turn batches went from 87 % of worlds falling within 4 s right after the change to 33 % and 26 % in the later batches, with success rising from 4 % to 36 % and 30 %. No new defect was found, and the correction is only 342 updates old, so nothing else changes now. Watch at 3500: start-turn falls (if they persist, randomize the training start yaw so every batch practices every turn angle), the thin deadline margin on stage-2 uphill walking, and VRAM (6.9-7.1 GB).",
+  "evidence": [
+    {
+      "trial": 0,
+      "round": 0,
+      "stage": 1,
+      "seed": 1197282735,
+      "mission_distance": 5.928006649017334,
+      "samples": 131,
+      "span_s": [
+        0.02,
+        2.619999885559082
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 2.619999885559082,
+          "samples": 131
+        }
+      },
+      "strict_verdict": "fail",
+      "strict_reasons": [
+        "fall at 2.62s",
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "lenient_verdict": "fail",
+      "lenient_reasons": [
+        "fall at 2.62s",
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "approach_time_s": null,
+      "approach_deadline_s": 23.712026596069336,
+      "lenient_approach_time_s": null,
+      "lenient_approach_limit_s": 29.64003324508667,
+      "hold_s": 0.0,
+      "lenient_longest_hold_s": 0.0,
+      "belly_clearance_m": 0.016240805387496948,
+      "fall": true,
+      "cargo_loss": false,
+      "docking_verified": false,
+      "max_tilt_deg": 45.81317138671875,
+      "final_distance": 5.687920570373535,
+      "final_roll_deg": -39.33268737792969,
+      "final_pitch_deg": -45.81317138671875,
+      "final_min_hfe_abs": 0.6786977052688599,
+      "final_min_kfe_abs": 0.5385293364524841,
+      "visual_method": "Every timeseries sample checked (131/1361/710/490 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, trial 0 at 8 fps over its whole 2.6 s. Sampled frames, not continuous playback. Training window 2658-3000 (118,319 terminal snapshots) checked per batch route.",
+      "video_sha256": "2e45efd1a080473827d93a63b02cef8d6dc94e9bc8e5ba0b016b585e4b4ee18f",
+      "raw_video_sha256": "0ad7c99d30f97b75d2023165272742c2acaa9e7e91307adc671235899faf3288",
+      "timeseries_sha256": "645dc62546e66d9754cc635eb4186de85a36e43c658d2c39c3e274f2df9bc02d",
+      "visual_observation": "Stage 1, corner 0, 5.93 m, start heading error +1.57 rad. In-place turn under a +1.2 rad/s command: the base sinks from 0.54 to 0.37 m within 1 s, drifts backward (up to -0.9 m/s) with the nose up near -10 deg on one or two supported feet; once the forward command blends in at 1.9 s it pitches back to -46 deg and the body touches down at 2.62 s. Fall during the start turn."
+    },
+    {
+      "trial": 1,
+      "round": 0,
+      "stage": 2,
+      "seed": 1700631190,
+      "mission_distance": 5.733189105987549,
+      "samples": 1361,
+      "span_s": [
+        0.02,
+        27.219999313354492
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 24.900000000000002,
+          "samples": 1245
+        },
+        "brake": {
+          "first_s": 24.92,
+          "last_s": 25.38,
+          "samples": 24
+        },
+        "lower": {
+          "first_s": 25.400000000000002,
+          "last_s": 26.22,
+          "samples": 42
+        },
+        "hold": {
+          "first_s": 26.240000000000002,
+          "last_s": 27.2,
+          "samples": 49
+        },
+        "done": {
+          "first_s": 27.219999313354492,
+          "last_s": 27.219999313354492,
+          "samples": 1
+        }
+      },
+      "strict_verdict": "pass",
+      "strict_reasons": [],
+      "lenient_verdict": "pass",
+      "lenient_reasons": [],
+      "approach_time_s": 25.399999618530273,
+      "approach_deadline_s": 27.232646942138672,
+      "lenient_approach_time_s": 25.0,
+      "lenient_approach_limit_s": 34.04081031680107,
+      "hold_s": 1.0,
+      "lenient_longest_hold_s": 1.0000000000000004,
+      "belly_clearance_m": 0.06771984696388245,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": true,
+      "max_tilt_deg": 23.71545731112386,
+      "final_distance": 0.09288489073514938,
+      "final_roll_deg": 1.5450761318206787,
+      "final_pitch_deg": 6.033087730407715,
+      "final_min_hfe_abs": 1.0382899045944214,
+      "final_min_kfe_abs": 2.227625846862793,
+      "visual_method": "Every timeseries sample checked (131/1361/710/490 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, trial 0 at 8 fps over its whole 2.6 s. Sampled frames, not continuous playback. Training window 2658-3000 (118,319 terminal snapshots) checked per batch route.",
+      "video_sha256": "116338d4f027278bed2191a7fd062a16e7b5ed81430215ea628b4d706fb8b926",
+      "raw_video_sha256": "96bc21167a92b398e135ce6693fee83843843a553680c06d7f4ba8d2cb66d2c6",
+      "timeseries_sha256": "cb2791a6761be05d640fbc633193bc5bebc7d91a6dc534892fabe6c188af0177",
+      "visual_observation": "Stage 2, corner 3, 5.73 m, start heading error -2.33 rad. Turns in about 3 s without falling, then walks uphill (base z 0.21 -> 0.65 m) far below the 0.5 m/s command, stalls near 3.6 m for about 4 s, stumbles to +23.7 deg roll at 20 s and recovers, supported stop at 25.40 s of a 27.2 s budget, folds to 6.8 cm, 1 s hold and native arrival at 27.22 s. Cargo retained. On time with little margin."
+    },
+    {
+      "trial": 2,
+      "round": 1,
+      "stage": 1,
+      "seed": 65760711,
+      "mission_distance": 5.69340181350708,
+      "samples": 710,
+      "span_s": [
+        0.02,
+        14.199999809265137
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 11.52,
+          "samples": 576
+        },
+        "brake": {
+          "first_s": 11.540000000000001,
+          "last_s": 12.34,
+          "samples": 41
+        },
+        "lower": {
+          "first_s": 12.36,
+          "last_s": 13.200000000000001,
+          "samples": 43
+        },
+        "hold": {
+          "first_s": 13.22,
+          "last_s": 14.18,
+          "samples": 49
+        },
+        "done": {
+          "first_s": 14.199999809265137,
+          "last_s": 14.199999809265137,
+          "samples": 1
+        }
+      },
+      "strict_verdict": "pass",
+      "strict_reasons": [],
+      "lenient_verdict": "pass",
+      "lenient_reasons": [],
+      "approach_time_s": 12.359999656677246,
+      "approach_deadline_s": 22.77360725402832,
+      "lenient_approach_time_s": 11.98,
+      "lenient_approach_limit_s": 28.4670090675354,
+      "hold_s": 1.0,
+      "lenient_longest_hold_s": 1.0200000000000005,
+      "belly_clearance_m": 0.08273442834615707,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": true,
+      "max_tilt_deg": 13.097258179210803,
+      "final_distance": 0.07300158590078354,
+      "final_roll_deg": 0.545855700969696,
+      "final_pitch_deg": -1.3983104228973389,
+      "final_min_hfe_abs": 0.9077584147453308,
+      "final_min_kfe_abs": 1.967628836631775,
+      "visual_method": "Every timeseries sample checked (131/1361/710/490 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, trial 0 at 8 fps over its whole 2.6 s. Sampled frames, not continuous playback. Training window 2658-3000 (118,319 terminal snapshots) checked per batch route.",
+      "video_sha256": "c470ec73f2d09570ffaa930281a88fc0b73874146075b70cad4a24c52d4efb90",
+      "raw_video_sha256": "39f4d580487fdc86a2224b31333b3b3591993b1be5db81c374cb686f0778cba3",
+      "timeseries_sha256": "be8a4b273e64e8fd763e2ecd7fbb3e979c11a647391c0e643340f40dff05305c",
+      "visual_observation": "Stage 1, corner 1, 5.69 m, start heading error +2.76 rad. Turns about 158 deg in place, walks diagonally to the pad, supported stop at 12.36 s (22.8 s budget), folds to 8.3 cm, 1 s hold and native arrival at 14.20 s. Cargo retained."
+    },
+    {
+      "trial": 3,
+      "round": 1,
+      "stage": 2,
+      "seed": 775291490,
+      "mission_distance": 6.028054237365723,
+      "samples": 490,
+      "span_s": [
+        0.02,
+        9.800000190734863
+      ],
+      "phases": {
+        "approach": {
+          "first_s": 0.02,
+          "last_s": 6.5200000000000005,
+          "samples": 326
+        },
+        "brake": {
+          "first_s": 6.54,
+          "last_s": 7.82,
+          "samples": 65
+        },
+        "lower": {
+          "first_s": 7.84,
+          "last_s": 8.8,
+          "samples": 47
+        },
+        "hold": {
+          "first_s": 8.76,
+          "last_s": 9.78,
+          "samples": 51
+        },
+        "done": {
+          "first_s": 9.800000190734863,
+          "last_s": 9.800000190734863,
+          "samples": 1
+        }
+      },
+      "strict_verdict": "pass",
+      "strict_reasons": [],
+      "lenient_verdict": "pass",
+      "lenient_reasons": [],
+      "approach_time_s": 7.839999675750732,
+      "approach_deadline_s": 28.633256912231445,
+      "lenient_approach_time_s": 7.78,
+      "lenient_approach_limit_s": 35.79157203435898,
+      "hold_s": 1.0,
+      "lenient_longest_hold_s": 1.0000000000000004,
+      "belly_clearance_m": 0.06198862940073013,
+      "fall": false,
+      "cargo_loss": false,
+      "docking_verified": true,
+      "max_tilt_deg": 12.913135229694081,
+      "final_distance": 0.07300081104040146,
+      "final_roll_deg": -1.2526113986968994,
+      "final_pitch_deg": 2.5682575702667236,
+      "final_min_hfe_abs": 0.8921342492103577,
+      "final_min_kfe_abs": 1.9506911039352417,
+      "visual_method": "Every timeseries sample checked (131/1361/710/490 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, trial 0 at 8 fps over its whole 2.6 s. Sampled frames, not continuous playback. Training window 2658-3000 (118,319 terminal snapshots) checked per batch route.",
+      "video_sha256": "712fa4222bb6bbbafbcf461599b9e200dc8b5e44838744709a187285a1c71fa6",
+      "raw_video_sha256": "c914ac6bc8854b34b7ac2aec4eff696028cf84c37a353ef75a535f3aa4ce8996",
+      "timeseries_sha256": "b0e3978297db045894385963d0916c220bd5ea1249ba993b67b2aea2bb4e7bbc",
+      "visual_observation": "Stage 2, corner 2, 6.03 m, start heading error -1.31 rad. Supported stop at 7.84 s (28.6 s budget), folds to 6.2 cm, 1 s hold and native arrival at 9.80 s. Cargo retained."
+    }
+  ]
+}
