@@ -26,6 +26,13 @@ PAD_BOTTOM=.115
 INTENT=("walking to the circle","stopping on three or more feet","folding legs to lower the belly","belly down, holding still","done")
 
 
+def limit_lower_folding(action,previous,phase,fold_direction,scale,dt):
+    """Limit anatomical folding to1.5rad/s; preserve extension, HAA and approach exactly."""
+    limit=1.5*dt/scale
+    excess=(phase[:,None]>=2)&(fold_direction*(action-previous)>limit)
+    return torch.where(excess,previous+fold_direction*limit,action)
+
+
 def goal_progress(env):
     env.distance=torch.linalg.vector_norm((env.goal-env.scene["robot"].data.root_link_pos_w.torch)[:,:2],dim=-1)
     # Reward real approach progress; lowering must not be encouraged to crawl around the circle.
@@ -326,6 +333,11 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.fold_ids=self.scene["robot"].find_joints(".*(HFE|KFE)")[0]
         self.hfe_ids=self.scene["robot"].find_joints(".*HFE")[0]
         self.kfe_ids=self.scene["robot"].find_joints(".*KFE")[0]
+        joint_action=self.action_manager.get_term("joint_pos")
+        assert self.action_manager.active_terms==["joint_pos"] and joint_action.cfg.scale==.5 and joint_action.cfg.clip is None
+        # Same12-action order as the native term. ActionManager clears this existing history on every reset.
+        self.lower_fold_direction=self.scene["robot"].data.default_joint_pos.torch[:,joint_action._joint_ids].sign()
+        self.lower_fold_direction*=torch.tensor([name.endswith(("HFE","KFE")) for name in joint_action._joint_names],device=self.device)
         self.previous_dock_potential=torch.zeros(self.num_envs,device=self.device)
         self.foot_sensor_ids=self.scene["contact_forces"].find_bodies(".*FOOT")[0]
         self.foot_body_ids=self.scene['robot'].find_bodies('.*FOOT')[0]
@@ -535,6 +547,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.previous_distance=self.distance.clone()
         self.previous_dock_potential=dock_potential(self)
         self._command()
+        action=limit_lower_folding(action,self.action_manager.action,self.dock.phase,self.lower_fold_direction,self.cfg.actions.joint_pos.scale,self.step_dt)
         result=super().step(action)
         self._command()
         # Native observations were computed before our destination command update.

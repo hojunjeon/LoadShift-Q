@@ -101,3 +101,11 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 6500의 실제 Opus5.5 max와 Codex 종합 correct에 따라 최신6614 repair 정책·critic·Adam·seed·episode를 보존하고 `goal_velocity`의0.05≤d<0.075m 구간 이동 명령만0.20→0.04m/s로 교정했다. 0.05m 미만0,0.075m 이상 명령·yaw·taper·lower override·성공 기준·보상·PPO·49입력·8kg·mixed 지형·gap1·phase-bridge를 유지한다. 405개 변경 전후 조합에서 원 밖270개·5cm 안45개가 비트 동일, 실제 headless GPU6615완료·actor/critic/Adam정확로드·추가 정책손실0을 확인했다. next_episode4363672에서 이어갔다.
 
 7000은386노출로 안전과 조기 실패를 즉시 심사하며400/500노출 반증 권고보다 작음을 구분한다.7500은886노출이다. 새 치명적 반복 실패에는 노출량을 기다리지 않는다. 원 밖 근거리 고착의 적용 전 전체미션 terminal 기준선은21285/76213(27.93%,속도<0.05),goal0m 도착률92.62%,full62.02%다. 예전97/99% 기준선을 현재로 오인해 자동 롤백하지 않는다. 사전 굽힘·근거리 과속·near0.5 경계 실패는 별도 다음 단일 교정 후보이며 지금 함께 적용하지 않았다. 6500은complete_failed/승급금지다. 근거는6500 counter synthesis와 Trainlog033이며 READY 이벤트 운영을 다시 활성화했다. 향후 counter는 현재 Codex 초기안/종합안을 읽기 전에 자체 advisory를 마친다.
+
+## 2026-10-05 7000 lower 굽힘 변화율 교정
+
+7000 exact READY b0b96862d2c561545b1f70d8048a8264d3651930f41ec1d8c45c754211fa8c42는 수치3/4 성공이나 성공3건 모두lower에서1.24~1.38m/s 급강하가 재발해 승급 금지다. 실제 Opus5.5 max와 Codex 종합correct에 따라 최신7104 repair 정책·critic·Adam·seed·next_episode4593366을 보존하고 공유 DeliveryEnv.step의phase>=2 HFE/KFE 굽힘 방향 목표만1.5rad/s(20ms당0.03rad)로 제한했다. 기존 ActionManager 적용action 이력과native reset을 재사용한다. 접근·HAA·펴기·raw PPO action·보상·명령·PPO·49입력·8kg·물리·지형·phase-bridge를 유지한다.13CPU검사와 실제headless PPO7105·정확로드를 확인했다. 제어기 제약의 효과와 학습 개선은 구분하며 새500에서 확인한다.
+
+6614 변경386노출 창의full도착81.94%,원 밖 근거리정체13.02%,goal0m96.36%는 개선 신호이며 인과 실험이나 정식성공확률은 아니다. 기존제동 교정·5589 비용·gap1을 유지한다.7500은새제한396노출·기존제동886노출,8000은새제한896노출이다. 첫새심사에서lower 진입2건 이상이>0.8m/s 또는지지<3누적>0.1s면 반증하며 반복치명적실패를 노출량 때문에 미루지 않는다. 초기속도비용4배안은 미적용이다. 새critics/teacherloss/근거리과속항/접근굽힘집계 변경도 미적용이다.
+
+7000의78개 상세페이지3552프레임을 실제 확인했으나 연결브라우저가 없어iab/Chrome이Browser is not available로 실패했고 연속재생영수증은 없다. trial3초반의일부발은원본화면에서도잘린다. 이 구체적범위는pending_visual이며 통과로 바꾸지 않는다. 낮은목표지면기준높이만으로사전완전굽힘을단정한초기해석은 정정했다. 원본실패와과거리뷰는보존하며 동일READY의Opus/GPU심사를반복하지않는다. 근거는7000 counter synthesis와Trainlog034다.
