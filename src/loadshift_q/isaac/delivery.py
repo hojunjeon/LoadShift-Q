@@ -22,6 +22,8 @@ COMPACT_KEYS=("cargo_relative_velocity","system_com_shift","cargo_relative_speed
 # Belly pad bottom below the base origin [m] (USD: pad centre -.105, half thickness .01). The height potential peaks here, so it peaks
 # when a level pad just touches the ground. physics_audit measures the imported pad and refuses a mismatch.
 PAD_BOTTOM=.115
+CLEARANCE_DEFICIT_FROM=BELLY_CLEARANCE_MAX-.01  # [m] a settled clearance above this is charged as a lowering deficit
+CLEARANCE_DEFICIT_SPAN=.03  # [m] the deficit reaches 1 (like a fully missing fold) at 12 cm
 # What the robot is doing in each dock phase (approach, brake, lower, hold, done), in plain words for the panel.
 INTENT=("walking to the circle","stopping on three or more feet","folding legs to lower the belly","belly down, holding still","done")
 
@@ -148,6 +150,11 @@ def docking_progress(env):
     s=env.dock_sample
     # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready.
     deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)
+    # It also settled too high: the height potential is nearly flat there (0.985 at 10.5 cm, 0.90 at 14.5 cm against 1.0 at the 8 cm
+    # target) and only the hold, which needs <= 10 cm, pays (stage 2, 4000: stage-1 docks stalled at 10.5 and 14.4 cm). Charge the
+    # clearance above 9 cm, in full from 12 cm; the target and the 10 cm band are unchanged.
+    clearance=torch.nan_to_num(s['belly_clearance_m'],nan=1.,posinf=1.,neginf=0.)
+    deficit=deficit+((clearance-CLEARANCE_DEFICIT_FROM)/CLEARANCE_DEFICIT_SPAN).clamp(0.,1.)
     return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*(env.dock.phase==3))*active
 
 
