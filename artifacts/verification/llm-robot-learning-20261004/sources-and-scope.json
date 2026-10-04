@@ -1,0 +1,363 @@
+{
+  "time": "2026-10-04T10:13:35.017123+09:00",
+  "git_head": "f402036f4cbf41664436bc0c984937649989cf20",
+  "scope": "research/proposal only; no learner mutation",
+  "prior_analysis": "docs/STAGE2_RL_DIRECTION_RESEARCH_20261004.md",
+  "profile": {
+    "num_envs": 12288,
+    "num_steps_per_env": 32,
+    "num_learning_epochs": 4,
+    "num_mini_batches": 4,
+    "learning_rate": 0.0001,
+    "schedule": "fixed",
+    "entropy_coef": 0.001,
+    "clip_param": 0.1,
+    "cpu_threads": 8,
+    "nconmax": 64,
+    "njmax": 256
+  },
+  "code": {
+    "src/loadshift_q/docking.py": "a3b4b8e55ab8b4eaf3ca58b29c5b2eb5ec19b59cd46911762321f68af0564a5e",
+    "src/loadshift_q/mission_speed.py": "59bb92d9a4f40d6971a26bbd4e6d5b7e9ebff5a5c75ee1955642872c7530f1b7",
+    "src/loadshift_q/isaac/delivery.py": "453291151903844fb18b6b3d885925049d78bab2c6219b47e76e3ceee7850979",
+    "scripts/delivery_workflow.py": "c599f5bf77cb2c8399c5aceec92a005254badec1c65ad4d99db9b9ed3c5328b4",
+    "configs/gui_learning.json": "fa99110ceb371906c2b3cc1f39631e9616afe8f826b71730145ef8d140b294c1"
+  },
+  "sources": [
+    {
+      "id": "S01",
+      "title": "Eureka",
+      "date": "2023 / ICLR 2024",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2310.12931",
+      "additional_url": "https://eureka-research.github.io/",
+      "role": "reward_search",
+      "limitation": "simulation; not this cargo mission",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S02",
+      "title": "Text2Reward",
+      "date": "2023 / ICLR 2024",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2309.11489",
+      "additional_url": null,
+      "role": "reward_code",
+      "limitation": "dense reward generation; task-dependent validation needed",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S03",
+      "title": "Language to Rewards",
+      "date": "2023 / CoRL",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2306.08647",
+      "additional_url": null,
+      "role": "reward_interface",
+      "limitation": "language-to-reward rather than text-to-torque",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S04",
+      "title": "DrEureka",
+      "date": "2024 / RSS",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2406.01967",
+      "additional_url": "https://github.com/eureka-research/DrEureka",
+      "role": "sim_to_real",
+      "limitation": "Go1/hand platforms; 8kg ANYmal not validated",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S05",
+      "title": "Eurekaverse",
+      "date": "CoRL 2024 / PMLR 2025",
+      "type": "paper",
+      "url": "https://proceedings.mlr.press/v270/liang25a.html",
+      "additional_url": "https://github.com/eureka-research/eurekaverse",
+      "role": "environment_curriculum",
+      "limitation": "quadruped parkour; published courses not the natural-v3 contract",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S06",
+      "title": "CurricuLLM",
+      "date": "2024 / ICRA 2025",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2409.18382",
+      "additional_url": "https://github.com/labicon/CurricuLLM",
+      "role": "task_curriculum",
+      "limitation": "task-code selection; LLM evaluation must not replace our gate",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S07",
+      "title": "RoboGen",
+      "date": "2023 / ICML 2024",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2311.01455",
+      "additional_url": "https://github.com/Genesis-Embodied-AI/RoboGen",
+      "role": "generative_training",
+      "limitation": "public implementation and paper scope distinguished",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S08",
+      "title": "ROSKA",
+      "date": "2024 / AAAI 2025",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2412.13492",
+      "additional_url": "https://ojs.aaai.org/index.php/AAAI/article/download/33597/35752",
+      "role": "reward_policy_coevolution",
+      "limitation": "policy/random-weight fusion conflicts with preserved current skill",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S09",
+      "title": "PoRSE",
+      "date": "ICLR 2026",
+      "type": "partial_primary",
+      "url": "https://openreview.net/pdf/c33f6e021c5f604c47633d5864c81606c7663106.pdf",
+      "additional_url": null,
+      "role": "structured_exploration",
+      "limitation": "indexed primary passages; direct full PDF browser challenge",
+      "access": "partial-indexed-primary"
+    },
+    {
+      "id": "S10",
+      "title": "SayTap",
+      "date": "2023",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2306.07580",
+      "additional_url": "https://saytap.github.io/",
+      "role": "contact_pattern_teacher",
+      "limitation": "new contact-pattern policy inputs; not drop-in 49-input teacher",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S11",
+      "title": "MimicAgent",
+      "date": "2026-09-21",
+      "type": "preprint",
+      "url": "https://arxiv.org/html/2609.24145v1",
+      "additional_url": "https://luckykantnayak.github.io/mimic-agent/",
+      "role": "reference_teacher",
+      "limitation": "Go2/Go2-W; 87 percent reference semantics, not mission success",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S12",
+      "title": "Video2STL",
+      "date": "2026-09-29",
+      "type": "preprint",
+      "url": "https://arxiv.org/html/2609.37519v1",
+      "additional_url": "https://arxiv.org/abs/2609.37519",
+      "role": "temporal_specification",
+      "limitation": "sequential progress evaluated on manipulation; locomotion uses local specification",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S13",
+      "title": "MAPL",
+      "date": "2026-06-24",
+      "type": "preprint",
+      "url": "https://arxiv.org/html/2606.25398v1",
+      "additional_url": null,
+      "role": "multiobjective_preferences",
+      "limitation": "Go2 simulation velocity tracking; no cargo docking validation",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S14",
+      "title": "RL-VLM-F",
+      "date": "2024 / ICML",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/2402.03681",
+      "additional_url": null,
+      "role": "visual_preferences",
+      "limitation": "pairwise learned reward; visual millimeter judgment insufficient",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S15",
+      "title": "DenseReward",
+      "date": "2026-07-14",
+      "type": "preprint",
+      "url": "https://arxiv.org/abs/2607.13033",
+      "additional_url": null,
+      "role": "failure_synthesis",
+      "limitation": "manipulation-focused reward model not tested here",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S16",
+      "title": "Listwise VLM supervision",
+      "date": "2026-08-26",
+      "type": "preprint",
+      "url": "https://arxiv.org/abs/2608.25350",
+      "additional_url": null,
+      "role": "listwise_preferences",
+      "limitation": "Meta-World rather than loaded rough-terrain quadruped",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S17",
+      "title": "ROSETTA",
+      "date": "ICLR 2026",
+      "type": "paper",
+      "url": "https://proceedings.iclr.cc/paper_files/paper/2026/hash/329c7e0ede6a7e229a7915da7b4bd7bd-Abstract-Conference.html",
+      "additional_url": null,
+      "role": "language_preferences",
+      "limitation": "published manipulation results; numerical docking contract remains fixed",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S18",
+      "title": "TransCurriculum",
+      "date": "2026-03-14",
+      "type": "preprint",
+      "url": "https://arxiv.org/abs/2603.14156",
+      "additional_url": null,
+      "role": "non_llm_comparator",
+      "limitation": "transformer curriculum teacher; not an LLM method",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S19",
+      "title": "pi-star0.6 / RECAP",
+      "date": "2025-11-17",
+      "type": "company_paper",
+      "url": "https://arxiv.org/html/2511.14759v1",
+      "additional_url": null,
+      "role": "experience_corrections",
+      "limitation": "VLA-specific training and human labeling/interventions/reset effort",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S20",
+      "title": "RL Token",
+      "date": "2026-04-24 arXiv / 2026-03-19 company",
+      "type": "company_paper",
+      "url": "https://arxiv.org/html/2604.23073v1",
+      "additional_url": "https://www.pi.website/research/rlt",
+      "role": "critical_phase_refinement",
+      "limitation": "requires pretrained VLA representation; principle transfers, recipe not drop-in",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S21",
+      "title": "pi0.7",
+      "date": "2026-04-16",
+      "type": "partial_company",
+      "url": "https://www.pi.website/blog/pi07",
+      "additional_url": "https://www.pi.website/download/pi07.pdf",
+      "role": "steerable_vla",
+      "limitation": "official indexed text checked; direct website/PDF 403",
+      "access": "partial-indexed-primary"
+    },
+    {
+      "id": "S22",
+      "title": "Gemini Robotics 2 / ER2",
+      "date": "2026-07-30",
+      "type": "company",
+      "url": "https://deepmind.google/blog/gemini-robotics-2-brings-whole-body-intelligence-to-robots/",
+      "additional_url": "https://deepmind.google/models/model-cards/gemini-robotics-er-2/",
+      "role": "embodied_reasoning_vla",
+      "limitation": "ER text reasoning distinguished from action VLA; no ANYmal deployment proof",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S23",
+      "title": "NVIDIA GR00T N1.7",
+      "date": "2026-07-07 technical blog; current repo",
+      "type": "company_code",
+      "url": "https://github.com/NVIDIA/Isaac-GR00T",
+      "additional_url": "https://developer.nvidia.com/blog/develop-humanoid-robot-policies-end-to-end-with-nvidia-isaac-gr00t/",
+      "role": "foundation_policy",
+      "limitation": "repo inference 16GB+; fine-tuning 40GB+ recommended; not 8GB learner-compatible",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S24",
+      "title": "Figure Helix 2.5 / 02",
+      "date": "2026-09-17 / 2026-01-27",
+      "type": "company",
+      "url": "https://www.figure.ai/news/helix-2-5-zero-shot-30-home-generalization",
+      "additional_url": "https://www.figure.ai/news/helix-02",
+      "role": "whole_body_hierarchy",
+      "limitation": "company demo/evaluation; no compatible open quadruped checkpoint verified",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S25",
+      "title": "PPO",
+      "date": "2017",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1707.06347",
+      "additional_url": null,
+      "role": "current_optimizer",
+      "limitation": "retained, no operational retuning",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S26",
+      "title": "DeepMimic",
+      "date": "2018",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1804.02717",
+      "additional_url": null,
+      "role": "example_guided_rl",
+      "limitation": "physics reference learning; not direct raw synthetic action cloning",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S27",
+      "title": "DAgger",
+      "date": "2011",
+      "type": "paper",
+      "url": "https://proceedings.mlr.press/v15/ross11a.html",
+      "additional_url": null,
+      "role": "teacher_student",
+      "limitation": "requires competent teacher on student-visited states",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S28",
+      "title": "Reverse Curriculum",
+      "date": "2017",
+      "type": "paper",
+      "url": "https://arxiv.org/abs/1707.05300",
+      "additional_url": null,
+      "role": "start_state_curriculum",
+      "limitation": "valid reset initialization only",
+      "access": "primary-text-read"
+    },
+    {
+      "id": "S29",
+      "title": "Self-Imitation Learning",
+      "date": "2018",
+      "type": "paper",
+      "url": "https://proceedings.mlr.press/v80/oh18b.html",
+      "additional_url": null,
+      "role": "successful_experience",
+      "limitation": "successful observation/action trajectories needed, MP4 alone insufficient",
+      "access": "primary-text-read"
+    }
+  ],
+  "limitations": [
+    "No new GPU training/teacher/VLA inference experiment",
+    "No new live promotion review",
+    "Latest complete-sweep analysis reused as historical baseline through 4500",
+    "MimicAgent venue inference not made from inconsistent indexed PDF headers; use dated arXiv version",
+    "MAPL/MimicAgent/Video2STL/DenseReward/Listwise/TransCurriculum primary preprints, not independently reproduced",
+    "PoRSE direct PDF browser challenge; PI blogs/PDF direct 403; no bypass"
+  ],
+  "proposed_research_architecture": [
+    "LLM completed-evidence diagnosis and bounded exercise generation",
+    "fixed numeric temporal contract and deterministic monitors",
+    "reference-motion generation with morphology/contacts/load checks",
+    "physics-trained validated teacher or successful current specialist",
+    "student imitation/rehearsal plus PPO, observability gate",
+    "independent heldout validation followed by unchanged formal500 gate"
+  ]
+}
