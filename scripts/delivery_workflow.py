@@ -29,7 +29,7 @@ PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/terrain_visual.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
+    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/terrain_visual.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/isolated_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
 MISSION_STEPS=1200
 # A rough training batch shares at most 23x23 sub-terrains (~15 worlds per tile at 8192). Separate Newton worlds never collide, the
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
@@ -274,6 +274,10 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
             sub_terrains={"mixed":sub},difficulty_range=(0.,0.),color_scheme="none")
+        if rows*cols>1:
+            from loadshift_q.isolated_terrain import IsolatedTerrainGenerator
+            cfg.scene.terrain.terrain_generator.class_type=IsolatedTerrainGenerator
+            cfg.terrain_batch_layout={"version":"isolated-8m-gap1-v1","tile_size_m":[8.,8.],"gap_m":1.,"pitch_m":[9.,9.],"tiles":[rows,cols]}
     if args.gui or record_dir:
         cfg.sim.visualizer_cfgs=[NewtonGLVisualizerCfg(headless=not args.gui,streaming_view=False,
             visible_env_indices=[0],randomly_sample_visible_envs=False,
@@ -589,6 +593,7 @@ class EpisodeEnv:
         if family=="mixed":
             from loadshift_q.mixed_terrain import CONTRACT,prefetch_stats,stage_parameters
             self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
+            if hasattr(cfg,"terrain_batch_layout"):self.scenario["terrain_batch_layout"]=cfg.terrain_batch_layout
             if cfg.scene.num_envs>1:self.scenario["terrain_prefetch"]={**prefetch_stats(),"workers":TILE_WORKERS}
             if self.args.distance>=5.:
                 self.scenario.update(mission_contract=cfg.mission_contract,mission_layout=cfg.mission_layout)
@@ -1159,6 +1164,7 @@ class Trainer:
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
             "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
+            "terrain_batch_layout":getattr(self.env.cfg,"terrain_batch_layout",None),
             "initial_sampling":sampling,
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "retry_episode":getattr(args,"retry_episode",None),
@@ -1341,6 +1347,7 @@ class Trainer:
             "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"next_episode":self.episode()+1,
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
+            "terrain_batch_layout":getattr(getattr(self.env,"cfg",None),"terrain_batch_layout",None),
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
             "boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},"smoke":self.schedule.smoke,

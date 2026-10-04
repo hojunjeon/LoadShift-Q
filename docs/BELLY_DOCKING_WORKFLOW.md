@@ -50,3 +50,10 @@
 
 
 2026-10-03 사용자 추가 정정: 이번만 적용하던 오푸스카운터를 인간 중단 전까지 모든 이후500n 승급심사로 지속 활성화했다. 현재 유효한 지속 호출이 기본 단독 규칙보다 우선한다. Opus5.5/high 적대 검토와 Codex 독립 의견을 대조해 판단하고 실패 원인 제거안을 실제 교정한다. 상세는 ARTIFACT_EVENT_REVIEW.md 및 opus-counter/SKILL.md.
+
+
+## 2026-10-04 6000 코너 경계 교정
+
+정식6000은2/4 실패로 correct/pending_visual이다. 실제 Opus5.5 max 의견과 Codex 검산으로 학습 타일 배치를 `isolated-8m-gap1-v1`로 바꿨다. 각 mixed8×8m 메시·출발점·목표 높이를 보존하며23×23 배치 피치를8→9m, 타일 간 물리적 빈 간격을0→1m로 둔다. 단일 정식8×8m 생성은 기존 native generator를 쓴다. 유한 간격 뒤에는 다른 섬이 존재한다.
+
+repair6098의 actor·critic·Adam·seed·next_episode·8kg를 보존해 headless Detach continue를 한번 실행했고6099완료를 확인했다. `phase-bridge-v1`의 전방위 near 연습과 기존5589 lower 보상은 유지한다. 6500은402노출 안전 확인,7000은902노출,7500은1402노출 반증이며 경계를 기다리지 않는다. 원본 실패·기존 lower 반증·연속재생 미완료 상태를 보존한다. 상세는6000 counter synthesis와 Trainlog032를 따른다.

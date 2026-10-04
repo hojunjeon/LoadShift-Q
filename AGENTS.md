@@ -86,3 +86,8 @@ logs/                                      로그, Git 제외
 사용자는 RAM·VRAM·GPU 효율에 맞춘 실제 파라미터 조정과 학습 중 claude -p Opus5.5 max 활용을 승인했다. 같은 정책의 유한 하드웨어 실험은 runs/experiments/ 아래에만 두고 운영 정책·optimizer·count·seed·episode를 보존한다. 새500 READY는 event에 max effort를 고정하며, 이미 생성된 high 이벤트·진행 검토는 원래 조건을 유지한다.
 
 review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tuning인 동안 현재 READY 컨트롤러는 시작한 읽기 검토·게시를 완료할 수 있지만 GPU 재시작·학습 설정 수정을 추가로 실행하지 않는다. 현재 사용자 요청을 처리하는 총괄이 repair 저장→유한 순차 벤치마크→측정으로 선정한 profile-change→동일 단계 headless continue를 책임지고 hold를 해제한다. READY 큐와 지속 counter 승인은 유지한다.
+
+
+## 2026-10-04 6000 코너 경계 교정 적용
+
+6000 공동 심사의 최종 correct에 따라 최신6098 repair 정책을 보존하고 학습 배치만 `isolated-8m-gap1-v1`로 교정했다. 각8×8m mixed 타일의 메시·출발/목표는 보존하며23×23 피치8→9m/물리적 빈 간격0→1m로 분리한다. single 정식8×8m 시험은 기존 generator이며, 전방위 near·phase-bridge-v1·5589 lower 비용·PPO·49입력·8kg·성공 기준은 유지한다.6099 실제PPO/정확actor·critic·Adam로드/headless GPU를 확인했다.6500은402노출·7000은902노출·7500은1402노출로 반증하고, 원본 실패와 pending_visual을 보존한다. 경계 대기나 동일정책 중복심사는 하지 않는다. 근거는6000 operator-review/opus-counter/20261004-181651-1791105411790393400/synthesis.json과 docs/trainlog/261004.md #032다.
