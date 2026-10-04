@@ -1,0 +1,164 @@
+{
+  "schema": "loadshift-counter-synthesis-v1",
+  "event_id": "s2-u7500-feec6c5a2aeb7f17",
+  "ready_sha256": "feec6c5a2aeb7f179ccf9d1b8973030bf86d8c03186bbe77af7246ce5f3d2502",
+  "decision": "correct",
+  "review_mode": "opus-counter",
+  "required_counter_effort": "max",
+  "reason": "Correct after independent comparison:4/4 late-foot translation0.12..0.20m persists despite successful rate-limited lowering. Apply one measured loaded-foot movement cost from latest7589 policy and verify7590 exact load/headless GPU. Numeric4/4 alone is not a formal pass; pending_visual and spatial-foot clause discrepancy forbid promotion.",
+  "codex_initial_sha256": "1bb82ef19459ade14fe986868197372db6dd883494a1fa2291d9cd9d259b178f",
+  "codex_initial_recorded_before_counter": true,
+  "codex_initial_decision": "maintain-candidate",
+  "codex_supplemental_decision": "maintain-before-counter",
+  "opus_advisory_decision": "correct",
+  "comparisons": [
+    {
+      "id": "F1-RH후족-말기끌림",
+      "disposition": "modify-adopt",
+      "reason": "Independent initial maintain considered lower-speed rejection but omitted common late-foot translation. All four raw traces reproduce foot3 displacement0.122/0.170/0.188/0.198m. Side label and per-foot load during that interval are not proven by old telemetry. Apply index-independent all-foot force-gated horizontal link-velocity cost using existing native APIs; align sensor/body indices by name. No teacher-angle labels or pose targets. Small loaded-foot corrective drift is charged too; counter claim that0.04m/s correction always costs0 is rejected. Learning efficacy remains unverified."
+    },
+    {
+      "id": "F2-7104제한기-귀속",
+      "disposition": "adopt",
+      "reason": "Keep7104 limiter: actual396 exposure; peaks0.412..0.483,first hold1.38..1.70,local lower entry0.429..0.446. Prior repeated rejection triggered in only1/4 via support0.28s, not2/4. Actual control restriction and learned-policy improvement remain separate. Current full parsed198494 terminal records verify rollback conditions absent; goal0m99.93%,full91.49% and lower-unsafe rates supplied in previous-correction-effects.json."
+    },
+    {
+      "id": "F3-접근과속",
+      "disposition": "defer",
+      "reason": "Overspeed is observed; no new overspeed reward together with selected foot cost. Reconsider a single candidate if a new full mission enters brake>0.8m/s and then overshoots/stalls/falls. Preserve current10 progress/8-per-second time cost and commands."
+    },
+    {
+      "id": "F4-시작회전기울기",
+      "disposition": "defer",
+      "reason": "Preserve trial3 transient22.17deg approach tilt and1.34s exceedance; causal source unconfirmed. Counter says spawn is flat, so the manager visual inference of uneven-terrain cause is withdrawn. One observed turn case does not justify simultaneous yaw-ramp correction."
+    },
+    {
+      "id": "F5-near0.5-생성결함",
+      "disposition": "reject-proposed-resampling-retain-defect",
+      "reason": "Manager current window confirms near0.50 edge-unsafe2352/5500=42.76% and near0.30 arrival decline27.33->19.43%. Failures remain preserved. Resampling outward headings conflicts with explicit seeded all-direction near contract and drops difficult cases. Do not apply that fix or silently relax terrain/near contract. Retain a geometry-preserving generation/observation candidate for separate causal work; no simultaneous change."
+    },
+    {
+      "id": "F6-하드웨어",
+      "disposition": "adopt",
+      "reason": "No profile/hardware changes. First native PPO7590 collect11.641s/learn.36s is one startup observation, not a capacity experiment. NVIDIA VRAM reportsN/A; Torch1000MiB cannot justify tuning."
+    },
+    {
+      "id": "literal-foot-circle-clause",
+      "disposition": "retain-promotion-blocker",
+      "reason": "Project numeric boolean verifies supported feet and base stopped inside brake radius, not three foot centers within destination radius.25m. All four lower-entry foot centers are0.385..0.584m away. Preserve original numeric4/4 and literal spatial clause discrepancy; do not certify formal success or change success gate in this reward correction."
+    }
+  ],
+  "one_change": {
+    "selected": "phase>=2 loaded-foot horizontal movement deficit4.0, speed clamped1m/s, normal force norm>1N",
+    "before": "No loaded-foot movement deficit",
+    "after": "4*sum(clamp(||foot-link world xy velocity||,max1)*1[normal-force norm>1N]); unchanged reward weight8",
+    "application_stage_count": 7589,
+    "first_completed_update": 7590,
+    "source_checkpoint_sha256": "242dd1687f20937ac30f2e1caf069c56b30a5061ca32812183f1dc74e1c076d9",
+    "preserved": [
+      "actor49",
+      "critic",
+      "Adam",
+      "stage count",
+      "master seed",
+      "next episode",
+      "8kg",
+      "physics5ms/control20ms",
+      "PPO12288/32/4/4/LR1e-4/clip.1/entropy.001",
+      "1.5rad/s folding limiter",
+      "6614 commands",
+      "5589 lower cost",
+      "phase-bridge-v1",
+      "seeded all-direction near",
+      "gap1",
+      "terrain/mission/success contracts"
+    ],
+    "teacher_loss_added": false,
+    "raw_PPO_action_changed": false,
+    "profile_change": false
+  },
+  "falsifier": {
+    "hypothesis": "Late near-ground foot translation with support unloading repeats4/4; discouraging actual ground-loaded horizontal foot motion may remove that path. Mechanical cause/side label not proven; rate limiter alone does not address it.",
+    "expected": "After>=400updates: contacted/near-ground foot translation<=.05m in>=3/4,feet<3 total<=.06s in>=3/4,outward drift<=.03m in4/4,hold|roll|<=6deg in>=3/4,hold->lower re-entry<=1. Keep lower->hold<=2.5s,clearance-.005.. .10m,peak3D<=.5m/s,lower entrylocal>=.35m. These are diagnostics, never relaxed success criteria.",
+    "reject": ">=2/4 lower-entry missions with loaded/near-ground foot displacement>.08m or>=3/4 hold|roll|>=8deg rejects sufficiency. Distinguish measured force from ground-height proxy in existing recordings.",
+    "rollback": "Remove only new cost, preserving newest weights/Adam, if>=2/4 cannot hold within4s,clearance>.10m stalls4s,goal0m falls>5 percentage points from99.931% without next-window recovery,or per-kind lower unsafe/episode doubles with meaningful event count. A full baseline of1/120549 is too sparse for automatic2-event rollback; inspect failures immediately. Critical recurring failures never wait for exposure quotas.",
+    "previous_limiter": "Maintain prior rejection>=2 lower speed>.8 or entryheight<.35; excessive restriction if>=2 no hold4s.",
+    "critical_exception": "Immediately repair verified recurrent catastrophic failure; no boundary waiting or quotas"
+  },
+  "evaluation_budget": {
+    "next_ready": 8000,
+    "new_cost_exposure_updates": 411,
+    "limiter_exposure_updates": 896,
+    "command_exposure_updates": 1386,
+    "gap1_exposure_updates": 1902,
+    "following_ready": 8500,
+    "new_cost_following_exposure": 911,
+    "formal_missions_per_ready": 4,
+    "all_stage_twice": true,
+    "full_timeseries": true,
+    "continuous_visual_required": true,
+    "duplicate_gpu_exams": 0,
+    "additional_opus_reviews": 0,
+    "boundary_wait": false,
+    "periodic_model_monitoring": false
+  },
+  "visual_status": "pending_visual",
+  "continuous_playback_completed": false,
+  "promotion_allowed": false,
+  "visual_blockers": [
+    "cua.getState returned apps=[] and browsers=[]; createBrowserTab(iab) and createBrowserTab(chrome) each returned Browser is not available. The localhost player was served but no browser could observe start-to-end playback of any of the8 clips.",
+    "trial1 approximately0..2.5s near-side feet partly outside original native frame; every-frame crop cannot recover missing source pixels."
+  ],
+  "numeric_boolean_successes": 4,
+  "formal_spatial_foot_clause_verified": false,
+  "evidence": {
+    "checkpoint_sha256": "0b6f51eff1181b9e8e34ff35e5f51afa1a4724e79939deed741e160b2db8f63a",
+    "freeze_sha256": "da3e42e4758b33160d080ca299dd797f7f2dcd8c5e39cae0b3ae5c92df372155",
+    "integrity": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\integrity-timeseries.json",
+    "full_timeseries_rows": 2011,
+    "training_records": 198494,
+    "actual_viewed_zoom_pages": 46,
+    "actual_viewed_source_pages": 46,
+    "encoded_frames": 2010,
+    "continuous_playback_receipts": 0,
+    "visual_review": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\visual-review.json",
+    "counter_findings_verification": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\counter-findings-verification.json",
+    "previous_correction_effects": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\previous-correction-effects.json",
+    "foot_circle_diagnostic": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\foot-circle-clause-diagnostic.json"
+  },
+  "opus_validated": {
+    "actual_models": [
+      "claude-opus-5-5"
+    ],
+    "effort": "max",
+    "exit_code": 0,
+    "result_sha256": "9d3617fe766a128815c4113f83de8700780ef8c6fcc461cbc60bfccac3113d8d",
+    "independent_method": "읽기전용으로 검토했고 MP4는 재생하지 않았다. 원본 PNG 표본 4장(t2 f175/f200, t3 f25/f225)과 CPU로 준비된 접촉시트 3장(t1 raw-005 개관 f240~f283, t2 zoom raw-003 f144~f191, t0 zoom raw-004 f192~f239)을 직접 봤다. 동작 판정(속도·지지·기울기·발 이동·화물)은 4개 trial의 전체 50Hz 시계열(488/568/446/509행)에서 필드를 추출해 했다. 이번 경계의 codex-initial·synthesis·inspection-notes는 읽지 않았다. 과거 7000 synthesis와 training-window-baseline만 역사적 의견·기준선으로 참조했다. 표본 프레임은 연속재생이 아니다."
+  },
+  "actual_actions": {
+    "repair_save": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\repair-save-verification.json",
+    "source_runtime": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u7104-1791134966064507300",
+    "source_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u7104-1791134966064507300\\interrupt_7589.pt",
+    "source_checkpoint_sha256": "242dd1687f20937ac30f2e1caf069c56b30a5061ca32812183f1dc74e1c076d9",
+    "application_stage_count": 7589,
+    "next_episode": 4848664,
+    "master_seed": 20260930,
+    "cargo_mass": 8,
+    "new_lost_policy_updates": 0,
+    "old_rollback_preserved": true,
+    "new_runtime": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u7589-1791146849868006300",
+    "learner_pid": 29184,
+    "first_completed_update": 7590,
+    "policy_critic_adam_exact": true,
+    "headless": true,
+    "one_Detach_continue": true,
+    "promotion": false,
+    "profile_changes": false,
+    "startup_verification": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\correction-startup-verification.json",
+    "implementation_verification": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_7500\\operator-review\\opus-counter\\20261005-051154-1791144714678575000\\control-change-verification.json",
+    "tests_passed": 14
+  },
+  "trainlog": "docs/trainlog/261005.md#035",
+  "devlog": "docs/devlog/261005.md#105",
+  "completed_at": "2026-10-05T05:55:09.396893+09:00"
+}

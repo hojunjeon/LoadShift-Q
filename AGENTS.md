@@ -109,3 +109,12 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 6614 변경386노출 창의full도착81.94%,원 밖 근거리정체13.02%,goal0m96.36%는 개선 신호이며 인과 실험이나 정식성공확률은 아니다. 기존제동 교정·5589 비용·gap1을 유지한다.7500은새제한396노출·기존제동886노출,8000은새제한896노출이다. 첫새심사에서lower 진입2건 이상이>0.8m/s 또는지지<3누적>0.1s면 반증하며 반복치명적실패를 노출량 때문에 미루지 않는다. 초기속도비용4배안은 미적용이다. 새critics/teacherloss/근거리과속항/접근굽힘집계 변경도 미적용이다.
 
 7000의78개 상세페이지3552프레임을 실제 확인했으나 연결브라우저가 없어iab/Chrome이Browser is not available로 실패했고 연속재생영수증은 없다. trial3초반의일부발은원본화면에서도잘린다. 이 구체적범위는pending_visual이며 통과로 바꾸지 않는다. 낮은목표지면기준높이만으로사전완전굽힘을단정한초기해석은 정정했다. 원본실패와과거리뷰는보존하며 동일READY의Opus/GPU심사를반복하지않는다. 근거는7000 counter synthesis와Trainlog034다.
+
+
+## 2026-10-05 7500 접지 발 수평 이동 비용 교정
+
+7500 exact READY feec6c5a2aeb7f179ccf9d1b8973030bf86d8c03186bbe77af7246ce5f3d2502는 수치4/4이나 네 미션의 말기 발 수평 이동0.122~0.198m가 반복됐다. Opus5.5 max와 Codex 종합correct에 따라 최신7589 repair actor·critic·Adam·seed·next_episode4848664를 보존하고, 공유 docking_progress의phase>=2에 normal force norm>1N인 발 링크xy속도의합(발당1m/s상한)×4.0 deficit만 추가했다. 기존weight8·7104굽힘제한·6614명령·5589비용·PPO·49입력·8kg·물리·지형·gap1·phase-bridge와전방위near는유지한다.14CPU검사와실제headlessPPO7590·정확로드를확인했다.새비용의물리효과는아직UNVERIFIED다.
+
+8000은새비용411노출,기존제한896노출이다.8500은새비용911노출이다.발별이동·지지손실·hold재진입·화물·기울기를함께반증하며치명적반복실패는노출량을기다리지않는다.near0.50의현재edge-unsafe2352/5500(42.76%)를보존하며,방위재추출로어려운사례를버리는Opus안은전방위계약과충돌해미적용이다.접근과속항·yaw ramp·critic/teacher변경도미적용이다.
+
+전체화면46·상세46페이지2010프레임은실제확인했지만browser부재로연속재생영수증은없고trial1초반발은원본에서일부잘린다.pending_visual·승급금지다.현재수치boolean의지지발수+본체정지는문서의원안발3개공간조건까지증명하지않는다.발중심원안조건차이는진단에남겼으며이번보상교정에서성공기준을고쳐쓰지않았다.근거는7500 counter synthesis와Trainlog035다.

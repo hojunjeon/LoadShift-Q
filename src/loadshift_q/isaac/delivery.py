@@ -158,6 +158,10 @@ def docking_progress(env):
     # Noncontact descent must not win by dropping onto the feet faster than supported lowering.
     deficit+=((s['linear_speed']-.30)/.03).clamp(0,30)*(env.dock.phase==2)
     deficit+=.5*(3.-s['feet_supported']).clamp_min(0)*(env.dock.phase==2)
+    # Charge measured ground-loaded foot translation, not lifted-foot placement or a scripted pose.
+    foot_speed=torch.linalg.vector_norm(env.scene['robot'].data.body_link_lin_vel_w.torch[:,env.foot_body_ids,:2],dim=-1)
+    loaded=torch.linalg.vector_norm(env.scene['contact_forces'].data.net_normal_forces_w.torch[:,env.foot_sensor_ids],dim=-1)>1.
+    deficit+=4.*(foot_speed.clamp_max(1.)*loaded).sum(-1)
     return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*(env.dock.phase==3))*active
 
 
@@ -339,8 +343,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.lower_fold_direction=self.scene["robot"].data.default_joint_pos.torch[:,joint_action._joint_ids].sign()
         self.lower_fold_direction*=torch.tensor([name.endswith(("HFE","KFE")) for name in joint_action._joint_names],device=self.device)
         self.previous_dock_potential=torch.zeros(self.num_envs,device=self.device)
-        self.foot_sensor_ids=self.scene["contact_forces"].find_bodies(".*FOOT")[0]
-        self.foot_body_ids=self.scene['robot'].find_bodies('.*FOOT')[0]
+        self.foot_body_ids,foot_names=self.scene['robot'].find_bodies('.*FOOT')
+        self.foot_sensor_ids,sensor_names=self.scene['contact_forces'].find_bodies(foot_names,preserve_order=True)
+        assert len(foot_names)==4 and sensor_names==foot_names, 'Foot velocity/contact names disagree'
         for viz in self.sim.visualizers:
             if getattr(viz,"_viewer",None) is not None:
                 viz._viewer.register_ui_callback(self._ui,position="side")
