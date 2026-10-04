@@ -1923,7 +1923,7 @@ def _main():
         write_json(curriculum,curriculum_committed(read_json(curriculum,{}),handoff,args.run,source/"promotion-request.json"))
     if args.mode in ("continue","correct"):
         state_path=args.run/"state.json"
-        state=json.loads((state_path if state_path.exists() else args.run/"evaluation.json").read_text())
+        state=json.loads((state_path if state_path.exists() else args.run/"evaluation.json").read_text(encoding="utf-8"))
         if state.get("stage_change") or state.get("status")=="awaiting_stage_change":p.error("This run applied a promotion handoff; use resume for the next stage")
         promoted=handoff_consumer(args.run,None)
         if promoted is not None:p.error(f"This run was promoted into {promoted}; continue or resume that stage run instead")

@@ -19,3 +19,7 @@ MoviePy253입력프레임이254로인코딩되는부동소수종단오류를실�
 검증: 새관련CPU검사22개PASS,기존capture/ground검사4개PASS,4500길이인코더검사PASS. 전체legacy pipeline테스트의첫모델경로실패는미수정HEAD에서도같이재현됐다. 이는새학습성능검증이아니다. 실제개선은새완료500산출물에서판단한다.
 
 근거: [공동판정](../artifacts/verification/opus-learning-strategy-20261004/joint-design.json), [Opus최종안](../artifacts/verification/opus-learning-strategy-20261004/opus-design.json), [정확모델실행](../artifacts/verification/opus-learning-strategy-20261004/opus-execution.json).
+
+## 실제 적용 확인
+
+5036 정확한 정책에서 headless GPU로 재개했고 첫 완료 PPO5037을 확인했다. actor·critic·Adam의 정확한 로드 보존 검사가 모두 통과했다. 초기 표본은 full7649/zero3102/near529·499·509다. num_envs12288·seed20260930·8kg·actor49·다음5500을 보존했다. 최초 CP949 상태 해석 오류는 UTF8로 고친 뒤 재시작했고 새 가중치 손실은 없다. [스타트업 근거](C:/Users/SSAFY/Desktop/Self-PJT/13_LoadShift-Q/artifacts/verification/opus-learning-strategy-20261004/startup-verification.json). 효과는 새5500 증거에서 판단한다.
