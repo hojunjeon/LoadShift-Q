@@ -360,7 +360,22 @@ class FrameAudit:
             # With the native window pinned every frame is already canonical: a resized or substituted frame means the pin failed.
             "complete":self.recorders>0 and self.missing==0 and self.resized==0 and video_frames==expected and size_ok}
 
+def exact_image_sequence_clip(frames, fps):
+    """Keep the encoder's floating end boundary outside the captured frame sequence.
+
+    MoviePy 1.x can round N/fps upward and encode an extra final frame (253 native
+    captures at25fps became254). The next float below the exact duration retains
+    every input frame once; the unchanged audit still requires the exact count.
+    """
+    from moviepy.editor import ImageSequenceClip
+    if not frames or not math.isfinite(fps) or fps<=0:
+        raise ValueError("Captured frames and a finite positive fps are required")
+    return ImageSequenceClip(frames,fps=fps).set_duration(math.nextafter(len(frames)/fps,0.))
+
+
 def install_canonical_frames(env,size=FRAME_SIZE):
+    from isaaclab.envs.utils import video_recorder
+    video_recorder.ImageSequenceClip=exact_image_sequence_clip
     audit=FrameAudit(size)
     for recorder in getattr(env,"video_recorders",[]):audit.wrap(recorder)
     return audit
