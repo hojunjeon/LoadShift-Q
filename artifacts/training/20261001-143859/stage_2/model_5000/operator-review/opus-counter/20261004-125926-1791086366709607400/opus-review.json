@@ -1,0 +1,93 @@
+{
+  "advisory_decision": "correct",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "claim": "실패한 두 정식 미션(trial-0, trial-1)은 모두 같은 방식으로 끝났다. 목표를 지나친 뒤 brake 반경(0.075 m) 바로 밖에서 0.2 m/s 명령을 받은 채 멈춰 섰고, approach 단계에서 빠져나오지 못했다. 원인은 관측 혼동(state aliasing)으로 본다. brake 띠(0.05~0.075 m) 안에서는 '0.2 m/s 명령에 서 있기'가 보상되는데, 그 바로 밖에서도 정책이 보는 명령이 사실상 똑같다.",
+      "evidence": "[관측] trial-0은 7.46~40 s 동안 거리 0.0757~0.0758 m, 속도 1e-4 m/s 수준이었다. 명령은 (-0.152, 0.130, 0.003)으로 크기 0.2, yaw는 약 0.003이었다. mission_speed.goal_velocity를 보면 clamp(min=.20) 때문에 크기가 0.2이고, yaw는 (d-BRAKE_RADIUS)/0.3 배율이라 거의 0이다. trial-1은 6.66~22.3 s와 23.98~33 s 두 구간에서 0.08~0.16 m 거리로 정체했다. yaw 명령이 0.356까지 커진 23 s 무렵에만 약 3.5 cm 움직였다. [관측] 성공한 trial-2는 9.02 s brake 상태(d=0.0735)에서 명령 (-0.181, 0.085, 0.0)을 받고 정지했고, 이 정지가 정답으로 처리됐다. 같은 크기 0.2에 yaw 약 0인 명령이 brake 안에서는 정지 보상을 받고(supported_stop 가중치 5, 0.5 s 정지 필요), 0.0757 m에서는 교착이 된다. [코드] STOP_COMMAND_RADIUS=.05 < BRAKE_RADIUS=.075 이다. 관측항 dock_phase는 (phase>=2)이므로 brake(1)와 approach(0)를 구분하지 못한다. 49개 입력에는 거리가 없다.",
+      "confidence": "중상(0.7). 교착 자체는 관측 사실이다. 교착이 관측 혼동 때문이라는 부분은 추론이다. 대안 원인은 '느린 후진·측면 걸음 능력이 부족함'이며 F1 반증 기준으로 가른다.",
+      "failure_mechanism": "brake 띠에서 정책은 '|v_cmd|=0.2, yaw≈0이면 정지'를 학습한다. approach 쪽 0.075~약 0.1 m에서 관측되는 명령은 이것과 구별되지 않는다. 그래서 2.6 cm만 더 가면 되는 상황에서도 정지하고, 지연 비용 -8/s는 정책이 거리를 볼 수 없어 이 정지를 깨지 못한다.",
+      "elimination_fix": "한 가지만 바꾼다. 명령을 0으로 만드는 반경을 brake 반경과 일치시켜, 0.2 m/s 명령이 '정지가 정답'인 상태에 나타나지 않게 한다. 입력 수 49, 보상, PPO, 성공 기준, lower 단계 보정(0.04 m)은 그대로 둔다.",
+      "before_after": "before: mission_speed.STOP_COMMAND_RADIUS=.05 → brake 띠(0.05~0.075 m)에서 크기 0.2 명령. after: STOP_COMMAND_RADIUS=BRAKE_RADIUS(.075) → 0.075 m 안에서는 명령 0, 밖에서는 최소 0.2 유지.",
+      "validation": "가설: 관측 혼동 때문에 brake 밖 0.2 명령에서 정지가 일반화됐다. 기대 변화: 정식 full 5~8 m 미션에서 거리 ≤0.30 m, 속도 <0.02, approach/brake 단계인 near_stall 구간이 0에 가까워지고, phase≥2 도달률이 오른다. goal0m 연습과 near 연습은 따로 집계한다. 반증: 적용 후 ≥500 update가 지나도 0.075~0.10 m 띠의 정지 빈도가 4500~5000 창과 같으면 이 가설을 기각하고 걸음 능력 부족을 원인으로 본다. 최소 증거: 적용 후 500 경계 두 번의 full-sweep(1→현재→1→현재) 영상과 수치, 그리고 같은 기간 훈련 창에서 full 미션만 따로 센 near_stall, brake→approach 역전, lower 진입률. 위험: 0.075 m 경계에서 명령이 0과 0.2 사이를 오가는 떨림, brake 안 중심 끌림이 사라짐(lower 단계 보정은 그대로). 롤백: brake↔approach 왕복 중앙값이 미션당 3회를 넘거나, goal0m lower·hold 성공률이 창 기준보다 5 pp 넘게 떨어지거나, 넘어짐·화물 손실률이 늘면 되돌린다.",
+      "tradeoffs": "기존 '경계 떨림 방지'를 위한 2.5 cm 여유가 사라진다. 그 대가로 교착을 없앤다. 몸을 낮추는 동작 자체는 건드리지 않는다."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "claim": "목표를 지나치는 원인은 속도 과다다. 명령은 0.55 m/s인데 실제로는 1.1~1.5 m/s로 걸었다. 4개 중 3개 trial이 1.08 m/s 이상으로 7.5 cm brake 원에 들어갔다. 성공 여부는 운에 가까웠다.",
+      "evidence": "[관측 50 Hz 원본] trial-0은 6.58 s에 d=0.087, 속도 1.12 m/s, 명령 크기 0.2였고 brake 8 샘플(0.16 s)을 통과했다. trial-1은 1.41 m/s로 brake에 들어가 d=0.0105 지점을 1.19 m/s로 지났고, 7 샘플 뒤 0.78 m/s로 빠져나갔다. trial-2(성공)는 1.08 m/s로 진입해 d=0.0735, 경계에서 1.5 mm 안쪽에서 멈췄다. trial-3만 0.08 m/s로 진입했다. [코드] goal_progress는 가중치 10 × 접근 속도로 상한이 없다. 감속 신호인 명령 ramp는 d≈0.44 m에서 시작하므로 1.2 m/s로는 약 0.3 s밖에 남지 않는다.",
+      "confidence": "중상. 속도 과다와 통과는 관측 사실이다. 보상 지배가 원인이라는 부분은 추론이다.",
+      "failure_mechanism": "상한 없는 progress 보상과 지연 비용이 추적 보상보다 커서 명령보다 2~3배 빠르게 걷는다. 감속 거리가 부족해 원을 관통하고, 목표가 몸 뒤쪽 0.08~0.15 m에 남는다. 이 상태가 F1 교착으로 이어진다.",
+      "elimination_fix": "F1 평가가 끝난 뒤에만 단일 변경으로 검토한다. 둘을 동시에 적용하지 않는다. 내용은 progress 보상 속도를 현재 명령 크기로 제한하는 것이다.",
+      "before_after": "before: (prev_d-d)/dt × (phase<2). after: min((prev_d-d)/dt, ||cmd_xy||+0.1) × (phase<2)",
+      "validation": "가설: 명령을 넘는 진척이 보상되기 때문에 brake 진입 속도가 높다. 기대 변화: 정식 미션의 brake 진입 속도 중앙값이 0.3 m/s 아래로 내려가고, 첫 진입 후 원을 벗어나는 비율이 줄어든다. 반증: 1000 update 뒤에도 진입 속도가 0.9 m/s를 넘으면 기각한다. 최소 증거: F1과 같은 형식으로 500 경계 두 번, 그리고 approach 기한 준수율. 위험: critic 가치 척도 이동, 접근 시간 증가(8 m, level1 기한 약 38 s이므로 여유는 있음). 롤백: 기한 미준수가 늘거나 full 미션 성공률이 떨어지면 되돌린다.",
+      "tradeoffs": "속도와 시간 효율을 일부 잃는 대신 정밀하게 멈출 수 있게 된다."
+    },
+    {
+      "id": "F3",
+      "severity": "high",
+      "claim": "직전 보정(25% 0m / 12.5% near / 62.5% full 커리큘럼)은 이 checkpoint에 한 번도 적용되지 않았다. 따라서 이번 증거로 그 효과를 판정할 수 없다. 또 그 보정만으로는 F1의 0.075~0.10 m 띠 교착을 없애지 못할 것으로 예측한다.",
+      "evidence": "LEARNING_DESIGN_OPUS_20261004.md에 따르면 재개는 interrupt 5036 이후이고 첫 PPO는 5037이다. learning-diagnostics.json의 pre_bridge_application은 true다. freeze와 생성 코드의 delivery.py 해시 7073f…는 bridge 이전 코드다. near 목표 0.15 m에서는 yaw 명령이 최대 약 0.3이라 걸음을 연습하지만, 0.075~0.1 m에서는 yaw≈0이고 brake 띠의 0.2 명령은 그대로 남는다.",
+      "confidence": "적용 0회는 관측 사실. 효과 예측은 추론.",
+      "failure_mechanism": "아직 적용되지 않은 보정의 효과를 이번 결과로 판단하면 원인을 잘못 짚게 된다.",
+      "elimination_fix": "5500 증거에서 정지 거리를 0.075~0.10 / 0.10~0.20 / 0.20~0.30 m 띠로 나눠 따로 집계한다. full, goal0m, near 연습을 분리한다.",
+      "before_after": "before: near_stall 단일 집계. after: 거리 띠별, 표본 종류별 집계(진단 전용).",
+      "validation": "near 커리큘럼만 적용했는데 0.075~0.10 m 띠 정지가 줄지 않으면 F1을 지지하는 증거가 된다.",
+      "tradeoffs": "없음. 읽기 전용 진단이다."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "claim": "무결성 문제가 있다. delivery.py가 동결 이후 디스크에서 최소 두 번 바뀌었다. 지금 코드로 다시 실행하면 같은 결과가 재현된다고 보장할 수 없다.",
+      "evidence": "process start 해시는 7073f…다. freeze 시점 on_disk는 57840e…, 증거 생성 시점 on_disk는 453291…로 서로 다르다. 증거 생성 자체는 훈련과 같은 7073f… 코드로 했다.",
+      "confidence": "관측.",
+      "failure_mechanism": "재현 경로의 코드가 훈련·증거 코드와 다를 수 있다.",
+      "elimination_fix": "승격 심사 전에 7073f… 원본을 보관하고 그 해시로 고정한 재생 경로를 쓴다.",
+      "before_after": "before: 디스크의 현재 코드로 재생. after: 해시를 고정한 보관 코드로 재생.",
+      "validation": "재생 결과의 timeseries 해시를 원본과 비교한다.",
+      "tradeoffs": "보관 공간이 조금 더 든다."
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "claim": "증거 패킷의 belly_clearance_m는 목표 지점 지면을 기준으로 잰 값이다. 걷는 도중 값이 0.11→0.48로 오르거나 trial-3 시작값이 0.755인 것은 기준점 때문에 생긴 착시이고, 실제 자세 변화가 아니다.",
+      "evidence": "trial-3 첫 샘플은 goal_ref 0.755, local 0.484였다. 코드상 belly_clearance_m = bottom_z - goal_ground다. approach_crouch 보상은 관절각을 쓰므로 이 값의 영향을 받지 않는다.",
+      "confidence": "관측.",
+      "failure_mechanism": "학습 원인은 아니다. 심사자가 수치를 잘못 해석할 위험만 있다.",
+      "elimination_fix": "패킷 요약에 belly_clearance_local_m를 함께 싣고 표시를 명확히 한다.",
+      "before_after": "before: goal_ref 값만 표시. after: goal_ref와 local 값을 둘 다 표시.",
+      "validation": "걷는 구간의 local 값이 약 0.47 m로 일정한지 확인한다.",
+      "tradeoffs": "없음."
+    },
+    {
+      "id": "F6",
+      "severity": "medium",
+      "claim": "성공 사례에도 여유가 적다. trial-2는 brake 경계 1.5 mm 안쪽에서 멈췄다. trial-3은 lower 단계에서 약 10 cm 밀려 RADIUS 0.25 중 0.168 m 지점에서 끝났다.",
+      "evidence": "trial-2는 d=0.0735(brake)→0.151(lower)→0.048로 움직였다. trial-3은 d=0.065→0.168이었다.",
+      "confidence": "관측.",
+      "failure_mechanism": "진입 속도가 높아 원 안에 멈추는 것이 확률에 달려 있다. 몸을 낮추는 동안 옆으로 밀린다.",
+      "elimination_fix": "별도 변경은 제안하지 않는다. F1과 F2의 효과를 확인한 뒤 다시 평가한다.",
+      "before_after": "변경 없음.",
+      "validation": "성공 trial의 lower 단계 최대 수평 이동량을 추적한다.",
+      "tradeoffs": "없음."
+    }
+  ],
+  "promotion_blockers": [
+    "정식 full 5~8 m 미션 4개 중 2개가 실패했다. 둘 다 0.0757 m와 0.081 m 거리에서 정지 교착이었다.",
+    "성공 2개 중 1개(trial-2)는 brake 경계 1.5 mm 차이로 겨우 통과했다.",
+    "visual-review.json의 verdict는 pending이고 reviewer가 비어 있다. 전체 영상을 연속 재생으로 검토한 기록이 없다.",
+    "delivery.py가 디스크에서 바뀌어 재현 무결성을 확인하지 못했다.",
+    "직전 보정은 이 checkpoint에 적용되지 않아 효과가 검증되지 않았다."
+  ],
+  "visual_review_method": "50 Hz 원본 timeseries(trial-0, 1, 2, 3의 brake 구간과 정지 구간)와 docking.py, mission_speed.py, delivery.py 코드를 대조했다. mp4 영상은 재생하지 않았고 프레임 PNG도 열어 보지 않았다. 영상에 근거한 판단은 없다.",
+  "continuous_playback_completed": false,
+  "uncertainties": [
+    "F1 원인 중 관측 혼동과 느린 후진·측면 걸음 능력 부족 중 어느 쪽인지는 변경 후 증거로만 가를 수 있다. trial-1에서 yaw 0.3 명령으로도 15 s 정지한 것은 걸음 능력 부족 쪽도 일부 시사한다.",
+    "훈련 창 episodes-4500-5000.json은 grep으로 키를 찾을 수 없어(인코딩 또는 압축으로 추정) 훈련 중 정지 빈도를 확인하지 못했다.",
+    "mission_speed.py가 훈련 때와 같은 코드라는 것은 해시가 일치하고 drift 목록에 없다는 점에서 추론했다. 직접 해시를 계산하지는 않았다.",
+    "trial 4개라는 표본으로는 성공률을 추정할 수 없다.",
+    "하드웨어 판단은 하지 않았다. collect, learn, rebuild, video 단계 비용과 NVIDIA 전체 VRAM 및 RAM 측정값이 패킷에 없기 때문이다."
+  ]
+}
