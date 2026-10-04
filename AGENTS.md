@@ -91,3 +91,7 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 ## 2026-10-04 6000 코너 경계 교정 적용
 
 6000 공동 심사의 최종 correct에 따라 최신6098 repair 정책을 보존하고 학습 배치만 `isolated-8m-gap1-v1`로 교정했다. 각8×8m mixed 타일의 메시·출발/목표는 보존하며23×23 피치8→9m/물리적 빈 간격0→1m로 분리한다. single 정식8×8m 시험은 기존 generator이며, 전방위 near·phase-bridge-v1·5589 lower 비용·PPO·49입력·8kg·성공 기준은 유지한다.6099 실제PPO/정확actor·critic·Adam로드/headless GPU를 확인했다.6500은402노출·7000은902노출·7500은1402노출로 반증하고, 원본 실패와 pending_visual을 보존한다. 경계 대기나 동일정책 중복심사는 하지 않는다. 근거는6000 operator-review/opus-counter/20261004-181651-1791105411790393400/synthesis.json과 docs/trainlog/261004.md #032다.
+
+## 2026-10-04 영상 확인 병목 교정
+
+500 READY 운영자는 `docs/VIDEO_REVIEW_WORKFLOW.md`의 CPU prepare/zoom·원본 전체 재생·전체 시계열 대조를 사용한다. 실제 본 모든 프레임 페이지ID·관찰 내용과 seek/drop 없는 전체 재생 영수증을 기록한다. 생성한 페이지·타이머·디코딩만으로 영상 확인 완료나 통과를 만들지 않는다. 확인 가능한 완료 증거를 표본 검사 후 매번 pending_visual로 남기는 관행을 교정하며, 판독 불가능한 범위·실제 도구 제한만 구체적으로 보류한다. 기존 완료 심사·Opus를 반복하지 않는다. 6000은 도구 검증만 추가했고 formal correct를 유지했다. 새6500은8클립4768프레임·104상세 페이지를 실제 확인하여 두 목표 통과·사전 하강 실패로 complete_failed다. 학습 GUI는 계속 headless이며 녹화 영상 확인 창과 구분한다.
