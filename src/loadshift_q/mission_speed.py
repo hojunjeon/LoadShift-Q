@@ -28,8 +28,9 @@ def goal_velocity(local_xy, distance, level):
     import torch
     from loadshift_q.docking import BRAKE_RADIUS
     angle=torch.atan2(local_xy[:,1],local_xy[:,0])
-    # Keep walking through the low-command stall zone; supported braking still begins at BRAKE_RADIUS.
-    speed=(1.5*(distance-BRAKE_RADIUS)).clamp(min=.20,max=speed_for_level(level))
+    # Distinguish the supported-stop zone from walking outside it without changing either radius.
+    walk=(1.5*(distance-BRAKE_RADIUS)).clamp(min=.20,max=speed_for_level(level))
+    speed=torch.where(distance<BRAKE_RADIUS,torch.full_like(walk,.04),walk)
     xy=local_xy/distance.clamp_min(.01)[:,None]*speed[:,None]
     # Opus counter F6: continuous turn-to-walk transition; rear goals still turn in place.
     taper=((.9-angle.abs())/.3).clamp(0.,1.)

@@ -57,3 +57,9 @@
 정식6000은2/4 실패로 correct/pending_visual이다. 실제 Opus5.5 max 의견과 Codex 검산으로 학습 타일 배치를 `isolated-8m-gap1-v1`로 바꿨다. 각 mixed8×8m 메시·출발점·목표 높이를 보존하며23×23 배치 피치를8→9m, 타일 간 물리적 빈 간격을0→1m로 둔다. 단일 정식8×8m 생성은 기존 native generator를 쓴다. 유한 간격 뒤에는 다른 섬이 존재한다.
 
 repair6098의 actor·critic·Adam·seed·next_episode·8kg를 보존해 headless Detach continue를 한번 실행했고6099완료를 확인했다. `phase-bridge-v1`의 전방위 near 연습과 기존5589 lower 보상은 유지한다. 6500은402노출 안전 확인,7000은902노출,7500은1402노출 반증이며 경계를 기다리지 않는다. 원본 실패·기존 lower 반증·연속재생 미완료 상태를 보존한다. 상세는6000 counter synthesis와 Trainlog032를 따른다.
+
+## 2026-10-04 6500 원 안/밖 제동 명령 구분
+
+새6500은 전체 영상 확인을 끝냈고2/4 실패로 complete_failed/correct다. 두 실패는 원을 지나친 뒤 lower 이전에 굽힌 채0.12~0.22m에서 고착했다. 한 Opus5.5 max advisory와 Codex 검산 후 단일 명령 교정을 적용했다.5~7.5cm 구간의xy만0.20→0.04m/s,5cm 미만0,7.5cm 이상은 이전과 비트 동일이다. BRAKE_RADIUS·success 기준·lower override·보상·PPO·지형·phase-bridge는 유지한다. 최신6614 정책/Adam에서 headless continue하여6615를 확인했다. 효과는 새500 증거에서 확인한다.
+
+7000은386노출 안전 심사,7500은886노출 반증이다. 실패 때문에 다음 경계까지 운영 교정을 미루지 않는다. 기존 lower 비용을 피해 phase 전에 굽히는 현상은 전체 하강 구간으로 평가하며 다음 단일 후보로 남겼다. 현재 훈련창의 full/goal0m 도착률62.02/92.62%를 기준선으로 쓰고 과거 다른 배치의92/99%와 혼동하지 않는다. 원본 실패·현재 수치 성공boolean과 전체 동작의 위반을 함께 보존한다. 영상 확인 방식은 VIDEO_REVIEW_WORKFLOW.md, 실제 조치는 Trainlog033과6500 counter synthesis를 따른다.

@@ -1,0 +1,117 @@
+{
+  "schema": "loadshift-counter-synthesis-v1",
+  "event_id": "s2-u6500-c65cf3de7cb4a288",
+  "ready_sha256": "c65cf3de7cb4a2882902ca5a62d0971649bcf3594cba08065f78e66fcbbeb980",
+  "decision": "correct",
+  "reason": "Numeric2/4 and full visual evidence show overshoot, pre-lower folding and prolonged outside-brake stagnation. Applied one command distinction and continued newest6614 policy.",
+  "codex_initial_decision": "correct",
+  "codex_initial_sha256": "5862c4797d39886cd6736cc7526ed5d6399b9f45c272558e97d1847706b72160",
+  "opus_advisory_decision": "correct",
+  "comparisons": [
+    {
+      "id": "F1",
+      "disposition": "adopt",
+      "reason": "Both managers identify overshoot then premature crouch and persistent off-center approach. Original failures and numeric2/4 preserved."
+    },
+    {
+      "id": "F2",
+      "disposition": "modified-adopt",
+      "reason": "Apply only0.20→0.04m/s inside0.05..0.075m; outside commands bit-identical. Aliasing existence verified; causal dominance is still inference. Replace stale97% goal0m rollback threshold with current baseline-relative comparison."
+    },
+    {
+      "id": "F3",
+      "disposition": "reserve-next-single-correction",
+      "reason": "Pre-lower descent bypass observed in both numeric successes and failures. Preserve5589 costs. If it persists after command learning or an unsafe failure recurs, next candidate removes approach_crouch distance mask; do not stack now or wait for a promotion gate."
+    },
+    {
+      "id": "F4",
+      "disposition": "modified-adopt",
+      "reason": "Manager parsed all133306 current records: full62.02%,goal0m92.62%,near15/30/50=39.17/31.09/21.94%. Old92..99% rates are not this geometry-window baseline. Changes retain geometry/bridge/lower and record6614 mixing boundary."
+    },
+    {
+      "id": "F5",
+      "disposition": "reserve",
+      "reason": "Overspeed observed; reward causality inferred. Near-only overspeed cost is a later single candidate, not applied with F2."
+    },
+    {
+      "id": "F6",
+      "disposition": "diagnose",
+      "reason": "Current near0.50 unsafe3401/5911;2082/3401 unsafe terminals have negative foot-edge distance. Full unsafe boundary718/6566. Edge association does not prove cause/order. Retain explicit all-azimuth design; no silent near resampling."
+    },
+    {
+      "id": "F7",
+      "disposition": "adopt",
+      "reason": "Profile stays12288; no new hardware tuning evidence justifies another change."
+    }
+  ],
+  "one_change": "Inside the unchanged5..7.5cm brake band only,xy command0.20→0.04m/s",
+  "falsifier": {
+    "hypothesis": "Separating small brake command from0.2 walking command removes learned near-goal stop aliasing.",
+    "current_full_stall_rate": 0.27928306194481256,
+    "expected_after_400_updates": "At least50% relative reduction in full outside-brake near-stall terminal rate; improved near0.15 arrival; compare folds and full-motion safety.",
+    "reject_after_500_updates": "Less than50% stall reduction or any formal mission with phase<2,d>=.075,command>=.2 and goal-reference belly clearance<.25 for2s: reject dominant-aliasing hypothesis and apply next narrow phase-gated crouch correction.",
+    "rollback": "Current baseline-relative drop of more than5 percentage points in full or goal0m arrival without recovery, or2/4 missions unable to support-stop from0.04 creep: revert command only, preserve latest weights.",
+    "critical_exception": "Confirmed severe recurring failure can trigger correction at the next READY without waiting for exposure quotas."
+  },
+  "evaluation_budget": {
+    "next_ready_7000_exposure": 386,
+    "following_ready_7500_exposure": 886,
+    "next_ready_role": "Review complete video/series and safety now;386updates is below400-response and500-falsification recommendations, never a boundary wait.",
+    "following_ready_role": "If no earlier safety correction, full-effect falsification above500updates.",
+    "no_duplicate_exam": true,
+    "same_seed_diagnostics": "Not launched; frozen-policy diagnostics only if fresh review needs causal isolation, never promotion evidence."
+  },
+  "corrections_to_opus": [
+    "Codex initial0.243/0.208 speeds understated3D lower maxima; corrected all-row linear_speed maxima0.306401/0.330770. Initial file retained unchanged.",
+    "Opus had only sampled video and could not parse current training window. Manager independently completed8 original UI playbacks and104 robot-detail pages/4768frames plus all133306 window records; method limitations retained.",
+    "First Opus input contained no Codex initial opinion, but Opus later located/read that file. This limits blind independence; no second counter is fabricated. Subsequent counter prompt forbids current Codex initial/synthesis before advisory.",
+    "Full training arrival rate62.02% and goal0m92.62% already fall below older92/97% figures. Do not rollback this change merely for being below a pre-existing absolute97% threshold.",
+    "Lower safety failure remains phase-independent and blocks promotion even when a success boolean is true; do not equate lower-flag-only improvement with controlled full descent."
+  ],
+  "visual_status": "complete_failed",
+  "continuous_playback_completed": true,
+  "visual_method": "Actual complete UI playback plus exhaustive chronological robot-detail frames from every raw/labeled source frame, checked against source-wide video and synchronized complete trajectories. Full frame pixels outside ROI were not separately inspected as contact sheets.",
+  "promotion_allowed": false,
+  "opus_validated": {
+    "actual_models": [
+      "claude-opus-5-5"
+    ],
+    "requested_effort": "max",
+    "terminal_exit_code": 0,
+    "result_sha256": "5224d2ff5f5ff5ce7220fa4f52655a5da72dda56354e7fbadd6fe6a063b252d1"
+  },
+  "evidence": {
+    "visual_review": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_6500\\operator-review\\video-audit\\user-20261004\\verification.json",
+    "full_timeseries_rows": 4768,
+    "full_playback_clips": 8,
+    "actually_inspected_pages": 104,
+    "training_records": 133306,
+    "window_baseline": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_6500\\operator-review\\opus-counter\\20261004-222454-1791120294955812100\\training-window-baseline.json",
+    "checkpoint_sha256": "5be3dacf38a0098cfc2a1b91c967ee2c27dd7cb6bb737c44a0fac6fde8b36338"
+  },
+  "actual_actions": {
+    "repair_save": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_6500\\operator-review\\opus-counter\\20261004-222454-1791120294955812100\\repair-save-verification.json",
+    "source_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u6098-1791108035454754900\\interrupt_6614.pt",
+    "source_checkpoint_sha256": "c92e0fc7a8547cea93709f6347dc5778c6f4166ad75610f11a6d7e499d948dc0",
+    "application_stage_count": 6614,
+    "first_completed_update": 6615,
+    "startup_verification": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_6500\\operator-review\\opus-counter\\20261004-222454-1791120294955812100\\correction-startup-verification.json",
+    "new_runtime": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u6614-1791122346596708900",
+    "native_pid": 30992,
+    "headless": true,
+    "new_lost_policy_updates": 0,
+    "changed_file": "src/loadshift_q/mission_speed.py",
+    "before_inside_brake_mps": 0.2,
+    "after_inside_brake_mps": 0.04,
+    "zero_below_m": 0.05,
+    "brake_radius_m": 0.075,
+    "full_mission_distance_m": [
+      5,
+      8
+    ],
+    "success_criteria_unchanged": true,
+    "profile_unchanged": true,
+    "source_policy_optimizer_seed_episode_preserved": true
+  },
+  "completed_at": "2026-10-04T23:03:26.498799+09:00"
+}

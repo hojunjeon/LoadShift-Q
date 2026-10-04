@@ -95,3 +95,9 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 ## 2026-10-04 영상 확인 병목 교정
 
 500 READY 운영자는 `docs/VIDEO_REVIEW_WORKFLOW.md`의 CPU prepare/zoom·원본 전체 재생·전체 시계열 대조를 사용한다. 실제 본 모든 프레임 페이지ID·관찰 내용과 seek/drop 없는 전체 재생 영수증을 기록한다. 생성한 페이지·타이머·디코딩만으로 영상 확인 완료나 통과를 만들지 않는다. 확인 가능한 완료 증거를 표본 검사 후 매번 pending_visual로 남기는 관행을 교정하며, 판독 불가능한 범위·실제 도구 제한만 구체적으로 보류한다. 기존 완료 심사·Opus를 반복하지 않는다. 6000은 도구 검증만 추가했고 formal correct를 유지했다. 새6500은8클립4768프레임·104상세 페이지를 실제 확인하여 두 목표 통과·사전 하강 실패로 complete_failed다. 학습 GUI는 계속 headless이며 녹화 영상 확인 창과 구분한다.
+
+## 2026-10-04 6500 제동 명령 교정 적용
+
+6500의 실제 Opus5.5 max와 Codex 종합 correct에 따라 최신6614 repair 정책·critic·Adam·seed·episode를 보존하고 `goal_velocity`의0.05≤d<0.075m 구간 이동 명령만0.20→0.04m/s로 교정했다. 0.05m 미만0,0.075m 이상 명령·yaw·taper·lower override·성공 기준·보상·PPO·49입력·8kg·mixed 지형·gap1·phase-bridge를 유지한다. 405개 변경 전후 조합에서 원 밖270개·5cm 안45개가 비트 동일, 실제 headless GPU6615완료·actor/critic/Adam정확로드·추가 정책손실0을 확인했다. next_episode4363672에서 이어갔다.
+
+7000은386노출로 안전과 조기 실패를 즉시 심사하며400/500노출 반증 권고보다 작음을 구분한다.7500은886노출이다. 새 치명적 반복 실패에는 노출량을 기다리지 않는다. 원 밖 근거리 고착의 적용 전 전체미션 terminal 기준선은21285/76213(27.93%,속도<0.05),goal0m 도착률92.62%,full62.02%다. 예전97/99% 기준선을 현재로 오인해 자동 롤백하지 않는다. 사전 굽힘·근거리 과속·near0.5 경계 실패는 별도 다음 단일 교정 후보이며 지금 함께 적용하지 않았다. 6500은complete_failed/승급금지다. 근거는6500 counter synthesis와 Trainlog033이며 READY 이벤트 운영을 다시 활성화했다. 향후 counter는 현재 Codex 초기안/종합안을 읽기 전에 자체 advisory를 마친다.

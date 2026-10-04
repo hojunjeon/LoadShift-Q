@@ -25,7 +25,8 @@ def test_approach_command_does_not_stall_before_brake():
     for level in range(9):
         command=goal_velocity(local,distance,level)
         assert command[0].norm()==0, 'stop at5cm, inside the unchanged7.5cm supported-stop radius'
-        assert torch.all(command[1:5,0]>=.20-1e-6), 'no0/.2 command chatter around7.5cm'
+        assert abs(float(command[1,0])-.04)<1e-6, 'inside brake has a distinct supported-stop command'
+        assert torch.all(command[2:5,0]>=.20-1e-6), 'retain walking outside7.5cm'
         assert torch.all(command[:,0]<=speed_for_level(level)+1e-6)
         assert command[5,0]<command[6,0], 'retain deceleration from the full approach'
 
@@ -51,8 +52,24 @@ def test_brake_margin_uses_shared_command_and_preserves_lowering_stop():
            arrival_steps=torch.zeros(n,dtype=torch.long),dock=dock,step_dt=.02,previous_linear_speed=zero,
            approach=NS(update=lambda *_:None,verified=lambda *_:torch.zeros(n,dtype=torch.bool)),_measure_dock=lambda:{'linear_speed':zero})
     DeliveryEnv._command(env)
-    assert abs(float(cmd.vel_command_b[0,0])-.20)<1e-6, 'no sibling7.5cm zero override'
+    assert abs(float(cmd.vel_command_b[0,0])-.04)<1e-6, 'shared supported-stop command inside7.5cm'
     assert cmd.vel_command_b[1].norm()==0, 'lowering keeps the original7.5cm stop'
+
+
+def test_braking_command_distinguishes_both_sides_without_relaxing_radii():
+    import math
+    from loadshift_q.mission_speed import goal_velocity,STOP_COMMAND_RADIUS
+    from loadshift_q.docking import BRAKE_RADIUS,RADIUS
+    distances=torch.tensor([.049,.05,.0749,.075,.0751,.12])
+    for level in range(9):
+        for angle in (0.,.85,-.85,math.pi,-math.pi):
+            xy=torch.stack((distances*math.cos(angle),distances*math.sin(angle)),1)
+            commands=goal_velocity(xy,distances,level)
+            assert commands[0].norm()==0
+            assert torch.allclose(commands[1:3,:2].norm(dim=-1),torch.full((2,),.04),atol=1e-6)
+            assert torch.equal(commands[1:3,2],torch.zeros(2))
+            assert torch.allclose(commands[3:,:2].norm(dim=-1),torch.full((3,),.20),atol=1e-6)
+    assert STOP_COMMAND_RADIUS==.05 and BRAKE_RADIUS==.075 and RADIUS==.25
 
 
 def test_near_practice_does_not_hide_full_mission_stagnation():
