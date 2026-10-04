@@ -1,0 +1,268 @@
+{
+  "passed": false,
+  "scope": "full-sweep",
+  "gate_scope": "full-sweep",
+  "promotion_eligible_scope": true,
+  "evidence_verified": true,
+  "evidence_reason": "",
+  "checkpoint_intact": true,
+  "metrics_and_review_pass": false,
+  "checkpoint_sha256": "311e1e964d369afe14c8fb19553921af1bbbe94e4835ae38a6ecc89ef1d767f1",
+  "evaluation_sha256": "1c463b99fd888583c61782f6ae90b16d5ac8a978c25755a6eb510a1cdc9c767f",
+  "review": {
+    "checkpoint_sha256": "311e1e964d369afe14c8fb19553921af1bbbe94e4835ae38a6ecc89ef1d767f1",
+    "evaluation_sha256": "1c463b99fd888583c61782f6ae90b16d5ac8a978c25755a6eb510a1cdc9c767f",
+    "scope": "full-sweep",
+    "completed_updates": 4000,
+    "stage": 2,
+    "verdict": "fail",
+    "verdict_basis": "strict",
+    "reviewer": "Claude (claude-opus-5-5) as the user-appointed conductor; direct review, no delegation",
+    "reviewed_at_utc": "2026-10-03T18:12:39Z",
+    "summary": "Fail; stay in stage 2 and correct the lowering. Strict 2/4, lenient 3/4: every mission reached the goal and stopped on time, with no fall and no near-goal stop, and both stage-2 missions docked deep (4.6-4.7 cm). Both stage-1 missions settled too high after a shallow fold (10.5 cm; 14.4 cm rolled 12.7 deg). Training shows the same mode growing: missions that lowered but stopped at 10-25 cm went from 2.2 % to 6.1 % of stage-2 missions between 3000-3500 and 3500-4000, and the 90th percentile clearance of successful docks is 9.2 cm. Cause: nothing pushes the last centimeters. The height potential is nearly flat (0.985 at 10.5 cm, 0.90 at 14.5 cm against 1.0 at 8 cm), the fold deficit is zero above 0.85/1.7 rad, and only the hold, which needs <= 10 cm, pays. Correction: charge the clearance above 9 cm, full at 12 cm, as the existing fold and tilt deficits are charged. The 8 cm target and the 10 cm band stay unchanged.",
+    "evidence": [
+      {
+        "trial": 0,
+        "round": 0,
+        "stage": 1,
+        "seed": 723836406,
+        "mission_distance": 7.926798343658447,
+        "samples": 2000,
+        "span_s": [
+          0.02,
+          40.0
+        ],
+        "phases": {
+          "approach": {
+            "first_s": 0.02,
+            "last_s": 8.14,
+            "samples": 407
+          },
+          "brake": {
+            "first_s": 8.16,
+            "last_s": 9.06,
+            "samples": 46
+          },
+          "lower": {
+            "first_s": 9.08,
+            "last_s": 40.0,
+            "samples": 1547
+          }
+        },
+        "strict_verdict": "fail",
+        "strict_reasons": [
+          "no 1s near-ground hold (longest 0.00s)"
+        ],
+        "lenient_verdict": "pass",
+        "lenient_reasons": [],
+        "approach_time_s": 9.079999923706055,
+        "approach_deadline_s": 31.70719337463379,
+        "lenient_approach_time_s": 8.88,
+        "lenient_approach_limit_s": 39.633991718292236,
+        "hold_s": 0.0,
+        "lenient_longest_hold_s": 30.099999999999447,
+        "belly_clearance_m": 0.1051148995757103,
+        "fall": false,
+        "cargo_loss": false,
+        "docking_verified": false,
+        "max_tilt_deg": 13.134756691347533,
+        "final_distance": 0.0745072066783905,
+        "final_roll_deg": 2.1846847534179688,
+        "final_pitch_deg": 0.22549739480018616,
+        "final_min_hfe_abs": 1.034787893295288,
+        "final_min_kfe_abs": 1.9614226818084717,
+        "visual_method": "Every timeseries sample checked (2000/518/1900/818 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, 4 fps over the lowering of trials 0 and 2. Sampled frames, not continuous playback. Training windows 3000-4000 checked per batch route. The first evidence attempt was rejected by the recorder check (252 frames in the file for 251 captured, none missing) and the pipeline's retry produced this sweep.",
+        "video_sha256": "2cff369dbabb2d592fdab52aec26c19877672eeefdb9012af1ca1b22766434bd",
+        "raw_video_sha256": "d1e0bd41730775892ab5b1152505735ad19894d552bfd52433521fa0b7654a01",
+        "timeseries_sha256": "520b147388855e87e340d9d7cb2d7c5d30f8d9b83fce6d1895df5fd5bfd13eae",
+        "visual_observation": "Stage 1, corner 3, 7.93 m, start heading error -2.23 rad. Turns, walks, supported stop at 9.08 s (31.7 s budget), lowers within 1 s and then settles with hip/knee fold 1.03/1.96 rad on four feet at 10.5-10.6 cm belly clearance, completely still with 2 deg roll, for 30 s until the 40 s horizon. Strict fail by 0.5 cm; the user-lenient band (12.5 cm) would accept it. Cargo retained."
+      },
+      {
+        "trial": 1,
+        "round": 0,
+        "stage": 2,
+        "seed": 485091430,
+        "mission_distance": 5.79975700378418,
+        "samples": 518,
+        "span_s": [
+          0.02,
+          10.359999656677246
+        ],
+        "phases": {
+          "approach": {
+            "first_s": 0.02,
+            "last_s": 7.9,
+            "samples": 395
+          },
+          "brake": {
+            "first_s": 7.92,
+            "last_s": 8.620000000000001,
+            "samples": 36
+          },
+          "lower": {
+            "first_s": 8.64,
+            "last_s": 9.36,
+            "samples": 37
+          },
+          "hold": {
+            "first_s": 9.38,
+            "last_s": 10.34,
+            "samples": 49
+          },
+          "done": {
+            "first_s": 10.359999656677246,
+            "last_s": 10.359999656677246,
+            "samples": 1
+          }
+        },
+        "strict_verdict": "pass",
+        "strict_reasons": [],
+        "lenient_verdict": "pass",
+        "lenient_reasons": [],
+        "approach_time_s": 8.639999389648438,
+        "approach_deadline_s": 27.548845291137695,
+        "lenient_approach_time_s": 8.620000000000001,
+        "lenient_approach_limit_s": 34.43605720996857,
+        "hold_s": 1.0,
+        "lenient_longest_hold_s": 1.0000000000000004,
+        "belly_clearance_m": 0.04661644995212555,
+        "fall": false,
+        "cargo_loss": false,
+        "docking_verified": true,
+        "max_tilt_deg": 10.565461923316734,
+        "final_distance": 0.07612361758947372,
+        "final_roll_deg": 5.888321399688721,
+        "final_pitch_deg": 3.330458164215088,
+        "final_min_hfe_abs": 1.1481255292892456,
+        "final_min_kfe_abs": 2.2942941188812256,
+        "visual_method": "Every timeseries sample checked (2000/518/1900/818 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, 4 fps over the lowering of trials 0 and 2. Sampled frames, not continuous playback. Training windows 3000-4000 checked per batch route. The first evidence attempt was rejected by the recorder check (252 frames in the file for 251 captured, none missing) and the pipeline's retry produced this sweep.",
+        "video_sha256": "5619e542257e2103b76ae8945a5b052089616ca78df1cd57264b027ec3c63c30",
+        "raw_video_sha256": "2178c6f605541c462b3fb2adfe0b7f06a3c9678c5db547559dab3366f4ee58d8",
+        "timeseries_sha256": "4f411ac6eeb3a47923c3b5e20ea5abca82f7b95e9f23ee862792c0c8e9495bb8",
+        "visual_observation": "Stage 2, corner 3, 5.80 m, start heading error -1.90 rad. Supported stop at 8.64 s (27.5 s budget), deep fold 1.15/2.29 rad to 4.7 cm, 1 s hold and native arrival at 10.36 s. Cargo retained."
+      },
+      {
+        "trial": 2,
+        "round": 1,
+        "stage": 1,
+        "seed": 1433094313,
+        "mission_distance": 7.380176067352295,
+        "samples": 1900,
+        "span_s": [
+          0.02,
+          38.0
+        ],
+        "phases": {
+          "approach": {
+            "first_s": 0.02,
+            "last_s": 7.74,
+            "samples": 373
+          },
+          "brake": {
+            "first_s": 7.42,
+            "last_s": 8.66,
+            "samples": 60
+          },
+          "lower": {
+            "first_s": 8.68,
+            "last_s": 38.0,
+            "samples": 1467
+          }
+        },
+        "strict_verdict": "fail",
+        "strict_reasons": [
+          "no 1s near-ground hold (longest 0.00s)"
+        ],
+        "lenient_verdict": "fail",
+        "lenient_reasons": [
+          "no 1s near-ground hold (longest 0.00s)"
+        ],
+        "approach_time_s": 8.679999351501465,
+        "approach_deadline_s": 29.52070426940918,
+        "lenient_approach_time_s": 8.620000000000001,
+        "lenient_approach_limit_s": 36.900880336761475,
+        "hold_s": 0.0,
+        "lenient_longest_hold_s": 0.0,
+        "belly_clearance_m": 0.14114609360694885,
+        "fall": false,
+        "cargo_loss": false,
+        "docking_verified": false,
+        "max_tilt_deg": 14.315037687565841,
+        "final_distance": 0.10980743169784546,
+        "final_roll_deg": 12.64963150024414,
+        "final_pitch_deg": 4.855253219604492,
+        "final_min_hfe_abs": 0.9911328554153442,
+        "final_min_kfe_abs": 2.0089304447174072,
+        "visual_method": "Every timeseries sample checked (2000/518/1900/818 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, 4 fps over the lowering of trials 0 and 2. Sampled frames, not continuous playback. Training windows 3000-4000 checked per batch route. The first evidence attempt was rejected by the recorder check (252 frames in the file for 251 captured, none missing) and the pipeline's retry produced this sweep.",
+        "video_sha256": "213bc33d90e9ca7827fd2fc56b0ac1432b4cc5b814f6818be1f91d77d6dcdd0b",
+        "raw_video_sha256": "eac1456e4e9295ae50e203f822d4051f1749ed79d1fc55587fb5003beb25fa14",
+        "timeseries_sha256": "b570269b331900d072e5396d1b5481e7e6d67e8d9fb935d50766c6d0b2ec0a18",
+        "visual_observation": "Stage 1, corner 2, 7.38 m, start heading error -0.64 rad. Supported stop at 8.68 s (29.5 s budget), lowers on three supported feet with the body rolled to +12.7 deg and settles at 14.1-14.5 cm (fold 0.99/1.99 rad) until the 38 s horizon. Fails strict and lenient (clearance > 12.5 cm, roll > 12.5 deg). Cargo retained."
+      },
+      {
+        "trial": 3,
+        "round": 1,
+        "stage": 2,
+        "seed": 2023769623,
+        "mission_distance": 6.979707717895508,
+        "samples": 818,
+        "span_s": [
+          0.02,
+          16.35999870300293
+        ],
+        "phases": {
+          "approach": {
+            "first_s": 0.02,
+            "last_s": 13.16,
+            "samples": 658
+          },
+          "brake": {
+            "first_s": 13.18,
+            "last_s": 14.34,
+            "samples": 59
+          },
+          "lower": {
+            "first_s": 14.36,
+            "last_s": 15.36,
+            "samples": 45
+          },
+          "hold": {
+            "first_s": 15.18,
+            "last_s": 16.34,
+            "samples": 55
+          },
+          "done": {
+            "first_s": 16.35999870300293,
+            "last_s": 16.35999870300293,
+            "samples": 1
+          }
+        },
+        "strict_verdict": "pass",
+        "strict_reasons": [],
+        "lenient_verdict": "pass",
+        "lenient_reasons": [],
+        "approach_time_s": 14.359999656677246,
+        "approach_deadline_s": 33.15361404418945,
+        "lenient_approach_time_s": 14.34,
+        "lenient_approach_limit_s": 41.44201457500458,
+        "hold_s": 1.0,
+        "lenient_longest_hold_s": 1.0200000000000005,
+        "belly_clearance_m": 0.04549679160118103,
+        "fall": false,
+        "cargo_loss": false,
+        "docking_verified": true,
+        "max_tilt_deg": 16.582597585506463,
+        "final_distance": 0.11408096551895142,
+        "final_roll_deg": 6.298920631408691,
+        "final_pitch_deg": 3.619745969772339,
+        "final_min_hfe_abs": 1.2222907543182373,
+        "final_min_kfe_abs": 2.4293789863586426,
+        "visual_method": "Every timeseries sample checked (2000/518/1900/818 samples). Labeled videos inspected as sampled frames: 2 fps sheets over every clip, 4 fps over the lowering of trials 0 and 2. Sampled frames, not continuous playback. Training windows 3000-4000 checked per batch route. The first evidence attempt was rejected by the recorder check (252 frames in the file for 251 captured, none missing) and the pipeline's retry produced this sweep.",
+        "video_sha256": "2f680dcfa2ea98409b59c4a903b0aa6131a665800b15fe6c5b861f77bb3591be",
+        "raw_video_sha256": "c89e2b49b75663f780b9b2c9ef1ed1e2dd4fa687500cef76869ba8e4594845f4",
+        "timeseries_sha256": "6f0122fc6e7a4768d9f0a1f3ad564db3cdf9b678fbfb40f91a65ba1887c1eea7",
+        "visual_observation": "Stage 2, corner 2, 6.98 m, start heading error -1.05 rad. Supported stop at 14.36 s (33.2 s budget), folds to 4.6 cm, 1 s hold and native arrival at 16.36 s. Cargo retained."
+      }
+    ]
+  }
+}
