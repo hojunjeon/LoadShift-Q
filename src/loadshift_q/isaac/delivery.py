@@ -148,6 +148,9 @@ def docking_progress(env):
     s=env.dock_sample
     # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready.
     deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)
+    # Noncontact descent must not win by dropping onto the feet faster than supported lowering.
+    deficit+=((s['linear_speed']-.30)/.03).clamp(0,30)*(env.dock.phase==2)
+    deficit+=.5*(3.-s['feet_supported']).clamp_min(0)*(env.dock.phase==2)
     return ((dock_potential(env)-env.previous_dock_potential)/env.step_dt-.25-deficit+2.*(env.dock.phase==3))*active
 
 
