@@ -1,0 +1,81 @@
+{
+  "advisory_decision": "correct",
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "critical",
+      "claim": "trial-0(stage1, 6.40m)이 실패한 직접 원인은 brake 단계에 이탈 이력(hysteresis)이 없다는 점이다. 로봇은 목표를 고속으로 지나쳤다가 반경 0.075m를 0.7mm 벗어난 지점에서 approach 상태로 멈췄고 끝까지 lower로 넘어가지 못했다.",
+      "evidence": "관측(원본 50Hz 시계열): 8.32s 거리 0.081m, 속도 1.06m/s → 8.34s brake 진입, 속도 0.93 → 8.40s 최소 거리 0.0427m, 속도 0.74 → 8.52s 거리 0.078m에서 approach로 복귀 → 8.68s 0.0928m까지 밀려남 → 8.66~9.6s 속도 0.033~0.042로 되돌아옴 → 9.6s 이후 거리 0.0758m, 속도 <0.02 → 34.0s 거리 0.07575, 속도 4e-5, 발 4개 지지, pitch 8.1°. brake는 9샘플(8.34~8.50s)뿐이었고 그 동안 속도가 0.36 이상이어서 stable 조건을 채우지 못했다. 코드: docking.py 34행과 82행은 매 step `distance<BRAKE_RADIUS`로 phase를 다시 계산하며 이탈 이력이 없다. 3500 sweep에도 반경 8mm 밖에서 같은 정지가 있었다는 기록이 있다(3500 visual-review 요약, 시계열은 직접 확인하지 않음).",
+      "confidence": "높음(메커니즘). 고친 뒤 실제로 낮추기에 성공할지는 추정이다.",
+      "failure_mechanism": "목표를 지나친 뒤 brake에서 approach로 돌아가면 stopped_s가 0으로 초기화된다. 이후 저속에서 0.075~0.093m 구간에 머물면 phase 진입 조건 자체가 성립하지 않는다. 발 지지와 저속 조건은 8.66s 이후 충족됐으므로 반경을 다시 넘는 일만 남아 있었고, 결정적 평가 정책은 그 0.7mm를 메우지 못했다(F3).",
+      "elimination_fix": "brake 진입 조건 0.075m는 그대로 두고, 이탈 기준만 BRAKE_EXIT_RADIUS=0.10m로 둔다. 원 안 0.25m 조건, 배바닥 위치, 높이 10cm 이내, 1초 유지, 0.5초 지지정지라는 성공 기준은 하나도 바꾸지 않는다. scalar DockingState와 BatchedDockingState를 같은 방식으로 고친다. dock_phase 관측은 phase≥2인지만 보므로 49입력 actor의 분포는 바뀌지 않는다.",
+      "before_after": "before: docking.py:34 `self.phase = \"brake\" if sample[\"distance\"] < BRAKE_RADIUS else \"approach\"` / :82 `torch.where(s['distance']<BRAKE_RADIUS,1,0)` → after: `limit = BRAKE_EXIT_RADIUS if self.phase==\"brake\" else BRAKE_RADIUS; self.phase = \"brake\" if sample[\"distance\"] < limit else \"approach\"` / `torch.where(s['distance']<torch.where(self.phase==1,BRAKE_EXIT_RADIUS,BRAKE_RADIUS),1,0)`",
+      "validation": "가설: brake에 한 번 들어간 뒤 0.075~0.10m에서 정지하는 상태가 approach로 떨어지지 않으면 0.5초 지지정지 후 lower로 넘어간다. 예상 변화: 학습 window에서 'brake 진입 후 approach 복귀 + 0.30m 이내 2초 이상 정체'(learning_diagnostics의 near_stall) 비율이 0에 가까워진다. 반박 조건: 수정 후에도 이 정체가 0.3% 이상 유지되거나, brake에 들어간 적 없는 0.075~0.30m 정지가 주된 실패로 남으면 이 가설은 틀렸다(그 경우 F3). 최소 증거: ①CPU 단위시험. trial-0의 실제 50Hz 샘플을 수정된 DockingState에 넣어 약 9.1~9.2s에 lower로 넘어가는지 확인한다(phase 전이만 확인할 뿐 docking 성공을 뜻하지 않는다). ②같은 stage에서 continue한 첫 update와 nativeframe. ③다음 완료 500 full-sweep 4건의 원본 시계열과 연속 영상. ④학습 window에서 kind별 near_stall 수와 lower 단계 실패(bottom_inside, touchdown) 비율의 수정 전후 비교.",
+      "tradeoffs": "0.08~0.10m에서 낮추면 배 접촉점이 원 경계에 가까워질 수 있다. bottom_inside 검사는 그대로라서 거짓 성공은 생기지 않지만 lower 단계 실패가 늘 수 있다. 0.075~0.10 구간에서는 supported_stop(-v²) 패널티가 더 오래 붙는다. 롤백 기준: 다음 500 sweep이나 학습 window에서 lower 단계의 bottom_inside 또는 touchdown 실패가 수정 전보다 늘면 0.075 단일 기준으로 되돌린다."
+    },
+    {
+      "id": "F2",
+      "severity": "high",
+      "claim": "목표를 지나치는 상위 원인은 명령 속도를 2~2.7배 넘는 고속 접근이다. 성공한 미션에서도 같은 패턴이 보이며 이번 실패를 결정적으로 만든 조건이다.",
+      "evidence": "관측: 명령 상한은 0.55m/s(speed_for_level, level1은 0.509)인데 실제 속도는 trial-0 1.2~1.42m/s, trial-1 약 1.19, trial-2 1.43, trial-3 1.23이었다. 도착 직전 속도는 trial-0 d=0.081m에서 1.06, trial-3 d=0.125m에서 1.06, trial-1 d=0.35m에서 0.88이었다. trial-2와 trial-3도 brake와 approach를 오가는 진동이 있었지만(phases 표) 원 안에 머물러 운 좋게 성공했다. 코드: goal_progress는 가중치 10 × 반경 방향 속도로 선형 보상이고 시간비용은 -8/s다. 반면 지수형 속도추종 보상은 상한이 있어 과속을 억제하지 못한다(추정, 보상 항별 크기는 측정하지 않음).",
+      "confidence": "중간~높음(과속 자체는 관측, 보상 구조를 원인으로 본 것은 추론)",
+      "failure_mechanism": "0.075m 반경에 0.9m/s 이상으로 들어가면 brake 단계 안에서 stable(<0.05m/s)을 만족할 수 없고 관성 때문에 반대편으로 빠져나간다. 0.05m 안쪽에서는 명령이 0이 되어 목표 방향 정보도 사라진다.",
+      "elimination_fix": "가중치 10과 8은 문서 계약대로 유지한다. 대신 d<0.5m이고 phase<2일 때만 기존 감속 profile을 넘는 속도를 벌하는 단일 항을 추가한다. 1차 교정은 F1만 적용하고, F2는 F1 이후에도 과속으로 인한 실패가 남을 때 별도의 단일 변경으로 검토한다.",
+      "before_after": "before: 근거리 과속을 직접 비용으로 다루는 항이 없음 → after: `overspeed=(speed-(1.5*(d-0.075)).clamp(0.2,v_level)).clamp_min(0)**2*(d<0.5)*(phase<2)`, 가중치 -10(초기값이며 실측으로 조정)",
+      "validation": "가설: 근거리 과속 비용이 생기면 brake 첫 진입 속도가 떨어져 목표를 지나치는 일이 사라진다. 예상 변화: 평가에서 첫 brake 진입 시 속도가 0.3m/s 미만이 되고, 첫 진입 후 최대 거리가 0.075 미만으로 유지되며, brake→approach 복귀가 0회가 된다. 반박 조건: 진입 속도는 내려갔는데 정지 실패율이 그대로면 원인은 과속이 아니다. 최소 증거: 같은 stage에서 continue한 뒤 500 full-sweep 4건과 학습 window의 진입 속도 분포. 접근 기한 여유(실측 7~9s, 기한 20~32s) 감소도 함께 확인한다.",
+      "tradeoffs": "접근 시간이 늘어난다. 보상 구조가 바뀌므로 이미 배운 보행이 흔들릴 수 있다. 롤백 기준: 기한 초과, 전체 미션 성공률 하락, 넘어짐 증가 중 하나라도 생기면 되돌린다."
+    },
+    {
+      "id": "F3",
+      "severity": "medium",
+      "claim": "목표가 뒤쪽 옆에 있을 때 근거리 명령은 yaw가 0으로 줄어든 상태에서 0.2m/s 옆뒤 평행이동만 남는다. 결정적 정책은 이 명령을 25초 동안 따르지 않았다.",
+      "evidence": "관측: 9.6~34s 동안 명령은 [-0.079, 0.184, 0.003](크기 0.2, 방위 오차 +1.98rad)이었고 실제 속도는 1e-5~1e-4였다. 코드: mission_speed.py 37행의 yaw 계수 `((d-0.075)/0.3)`는 d=0.0757에서 약 0.002가 되고, 35~36행의 taper는 d>0.3에서만 적용된다. final_min_kfe_abs가 0.0376(무릎이 거의 펴짐)이어서 버티는 자세에 고정됐을 가능성이 있다(추론). 학습 쪽 비율 0.3~0.5%는 이전 리뷰가 주장한 값이며 직접 검증하지 못했다.",
+      "confidence": "중간",
+      "failure_mechanism": "정지한 상태에서 작은 옆뒤 명령에 대한 결정적 행동이 '서 있기'로 고정돼 있다. 학습 중에는 확률적 행동의 잡음 덕분에 빠져나온다.",
+      "elimination_fix": "F1을 적용한 뒤에도 brake에 들어간 적 없는 측후방 근거리 정지가 다시 나올 때만 적용한다. RADIUS 안에서 |angle|>0.9이면 yaw에서 거리 계수를 빼서 목표를 향해 돌게 한다.",
+      "before_after": "before: `yaw=(angle*1.5).clamp(-1.2,1.2)*((distance-BRAKE_RADIUS)/.3).clamp(0.,1.)` → after: `yaw=torch.where((distance<RADIUS)&(angle.abs()>.9),(angle*1.5).clamp(-.6,.6),기존식)`",
+      "validation": "가설: 결정적 정책은 평행이동보다 제자리 회전과 전진 명령을 더 잘 추종한다. 예상 변화: 측후방 근거리 near_stall이 0이 된다. 반박 조건: 회전 명령에도 정지가 계속되거나 원 안에서 진동이 생기면 틀렸다. 최소 증거: 500 full-sweep과 학습 window에서 bearing 0.9rad 이상인 near 상황을 따로 집계한다.",
+      "tradeoffs": "목표 근처에서 회전하면 base 위치가 몇 cm 움직여 지지정지가 늦어지거나 넘어질 위험이 있다. turn_error 항과 상호작용할 수 있다. 롤백 기준: 근거리 넘어짐이나 기울기 초과가 늘면 되돌린다."
+    },
+    {
+      "id": "F4",
+      "severity": "medium",
+      "claim": "이번 실패를 기존 교정의 효과로 보거나 탓하면 안 된다. 4500 시점에 적용된 횟수와 적용 범위가 실패 상태와 겹치지 않는다.",
+      "evidence": "관측: freeze.json에 따르면 학습 프로세스는 continue-s2-u2658이고 delivery.py 7073f로 시작했다. 10-04 bridge practice(near 0.15/0.3/0.5, 12.5%)는 LEARNING_DESIGN 문서상 interrupt5036 이후에 적용됐으므로 model_4500에는 적용 0회다. 10-03 교정(approach_crouch 비용과 xy taper)은 둘 다 distance>0.3에서만 작동해서 실패가 난 0.075~0.093m 구간에서는 작동하지 않는다. 4500 이전 학습에는 0m 연습(25%)과 full 미션만 있었고, 0m 연습은 처음부터 반경 안에서 시작한다.",
+      "confidence": "높음",
+      "failure_mechanism": "0.075~0.10m에서 정지한 상태나 목표를 지나친 뒤 다시 들어오는 상태를 연습하는 표본이 없다. near 연습의 최소 거리 0.15m도 이 구간을 덮지 못한다.",
+      "elimination_fix": "지금 새 연습 종류를 추가하지 않는다. F1만 적용하고, 5500 이후 학습 window에서 kind별 near_stall을 따로 집계해 bridge practice의 실제 효과와 F1의 효과를 구분한다.",
+      "before_after": "before: near_stall 비율이 kind 구분 없이 집계됨 → after: full / zero / near(.15/.3/.5)별, 그리고 brake 진입 경험 유무별로 집계(진단만 추가, 학습은 바꾸지 않음)",
+      "validation": "가설: near 연습이 정지 상태 탈출을 학습시킨다면 full 미션의 near_stall도 줄어야 한다. 반박 조건: 5500 window에서 near kind의 정지는 줄었는데 full 미션의 정지는 그대로면 bridge practice로는 이 실패가 해결되지 않는다.",
+      "tradeoffs": "효과를 판단할 때까지 500 update 한 번이 더 필요하다. 동시에 여러 변경을 넣으면 효과를 분리할 수 없다."
+    },
+    {
+      "id": "F5",
+      "severity": "low",
+      "claim": "제출된 증거와 지금 디스크의 코드가 다르다. 시계열 샘플링 주기도 구분해서 봐야 한다.",
+      "evidence": "code_drift: delivery.py는 프로세스 시작 시 7073f, 현재 디스크는 57840e다. 평가와 학습은 같은 7073f여서 서로는 일치한다. packet의 timeline은 1Hz로 줄인 샘플이고, 원본은 50Hz(1700/475/488/534 샘플)다. 나는 trial-0의 8.32~9.62s 구간을 50Hz로 직접 읽었다. 파일 SHA는 다시 계산하지 못했다(읽기 전용, 실행 금지).",
+      "confidence": "높음",
+      "failure_mechanism": "F1~F3 수정을 57840e 위에서 시험하면 bridge practice 같은 다른 변경과 효과가 섞인다.",
+      "elimination_fix": "교정 커밋에 기준 코드 SHA와 변경 범위를 명시하고 수정 전후 실측 비교를 남긴다.",
+      "before_after": "before: 기준 코드 SHA 기록 없음 → after: 교정 영수증에 base_sha와 patch_sha 기록",
+      "validation": "다음 freeze에서 code_sha256과 drift가 기록된 변경과 일치하는지 확인한다.",
+      "tradeoffs": "없음"
+    }
+  ],
+  "promotion_blockers": [
+    "trial-0 실패: 지지정지 없음, 1초 근접 유지 0초, 마지막 높이 0.473m",
+    "같은 근거리 정지가 3500과 4500 sweep에서 반복됨(4000에는 없음)",
+    "연속 재생 전체 검토를 하지 않음. 이번 검토와 이전 리뷰 모두 샘플 프레임만 확인함",
+    "packet·영상·시계열의 SHA를 이번 검토에서 다시 계산하지 못함",
+    "model_5000 full-sweep은 아직 pending"
+  ],
+  "visual_review_method": "packet의 4개 미션 1Hz timeline 전체와 trial-0 원본 50Hz 시계열의 8.32~9.62s 구간 및 마지막 상태를 직접 읽음. docking.py, mission_speed.py, delivery.py의 보상·명령·phase 코드와 learning_diagnostics, 3500/4000/4500/5000 visual-review를 대조함. 영상은 열지 않았다. 이전 리뷰도 2fps와 4fps 샘플 프레임만 확인했다.",
+  "continuous_playback_completed": false,
+  "uncertainties": [
+    "F1을 적용했을 때 trial-0의 낮추기가 실제로 성공할지는 추정이다. phase 전이만 CPU replay로 확인할 수 있다.",
+    "8.66~9.16s 각 샘플의 tilt가 10° 이하인지는 일부 샘플로만 확인했다.",
+    "학습에서 이 정지의 비율 0.3~0.5%는 이전 리뷰의 주장이다. training-window JSON이 한 줄짜리 3MB 이상이라 직접 확인하지 못했다.",
+    "결정적 정책이 0.2m/s 옆뒤 명령을 따르지 않는 내부 원인(속도 데드밴드인지 버티는 자세 고정인지)은 actor 출력을 보지 않고는 확인할 수 없다.",
+    "packet에 collect/learn/rebuild/video 단계별 비용, NVIDIA 전체 VRAM, RAM 측정값이 없어서 하드웨어 판단은 하지 않았다."
+  ]
+}

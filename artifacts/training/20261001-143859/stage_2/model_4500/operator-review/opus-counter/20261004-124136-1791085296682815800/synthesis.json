@@ -1,0 +1,118 @@
+{
+  "schema": "loadshift-counter-synthesis-v1",
+  "event_id": "s2-u4500-cc459c636321e24e",
+  "ready_sha256": "cc459c636321e24e3bd972d2ddafb82a9d679f9a5d4b9b8d0549105010fcfbae",
+  "decision": "maintain",
+  "reason": "Maintain stage2; trial0 verified near-goal stagnation prevents promotion. Full continuous video review is pending. Existing phase-bridge-v1 was applied at5036, after this4500 checkpoint; no evidence here tests its effect. Active human-authorized hardware operation_hold explicitly prohibits this READY controller from changing settings or restarting GPU.",
+  "codex_initial_decision": "maintain",
+  "opus_advisory_decision": "correct",
+  "comparisons": [
+    {
+      "id": "F1",
+      "disposition": "modify-defer",
+      "accepted": "Brake exit resets stop timer; trial0 genuinely overshoots and stalls.",
+      "reason": "Proposed 0.10m phase-dependent threshold also accumulates stopped_s outside the original0.075m supported-stop condition. That changes an existing success prerequisite. Keeping stopped_s gated by the original radius would preserve the contract but does not establish recovery of this stalled policy. No GPU/settings action permitted under active hardware hold.",
+      "applied": false
+    },
+    {
+      "id": "F2",
+      "disposition": "accept-observation-defer-reward",
+      "reason": "Overspeed is measured in this sweep. Reward attribution is inferred, term-level contribution not measured; do not stack an arbitrary -10 reward onto the existing5036 bridge correction.",
+      "applied": false
+    },
+    {
+      "id": "F3",
+      "disposition": "accept-observation-defer-command",
+      "reason": "Recorded side/rear command persists with negligible actual speed; command replacement remains untested and joint design deliberately retained its semantics.",
+      "applied": false
+    },
+    {
+      "id": "F4",
+      "disposition": "accept-modified",
+      "reason": "4500 predates5036 bridge, so application count to this checkpoint is zero. Seeded near starts can traverse the0.075..0.10m interval; lack of an exact reset at that distance alone does not prove bridge cannot help. Evaluate actual full-mission stalls after5036 before another change.",
+      "applied": false
+    },
+    {
+      "id": "F5",
+      "disposition": "accept-modified",
+      "reason": "Frozen process/generation SHA and disk drift are distinct. Manager verified exact READY/freeze/pt/files and manifest profile; Opus read-only tools did not independently recompute SHA. Any later patch requires provenance and saved policy.",
+      "applied": false
+    }
+  ],
+  "visual_status": "pending_visual",
+  "numeric_status": "fail-3-of-4-native-success",
+  "continuous_playback_completed": false,
+  "promotion_allowed": false,
+  "opus_validated": {
+    "actual_models": [
+      "claude-opus-5-5"
+    ],
+    "effort": "high",
+    "terminal_exit_code": 0,
+    "result_sha256": "4fe8e31489bbf71b7669e5d0d034c8fa6940448dd2a73dcc24170761d255b9bd"
+  },
+  "corrections_to_opus": [
+    {
+      "claim": "model5000 still pending",
+      "correction": "Current active-run and exact completed5000 READY already exist; the stale prior-review opinion cannot establish current5000 publication status. This controller does not re-review5000."
+    },
+    {
+      "claim": "No baseline codeSHA recorded",
+      "correction": "freeze and generation code_sha256 already record exact baseline; future patch must add applied patch provenance."
+    },
+    {
+      "claim": "near minimum0.15m cannot cover0.075..0.10m",
+      "correction": "Reset distance alone does not preclude trajectory coverage; measure actual distribution before claiming an uncovered interval."
+    }
+  ],
+  "one_change": {
+    "selected": "existing phase-bridge-v1 transition practice only",
+    "new_change_applied": false,
+    "application_stage_count": 5036,
+    "application_count_in_frozen_policy": 0,
+    "keep": "25percentzero/12.5percentnear/62.5percentfull; actor49/optimizer/PPO/8kg/terrain/formalmission unchanged"
+  },
+  "falsifier": "On first completed post5036 full-sweep (expected5500), deterministic full missions still exhibit >=2s near-goal approach/brake stagnation and no supported stop; split kind and brake-entry history in completed learning-window analysis. Near practice success alone cannot validate formal improvement.",
+  "evaluation_budget": {
+    "new_gpu_diagnostic_jobs": 0,
+    "review_next_event_only": true,
+    "first_post_application_boundary": 5500,
+    "formal_missions": 4,
+    "full_timeseries": true,
+    "continuous_video_required_for_promotion": true,
+    "periodic_monitoring": false,
+    "wait_for_boundary": false
+  },
+  "actual_actions": {
+    "gpu_restart": false,
+    "code_change": false,
+    "training_setting_change": false,
+    "promotion": false,
+    "hold_preserved": true,
+    "human_stop_observed": false,
+    "runtime_at_review": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u5036-1791083320798602100",
+    "runtime_status": "awaiting_correction",
+    "runtime_control": {
+      "action": "repair",
+      "requested_at": "2026-10-04T12:35:19+09:00"
+    },
+    "training_resume_owner": "Current human hardware-tuning conductor; this event does not release the operation_hold"
+  },
+  "evidence": {
+    "ready_files_verified": 86,
+    "samples_by_trial": [
+      1700,
+      475,
+      488,
+      534
+    ],
+    "mission_contract": "corner-5to8-v1",
+    "terrain_contract": "mixed-natural-initial-v3",
+    "checkpoint_verification": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_4500\\operator-review\\opus-counter\\20261004-124136-1791085296682815800\\checkpoint-verification.json",
+    "visual_review": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_4500\\operator-review\\opus-counter\\20261004-124136-1791085296682815800\\visual-review.json",
+    "training_window_hash": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_4500\\operator-review\\opus-counter\\20261004-124136-1791085296682815800\\training-window-verification.json"
+  },
+  "trainlog": "No applied learning change in this event; no startup/progress/review-only entry",
+  "devlog": "No repository implementation or independent document change in this event",
+  "completed_at": "2026-10-04T12:49:13.918419+09:00"
+}
