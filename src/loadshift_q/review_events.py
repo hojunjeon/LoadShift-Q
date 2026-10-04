@@ -36,6 +36,7 @@ def enqueue(base):
         write_json(path,dict(kind='ready-review',event_id=event_id,thread_id=config['thread_id'],
                             ready_sha256=ready_sha,evidence=str(base),stage=report['level']+1,
                             completed_updates=report['completed_updates'],status='queued',
+                            required_counter_effort=(config.get('counter_authorization') or {}).get('effort','high'),
                             result_path=str(OUTBOX/f'{event_id}.result.json')))
     if config.get('enabled'):launch(path)
     return path
@@ -102,6 +103,9 @@ def process(path):
                      and (config.get('enabled') or (read_json(p) or {}).get('kind')=='transport-probe')]
             if not pending:return
             for event_path in pending:
+                # The operator may pause dispatch during an authorized repair/benchmark after this batch was selected.
+                config=read_json(CONFIG) or {}
+                if not config.get('enabled') and (read_json(event_path) or {}).get('kind')!='transport-probe':return
                 event=read_json(event_path)
                 uuid.UUID(event['thread_id'])
                 if event['kind'] not in ('transport-probe','ready-review','recovery-handoff'):raise ValueError('Unknown event kind')

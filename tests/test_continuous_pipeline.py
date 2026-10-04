@@ -711,6 +711,26 @@ def test_r5_train_checkpoint_accepts_only_the_official_teacher(workflow,tmp_path
     run_cli(workflow,monkeypatch,"train","--run",str(tmp_path/"runs/delivery/fresh2"),"--checkpoint",str(teacher))
     assert [(s["level"],s["start_completed"],s["migration"],s["stage_entry"],s["source"],s["pretrained"]) for s in seen]==[(0,None,None,None,teacher,True)]
 
+def test_same_policy_hardware_benchmark_is_finite_experiment_only(workflow,tmp_path,monkeypatch):
+    pt=tmp_path/'durable.pt'
+    infos=dict(schema=SCHEMA,counter_scope='stage',completed_updates=5111,level=1,cargo_mass=8.,mission_distance=8.,master_seed=7,next_episode=901,
+               learning_strategy={'version':'phase-bridge-v1'})
+    torch.save({'iter':5111,'infos':infos},pt);teacher_file(workflow,tmp_path,monkeypatch);unlocked_curriculum(tmp_path,1)
+    seen=[];recording_train(workflow,monkeypatch,seen)
+    for extra,folder in (([],tmp_path/'runs/experiments/no-limit'),(['--smoke-updates','8'],tmp_path/'runs/delivery/invalid')):
+        with pytest.raises(SystemExit):run_cli(workflow,monkeypatch,'train','--run',str(folder),'--benchmark-checkpoint',str(pt),*extra)
+    assert seen==[]
+    run_cli(workflow,monkeypatch,'train','--run',str(tmp_path/'runs/experiments/finite'),'--benchmark-checkpoint',str(pt),'--smoke-updates','8','--num-envs','16384')
+    actual=seen[0]
+    assert (actual['start_completed'],actual['seed'],actual['episode_start'],actual['level'],actual['cargo_mass'],actual['distance'])==(5111,7,901,1,8.,8.)
+    assert actual['source']==pt and not actual['pretrained'] and actual['schedule'].smoke
+    assert actual['learning_strategy']=='phase-bridge-v1' and actual['num_envs']==16384
+    assert actual['folder'].is_relative_to(tmp_path/'runs/experiments')
+    assert not (tmp_path/'runs/delivery/active-run.json').exists()
+    with pytest.raises(ValueError):workflow.benchmark_metadata({**infos,'smoke':True})
+    with pytest.raises(ValueError):workflow.benchmark_metadata({**infos,'live_preview':True})
+
+
 def test_r7_standalone_evaluation_of_a_frozen_checkpoint_writes_its_canonical_directory_and_verifies(workflow,tmp_path,monkeypatch,capsys):
     monkeypatch.setattr(workflow,"run_trial",fake_trial_factory(workflow));teacher_file(workflow,tmp_path,monkeypatch)
     run,pt,freeze_path=frozen_checkpoint(tmp_path,10000,1);elsewhere=tmp_path/"runs/delivery/re-eval"

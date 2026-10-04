@@ -80,3 +80,9 @@ logs/                                      로그, Git 제외
 - 최신 사용자 지시: **실시간 학습 GUI를 띄우지 않고 백그라운드 GPU로 학습한다.** train/continue/correct/resume을 Detach로 실행하되 `--gui`를 넣지 않는다. 매500 동결정책의 기존 full-sweep 영상은 숨겨진 실제GPU renderer로 생성한다. 이전 nativeGUI 표시·첫nativeframe 요구를 이 지시로 대체하고, 첫 실제 PPO 완료·GPU/PID·로드 보존·headless 상태를 확인한다.
 - `phase-bridge-v1`: actor49/critic/PPO12288/8kg/물리/정식5~8m/맵·성공 기준은 유지한다. 훈련 reset은25%0m·12.5%near(.15/.3/.5m 균등)·62.5%full이다. near방위는mapseed에서world/kind별 전방위로 생성해batch마다고정하며,5종실제goal의mesh높이를측정·cache한다. 실제episode거리로기한을계산한다. near/0m는정식성공·지형승급근거에합산하지않는다. 체크포인트의version을continue/resume에서상속한다.
 - 500 관리자는 읽기전용 near/lower stagnation·tilt·late-stop 분류와 성공 obs49/action12 교사후보를 참고한다. 이것은gate나학습보상이아니다. 신규critic/teacherloss/명령의미/actor관측 변경은 지금미적용이며,새500실패에서단일교정으로근거를검토한다. 사용자만중단하며운영실패에는repair저장→교정→재개를쓴다.
+
+## 2026-10-04 하드웨어 조정과 Opus max 추가 승인
+
+사용자는 RAM·VRAM·GPU 효율에 맞춘 실제 파라미터 조정과 학습 중 claude -p Opus5.5 max 활용을 승인했다. 같은 정책의 유한 하드웨어 실험은 runs/experiments/ 아래에만 두고 운영 정책·optimizer·count·seed·episode를 보존한다. 새500 READY는 event에 max effort를 고정하며, 이미 생성된 high 이벤트·진행 검토는 원래 조건을 유지한다.
+
+review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tuning인 동안 현재 READY 컨트롤러는 시작한 읽기 검토·게시를 완료할 수 있지만 GPU 재시작·학습 설정 수정을 추가로 실행하지 않는다. 현재 사용자 요청을 처리하는 총괄이 repair 저장→유한 순차 벤치마크→측정으로 선정한 profile-change→동일 단계 headless continue를 책임지고 hold를 해제한다. READY 큐와 지속 counter 승인은 유지한다.

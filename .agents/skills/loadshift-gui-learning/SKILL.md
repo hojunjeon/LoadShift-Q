@@ -53,3 +53,5 @@ Publication is artifacts/training/<session_id>/stage_S/model_N/. Stable session_
 2026-10-03 인간의 지속 호출이 활성화됐다: 중단 전까지 모든 이후500n 심사에 opus-counter를 적용한다. review-dispatch.json의 유효한 counter_authorization이 활성인 동안은 기본 단독 규칙을 적용하지 않는다. 교정/재개/승급 후에도 유지하며 인간 중단 때만 종료한다. Artifact 영수증은 정확한 Opus5.5/high/READY와 synthesis를 검증해야 완료다.
 
 Latest human override2026-10-04: background GPU learning without a visible realtime GUI. Do not pass --gui to learning restart. Keep native hidden-renderer500 full-sweep videos. Verify completed PPO/GPU/PID and exact startup preservation instead of a visible training frame. phase-bridge-v1 and joint design are authoritative in AGENTS.md.
+
+Latest human hardware/max authorization2026-10-04: measured compute-capacity profile changes may be applied with --profile-change, preserving policy/optimizer/count/seed/episode. Keep learning algorithm and mission invariants. Newly created500 READY events pin Opus5.5 max; legacy queued/in-flight high events retain high. One counter supplies both adversarial review and causal learning advice, no extra agents or heartbeat.

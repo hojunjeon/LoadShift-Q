@@ -79,6 +79,16 @@ def profile_matches(saved,current,change=None):
     change=change or {}
     return change.get("from_profile_sha256")==saved and change.get("to_profile_sha256")==current
 
+
+def benchmark_metadata(infos):
+    """Same-policy finite experiment metadata; these updates can never seed a production continuation."""
+    if infos.get('schema')!=SCHEMA or infos.get('smoke') or infos.get('live_preview'):
+        raise ValueError('Benchmark source must be a durable current-schema production checkpoint')
+    return dict(start_completed=stage_counter(infos)["stage_updates"],level=infos['level'],
+                cargo_mass=infos['cargo_mass'],distance=infos['mission_distance'],seed=infos['master_seed'],
+                episode_start=infos['next_episode'],rollback=infos.get('rollback'),
+                learning_strategy=(infos.get('learning_strategy') or {}).get('version','legacy-goal0m-v1'))
+
 def provenance_drift():
     """Files whose on-disk hash differs now from what this process started with (empty when nothing changed)."""
     now=disk_provenance();was=provenance();drift={}
@@ -1738,6 +1748,7 @@ def _main():
     p.add_argument("--learning-rate",type=float,default=None,help="Must match the frozen project profile")
     p.add_argument("--learning-strategy",choices=("legacy-goal0m-v1","phase-bridge-v1"),help="Versioned training-only sampler; continuation inherits the saved strategy")
     p.add_argument("--num-envs",type=int,help="Benchmark override, allowed only with --smoke-updates")
+    p.add_argument("--benchmark-checkpoint",type=Path,help="Finite train smoke under runs/experiments only: compare hardware with one durable policy/optimizer, never a production training source")
     p.add_argument("--profile-change",dest="profile_change_request",help="continue/correct only: the user's instruction that changed configs/gui_learning.json; the restart records it with both hashes")
     p.add_argument("--scope",choices=("auto",CURRENT_STAGE,FULL_SWEEP,"both"),default="auto",help="evaluate: evidence scope; auto is what the stage-local count is due for")
     p.add_argument("--legacy-stage-updates",type=int,help="Explicit stage-local count for a legacy later-stage checkpoint whose saved count may include earlier stages")
@@ -1784,6 +1795,16 @@ def _main():
     requested_level=args.level is not None or args.stage is not None
     if args.stage is not None and args.level is not None and args.stage!=args.level+1:p.error("stage and level disagree")
     args.level=args.stage-1 if args.stage is not None else (args.level or 0)
+    if args.benchmark_checkpoint:
+        if args.mode!='train' or args.smoke_updates<=0 or args.checkpoint:p.error('benchmark-checkpoint requires finite train smoke without --checkpoint')
+        try:args.run.resolve().relative_to((ROOT/'runs/experiments').resolve())
+        except ValueError:p.error('benchmark-checkpoint output must stay under runs/experiments')
+        args.checkpoint=resolve_path(args.benchmark_checkpoint)
+        import torch
+        try:metadata=benchmark_metadata(torch.load(args.checkpoint,map_location='cpu',weights_only=True).get('infos') or {})
+        except (ValueError,KeyError) as exc:p.error(str(exc))
+        if requested_level and args.level!=metadata['level']:p.error('Benchmark must keep the checkpoint stage')
+        for key,value in metadata.items():setattr(args,key,value)
     if args.mode=="train" and ((args.run/"state.json").exists() or (args.run/"run.json").exists()):p.error("Run already contains state; use resume/correct or a fresh run")
     if not (0<args.cargo_mass<float('inf') and 0<args.distance<float('inf') and 0<args.learning_rate<=.001) or args.smoke_updates<0:p.error("finite positive mass/distance and learning rate <=0.001 required")
     if args.mode in ("stop","repair"):
@@ -1833,7 +1854,7 @@ def _main():
     try:gpu_lock.acquire(timeout=0)
     except Timeout:p.error("Another delivery GPU run is active; wait for its handoff or a human stop")
     pretrained=setup()
-    if args.mode=="train" and args.checkpoint and digest(args.checkpoint)!=digest(pretrained):
+    if args.mode=="train" and args.checkpoint and digest(args.checkpoint)!=digest(pretrained) and not args.benchmark_checkpoint:
         p.error("train --checkpoint accepts only the official teacher; resume a delivery policy with continue, correct or resume (they keep its stage-local count, lineage and the human-stop gate)")
     if args.mode=="baseline":
         evaluate(args,pretrained,args.run,True,True,scope="baseline")

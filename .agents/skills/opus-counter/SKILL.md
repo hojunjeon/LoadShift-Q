@@ -1,6 +1,6 @@
 ---
 name: opus-counter
-description: "오푸스카운터. 사용자가 명시적으로 실행을 요청한 LoadShift-Q 500n 심사에만 Claude Opus 5.5 high의 적대적 검토를 추가하고 Codex가 의견을 종합한다. 기본 운영은 Codex 단독이다."
+description: "오푸스카운터. 인간이 승인한 LoadShift-Q 500n 심사에 Claude Opus 5.5의 읽기 전용 적대 검토를 추가하고 Codex가 종합한다. 이벤트에 고정한 high 또는 max를 사용하며 기본은 단독 운영이다."
 ---
 
 # 오푸스카운터
@@ -19,3 +19,11 @@ LoadShift-Q의 AGENTS.md와 loadshift-gui-learning 계약을 따른다. 완료50
 
 
 지속 모드의 실행 경로는 scripts/gui_learning.ps1 -Mode Artifact다. [모드/영수증 검증](scripts/review_mode.py)은 단독 결과·다른 모델·다른 READY의 Opus 결과를 거부한다. 영수증에는 review_mode, opus_execution_path, opus_review_path, synthesis_path가 필요하다. 검토 실패/누락은 pending_opus로 남기고 단독으로 우회하지 않는다. 인간의 학습 stop은 OS 프로세스 종료 이벤트에서 모드 종료를 기록한다. 하트비트/학습 감시 루프는 쓰지 않는다.
+
+## 2026-10-04 인간의 max 및 하드웨어 최적화 승인
+
+사용자가 RAM·VRAM·GPU 효율 조정과 학습 중 `claude -p` Opus5.5 max의 추가 활용을 승인했다. 새 READY 이벤트는 `required_counter_effort=max`를 고정하고, 실행기는 `--effort max`를 전달한다. 과거 생성된 이벤트와 이미 시작한 high 검토는 원래 조건을 유지한다. 모델은 정확히 `claude-opus-5-5`이며 하나의 읽기 전용 counter가 학습 전략 자문도 맡는다. 추가 에이전트나 주기적 실행은 만들지 않는다.
+
+Opus는 joint design과 실제 적용 count/strategy, 완료 학습 진단, 전체거리 실패를 연결해 이전 교정의 효과를 검토한다. 수정안은 인과 가설·측정 가능한 예상·반증 조건·최소 평가 근거·부작용을 포함한다. Codex가 하나의 근거 있는 수정부터 적용한다. LLM이 임의 관절각을 교사 라벨로 만들거나 제안을 곧바로 학습에 주입하지 않는다. 하드웨어 설정은 같은 정책의 실제 처리량·NVIDIA 전체 VRAM·RAM과 맵 생성/영상 구간 비용으로 결정한다. 보상·LR·clip·entropy를 메모리를 채우기 위해 바꾸지 않는다.
+
+max는 `stream-json`으로 실행하며 출력 한도64000을 둔다. 부분 출력/비공개 thinking은 의견이나 성공 영수증으로 사용하지 않는다. 최종 result의 정상 종료·정확한 modelUsage·JSON·READY SHA·결과 SHA와 이벤트 effort를 모두 검증한다. max 이벤트에 high 영수증을 넣을 수 없다. 원문 로그는 Git 제외 `logs/operator/`에만 둔다.

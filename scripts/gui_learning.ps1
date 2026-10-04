@@ -538,6 +538,12 @@ if ($Mode -eq 'Artifact') {
     if (-not $ReviewThread -or -not $EventPath) { throw 'Artifact mode requires ReviewThread and EventPath' }
     $event = Get-Content -LiteralPath $EventPath -Raw -Encoding UTF8 | ConvertFrom-Json
     if ($event.kind -notin @('transport-probe','ready-review','recovery-handoff') -or $event.thread_id -ne $ReviewThread) { throw 'Event kind/thread mismatch' }
+    if ($event.kind -ne 'transport-probe') {
+        $dispatch = Get-Content -LiteralPath (Join-Path $ProjectRoot 'runs/delivery/review-dispatch.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($dispatch.operation_hold.status -eq 'active') {
+            throw 'Artifact dispatch held by the current human-authorized hardware operation; queue remains pending'
+        }
+    }
     # The desktop owns its conversation writer even while idle. Use the existing single controller,
     # ephemeral (no second saved chat), with durable project/event state instead of stealing that writer.
     $Arguments = $Arguments[0..($Arguments.Count-2)] + @('--ephemeral', '-')
@@ -554,13 +560,14 @@ Verify this exact event's READY/freeze/checkpoint/files SHA and corner-5to8-v1 m
 Publish every completed500 under the stable session archive, preserving original bytes/SHA; record applied changes in Trainlog and implementations in devlog; related files only, branch check before Git mutations, push/remote SHA. Then write the result JSON to the event's result_path with event_id, ready_sha256, decision (maintain/correct/promote), reason and evidence, and return. If video could not be fully checked, maintain with explicit pending_visual status; never fabricate a pass. No training polling or boundary waiting. The next READY event executes this controller again with the durable project state.
 "@
         $modeTool=Join-Path $ProjectRoot '.agents/skills/opus-counter/scripts/review_mode.py'
-        $selection=& (Join-Path $ProjectRoot 'vendor/IsaacLab/.venv/Scripts/python.exe') -X utf8 $modeTool --project $ProjectRoot select
+        $selection=& (Join-Path $ProjectRoot 'vendor/IsaacLab/.venv/Scripts/python.exe') -X utf8 $modeTool --project $ProjectRoot select --event $EventPath
         if ($LASTEXITCODE -ne 0) { throw 'Could not resolve authorized review mode' }
         $RequiredReviewMode=($selection | ConvertFrom-Json).review_mode
+        $RequiredCounterEffort=($selection | ConvertFrom-Json).counter_effort
         if ($RequiredReviewMode -eq 'opus-counter') {
             $Instruction += @"
 
-REQUIRED REVIEW MODE: opus-counter. The human explicitly authorized EVERY future500n promotion review until their stop. Read .agents/skills/opus-counter/SKILL.md. Record Codex's independent initial assessment before creating exactly one read-only Claude Opus5.5 high counter agent with that skill's scripts/run_counter.py --project $ProjectRoot --evidence <this exact event evidence>. Existing Claude login, pinned claude-opus-5-5, --effort high, no substitute/fallback and no additional agents. Opus actively proposes elimination of verified failure mechanisms; never drop failures or weaken the terrain/mission/8kg/success contract. Validate the actual modelUsage and completed Opus output, compare both opinions, record accept/modify/reject reasons in synthesis.json, then make and implement the final maintain/correct/promote decision. Video incompleteness forbids promotion but does not excuse delaying a verified critical correction. Preserve policy/optimizer/count and all project invariants.
+REQUIRED REVIEW MODE: opus-counter. The human explicitly authorized EVERY future500n promotion review until their stop, and now permits Opus5.5 max learning advice. Read .agents/skills/opus-counter/SKILL.md. Record Codex's independent initial assessment before creating exactly one read-only Claude Opus5.5 $RequiredCounterEffort counter agent with that skill's scripts/run_counter.py --project $ProjectRoot --evidence <this exact event evidence> --effort $RequiredCounterEffort. Existing Claude login, pinned claude-opus-5-5, no substitute/fallback and no additional agents. This effort is pinned to the READY event: legacy events retain high; new authorized events use max. Opus actively proposes elimination of verified failure mechanisms and tests the previous correction's effects against its actual strategy/application count; never drop failures or weaken the terrain/mission/8kg/success contract. Validate actual modelUsage and completed Opus output, compare both opinions, record accept/modify/reject reasons and one-change/falsifier/evaluation-budget in synthesis.json, then make and implement the final maintain/correct/promote decision. Video incompleteness forbids promotion but does not excuse delaying a verified critical correction. Preserve policy/optimizer/count and all project invariants. Apply hardware changes only from measured phase throughput/memory under explicit human authorization; never tune LR/clip/entropy just to fill memory.
 The final event result JSON MUST include review_mode="opus-counter", opus_execution_path, opus_review_path and synthesis_path, all under this frozen policy's operator-review/opus-counter/. Both execution and synthesis must carry the exact event ready_sha256; synthesis.decision must match the final decision. Publish these records with byte/SHA verification. Missing/unavailable/wrong-model Opus output means pending_opus, no solo fallback or promotion, and this event remains pending for a complete review. The standing authorization survives repairs and stage promotions; it ends only on the human's explicit counter/solo/learning stop. No periodic model monitoring.
 "@
         }
@@ -579,10 +586,10 @@ LATEST HUMAN OPERATING INSTRUCTION (2026-10-04): learning runs in the background
 }
 $RunRoot = Join-Path $ProjectRoot 'runs\delivery'
 $Evidence = @{ mode = $Mode; requested_run = $Run; model = 'gpt-6.1-sol'; reasoning = 'high'; service_tier = 'default'; sandbox = 'danger-full-access' }
-if ($Mode -eq 'Artifact') { $Evidence.review_thread=$ReviewThread; $Evidence.event_path=$EventPath; $Evidence.required_review_mode=$RequiredReviewMode }
+if ($Mode -eq 'Artifact') { $Evidence.review_thread=$ReviewThread; $Evidence.event_path=$EventPath; $Evidence.required_review_mode=$RequiredReviewMode; $Evidence.required_counter_effort=$RequiredCounterEffort }
 $script:TurnResult = $null
 Invoke-ControllerTurn -RunRoot $RunRoot -LogRoot (Join-Path $ProjectRoot 'logs\controllers') -Exe $CodexExe -ControllerArguments $Arguments -Prompt $Instruction -Cwd $ProjectRoot -GraceSeconds $TurnGraceSeconds -Evidence $Evidence
 if ($Mode -eq 'Artifact' -and $event.kind -eq 'ready-review' -and $RequiredReviewMode -eq 'opus-counter') {
-    & (Join-Path $ProjectRoot 'vendor/IsaacLab/.venv/Scripts/python.exe') -X utf8 (Join-Path $ProjectRoot '.agents/skills/opus-counter/scripts/review_mode.py') --project $ProjectRoot verify --event $EventPath --required-mode $RequiredReviewMode
+    & (Join-Path $ProjectRoot 'vendor/IsaacLab/.venv/Scripts/python.exe') -X utf8 (Join-Path $ProjectRoot '.agents/skills/opus-counter/scripts/review_mode.py') --project $ProjectRoot verify --event $EventPath --required-mode $RequiredReviewMode --required-effort $RequiredCounterEffort
     if ($LASTEXITCODE -ne 0) { throw 'Required Opus counter receipt is incomplete; event must stay queued' }
 }
