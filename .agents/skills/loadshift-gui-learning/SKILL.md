@@ -33,7 +33,7 @@ Every complete500 full-sweep READY enqueues a durable event and starts the exist
 
 ## Fixed contract
 
-Actual selectedGPUenv(default0), same_training_state=true, separate_physics=false, policy_replay=false and ViewerPID=learnerPID. NoCPU replay asGUI. Physics5ms/control20ms/49inputs. Frozen8192/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256; verifyvalues/SHA and don't retune.
+Actual selectedGPUenv(default0), same_training_state=true, separate_physics=false, policy_replay=false and ViewerPID=learnerPID. NoCPU replay asGUI. Physics5ms/control20ms/49inputs. Frozen12288/rollout32/epochs4/minibatches4/LR.0001fixed/clip.1/entropy.001/CPU8/nconmax64/njmax256; verifyvalues/SHA and don't retune.
 
 Corner start, uniformly sampled5..8m horizontal straight-line distance; brightyellow radius.25m72segment4px destinationring. Full5..8m approach+>=3feet supportedstop.5s within(8+1.5*(stage-1))*(actual_distance/2)s. Then legsfolded, circle.25m, realquaternion/pad-bottom-centre groundclearance<=10cm(-.5cmnumericaltolerance), lowvelocity/<=10deg posture, stable1s/cargo retained. belly-near-ground-v2/heightrewardtarget8cm; physicalcontactoptional.25%arrived0mpractice isnot5..8m success. The8s budget excludeslowering/hold. Don't reinterpret old evidence as anewcontract.
 
@@ -51,3 +51,5 @@ Publication is artifacts/training/<session_id>/stage_S/model_N/. Stable session_
 기본은 총괄 단독이다. 사람이 `오푸스카운터`를 요청한 심사에만 ../opus-counter/SKILL.md를 적용해 Opus5.5/high 읽기 전용 적대 검토 하나를 추가한다. Opus의 실패 원인 제거 수정안을 총괄의 독립 의견과 종합하고 적용/최종판정을 총괄이 담당한다. 이후500n 반복 적용은 사람이 범위를 명시한 경우에만 허용한다.
 
 2026-10-03 인간의 지속 호출이 활성화됐다: 중단 전까지 모든 이후500n 심사에 opus-counter를 적용한다. review-dispatch.json의 유효한 counter_authorization이 활성인 동안은 기본 단독 규칙을 적용하지 않는다. 교정/재개/승급 후에도 유지하며 인간 중단 때만 종료한다. Artifact 영수증은 정확한 Opus5.5/high/READY와 synthesis를 검증해야 완료다.
+
+Latest human override2026-10-04: background GPU learning without a visible realtime GUI. Do not pass --gui to learning restart. Keep native hidden-renderer500 full-sweep videos. Verify completed PPO/GPU/PID and exact startup preservation instead of a visible training frame. phase-bridge-v1 and joint design are authoritative in AGENTS.md.

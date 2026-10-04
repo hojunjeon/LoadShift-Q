@@ -30,6 +30,18 @@ def test_approach_command_does_not_stall_before_brake():
         assert command[5,0]<command[6,0], 'retain deceleration from the full approach'
 
 
+def test_joint_design_keeps_the_existing_near_command_contract():
+    from loadshift_q.mission_speed import goal_velocity
+    distance=torch.tensor([.075749464,.049])
+    angle=torch.full_like(distance,1.97715)
+    local=torch.stack((distance*angle.cos(),distance*angle.sin()),1)
+    command=goal_velocity(local,distance,1)
+    assert torch.allclose(command[0],torch.tensor([-.079052,.183714,.002996]),atol=2.e-5), 'learn the existing command instead of changing its meaning'
+    assert command[1].norm()==0, 'unchanged5cm stop inside7.5cm brake'
+
+
+
+
 def test_brake_margin_uses_shared_command_and_preserves_lowering_stop():
     n=2;cmd=NS(vel_command_b=torch.zeros(n,3));zero=torch.zeros(n)
     d=NS(root_link_pos_w=NS(torch=torch.zeros(n,3)),root_link_quat_w=NS(torch=torch.tensor([[1.,0.,0.,0.]]*n)),root_lin_vel_w=NS(torch=torch.zeros(n,3)))

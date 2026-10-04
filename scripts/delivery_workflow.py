@@ -184,6 +184,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     # behaves like an evidence world (no replay stage, no 25 % near-goal sample, no deferral) but is shown, not recorded.
     preview=bool(getattr(args,"preview",False))
     cfg.seed=seed;cfg.level=args.level;cfg.gui_training=bool(args.gui or getattr(args,"viewer",False))
+    cfg.bridge_practice=getattr(args,"learning_strategy",None)=="phase-bridge-v1" and record_dir is None and not preview
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
@@ -762,12 +763,32 @@ class EpisodeEnv:
             cfg=self.env.cfg
             if cfg.goal_heading is None:raise RuntimeError("Restarting worlds need the batch route heading; refusing random goal directions")
             goals=self.env.goal[:,:2];distance=self.env.episode_distance
-            start=goals-goal_offsets(distance,cfg.goal_heading)
+            existing_offsets=goal_offsets(distance,cfg.goal_heading)
+            if getattr(cfg,"bridge_practice",False):
+                near=self.env.episode_sample_kind==2
+                existing_offsets=torch.where(near[:,None],self.env.transition_goal_offsets[self.env.episode_transition_index.clamp_min(0),torch.arange(len(goals),device=self.env.device)],existing_offsets)
+            start=goals-existing_offsets
             route=goal_offsets(torch.full_like(distance,cfg.mission_distance),cfg.goal_heading)
-            both=np.asarray(surface_heights(vertices,faces,torch.cat((start+route,start)).cpu().numpy(),tile_size=(8.,8.)))
-            full,practice=both[:len(goals)],both[len(goals):]
-            self.env.set_restart_ground(full,practice)
-            heights=np.where((distance==DOCK_PRACTICE_DISTANCE).cpu().numpy(),practice,full)
+            points=[start+route,start]
+            if getattr(cfg,"bridge_practice",False):
+                from loadshift_q.learning_strategy import TRANSITION_DISTANCES
+                points.extend(start+offset for offset in self.env.transition_goal_offsets)
+            # Shared tiles repeat goal points: query each exact coordinate once,
+            # then restore the original world order without changing height math.
+            query=torch.cat(points).cpu().numpy()
+            unique,inverse=np.unique(query,axis=0,return_inverse=True)
+            measured=np.asarray(surface_heights(vertices,faces,unique,tile_size=(8.,8.)))[inverse].reshape(len(points),len(goals))
+            full,practice=measured[:2]
+            transition=measured[2:] if len(points)>2 else None
+            if transition is None:
+                self.env.set_restart_ground(full,practice)
+                heights=np.where((distance==DOCK_PRACTICE_DISTANCE).cpu().numpy(),practice,full)
+            else:
+                self.env.set_restart_ground(full,practice,transition)
+                from loadshift_q.learning_strategy import select_ground
+                ids=torch.arange(len(goals),device=self.env.device)
+                heights=select_ground(ids,self.env.episode_sample_kind,self.env.episode_transition_index,
+                    self.env.restart_ground[0],self.env.restart_ground[1],self.env.restart_transition_ground)
         else:heights=surface_heights(vertices,faces,self.env.goal[:,:2].cpu().numpy(),tile_size=(8.,8.))
         self.env.set_goal_ground_height(None,torch.as_tensor(heights,dtype=torch.float32,device=self.env.device))
         self.env._show_goal()
@@ -882,27 +903,36 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     """One recorded full mission of the frozen policy in a single world. Raises on any capture or recording failure."""
     import torch
     import imageio.v2 as imageio
+    import numpy as np
     trial.mkdir(parents=True,exist_ok=False)
     env=EpisodeEnv(local,trial,baseline=baseline,record_dir=trial)
     env.env.completed_updates=getattr(local,"display_completed",0)
     try:
         runner=runner_for(env);load_policy(runner,checkpoint,pretrained)
         policy=runner.get_inference_policy(env.device)
-        rows=[];env.env.camera_mode="overview"
+        rows=[];teacher_obs=[];teacher_actions=[];teacher_applied=[];env.env.camera_mode="overview"
         with torch.inference_mode():
             for step in range(env.max_episode_length if local.distance>=5. else MISSION_STEPS):
                 if env.env.stop_requested or (abort is not None and abort()):raise KeyboardInterrupt("Stop requested during evidence generation")
-                obs=env.get_observations(); result=env.step(policy(obs))
+                obs=env.get_observations();action=policy(obs)
+                if not baseline:
+                    teacher_obs.append(obs["policy"][0].detach().cpu().numpy().copy())
+                    teacher_actions.append(action[0].detach().cpu().numpy().copy())
+                result=env.step(action)
+                if not baseline:teacher_applied.append(env.env.action_manager.action[0].detach().cpu().numpy().copy())
                 snapshot=env.history[-1] if bool(result[2][0]) else env.env.snapshot()
                 if hasattr(env,'terrain_vertices') and snapshot.get('belly_bottom_position'):
                     from loadshift_q.terrain_lookup import surface_heights
                     import numpy as np
                     points=np.asarray([snapshot['belly_bottom_position'],*snapshot.get('foot_positions_w',[])])
-                    heights=[]
-                    for point in points:
-                        try:height=float(surface_heights(env.terrain_vertices,env.terrain_faces,point[None,:2],tile_size=(8.,8.))[0])
-                        except ValueError:height=None  # actual void/outside mesh, never fake a ground height
-                        heights.append(height)
+                    try:
+                        heights=surface_heights(env.terrain_vertices,env.terrain_faces,points[:,:2],tile_size=(8.,8.)).tolist()
+                    except ValueError:
+                        heights=[]
+                        for point in points:
+                            try:height=float(surface_heights(env.terrain_vertices,env.terrain_faces,point[None,:2],tile_size=(8.,8.))[0])
+                            except ValueError:height=None  # actual void/outside mesh, never fake a ground height
+                            heights.append(height)
                     snapshot['belly_local_ground_m']=heights[0]
                     snapshot['belly_clearance_local_m']=None if heights[0] is None else float(points[0,2]-heights[0])
                     snapshot['foot_local_ground_m']=heights[1:]
@@ -930,11 +960,23 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
+    from loadshift_q.learning_diagnostics import diagnose_mission
+    record['learning_diagnostics']=diagnose_mission(rows,record)
     if not recording["complete"]:
         # A resized, substituted or short clip can never certify anything and must not get a READY marker: keep it as a partial, retry later.
         write_json(trial/"recording-incomplete.json",recording)
         raise RuntimeError("Recording incomplete (kept as a partial, retried later): "+json.dumps({key:recording[key] for key in
             ("frames_resized","frames_missing","source_sizes","frames_expected","frames_in_video","video_size_ok","window")}))
+    if teacher_obs and record["success"]:
+        data_path=trial/"teacher-trajectory.npz"
+        np.savez_compressed(data_path,actor_observation=np.asarray(teacher_obs,dtype=np.float32),
+            raw_policy_action=np.asarray(teacher_actions,dtype=np.float32),applied_normalized_action=np.asarray(teacher_applied,dtype=np.float32),
+            measured_time_s=np.asarray([r['time_s'] for r in rows],dtype=np.float64))
+        write_json(trial/"teacher-trajectory.json",dict(schema="actor49-action12-trajectory-v1",checkpoint_sha256=digest(checkpoint),
+            samples=len(teacher_obs),actor_observation_dim=int(teacher_obs[0].shape[0]),action_dim=int(teacher_actions[0].shape[0]),
+            control_dt=.02,actor_observation_normalization=False,deterministic_policy=True,mission_distance=record["mission_distance"],
+            passed_numeric_contract=record["success"],visual_review="pending",dataset=data_path.name,dataset_sha256=digest(data_path)))
+        record["teacher_trajectory"]={"path":data_path.relative_to(trial.parent).as_posix(),"sha256":digest(data_path),"numeric_success":record["success"]}
     labeled=annotate_video(video,rows,checkpoint,level,seed)
     # Paths are relative to the evidence directory so published copies verify themselves.
     relative=lambda path:path.relative_to(trial.parent).as_posix()
@@ -1055,7 +1097,25 @@ class Trainer:
         self.startup_evidence()
         self.env=EpisodeEnv(args,self.folder)
         self.write_manifest()
-        self.runner=runner_for(self.env,self.folder,args.learning_rate);load_policy(self.runner,self.checkpoint,self.pretrained)
+        self.runner=runner_for(self.env,self.folder,args.learning_rate);loaded=load_policy(self.runner,self.checkpoint,self.pretrained)
+        if not self.pretrained:
+            def tensor_fingerprint(value):
+                import hashlib
+                h=hashlib.sha256()
+                def add(x):
+                    if torch.is_tensor(x):h.update(str(tuple(x.shape)).encode());h.update(str(x.dtype).encode());h.update(x.detach().cpu().contiguous().numpy().tobytes())
+                    elif isinstance(x,dict):
+                        for k in sorted(x,key=str):h.update(str(k).encode());add(x[k])
+                    elif isinstance(x,(list,tuple)):
+                        for v in x:add(v)
+                    else:h.update(repr(x).encode())
+                add(value);return h.hexdigest()
+            restored=self.runner.alg.save()
+            checks={k:tensor_fingerprint(loaded[k])==tensor_fingerprint(restored[k]) for k in ('actor_state_dict','critic_state_dict','optimizer_state_dict')}
+            if not all(checks.values()):raise ValueError('Continuation did not preserve policy/critic/optimizer exactly')
+            write_json(self.folder/'startup-preservation.json',dict(source_checkpoint=str(self.checkpoint),source_sha256=self.source_hash,
+                exact_tensor_and_optimizer_checks=checks,start_completed_updates=args.start_completed,master_seed=args.seed,next_episode=args.episode_start,
+                actor_observation_dim=49,headless=not bool(args.gui),learning_strategy=getattr(args,'learning_strategy',None)))
         teacher=runner_for(self.env);load_policy(teacher,ROOT/"assets/pretrained/anymal-c-flat-official.pt",True)
         teacher.alg.eval_mode();self.env.teacher=teacher.get_inference_policy(self.env.device)
         if self.pretrained:
@@ -1073,13 +1133,23 @@ class Trainer:
             self.render_actual_gui("rollout",capture=True)
 
     def write_manifest(self):
+        from loadshift_q.learning_strategy import strategy_metadata
         args=self.args;fixed=provenance();run=self.folder.resolve()
+        sampling=None
+        if hasattr(self.env.env,'episode_sample_kind'):
+            import torch
+            e=self.env.env
+            public=torch.where(e.episode_sample_kind==1,0,torch.where(e.episode_sample_kind==0,1,e.episode_transition_index+2))
+            sampling=dict(public_episode_kind_counts=torch.bincount(public,minlength=5).cpu().tolist(),
+                kind_order=['full-mission','goal0m','near0.15m','near0.30m','near0.50m'])
         write_json(self.folder/"manifest.json",{"schema":SCHEMA,"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
             "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
+            "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
+            "initial_sampling":sampling,
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "retry_episode":getattr(args,"retry_episode",None),
             "artifact_paths":str(run/"artifact-paths.json"),"evidence_index":str(run/"evidence-index.json"),
@@ -1254,11 +1324,13 @@ class Trainer:
         return self.env.episode
 
     def infos(self,completed):
+        from loadshift_q.learning_strategy import strategy_metadata
         args=self.args;fixed=provenance()
         return {"schema":SCHEMA,"pipeline":PIPELINE,"counter_scope":"stage","completed_updates":completed,"level":args.level,"stage":args.level+1,
             "recovery_attempts":args.recovery_attempts,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,
             "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"next_episode":self.episode()+1,
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
             "boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},"smoke":self.schedule.smoke,
@@ -1664,6 +1736,7 @@ def _main():
     p.add_argument("--smoke-updates",type=int,default=0,help="Verification only; the run ends after N updates and is never promotion evidence")
     p.add_argument("--smoke-boundary",type=int,help="Verification only, needs --smoke-updates: evidence every N updates, a sweep every 2N")
     p.add_argument("--learning-rate",type=float,default=None,help="Must match the frozen project profile")
+    p.add_argument("--learning-strategy",choices=("legacy-goal0m-v1","phase-bridge-v1"),help="Versioned training-only sampler; continuation inherits the saved strategy")
     p.add_argument("--num-envs",type=int,help="Benchmark override, allowed only with --smoke-updates")
     p.add_argument("--profile-change",dest="profile_change_request",help="continue/correct only: the user's instruction that changed configs/gui_learning.json; the restart records it with both hashes")
     p.add_argument("--scope",choices=("auto",CURRENT_STAGE,FULL_SWEEP,"both"),default="auto",help="evaluate: evidence scope; auto is what the stage-local count is due for")
@@ -1773,6 +1846,7 @@ def _main():
         if not requested_level:args.level=infos.get("level",0)
         args.cargo_mass=infos.get("cargo_mass",args.cargo_mass)
         args.distance=infos.get("mission_distance",args.distance)
+        if args.learning_strategy is None:args.learning_strategy=(infos.get("learning_strategy") or {}).get("version","legacy-goal0m-v1")
         if args.diagnostic_distance is not None:
             args.distance=args.diagnostic_distance;args.schedule=Schedule(smoke=True)
         try:completed=stage_counter(infos,args.legacy_stage_updates)["stage_updates"]
@@ -1830,6 +1904,9 @@ def _main():
         lineage=handoff["lineage"]
         args.level=handoff["to_level"];args.checkpoint=resolve_path(handoff["start"]["checkpoint"])
         args.cargo_mass=lineage["cargo_mass"];args.distance=lineage["mission_distance"];args.seed=lineage["master_seed"];args.episode_start=lineage["next_episode"]
+        if args.learning_strategy is None:
+            saved_strategy=torch.load(args.checkpoint,map_location="cpu",weights_only=True).get("infos",{}).get("learning_strategy") or {}
+            args.learning_strategy=saved_strategy.get("version","legacy-goal0m-v1")
         if args.mission_upgrade:
             args.migration={"kind":"mission-contract-upgrade","from_distance":args.distance,"to_range":[5.,mission_maximum]}
             args.distance=mission_maximum
@@ -1862,6 +1939,7 @@ def _main():
         except ValueError as exc:p.error(str(exc))
         if requested_level and args.level!=metadata["level"]:p.error("Correction/continuation cannot change difficulty")
         for key,value in metadata.items():setattr(args,key,value)
+        if args.learning_strategy is None:args.learning_strategy=(infos.get("learning_strategy") or {}).get("version","legacy-goal0m-v1")
         if args.mission_upgrade:
             args.migration={"kind":"mission-contract-upgrade","from_distance":args.distance,"to_range":[5.,mission_maximum]}
             args.distance=mission_maximum

@@ -205,6 +205,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     goal_heading: float | None = None  # baseline: new angle; composite scenes: matches the generated landing patch
     cargo_enabled: bool = True
     evaluation: bool = False
+    bridge_practice: bool = False  # training-only strategy; historical checkpoints default to their original sampler
     docking_required: bool = True
     # Rough batches hold finished worlds in place until every world has finished, then rebuild all maps at once (the workflow
     # sets rough_waiting). False: every reset is native, as on flat ground and in exams.
@@ -287,10 +288,15 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.goal_ground=torch.zeros(self.num_envs,device=self.device)  # real ground height under each destination [m]
         self.rough_waiting=torch.zeros(self.num_envs,device=self.device,dtype=torch.bool)  # set by the workflow after each step
         self.restart_ground=None  # (full-mission, practice) ground under each world's goals on its tile; set by the workflow per batch
+        self.restart_transition_ground=None
         self._initial_reset_done=False
         self.gui_env_index=0  # the one world the camera and the panel show
         self.goal=torch.zeros(self.num_envs,3,device=self.device)
         self.episode_distance=torch.zeros(self.num_envs,device=self.device)
+        self.episode_sample_kind=torch.ones(self.num_envs,dtype=torch.long,device=self.device)
+        self.episode_transition_index=torch.full_like(self.episode_sample_kind,-1)
+        from loadshift_q.learning_strategy import transition_offsets
+        self.transition_goal_offsets=transition_offsets(self.num_envs,self.cfg.seed,self.device) if self.cfg.bridge_practice else None
         self.distance=torch.zeros(self.num_envs,device=self.device)
         self.previous_distance=self.distance.clone()
         self.arrival_steps=torch.zeros(self.num_envs,device=self.device,dtype=torch.long)
@@ -344,9 +350,10 @@ class DeliveryEnv(ManagerBasedRLEnv):
             viewer.renderer.line_width=4.
             viewer.log_lines('loadshift/destination-ring',starts,ends,(1.,1.,0.))
 
-    def set_restart_ground(self,full,practice):
+    def set_restart_ground(self,full,practice,transition=None):
         """Ground [m] under each world's full-mission goal and practice goal on its current tile, for worlds that restart there."""
         self.restart_ground=tuple(torch.as_tensor(h,dtype=self.goal_ground.dtype,device=self.device) for h in (full,practice))
+        self.restart_transition_ground=None if transition is None else torch.as_tensor(transition,dtype=self.goal_ground.dtype,device=self.device)
 
     def set_goal_ground_height(self,indices,height):
         """Real ground height [m] under the destinations of `indices` (None: every world), scalar or one value per world.
@@ -413,7 +420,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             done=self.dock.update(self.dock_sample,self.step_dt,active)
             self.approach.update(self.dock.phase,self.episode_length_buf*self.step_dt)
             # Arrival needs the belly hold AND an on-time approach. A late world plays on to the time-out; nothing aborts it.
-            self.arrival_steps=(done&self.approach.verified(self.cfg.level,self.cfg.mission_distance)).long()*50
+            self.arrival_steps=(done&self.approach.verified(self.cfg.level,getattr(self,'episode_distance',self.cfg.mission_distance))).long()*50
             self.previous_linear_speed=torch.where(active,self.dock_sample["linear_speed"],self.previous_linear_speed)
             # Keep the destination visible in the existing velocity observation while crouching. Erasing it made drift
             # outside the circle unobservable to the 49-input policy. Only a tiny translation correction is allowed.
@@ -473,20 +480,23 @@ class DeliveryEnv(ManagerBasedRLEnv):
         data=self.scene["robot"].data
         self.rough_waiting[env_ids]=False  # a natively reset world runs its episode again
         self.goal[env_ids]=data.root_link_pos_w.torch[env_ids].clone()
-        distance=torch.full((len(env_ids),),self.cfg.mission_distance,device=self.device)
-        if not self.cfg.evaluation:
-            # Training-only near-goal samples teach lowering on every stage (a rough world practises on its tile's central platform);
-            # every exam still walks the full mission. Flat-only practice faded to ~5 % of stage-2 worlds and the lowering decayed.
-            distance=torch.where(torch.rand(len(env_ids),device=self.device)<.25,DOCK_PRACTICE_DISTANCE,distance)
-            if self.cfg.mission_distance>=5. and self.sim.visualizers:
-                distance=torch.where(env_ids==self.gui_env_index,self.cfg.mission_distance,distance)
+        from loadshift_q.learning_strategy import sample_distances
+        shown=self.gui_env_index if self.cfg.mission_distance>=5. and self.sim.visualizers else None
+        distance,kind,near_index=sample_distances(env_ids,self.cfg.mission_distance,evaluation=self.cfg.evaluation,
+            gui_env=shown,enabled=getattr(self.cfg,'bridge_practice',False))
         self.episode_distance[env_ids]=distance
-        self.goal[env_ids,:2]+=goal_offsets(distance,self.cfg.goal_heading)
+        self.episode_sample_kind[env_ids]=kind
+        self.episode_transition_index[env_ids]=near_index
+        offsets=goal_offsets(distance,self.cfg.goal_heading)
+        if getattr(self.cfg,'bridge_practice',False):
+            offsets=torch.where((kind==2)[:,None],self.transition_goal_offsets[near_index.clamp_min(0),env_ids],offsets)
+        self.goal[env_ids,:2]+=offsets
         ground=self.scene.env_origins[env_ids,2]  # the workflow refines rough worlds with set_goal_ground_height
         if deferred and self.restart_ground is not None:
             # A world restarting on its tile redraws a practice or a full mission: the ground the workflow measured under that goal.
             full,practice=self.restart_ground
-            ground=torch.where(distance==DOCK_PRACTICE_DISTANCE,practice[env_ids],full[env_ids])
+            from loadshift_q.learning_strategy import select_ground
+            ground=select_ground(env_ids,kind,near_index,full,practice,self.restart_transition_ground)
         self.goal_ground[env_ids]=ground
         self.goal[env_ids,2]=self.goal_ground[env_ids]+self.goal_marker_lift
         state=self.scene["cargo"].data.default_root_state.torch[env_ids].clone()
@@ -545,7 +555,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
     def snapshots(self,ids):
         if not len(ids):return []
         d=self.scene["robot"].data;g=d.projected_gravity_b.torch
-        fields=dict(time_s=self.episode_length_buf*self.step_dt,mission_distance=self.episode_distance,position=d.root_link_pos_w.torch,goal=self.goal,
+        public_kind=torch.where(self.episode_sample_kind==1,0,torch.where(self.episode_sample_kind==0,1,self.episode_transition_index+2))
+        fields=dict(time_s=self.episode_length_buf*self.step_dt,mission_distance=self.episode_distance,training_sample_kind=self.episode_sample_kind,episode_kind=public_kind,
+            position=d.root_link_pos_w.torch,goal=self.goal,
             distance=self.distance,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
             roll_deg=torch.atan2(-g[:,1],-g[:,2])*180/math.pi,
             pitch_deg=torch.atan2(g[:,0],torch.linalg.vector_norm(g[:,1:],dim=-1))*180/math.pi,
@@ -561,7 +573,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         if contact:fields.update(zip(CONTACT_KEYS,contact))
         fields.update(dock_allowed=self.dock.allowed,dock_holding=self.dock.holding,base_contact_force_n=self.base_contact_force(),
             contact_point_goal_distance_m=self.contact_point_goal_distance(),approach_time_s=self.approach.time_s,
-            approach_deadline_s=torch.full_like(self.approach.time_s,approach_deadline(self.cfg.level,self.cfg.mission_distance)),speed_verified=self.approach.verified(self.cfg.level,self.cfg.mission_distance))
+            approach_deadline_s=(8.+1.5*self.cfg.level)*(self.episode_distance/2.).clamp_min(1.),speed_verified=self.approach.verified(self.cfg.level,self.episode_distance))
         fields.update(self._navigation_telemetry())
         if hasattr(self,'foot_body_ids'):
             feet=d.body_link_pos_w.torch[:,self.foot_body_ids]
@@ -578,13 +590,15 @@ class DeliveryEnv(ManagerBasedRLEnv):
             for key,width in zip(fields,widths):
                 value=row[offset:offset+width] if width>1 else row[offset];offset+=width
                 if key in ("body_contact","unsafe_body_contact","arrived","cargo_lost","docking_verified","dock_allowed","dock_holding","speed_verified","phase_changed","policy_command_valid","goal_heading_valid"):value=bool(value)
-                if key in ("phase_from","phase_to"):value=int(value)
+                if key in ("phase_from","phase_to","episode_kind"):value=int(value)
                 if key in ("goal_heading_world_rad","goal_heading_error_rad","goal_bearing_body_rad","goal_distance_progress_m","goal_distance_progress_m_per_s") and not math.isfinite(value):value=None
                 if key=="policy_command_b" and not sample.get("policy_command_valid",bool(self._telemetry_command_valid[index])):value=None
                 if key=="belly_contact_position" and not all(math.isfinite(v) for v in value):value=None
                 if key in ("contact_point_goal_distance_m","approach_time_s") and not math.isfinite(value):value=None
                 sample[key]=value
             sample["telemetry_schema"]=TELEMETRY_SCHEMA
+            from loadshift_q.learning_strategy import KIND_NAMES
+            sample["training_sample_kind"]=KIND_NAMES[int(sample["training_sample_kind"])]
             sample["dock_phase"]=("approach","brake","lower","hold","done")[int(sample.pop("phase"))]
             if 'foot_positions_w_flat' in sample:
                 flat=sample.pop('foot_positions_w_flat');sample['foot_positions_w']=[flat[j:j+3] for j in range(0,12,3)]
@@ -597,9 +611,12 @@ class DeliveryEnv(ManagerBasedRLEnv):
         return output
 
     def snapshot(self,index=0):
+        from loadshift_q.learning_strategy import KIND_NAMES
         d=self.scene["robot"].data
         g=d.projected_gravity_b.torch[index].tolist()
         sample=dict(time_s=float(self.episode_length_buf[index])*self.step_dt,mission_distance=float(self.episode_distance[index]),
+            training_sample_kind=KIND_NAMES[int(self.episode_sample_kind[index])],
+            episode_kind=0 if int(self.episode_sample_kind[index])==1 else (1 if int(self.episode_sample_kind[index])==0 else int(self.episode_transition_index[index])+2),
             position=d.root_link_pos_w.torch[index].tolist(),goal=self.goal[index].tolist(),
             distance=float(self.distance[index]),speed=float(torch.linalg.vector_norm(d.root_lin_vel_w.torch[index,:2])),
             roll_deg=math.degrees(math.atan2(-g[1],-g[2])),
@@ -611,7 +628,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         sample.update(docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],
             hold_s=float(self.dock.held_s[index]),docking_verified=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),
             touchdown_speed=float(self.dock.touchdown_speed[index]))
-        approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level,self.cfg.mission_distance)
+        approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level,float(self.episode_distance[index]))
         sample.update(approach_time_s=approach if math.isfinite(approach) else None,approach_deadline_s=deadline,speed_verified=approach<=deadline)  # NaN: not stopped, not verified
         if self.dock_sample:
             sample.update({key:float(self.dock_sample[key][index]) for key in ("belly_force_n","belly_clearance_m","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed")})

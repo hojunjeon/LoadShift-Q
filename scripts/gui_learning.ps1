@@ -571,6 +571,12 @@ if ($Mode -eq 'DryRun') {
         stdio = 'files (stdin prompt file, stdout/stderr logs); no pipes'; turn_grace_seconds = $TurnGraceSeconds; skill = $Skill} | ConvertTo-Json -Depth 3
     exit 0
 }
+if ($Mode -eq 'Artifact' -and $event.kind -ne 'transport-probe') {
+    $Instruction += @"
+
+LATEST HUMAN OPERATING INSTRUCTION (2026-10-04): learning runs in the background without a visible realtime GUI. Train/continue/correct/resume through Detach WITHOUT --gui. This supersedes older GUI startup wording above. Keep the exact500n two-round full-sweep videos, captured on the actual GPU in a hidden renderer, and use completed video/metric/integrity artifacts for judgment. Preserve the versioned learning_strategy in checkpoints; phase-bridge-v1 retains25%goal0m,12.5% seeded near-transition practice and62.5%full missions. Practice never counts as formal5..8m success. Refer to the joint Opus5.5 max design document and learning_diagnostics on each500 event. No heartbeat or periodic model polling.
+"@
+}
 $RunRoot = Join-Path $ProjectRoot 'runs\delivery'
 $Evidence = @{ mode = $Mode; requested_run = $Run; model = 'gpt-6.1-sol'; reasoning = 'high'; service_tier = 'default'; sandbox = 'danger-full-access' }
 if ($Mode -eq 'Artifact') { $Evidence.review_thread=$ReviewThread; $Evidence.event_path=$EventPath; $Evidence.required_review_mode=$RequiredReviewMode }

@@ -60,4 +60,6 @@ class ApproachClock:
     def verified(self, level, distance=2.):
         # ponytail: one stage per env instance; mixed-stage worlds would need a per-world deadline tensor.
         # NaN (not stopped yet) compares False.
-        return self.time_s <= approach_deadline(level,distance)
+        import torch
+        deadline=(8.+1.5*level)*(distance/2.).clamp_min(1.) if torch.is_tensor(distance) else approach_deadline(level,distance)
+        return self.time_s <= deadline

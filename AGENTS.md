@@ -73,3 +73,10 @@ logs/                                      로그, Git 제외
 - 사용자는관련산출물의반복커밋·푸시를승인했다. 매Git변경직전git branch --show-current확인,현재checkout에서관련파일만명시stage. reset/강제push/다른작업변경금지. 한글헤더+빈줄+바디,UTF-8메시지파일/git commit -F로줄바꿈보존. push후로컬HEAD/원격브랜치SHA일치를확인한다.
 - pt·영상은artifacts/training의허용경로만추적한다. 100MB초과파일은정확한해당경로에GitLFS적용·업로드확인. 원본바이트를보존하고배포기록JSON을autocrlf로변경하지않는다. 게시실패로학습을포기하지않는다.
 - 변경/새결과가없으면조용히반환하고 실제교정/재시작/완료/복구장애/필요사용자결정만알린다.
+
+## 2026-10-04 사용자 재개·공동 설계 정정
+
+- 사용자가 첨부 연구를 포함해 Opus5.5 max와 공동 설계 후 구현하고 2단계 학습을 이어가도록 지시했다. Claude의 이전 총괄·감시 정지 기록 이후 이번 요청에서는 Codex가 실제 재개·500 READY 이벤트 운영을 담당한다. 공동 판정은 `docs/LEARNING_DESIGN_OPUS_20261004.md`와 `artifacts/verification/opus-learning-strategy-20261004/joint-design.json`을 따른다. 설계 참여 Opus의 실제 모델은 claude-opus-5-5/max로 검증됐다. 기존 지속500 오푸스카운터의high 범위는 유지하며, 이번max 요청을 모든후속심사의effort변경으로 해석하지 않는다.
+- 최신 사용자 지시: **실시간 학습 GUI를 띄우지 않고 백그라운드 GPU로 학습한다.** train/continue/correct/resume을 Detach로 실행하되 `--gui`를 넣지 않는다. 매500 동결정책의 기존 full-sweep 영상은 숨겨진 실제GPU renderer로 생성한다. 이전 nativeGUI 표시·첫nativeframe 요구를 이 지시로 대체하고, 첫 실제 PPO 완료·GPU/PID·로드 보존·headless 상태를 확인한다.
+- `phase-bridge-v1`: actor49/critic/PPO12288/8kg/물리/정식5~8m/맵·성공 기준은 유지한다. 훈련 reset은25%0m·12.5%near(.15/.3/.5m 균등)·62.5%full이다. near방위는mapseed에서world/kind별 전방위로 생성해batch마다고정하며,5종실제goal의mesh높이를측정·cache한다. 실제episode거리로기한을계산한다. near/0m는정식성공·지형승급근거에합산하지않는다. 체크포인트의version을continue/resume에서상속한다.
+- 500 관리자는 읽기전용 near/lower stagnation·tilt·late-stop 분류와 성공 obs49/action12 교사후보를 참고한다. 이것은gate나학습보상이아니다. 신규critic/teacherloss/명령의미/actor관측 변경은 지금미적용이며,새500실패에서단일교정으로근거를검토한다. 사용자만중단하며운영실패에는repair저장→교정→재개를쓴다.

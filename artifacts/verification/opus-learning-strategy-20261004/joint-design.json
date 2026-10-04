@@ -1,0 +1,191 @@
+{
+  "schema": "loadshift-joint-design-v1",
+  "human_request": "첨부한 내용도 판단해서 니가 생각한 최적 학습 방식을 opus5.5max와 함께 설계 후 구현하고500n유지·2단계재개",
+  "latest_human_instruction": "GUI 없이백그라운드GPU학습·매500영상확인",
+  "time": "2026-10-04T12:00:38.347256+09:00",
+  "actual_opus_model": "claude-opus-5-5",
+  "requested_effort": "max",
+  "source_checkpoint": {
+    "runtime": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2658-1791015826633218000",
+    "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u2658-1791015826633218000\\interrupt_5036.pt",
+    "checkpoint_sha256": "dbd3b59fcae98526aebd3e2729a799b20ba323fc1d8b0c44f1551aa966b5fc54",
+    "stage": 2,
+    "completed_updates": 5036,
+    "actor_sha256": "a4ec74f514d8b5ddebbdbdf7bc1e7c0cab2b37e7977a38abc08dfc7f701c3828",
+    "critic_sha256": "ace69ae78e5224a9ec4529cac726e82c9e61dd1eba0de7cf53181113a5eb7b94",
+    "checkpoint_keys": [
+      "actor_state_dict",
+      "critic_state_dict",
+      "optimizer_state_dict",
+      "iter",
+      "infos"
+    ],
+    "source_infos": {
+      "completed_updates": 5036,
+      "stage": 2,
+      "level": 1,
+      "master_seed": 20260930,
+      "next_episode": 3584312,
+      "cargo_mass": 8.0,
+      "profile_sha256": "fa99110ceb371906c2b3cc1f39631e9616afe8f826b71730145ef8d140b294c1",
+      "restored_policy_count": null,
+      "rollback": {
+        "kind": "crash-rollback",
+        "actual_count": 2500,
+        "restored_policy_count": 2393,
+        "lost_policy_updates": 107,
+        "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_2500\\model_2500.pt",
+        "recorded_status": "training",
+        "note": "Weights restart from the durable checkpoint; the completed count stays the last recorded actual count."
+      }
+    },
+    "actor_shapes": {
+      "distribution.std_param": [
+        12
+      ],
+      "mlp.0.weight": [
+        128,
+        49
+      ],
+      "mlp.0.bias": [
+        128
+      ],
+      "mlp.2.weight": [
+        128,
+        128
+      ],
+      "mlp.2.bias": [
+        128
+      ],
+      "mlp.4.weight": [
+        128,
+        128
+      ],
+      "mlp.4.bias": [
+        128
+      ],
+      "mlp.6.weight": [
+        12,
+        128
+      ],
+      "mlp.6.bias": [
+        12
+      ]
+    },
+    "critic_shapes": {
+      "mlp.0.weight": [
+        128,
+        49
+      ],
+      "mlp.0.bias": [
+        128
+      ],
+      "mlp.2.weight": [
+        128,
+        128
+      ],
+      "mlp.2.bias": [
+        128
+      ],
+      "mlp.4.weight": [
+        128,
+        128
+      ],
+      "mlp.4.bias": [
+        128
+      ],
+      "mlp.6.weight": [
+        1,
+        128
+      ],
+      "mlp.6.bias": [
+        1
+      ]
+    },
+    "optimizer_parameter_groups": [
+      {
+        "lr": 0.0001,
+        "betas": [
+          0.9,
+          0.999
+        ],
+        "eps": 1e-08,
+        "params": [
+          0,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16
+        ]
+      }
+    ]
+  },
+  "selected": "phase-bridge-v1",
+  "decisions": [
+    {
+      "item": "A near-command replacement",
+      "decision": "defer",
+      "reason": "Opus favors filling the missing lateral/rear training distribution. Its criticism partly assumes an untapered yaw while the parent draft had a continuous angle blend; no physical causal test proves either approach. Preserve command semantics and isolate the distribution change."
+    },
+    {
+      "item": "B transition practice",
+      "decision": "accept-modified",
+      "rules": "25percentgoal0m +12.5percentnear(.15/.3/.5m) +62.5percentfull; seeded world/kind directions across allquadrants; measured goal-heightcache perkind; actualdistance deadlines; full-only formal/preview; headlessenv0 notforcedfull"
+    },
+    {
+      "item": "encoder exact-duration",
+      "decision": "accept",
+      "reason": "253->254 reproduced; strict frame count restored without weakening audit;4500lengthschecked"
+    },
+    {
+      "item": "C diagnostics and teacher dataset",
+      "decision": "accept",
+      "reason": "Read-only failure buckets; successful deterministic obs49/rawAction12/appliedAction12 dataset only. No new teacher loss or raw LLM labels."
+    },
+    {
+      "item": "D asymmetriccritic",
+      "decision": "defer",
+      "reason": "Static zero-column/Adam-preserving migration feasibility proved but not needed to isolate immediate change; review if5500near stalls recur"
+    },
+    {
+      "item": "E lowerteacheranchor",
+      "decision": "defer",
+      "reason": "Need same-seed physical teacher superiority and no regression before changing PPO objective"
+    },
+    {
+      "item": "mass/profile/actor changes",
+      "decision": "reject-current-scope",
+      "reason": "8kg,12288fixedPPO,49actor are retained"
+    },
+    {
+      "item": "Opus immediate stop after20iterations",
+      "decision": "modify",
+      "reason": "Only human stops. Operational regression requires repair/save/correct/resume; startup is bounded, subsequent effects judged on new500 outputs."
+    }
+  ],
+  "limits": [
+    "Old checkpoint does not serialize full RNG state; masterseed/episode lineage are preserved, cannot claim bit-identical random continuation.",
+    "Critic CPU migration prototype is not applied.",
+    "No empirical improvement claimed until new completed500 evidence.",
+    "Full legacy pipeline suite has pre-existing obsolete root model-path assertions; baseline reproduction saved."
+  ],
+  "validation": {
+    "new_affected_checks": "22 PASS",
+    "existing_capture_ground_checks": "4 PASS",
+    "encoder_lengths": "4500 PASS",
+    "baseline_old_layout_test": "same failure on unmodifiedHEAD"
+  },
+  "applied_run_verification": "pending startup"
+}
