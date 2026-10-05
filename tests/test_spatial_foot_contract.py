@@ -68,9 +68,16 @@ def test_training_signal_preserves_folding_order_without_charging_foot_circle_ge
         dock_sample={'stance_deficit':torch.ones(4),'min_hfe_abs':torch.zeros(4),'min_kfe_abs':torch.zeros(4)},teacher_actions=torch.zeros(4,12),action_manager=NS(action=torch.ones(4,12)))
     assert torch.equal(goal_stance_alignment(env),torch.zeros(4))
     env.dock_sample['min_hfe_abs'].fill_(.4);env.dock_sample['min_kfe_abs'].fill_(.8)
-    assert torch.allclose(goal_stance_alignment(env),torch.tensor([.4/.85,0.,0.,0.]))
+    assert torch.equal(goal_stance_alignment(env),torch.zeros(4))
     env.dock_sample['stance_deficit'].fill_(100.)
-    assert torch.allclose(goal_stance_alignment(env),torch.tensor([.4/.85,0.,0.,0.]))
+    assert torch.equal(goal_stance_alignment(env),torch.zeros(4))
+    env.dock_sample['min_hfe_abs'].fill_(.85);env.dock_sample['min_kfe_abs'].fill_(1.7)
+    assert torch.allclose(goal_stance_alignment(env),torch.tensor([2.,0.,0.,0.]))
+    # One straight joint must not erase excessive folding in the other joint family.
+    env.dock_sample['min_hfe_abs'].zero_()
+    assert torch.allclose(goal_stance_alignment(env),torch.tensor([1.,0.,0.,0.]))
+    env.dock_sample['min_hfe_abs'].fill_(.85);env.dock_sample['min_kfe_abs'].zero_()
+    assert torch.allclose(goal_stance_alignment(env),torch.tensor([1.,0.,0.,0.]))
     assert torch.equal(gait_anchor(env),torch.tensor([0.,-1.,0.,0.]))
 
 def test_gate_and_video_expose_same_measured_foot_prerequisite(tmp_path):

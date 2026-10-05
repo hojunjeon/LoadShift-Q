@@ -1,0 +1,78 @@
+{
+  "event_id": "s2-u10000-84dc10593d8284a0",
+  "ready_sha256": "84dc10593d8284a0c47a2afec87ece66db12355e70eca92284751b42c58e9148",
+  "decision": "correct",
+  "reason": "정식10000은 수치0/4이며 독립 장면·전체시계열도 이동/정지/하강/유지 실제 미달을 확인했다. 원 수치·pending_visual을 보존하고 adjudicated_fail로 종합했다. 실제 Opus5.5 max correct와 Codex 의견을 전수검산으로 대조해, 최신10113 repair에서 근거리 사전 굽힘 비용을 min비율에서 기존 approach_crouch의 hinge식으로 한 항만 교정했다. 첫 headless PPO10114와 actor/critic/Adam 정확 로드를 확인했다. 연속재생 브라우저 부재는 별도 보류이며 최신 운영 정정에 따라 실제 실패 교정을 막지 않는다. 승급하지 않는다.",
+  "evidence": [
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\numeric-audit.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\training-window-audit.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\command-stop-diagnostic.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\correction-baseline.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\opus-review.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\reward-change-verification.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\repair-save-verification.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\correction-startup-verification.json",
+    "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\full-sweep\\visual-review.json"
+  ],
+  "review_mode": "opus-counter",
+  "required_counter_effort": "max",
+  "opus_execution_path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\execution.json",
+  "opus_review_path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\opus-review.json",
+  "synthesis_path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_2\\model_10000\\operator-review\\opus-counter\\20261005-221501-1791206101531615600\\synthesis.json",
+  "status": "complete",
+  "counter_status": "complete",
+  "pending_opus": false,
+  "visual_status": "pending_visual",
+  "pending_visual": true,
+  "actual_goal_met": false,
+  "confirmed_actual_failures": [
+    {
+      "trial": 0,
+      "kind": "near_ground_hold_missing",
+      "evidence": "Qualified stop and gradual crouch observed, but final10s local clearance .1103..1107m exceeds .10m, minKFE1.493..1.497<1.7; hold0. Pixel view alone cannot resolve1cm height/angle threshold."
+    },
+    {
+      "trial": 1,
+      "kind": "transport_and_docking_missing",
+      "evidence": "All1700 rows approach; min/finaldistance3.7095m. Actual pages show tall stationary posture far from ring. Goal-refclearance .0685m is not local clearance .402m."
+    },
+    {
+      "trial": 2,
+      "kind": "lowering_missing",
+      "evidence": "Qualified stop then1111 lower rows but no physical descent/fold; tail local clearance .4432..4441m, HFE .016 KFE .098, hold0. Raw scenes remain tall upright."
+    },
+    {
+      "trial": 3,
+      "kind": "qualified_stop_and_lowering_missing",
+      "evidence": "Fast approach then fixed tall posture by ring; qualified0 lower0 hold0; finaldistance .26957m. All2150 rows inspected."
+    }
+  ],
+  "adjudication_conclusion": "fail",
+  "promotion_allowed": false,
+  "actions": {
+    "source_runtime": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u9307-1791191279017375500",
+    "source_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u9307-1791191279017375500\\interrupt_10113.pt",
+    "source_checkpoint_sha256": "36249a27752657b891bcf1caaa8323321a522d4234f1360606e5bfe7ddd2bcc5",
+    "application_stage_count": 10113,
+    "next_episode": 5906890,
+    "master_seed": 20260930,
+    "cargo_mass": 8,
+    "new_runtime": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s2-u10113-1791208154144566100",
+    "learner_pid": 31620,
+    "first_completed_update": 10114,
+    "actor_critic_adam_exact": true,
+    "new_lost_policy_updates": 0,
+    "old_rollback_preserved": true,
+    "headless": true,
+    "one_Detach_continue": true,
+    "gpu_released_before_source_change": true,
+    "tests_passed": 28,
+    "reward_grid_cases": 1225,
+    "inactive_bit_equal": 931,
+    "promotion": false,
+    "hardware_change": false,
+    "training_change_applied": true,
+    "success_contract_changed": false
+  },
+  "publication_path": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\artifacts\\training\\20261001-143859\\stage_2\\model_10000\\publication.json"
+}

@@ -174,9 +174,9 @@ def gait_anchor(env):
 
 
 def goal_stance_alignment(env):
-    """Preserve the pre-stop folding cost; feet may support the body outside the destination circle."""
+    """Charge excessive pre-stop folding without rewarding a straight joint in normal stance."""
     s=env.dock_sample
-    premature=torch.minimum(s['min_hfe_abs']/HFE_MIN,s['min_kfe_abs']/KFE_MIN).clamp(0.,2.)
+    premature=((s['min_hfe_abs']-.6)/.25).clamp_min(0)+((s['min_kfe_abs']-1.)/.7).clamp_min(0)
     return premature*(env.dock.phase<2)*(env.distance<.3)
 
 
