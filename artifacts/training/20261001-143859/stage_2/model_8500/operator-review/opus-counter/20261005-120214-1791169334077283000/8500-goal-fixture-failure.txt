@@ -1,0 +1,19 @@
+F
+================================== FAILURES ===================================
+_____ test_approach_and_brake_preserve_existing_goal_velocity[0-0-dtype0] _____
+tests\test_lower_goal_correction.py:103: in test_approach_and_brake_preserve_existing_goal_velocity
+    DeliveryEnv._command(env)
+src\loadshift_q\isaac\delivery.py:441: in _command
+    self.arrival_steps=(done&self.approach.verified(self.cfg.level,getattr(self,'episode_distance',self.cfg.mission_distance))).long()*50
+                                                                                                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AttributeError: 'types.SimpleNamespace' object has no attribute 'mission_distance'
+============================== warnings summary ===============================
+vendor\IsaacLab\.venv\Lib\site-packages\torch\jit\_script.py:1488: 35 warnings
+  C:\Users\SSAFY\Desktop\Self-PJT\13_LoadShift-Q\vendor\IsaacLab\.venv\Lib\site-packages\torch\jit\_script.py:1488: DeprecationWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+    warnings.warn(
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_lower_goal_correction.py::test_approach_and_brake_preserve_existing_goal_velocity[0-0-dtype0]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed, 35 warnings in 5.10s

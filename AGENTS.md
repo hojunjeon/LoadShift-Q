@@ -127,3 +127,12 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 7104굽힘1.5rad/s·6614명령·5589비용·weight8·PPO12288·49입력·8kg·물리·지형·gap1·phase-bridge·전방위near·성공계약은유지한다. B의이탈후0.20재주입·lean L1·과속D·yaw ramp·critic/teacher는미적용이다. B는7000지속0.20고착반례와현재안전롤백우선때문에다음단일제어후보다. 정지릴레이와말기발0.179/0.190m는해결완료로바꾸지않는다.
 
 8500은철회417노출,9000은917노출이다. near0.15 lower unsafe·goal0m99.5%·full도착2%p·하강속도/지지/화물을함께반증하며치명적반복실패는노출량을기다리지않는다.현재full90.94%·goal0m99.97%·near.15/.30/.50도착80.26/41.60/20.91%는훈련창값이고정식성공률이아니다.전체화면68·확대68페이지3050encoded프레임과3052시계열행을실제확인했으나브라우저없음으로연속재생영수증은0이다.pending_visual·승급금지와원안발3개공간조건차이를유지한다.근거는8000counter synthesis와Trainlog036이다.
+
+
+## 2026-10-05 8500 하강 기울기 여유 비용 교정
+
+8500 exact READY0d39d9cb44661231b9fc71709d024d05a4769f799ba8ec4cf12e650290702d38는 수치4/4이나 hold기울기7.23~9.37도·lower10도초과2건이 남았다.8083 비용 철회417노출의 전수273795terminal에서near0.15 lower unsafe53/10509=.5043%(이전1.4538%),full도착97.087%,goal0m99.9927%로 개선 신호를 확인했으며 인과·정식성공률은 아니다.53nearunsafe 모두10도 초과다. Opus5.5max와 Codex 종합correct로 최신8567repair actor·critic·Adam·seed·next_episode5498645를 보존하고 공유docking_progress deficit에0.5*(tilt/TILT_DEG)^2 한 항만 추가했다. 기존활성phase>=2·실패아님·weight8과 접근/brake·명령·7104굽힘제한·5589비용·발xy비용0·PPO·49입력·8kg·물리·mixed지형·gap1·phase-bridge·전방위near·성공계약은 유지한다.50CPU조합·15관련테스트PASS,실제headlessPPO8568·정확로드·새손실0을 확인했다. 효과는UNVERIFIED다.
+
+9000은새비용433노출,9500은933노출이다. 최소400노출에서3/4hold최대기울기<=6도·3/4lower10도초과0·practice tiltunsafe30%감소를 기대한다.3/4hold>=7도이면서unsafe감소30%미만이면 단일항을 철회한다. goal0m99.5%,full기준97.087%에서2%p하락,종류별lowerunsafe두배·충분사건,정식lower실패2건·지지<3누적>.1초2건 등을 함께 반증하며 치명적반복실패는노출량을기다리지않는다.브레이크릴레이·late발이동·near0.50edge4645/9903(46.905%)는 해결완료가아니다.방위반사·명령B·과속항·critic/teacher·HW변경은 미적용이다.
+
+전체화면40·확대40페이지1708encoded프레임과1708시계열행을 실제 확인했지만연결브라우저부재로연속재생영수증0이다.원안발3개 공간조항은0/4로 실패이며관측된자세에서의기하를모든가능관절자세의불가능성으로확대하지않았다.pending_visual·승급금지와원본실패를보존한다. 확대검사의기존goalfixture103오류는cfg.mission_distance누락이며변경전_command로재현됐다.근거는8500 counter synthesis와Trainlog037다.
