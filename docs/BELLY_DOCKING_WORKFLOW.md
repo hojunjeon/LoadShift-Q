@@ -63,3 +63,8 @@ repair6098의 actor·critic·Adam·seed·next_episode·8kg를 보존해 headless
 새6500은 전체 영상 확인을 끝냈고2/4 실패로 complete_failed/correct다. 두 실패는 원을 지나친 뒤 lower 이전에 굽힌 채0.12~0.22m에서 고착했다. 한 Opus5.5 max advisory와 Codex 검산 후 단일 명령 교정을 적용했다.5~7.5cm 구간의xy만0.20→0.04m/s,5cm 미만0,7.5cm 이상은 이전과 비트 동일이다. BRAKE_RADIUS·success 기준·lower override·보상·PPO·지형·phase-bridge는 유지한다. 최신6614 정책/Adam에서 headless continue하여6615를 확인했다. 효과는 새500 증거에서 확인한다.
 
 7000은386노출 안전 심사,7500은886노출 반증이다. 실패 때문에 다음 경계까지 운영 교정을 미루지 않는다. 기존 lower 비용을 피해 phase 전에 굽히는 현상은 전체 하강 구간으로 평가하며 다음 단일 후보로 남겼다. 현재 훈련창의 full/goal0m 도착률62.02/92.62%를 기준선으로 쓰고 과거 다른 배치의92/99%와 혼동하지 않는다. 원본 실패·현재 수치 성공boolean과 전체 동작의 위반을 함께 보존한다. 영상 확인 방식은 VIDEO_REVIEW_WORKFLOW.md, 실제 조치는 Trainlog033과6500 counter synthesis를 따른다.
+
+
+## 2026-10-05 성공 조건 정렬
+
+현재 공통 계약은 belly-near-ground-v3-foot-stop-3d다. 이전 v2 설명·기록은 역사이며 새 성공 조건은 [정렬 문서](CONTRACT_ALIGNMENT_20261005.md)를 따른다. 발별 원 안 위치·실제접지·3D정지0.5초와정지 후굽힘을 학습/수치/영상에 공통 적용했다. 8826정책/Adam에서8827부터 정본을 적용하며 기존PPO/49입력/8kg/맵을 유지한다. 과거boolean을 새조건 성공으로 해석하지 않는다.

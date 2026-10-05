@@ -136,3 +136,14 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 9000은새비용433노출,9500은933노출이다. 최소400노출에서3/4hold최대기울기<=6도·3/4lower10도초과0·practice tiltunsafe30%감소를 기대한다.3/4hold>=7도이면서unsafe감소30%미만이면 단일항을 철회한다. goal0m99.5%,full기준97.087%에서2%p하락,종류별lowerunsafe두배·충분사건,정식lower실패2건·지지<3누적>.1초2건 등을 함께 반증하며 치명적반복실패는노출량을기다리지않는다.브레이크릴레이·late발이동·near0.50edge4645/9903(46.905%)는 해결완료가아니다.방위반사·명령B·과속항·critic/teacher·HW변경은 미적용이다.
 
 전체화면40·확대40페이지1708encoded프레임과1708시계열행을 실제 확인했지만연결브라우저부재로연속재생영수증0이다.원안발3개 공간조항은0/4로 실패이며관측된자세에서의기하를모든가능관절자세의불가능성으로확대하지않았다.pending_visual·승급금지와원본실패를보존한다. 확대검사의기존goalfixture103오류는cfg.mission_distance누락이며변경전_command로재현됐다.근거는8500 counter synthesis와Trainlog037다.
+
+
+## 2026-10-05 사용자 수치·영상·학습 계약 정렬
+
+사용자의 “그럼 일치시켜야지. 수치 평가와 영상 평가를 왜 병행한다고 생각해?” 지시에 따라 공통 계약을 belly-near-ground-v3-foot-stop-3d로 교정했다. 본체7.5cm 안에서 반경25cm 원 안의 발3개가 실제 접지하고 발3D속도<.05m/s·본체3D속도<.05m/s·각속도<.2rad/s·10도 이내·전체 굽힘 전 상태를0.5초 연속 충족해야lower에 진입한다. 원 크기·기한·기존 하강/유지 기준은 유지한다. 굽힘 후 모든 발을 계속25cm 안에 넣는 조건은 추가하지 않았다.
+
+수치gate는 개별발 시계열로 그 선행조건을 재계산하고, 영상HUD는 같은 발 위치/거리·접지/정지 수·qualified_stop_s를 표시한다. 카메라를 넓혔다. 학습은0.3m 안/lower 전의 공간 부족량과 조기 굽힘 유인에 정렬 항−4를 적용하고, 충돌하던 근거리gait_anchor를 해제했다. 멀리 보행·8567기울기 비용·7104굽힘 제한·PPO·49입력·8kg·지형·gap1·phase-bridge·전방위near는 유지한다. IK 교사 라벨이나 강제 관절 동작은 미적용이다.
+
+초안8789→8790 이후 정지3D/순서를 보완해 최신8826actor·critic·Adam·seed·next_episode5658824에서8827을 완료했다.137관련검사·정확로드·headless GPU·추가정책손실0을 확인했다. 원래8789 source SHAe456208772b919c47c5860bee88cdfc66de62d51271230cab7f7ed8a0aec882d,정본8826sourceSHA4ed08ef24253ad6528ef142b468742093ad2620dc34f066b4eed29aa5fd3aa45를 보존한다. 실제USD의 기구학 후보는 찾았고native발좌표와FK오차<3.3e-7m지만 충돌/하중 동역학 성공은 아직미검증이다.
+
+9000은정본174노출,9500은674노출이다. 과거v2의수치4/4·97/99%훈련성공률을 새공간/순서 조건의성공으로 오인하거나 신규교정의자동rollback 기준으로 쓰지 않는다. 새계약 첫기준선과발부족량/접지/정지달성·실제안전을 따로 본다. 기존증거·boolean·영상·Opus결과를 고치거나 동일READY심사를 반복하지 않는다. 실제영상확인완료와계약정렬을 구분하며 자료없음/가림/브라우저부재는 구체적보류다. 상세는docs/CONTRACT_ALIGNMENT_20261005.md·Trainlog038·artifacts/verification/contract-alignment-20261005를 따른다.

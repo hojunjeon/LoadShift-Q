@@ -11,6 +11,7 @@ def test_arrived_practice_gives_actual_lowering_opportunity():
     s=dict(distance=DOCK_PRACTICE_DISTANCE,speed=0.,roll_deg=0.,pitch_deg=0.,feet_supported=4,
            belly_force_n=0.,belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,
            previous_linear_speed=0.,linear_speed=0.,angular_speed=0.,body_contact=False,cargo_lost=False)
+    s.update(foot_positions_w=[[.1,.1,.03],[-.1,.1,.03],[.1,-.1,.03],[-.1,-.1,.03]],foot_contacts=[True]*4,foot_speeds_mps=[0.]*4)
     dock=DockingState()
     for _ in range(30):dock.update(s,.02)
     assert dock.phase=='lower' and dock.held_s==0  # opportunity, not fake crouch success

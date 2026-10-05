@@ -559,7 +559,7 @@ def _resolve(base, value):
     return resolve_path(path if path.is_absolute() or base is None else Path(base)/path)
 
 def numerical_gate(trials, base=None):
-    from loadshift_q.docking import DOCKING_CONTRACT,BELLY_CLEARANCE_MAX
+    from loadshift_q.docking import DOCKING_CONTRACT,BELLY_CLEARANCE_MAX,verify_spatial_stop_series
     if not trials: return False
     try:
         for t in trials:
@@ -571,10 +571,13 @@ def numerical_gate(trials, base=None):
             if t.get("docking_required"):
                 clearance=t.get("belly_clearance_m",math.inf)
                 if t.get("docking_contract")!=DOCKING_CONTRACT or not math.isfinite(clearance) or not -.005<=clearance<=BELLY_CLEARANCE_MAX:return False
+                if not t.get('foot_measurement_valid') or t.get('qualified_stop_s',0)<.5-1.e-6:return False
             if t.get("video_sha256")!=digest(video):return False
             if t.get("timeseries"):
                 series=_resolve(base,t["timeseries"])
                 if not series.is_file() or t.get("timeseries_sha256")!=digest(series):return False
+                if t.get('docking_required') and not verify_spatial_stop_series(read_json(series)):return False
+            elif t.get('docking_required'):return False
             if not all(math.isfinite(float(t[k])) for k in ("final_distance","max_tilt_deg","duration_s")): return False
     except (OSError,TypeError,ValueError,KeyError):return False
     return True

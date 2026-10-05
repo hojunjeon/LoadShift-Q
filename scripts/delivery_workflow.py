@@ -15,7 +15,7 @@ import traceback
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/"scripts"))
 import live_viewer
-from loadshift_q.docking import BELLY_CLEARANCE_MAX
+from loadshift_q.docking import BELLY_CLEARANCE_MAX,DOCKING_CONTRACT
 from loadshift_q.runtime_pacing import GpuPacer
 from loadshift_q.run_paths import resolve_path, execution_path, run_root, stage_root, boundary_root, certified_checkpoint, log_root
 from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CURRENT_STAGE,FULL_SWEEP,Schedule,EvidenceJob,EvidenceQueue,
@@ -892,7 +892,9 @@ def hud_lines(checkpoint,level,seed,t,state):
     """The rows drawn over every frame of a labeled clip."""
     return [f"{Path(checkpoint).name} | Stage {level+1} | {state.get('dock_phase','gait')} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
         "GREEN = commanded velocity   BLUE = actual velocity   YELLOW = destination",
-        f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state)]
+        f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state),
+        f"25cm FOOT STOP: inside {state.get('feet_in_goal','?')}/4 | contact {state.get('supported_feet_in_goal','?')}/4 | still {state.get('settled_feet_in_goal','?')}/4 | qualified {state.get('qualified_stop_s',0):.2f}/0.50s",
+        "Foot goal distances [m] "+str([round(v,3) for v in state.get('foot_goal_distances_m',[])])+" | contact "+str(state.get('foot_contacts',[]))]
 
 def annotate_video(video,rows,checkpoint,level,seed):
     """Label renderer frames with their synchronized state; preserve the raw recorder clip."""
@@ -972,6 +974,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         "duration_s":steps*.02,"scenario":scenario,"mission_distance":rows[0].get('mission_distance',local.distance)}
     record.update({key:outcome[key] for key in ("docking_required","docking_verified","hold_s","touchdown_speed")})
     record.update({key:outcome.get(key) for key in ("docking_contract","belly_clearance_m","belly_bottom_position")})
+    record.update({key:outcome.get(key) for key in ('qualified_stop_s','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','foot_measurement_valid')})
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
@@ -1051,7 +1054,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
             "diagnostic_distance_m":getattr(args,"diagnostic_distance",None),
             "checkpoint":str(checkpoint.resolve()),"checkpoint_name":checkpoint.name,"checkpoint_sha256":sha,"freeze_sha256":freeze_sha,
             "level":args.level,"stage":args.level+1,"baseline":baseline,"trials":trials,"cargo_mass":args.cargo_mass,
-            "mission_distance":args.distance,"mission_contract":"corner-5to8-v1" if args.distance>=5. else None,
+            "mission_distance":args.distance,"mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":DOCKING_CONTRACT,
             "master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
             "smoke":schedule.smoke,"boundary_interval":schedule.interval,"sweep_interval":schedule.sweep,
             "generation":{"started_at":started,"finished_at":stamp(),"code_sha256":code_hashes(),"code_drift":provenance_drift(),
@@ -1344,7 +1347,7 @@ class Trainer:
         args=self.args;fixed=provenance()
         return {"schema":SCHEMA,"pipeline":PIPELINE,"counter_scope":"stage","completed_updates":completed,"level":args.level,"stage":args.level+1,
             "recovery_attempts":args.recovery_attempts,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,
-            "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"next_episode":self.episode()+1,
+            "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":DOCKING_CONTRACT,"next_episode":self.episode()+1,
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
             "terrain_batch_layout":getattr(getattr(self.env,"cfg",None),"terrain_batch_layout",None),

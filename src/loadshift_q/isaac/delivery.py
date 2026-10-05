@@ -8,7 +8,7 @@ from isaaclab.assets import RigidObjectCfg
 from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg, ObservationTermCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
-from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT,HFE_MIN,KFE_MIN,TILT_DEG
+from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT,HFE_MIN,KFE_MIN,TILT_DEG,batched_foot_goal_measurement
 from loadshift_q.goals import goal_offsets,DOCK_PRACTICE_DISTANCE
 from loadshift_q.telemetry import navigation_telemetry,TELEMETRY_SCHEMA
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
@@ -170,7 +170,14 @@ def supported_stop(env):
 
 def gait_anchor(env):
     if not hasattr(env,"teacher_actions"):return torch.zeros(env.num_envs,device=env.device)
-    return -(env.action_manager.action-env.teacher_actions).square().mean(-1)*(env.dock.phase<2)
+    return -(env.action_manager.action-env.teacher_actions).square().mean(-1)*(env.dock.phase<2)*(env.distance>=.3)
+
+
+def goal_stance_alignment(env):
+    """Teach the same three-foot spatial prerequisite used by the stop gate, only near the goal."""
+    s=env.dock_sample
+    premature=torch.minimum(s['min_hfe_abs']/HFE_MIN,s['min_kfe_abs']/KFE_MIN).clamp(0.,2.)
+    return (s['stance_deficit']+premature)*(env.dock.phase<2)*(env.distance<.3)
 
 
 def approach_time_cost(env):
@@ -275,6 +282,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.docking_progress=RewardTermCfg(func=docking_progress,weight=8.)
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
         self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
+        self.rewards.goal_stance_alignment=RewardTermCfg(func=goal_stance_alignment,weight=-4.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
         self.rewards.approach_crouch=RewardTermCfg(func=approach_crouch,weight=-4.)
         self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-4.)
@@ -468,13 +476,18 @@ class DeliveryEnv(ManagerBasedRLEnv):
         roll=torch.atan2(-g[:,1],-g[:,2])*180/math.pi
         pitch=torch.atan2(g[:,0],torch.linalg.vector_norm(g[:,1:],dim=-1))*180/math.pi
         bottom=d.root_link_pos_w.torch+math_utils.quat_apply(d.root_link_quat_w.torch,self.belly_bottom_offset)
-        return dict(distance=self.distance,goal=self.goal,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
+        feet=d.body_link_pos_w.torch[:,self.foot_body_ids]
+        contacts=torch.linalg.vector_norm(self.scene['contact_forces'].data.net_normal_forces_w.torch[:,self.foot_sensor_ids],dim=-1)>1.
+        foot_speeds=torch.linalg.vector_norm(d.body_link_lin_vel_w.torch[:,self.foot_body_ids],dim=-1)
+        foot_metrics=batched_foot_goal_measurement(feet,self.goal,contacts,foot_speeds)
+        return dict(foot_positions_w=feet,foot_contacts=contacts,foot_speeds_mps=foot_speeds,**foot_metrics,
+            distance=self.distance,goal=self.goal,speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch[:,:2],dim=-1),
             belly_bottom_position=bottom,belly_clearance_m=bottom[:,2]-self.goal_ground,
             linear_speed=torch.linalg.vector_norm(d.root_lin_vel_w.torch,dim=-1),previous_linear_speed=self.previous_linear_speed,
             angular_speed=torch.linalg.vector_norm(d.root_ang_vel_w.torch,dim=-1),tilt=torch.maximum(roll.abs(),pitch.abs()),
             body_contact=mdp.illegal_contact(self,1.,self.base_sensor_cfg),belly_force_n=magnitudes.sum(-1),point=point,
             recent=recent,recent_point=self.last_belly_point,
-            feet_supported=(torch.linalg.vector_norm(self.scene["contact_forces"].data.net_normal_forces_w.torch[:,self.foot_sensor_ids],dim=-1)>1.).sum(-1),
+            feet_supported=contacts.sum(-1),
             min_hfe_abs=d.joint_pos.torch[:,self.hfe_ids].abs().amin(-1),min_kfe_abs=d.joint_pos.torch[:,self.kfe_ids].abs().amin(-1),cargo_lost=cargo_lost(self))
 
     def _reset_idx(self,env_ids):
@@ -586,6 +599,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             touchdown_speed=self.dock.touchdown_speed,cargo_relative_velocity=self.cargo_relative_velocity,system_com_shift=self.system_com_shift)
         if self.dock_sample:
             for key in ("belly_force_n","belly_clearance_m","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed"):fields[key]=self.dock_sample[key]
+            for key in ('foot_contacts','foot_speeds_mps','foot_goal_distances_m','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','foot_measurement_valid'):fields[key]=self.dock_sample[key]
+            fields['qualified_stop_s']=self.dock.qualified_stop_s
             fields["belly_bottom_position"]=self.dock_sample["belly_bottom_position"]
             fields["belly_contact_position"]=self.dock_sample["point"]
         contact=self.cargo_contact()
@@ -647,6 +662,10 @@ class DeliveryEnv(ManagerBasedRLEnv):
         sample.update(docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],
             hold_s=float(self.dock.held_s[index]),docking_verified=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),
             touchdown_speed=float(self.dock.touchdown_speed[index]))
+        sample['qualified_stop_s']=float(self.dock.qualified_stop_s[index])
+        if self.dock_sample:
+            for key in ('foot_contacts','foot_speeds_mps','foot_goal_distances_m','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','foot_measurement_valid'):
+                sample[key]=self.dock_sample[key][index].tolist()
         approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level,float(self.episode_distance[index]))
         sample.update(approach_time_s=approach if math.isfinite(approach) else None,approach_deadline_s=deadline,speed_verified=approach<=deadline)  # NaN: not stopped, not verified
         if self.dock_sample:
@@ -680,11 +699,11 @@ class DeliveryEnv(ManagerBasedRLEnv):
     def _camera(self):
         if self.camera_mode=="free": return
         p=self.scene["robot"].data.root_link_pos_w.torch[self.gui_env_index].tolist()
-        if self.camera_mode=="follow": eye=(p[0]+2.,p[1]-2.5,p[2]+1.3); target=p
+        if self.camera_mode=="follow": eye=(p[0]+2.5,p[1]-3.1,p[2]+2.); target=(p[0],p[1],p[2]-.1)
         elif self.camera_mode=="cargo": eye=(p[0]+.8,p[1]-.9,p[2]+.9);target=(p[0],p[1],p[2]+.34)
         else:
             goal=self.goal[self.gui_env_index].tolist(); target=((p[0]+goal[0])/2,(p[1]+goal[1])/2,p[2])
-            span=max(4.,float(self.episode_distance[self.gui_env_index])*.8)
+            span=max(5.,float(self.episode_distance[self.gui_env_index]))
             target=(target[0],target[1],(p[2]+goal[2])/2)
             eye=(target[0]+span*.7,target[1]-span,target[2]+span*.75)
         self.sim.set_camera_view(eye=eye,target=target)
@@ -714,6 +733,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             imgui.text(f"Approach {elapsed:.1f} s of {deadline:g} s{' (late)' if elapsed>deadline else ''} | {intent}")
             imgui.text_wrapped(f"Walk to circle, stop, fold legs, hold belly within {BELLY_CLEARANCE_MAX*100:g}cm of ground for 1s; contact optional")
             if self.dock_sample:imgui.text(f"Belly clearance: {float(self.dock_sample['belly_clearance_m'][shown])*100:.1f} cm")
+            if self.dock_sample:imgui.text(f"25cm foot stop: {int(self.dock_sample['settled_feet_in_goal'][shown])}/3 | qualified {float(self.dock.qualified_stop_s[shown]):.2f}/0.50s")
             imgui.text_wrapped("Green arrow: commanded velocity | Blue: actual velocity")
             imgui.text_wrapped("Cyan glass panels + dark fixed mounts | Orange: free cargo")
             for mode in ("overview","follow","cargo","free"):

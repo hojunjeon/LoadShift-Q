@@ -56,14 +56,14 @@ def _env(distance, bearing, *, phase=2, level=0, yaw=0., roll=0., pitch=0., dtyp
     command = NS(vel_command_b=torch.zeros(count,3,dtype=dtype))
     dock = NS(phase=torch.full((count,),phase,dtype=torch.long),
         update=lambda *_:torch.zeros(count,dtype=torch.bool))
-    env = NS(cfg=NS(level=level,docking_required=True),scene={"robot":robot},num_envs=count,device="cpu",
+    env = NS(cfg=NS(level=level,docking_required=True,mission_distance=8.),scene={"robot":robot},num_envs=count,device="cpu",
         sim=NS(is_playing=lambda:True),goal=goal,dock=dock,
         command_manager=NS(get_term=lambda _:command,get_command=lambda _:command.vel_command_b),
         action_manager=NS(action=torch.zeros(count,12,dtype=dtype)),
         distance=torch.zeros_like(distance),episode_length_buf=torch.ones(count,dtype=torch.long),
         _arrival_tick=torch.zeros(count,dtype=torch.long),arrival_steps=torch.zeros(count,dtype=torch.long),
         step_dt=.02,previous_linear_speed=torch.zeros_like(distance),
-        approach=NS(update=lambda *_:None,verified=lambda _:torch.zeros(count,dtype=torch.bool)),
+        approach=NS(update=lambda *_:None,verified=lambda *_:torch.zeros(count,dtype=torch.bool)),
         _measure_dock=lambda:{"linear_speed":torch.zeros_like(distance)})
     return env,command
 
