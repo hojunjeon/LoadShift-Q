@@ -582,15 +582,66 @@ def numerical_gate(trials, base=None):
     except (OSError,TypeError,ValueError,KeyError):return False
     return True
 
+def gate_assessment(report,review,base=None):
+    """Keep independent raw outcomes; resolve disagreement by accountable assessment, never automatic AND/OR."""
+    numeric=numerical_gate(report.get('trials',[]),base)
+    if report.get('evidence_scope')==FULL_SWEEP:
+        numeric=numeric and all(approach_on_time(t) for t in report['trials'])
+    visual=review.get('verdict','pending')
+    assessment=dict(numeric_pass=numeric,visual_verdict=visual,passed=False,
+                    requires_adjudication=(numeric!=(visual=='pass')) or visual=='pending',state='unresolved')
+    content={k:v for k,v in report.items() if k!='evaluation_sha256'}
+    identity=(hashlib.sha256(json.dumps(content,sort_keys=True).encode()).hexdigest()==report.get('evaluation_sha256')
+              and review.get('checkpoint_sha256')==report.get('checkpoint_sha256')
+              and review.get('evaluation_sha256')==report.get('evaluation_sha256'))
+    if not identity:
+        assessment.update(state='invalid_evidence',reason='Policy/evaluation identity mismatch');return assessment
+    # Performance assertions can be wrong; missing/corrupted source bytes cannot be waived.
+    try:
+        for t in report['trials']:
+            for key in ('video','timeseries'):
+                if not t.get(key):
+                    if key=='timeseries' and not t.get('docking_required'):continue
+                    raise ValueError('Missing original '+key)
+                path=_resolve(base,t[key])
+                if not path.is_file() or digest(path)!=t.get(key+'_sha256'):raise ValueError('Corrupted original '+key)
+    except (OSError,ValueError,TypeError,KeyError) as exc:
+        assessment.update(state='invalid_evidence',reason=str(exc));return assessment
+    if not review.get('reviewer') or not review.get('evidence'):
+        assessment.update(state='pending_review',reason='No accountable independent review');return assessment
+    if numeric and visual=='pass' and not review.get('adjudication'):
+        assessment.update(state='accepted',passed=True,requires_adjudication=False);return assessment
+    a=review.get('adjudication') or {}
+    if not a:
+        assessment.update(state='disagreement' if assessment['requires_adjudication'] else 'both_failed',
+                          reason='Review the opposing measurement/criterion/interpretation before judging the task');return assessment
+    if not isinstance(a,dict):
+        assessment.update(state='pending_adjudication',reason='Malformed adjudication');return assessment
+    reviewed_gates=a.get('gates_reviewed',[])
+    valid=(isinstance(reviewed_gates,list) and all(isinstance(g,str) for g in reviewed_gates) and a.get('checkpoint_sha256')==report.get('checkpoint_sha256')
+           and a.get('evaluation_sha256')==report.get('evaluation_sha256')
+           and set(reviewed_gates)=={'numeric','visual'}
+           and bool(a.get('numeric_analysis')) and bool(a.get('visual_analysis'))
+           and bool(a.get('reason')) and bool(a.get('evidence')))
+    if not valid:
+        assessment.update(state='pending_adjudication',reason='Unbound or incomplete two-sided adjudication');return assessment
+    assessment['adjudication']=a
+    result=a.get('conclusion')
+    if result in ('fail','pending'):
+        assessment.update(state='adjudicated_'+result,reason=a['reason']);return assessment
+    issues=a.get('issues',[])
+    reviewed={i.get('gate') for i in issues if isinstance(i,dict) and i.get('kind') in ('measurement_error','criterion_invalid','interpretation_error')
+              and i.get('condition') and i.get('finding') and i.get('correction') and i.get('evidence')}
+    opposing=({'numeric'} if not numeric else set())|({'visual'} if visual!='pass' else set())
+    if (result!='pass' or a.get('actual_goal_met') is not True or a.get('confirmed_actual_failures')!=[]
+            or not opposing.issubset(reviewed)):
+        assessment.update(state='pending_adjudication',reason='No verified correction of the failed assessment; no automatic override');return assessment
+    assessment.update(state='adjudicated_pass',passed=True,reason=a['reason']);return assessment
+
+
 def combined_gate(report,review,base=None):
-    """A good clip cannot override failed metrics or incomplete/mismatched evidence."""
-    content={k:v for k,v in report.items() if k!="evaluation_sha256"}
-    report_hash=hashlib.sha256(json.dumps(content,sort_keys=True).encode()).hexdigest()
-    return (report_hash==report.get("evaluation_sha256") and numerical_gate(report["trials"],base)
-        and review.get("checkpoint_sha256")==report["checkpoint_sha256"]
-        and review.get("evaluation_sha256")==report.get("evaluation_sha256")
-        and review.get("verdict")=="pass" and bool(review.get("reviewer"))
-        and bool(review.get("evidence")))
+    return gate_assessment(report,review,base)['passed']
+
 
 def convert_legacy_flat(saved, docking=False):
     """Map official RSL-RL 2 ANYmal C flat weights to RSL-RL 5; no shape coercion."""
@@ -630,7 +681,6 @@ def promotion_gate(report,review,base=None):
     if report.get('mission_contract')=='corner-5to8-v1' and not all(5.<=t.get('mission_distance',0.)<=8. and t.get('scenario',{}).get('mission_contract')=='corner-5to8-v1' for t in trials):return False
     if [(t.get("round"),t.get("scenario",{}).get("level")) for t in trials]!=exam_schedule(level):return False
     return (len({t["seed"] for t in trials})==len(trials)
-        and all(t.get("docking_required") and t.get("docking_verified") for t in trials)
+        and all(t.get("docking_required") for t in trials)
         and all(t["scenario"].get("seed")==t["seed"] for t in trials)
-        and all((t.get("recording") or {}).get("complete") is True for t in trials)
-        and all(approach_on_time(t) for t in trials))
+        and all((t.get("recording") or {}).get("complete") is True for t in trials))

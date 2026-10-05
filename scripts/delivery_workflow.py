@@ -21,7 +21,7 @@ from loadshift_q.run_paths import resolve_path, execution_path, run_root, stage_
 from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CURRENT_STAGE,FULL_SWEEP,Schedule,EvidenceJob,EvidenceQueue,
     digest,optional_digest,write_json,read_json,write_control,combined_gate,convert_legacy_flat,promotion_gate,scenario_seed,training_signal,
     recovery_metadata,stage_counter,mission_schedule,evidence_seeds,gate_scope,drain_evidence,write_ready,verify_frozen_evidence,locate_checkpoint,
-    scan_evidence,promotion_request,descends,stage_handoff,stage_entry,replace,stamp,jsonable,
+    scan_evidence,promotion_request,descends,stage_handoff,stage_entry,replace,stamp,jsonable,gate_assessment,
     human_stop,stamp_user_stop,unlock_level,curriculum_with_pending,curriculum_committed,same_stage_descendants,newest_same_stage_run,lineage_runs,pending_evidence,
     combined_latest,run_has_progress,handoff_consumer,mark_consumed,session_name)
 
@@ -1633,7 +1633,8 @@ def review_gate(report,review,base):
     scope=report.get("evidence_scope") or ("baseline" if baseline else "legacy")
     verified,reason=(True,"") if baseline else verify_frozen_evidence(base,report)
     checkpoint=locate_checkpoint(report,base)
-    metrics_and_review=combined_gate(report,review,base)
+    assessment=gate_assessment(report,review,base)
+    metrics_and_review=assessment["passed"]
     if baseline:passed=metrics_and_review and checkpoint is not None
     elif scope==FULL_SWEEP:
         passed=verified and checkpoint is not None and promotion_gate(report,review,base)
@@ -1643,7 +1644,7 @@ def review_gate(report,review,base):
             passed=infos.get("schema")==SCHEMA and infos.get("completed_updates")==report["completed_updates"] and infos.get("level")==report["level"]
     else:passed=None  # current-stage evidence informs maintain/repair decisions; it can never certify promotion
     return {"passed":passed,"scope":scope,"gate_scope":report.get("gate_scope"),"promotion_eligible_scope":scope==FULL_SWEEP,
-        "evidence_verified":verified,"evidence_reason":reason,"checkpoint_intact":checkpoint is not None,"metrics_and_review_pass":metrics_and_review,
+        "evidence_verified":verified,"evidence_reason":reason,"checkpoint_intact":checkpoint is not None,"metrics_and_review_pass":metrics_and_review,"assessment":assessment,
         "checkpoint_sha256":report.get("checkpoint_sha256"),"evaluation_sha256":report.get("evaluation_sha256"),"review":review}
 
 def gpu_job_live():

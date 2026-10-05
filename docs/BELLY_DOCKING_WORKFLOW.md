@@ -68,3 +68,8 @@ repair6098의 actor·critic·Adam·seed·next_episode·8kg를 보존해 headless
 ## 2026-10-05 성공 조건 정렬
 
 현재 공통 계약은 belly-near-ground-v3-foot-stop-3d다. 이전 v2 설명·기록은 역사이며 새 성공 조건은 [정렬 문서](CONTRACT_ALIGNMENT_20261005.md)를 따른다. 발별 원 안 위치·실제접지·3D정지0.5초와정지 후굽힘을 학습/수치/영상에 공통 적용했다. 8826정책/Adam에서8827부터 정본을 적용하며 기존PPO/49입력/8kg/맵을 유지한다. 과거boolean을 새조건 성공으로 해석하지 않는다.
+
+
+## 최신 인간 정정: 독립 평가와 불일치 복핵
+
+수치·영상은고정AND도자동OR도아니다. 한쪽만통과하면반대측정/기준/해석과통과평가의놓친실패를검토하고원결과를보존한근거기반adjudication으로최종판정한다. HUD가독립영상평가를대체하지않는다. 이지시는이전의모두pass조건/단순영상미확인veto해석을대체한다. 실제자료/정책/동결/SHA무결성은유지한다. 상세는[GATE_ADJUDICATION.md](GATE_ADJUDICATION.md)를따른다.
