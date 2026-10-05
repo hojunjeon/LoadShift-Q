@@ -165,3 +165,8 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 최신9307 actor·critic·Adam·seed·next_episode5745203을 보존하고 공통 scalar/batch/수치/HUD 조건과 연결된 stance_deficit 비용만 교정했다. 기존premature·weight−4·7104제한·8567기울기 비용·명령·PPO·49입력·8kg·5ms/20ms·지형·gap1·phase-bridge·전방위near는 유지한다.17검사와 실제headlessGPU9308·정확 로드·학습 표시창0·신규 손실0을 확인했다. 기존rollback189는 보존한다. 부분 굽힘 비용 자체의 마스크안과 제동 램프는 미적용이다.
 
 9500은193노출,10000은693노출이다. full/goal0m/near의qualified/lower/hold·화물·기울기·지지 손실을 같이 반증한다. 반복치명적 실패나 zero-lower 교착은 노출량을 기다리지 않는다. trial0 릴레이가 재현되면 다음 단일 제어 후보로 다룬다.9500의 실제 성공은UNVERIFIED이며9000 승급은 없다. 상세는9000 counter synthesis와Trainlog 최신 항목을 따른다.
+
+
+## 2026-10-05 9500 운영 프롬프트의 강제유지 오류 정정
+
+9500에서 Opus는correct를 자문했지만 Codex는 생성 프롬프트의 `영상 전체 확인 불가이면 maintain`을 인간 지시로 읽어 유지했다. 해당 문장은 기존 직접 인간 정정과 충돌하는 운영 템플릿의 낡은 조건이다. 영상 확인의 구체적 보류와 실제 실패 교정을 분리한다. 승인된 counter 완료 후 확인된 반복·치명적 실제 실패는 근거 있는 교정을 진행할 수 있고, 도구 부족만으로 유지에 묶지 않는다. 수치 원flag의 실패도 반대 측정/기준/해석 검토 대상으로, 실제목표와 근거에 따른adjudication을 한다. 실제 실패는 승급할 수 없다. 현재10000과 이후500n은 최신review-dispatch.evaluation_policy_override를 판정 전에 읽는다. 이전9500 영수증·실패·Opus는 고쳐 쓰거나 반복하지 않는다.
