@@ -170,3 +170,14 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 ## 2026-10-05 9500 운영 프롬프트의 강제유지 오류 정정
 
 9500에서 Opus는correct를 자문했지만 Codex는 생성 프롬프트의 `영상 전체 확인 불가이면 maintain`을 인간 지시로 읽어 유지했다. 해당 문장은 기존 직접 인간 정정과 충돌하는 운영 템플릿의 낡은 조건이다. 영상 확인의 구체적 보류와 실제 실패 교정을 분리한다. 승인된 counter 완료 후 확인된 반복·치명적 실제 실패는 근거 있는 교정을 진행할 수 있고, 도구 부족만으로 유지에 묶지 않는다. 수치 원flag의 실패도 반대 측정/기준/해석 검토 대상으로, 실제목표와 근거에 따른adjudication을 한다. 실제 실패는 승급할 수 없다. 현재10000과 이후500n은 최신review-dispatch.evaluation_policy_override를 판정 전에 읽는다. 이전9500 영수증·실패·Opus는 고쳐 쓰거나 반복하지 않는다.
+
+
+## 2026-10-06 10500 회전 테이퍼 비용 교정
+
+10500 exact READY 8e4e57e1eea2cb7a0ef4289506269936824d282c44810ed344b3c3b5f72c53d0는 수치0/4·출발고착3건·부분하강1건의실제실패다. Opus5.5max와Codex종합correct로 최신10619repair actor·critic·Adam·seed·next_episode5994028을보존하고 공유turn_error만 .6~.9rad yaw-only방위의연속share로교정했다. 기존순수회전cmdXY<1e-6은share1로비트보존하며 weight-4·phase<2·d>.3이다. 5040CPU조합중4752테이퍼밖비트동일·31검사PASS·실제headlessPPO10620·정확로드·신규손실0을확인했다. 효과는UNVERIFIED다.
+
+전방위near를사분면으로좁히는OpusG안은인간계약과충돌해기각했다. 직접phase2reset·평균정지·명령/teacher/critic/HW변경은미적용이다.10113hinge·7104굽힘·기존비용·PPO·49입력·8kg·mixed지형·gap1·phase-bridge·v4성공계약을유지한다. 이교정은이미비용이켜진trial0/2순수회전이나lower정체를해결했다고주장하지않는다.
+
+11000은새381노출로400미만조기안전확인,11500은881노출이다.>=400테이퍼정체감소50%미만또는정식2초고착재발이면새share를기각/재검토한다.종류별충분사건unsafe2배·반복치명적실패는즉시대응한다.기존hinge는11000에서887노출반증을유지한다.74243terminal의qualified/lower/도착0은maprefreshbootstrap절단을포함한전체rollout노출0의증명이아니다.
+
+전체/확대320페이지·7450시계열행을실제확인했지만브라우저부재로연속재생영수증0이며일부발가림은pending_visual이다.수치반대측정/기준/해석을재검산해실제미달adjudicated_fail로종합했고 원본과보류·승급금지를보존한다.근거는10500 counter synthesis와Trainlog042다.

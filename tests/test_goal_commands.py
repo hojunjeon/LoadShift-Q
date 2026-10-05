@@ -85,10 +85,36 @@ def test_turn_error_rewards_rotation_without_changing_walk_or_lower_rewards():
     command=torch.tensor([[0.,0.,-1.2],[0.,0.,-1.2],[.55,0.,.3],[0.,0.,-1.2],[0.,0.,0.]])
     angular=torch.tensor([[0.,0.,0.],[0.,0.,-1.2],[0.,0.,0.],[0.,0.,0.],[0.,0.,0.]])
     env=NS(command_manager=NS(get_command=lambda _:command),dock=NS(phase=torch.tensor([0,0,0,2,0])),
-           scene={'robot':NS(data=NS(root_ang_vel_b=NS(torch=angular)))})
+           goal=torch.tensor([[0.,-2.,0.],[0.,-2.,0.],[2.,0.,0.],[0.,-2.,0.],[0.,0.,0.]]),distance=torch.full((5,),2.),
+           scene={'robot':NS(data=NS(root_ang_vel_b=NS(torch=angular),root_link_pos_w=NS(torch=torch.zeros(5,3)),
+               root_link_quat_w=NS(torch=torch.tensor([[1.,0.,0.,0.]]*5))))})
     assert torch.allclose(turn_error(env),torch.tensor([1.44,0.,0.,0.,0.]))
     cfg=DeliveryCfg();assert cfg.rewards.turn_error.func is turn_error and cfg.rewards.turn_error.weight==-4.
     assert torch.allclose(turn_error(env)*cfg.rewards.turn_error.weight,torch.tensor([-5.76,0.,0.,0.,0.]))
+
+
+def test_turn_cost_is_continuous_through_command_taper_and_uses_yaw_only():
+    from isaaclab.utils import math as math_utils
+    from loadshift_q.isaac.delivery import turn_error
+    from loadshift_q.mission_speed import goal_velocity
+    angle=torch.tensor([.599,.6,.601,.75,.885,.899,.9,.901,2.49,-2.49])
+    n=len(angle);yaw=torch.full((n,),1.1);zero=torch.zeros(n)
+    quaternion=math_utils.quat_from_euler_xyz(torch.full((n,),.35),torch.full((n,),-.2),yaw)
+    data=NS(root_link_quat_w=NS(torch=quaternion),root_link_pos_w=NS(torch=torch.zeros(n,3)),root_ang_vel_b=NS(torch=torch.zeros(n,3)))
+    for distance,phase in ((2.,0),(2.,1),(.3,0),(.2,0),(2.,2),(2.,3)):
+        local=torch.stack((distance*angle.cos(),distance*angle.sin()),1)
+        command=goal_velocity(local,torch.full((n,),distance),1)
+        goal=torch.stack((distance*(angle+yaw).cos(),distance*(angle+yaw).sin(),torch.full((n,),3.)),1)
+        env=NS(goal=goal,distance=torch.full((n,),distance),dock=NS(phase=torch.full((n,),phase)),scene={'robot':NS(data=data)},command_manager=NS(get_command=lambda _:command))
+        actual=turn_error(env)
+        if distance>.3 and phase<2:
+            expected=command[:,2].square()*((angle.abs()-.6)/.3).clamp(0,1)
+            assert torch.allclose(actual,expected,atol=2.e-6)
+            pure=command[:,:2].norm(dim=-1)<1.e-6
+            assert torch.equal(actual[pure],command[pure,2].square()), 'pure turning stays bit identical'
+            assert actual[4]>1., 'large yaw with tiny xy must keep a turning signal'
+            assert abs(float(actual[5]-actual[7]))<.006, 'no jump at the pure-turn boundary'
+        else:assert torch.equal(actual,zero), 'near stop and learned lower/hold remain unchanged'
 
 
 def test_orientation_cost_uses_existing_measured_gravity_in_all_phases():
