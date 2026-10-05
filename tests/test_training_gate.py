@@ -92,11 +92,15 @@ def test_video_cannot_override_failure_or_wrong_checkpoint(tmp_path):
     report["trials"][0]["fall"]=False;review=sign();video.write_bytes(b"changed");assert not combined_gate(report,review)
 
 
-def test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_path):
+def test_only_a_500_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_path):
+    from loadshift_q.docking import DOCKING_CONTRACT
     video=tmp_path/"fixture.mp4";video.write_bytes(b"fixture only")
+    series=tmp_path/'stop.json'
+    series.write_text(json.dumps([dict(time_s=(i+1)*.02,distance=BRAKE_RADIUS/2,goal=[0.,0.,0.],speed=0.,linear_speed=0.,angular_speed=0.,roll_deg=0.,pitch_deg=0.,min_hfe_abs=.4,min_kfe_abs=.8,
+        foot_positions_w=[[.55,.3,0.],[.55,-.3,0.],[-.55,.3,0.],[-.55,-.3,0.]],foot_contacts=[True]*4,foot_speeds_mps=[0.]*4,dock_phase='lower' if i==24 else 'brake') for i in range(25)]))
     trials=[dict(round=r,seed=i,scenario=dict(level=level,seed=i),video=str(video),video_sha256=digest(video),
         success=True,fall=False,cargo_loss=False,final_distance=.1,max_tilt_deg=5.,duration_s=15.,recording=dict(complete=True),
-        docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,docking_contract="belly-near-ground-v2",belly_clearance_m=.08,
+        docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,docking_contract=DOCKING_CONTRACT,belly_clearance_m=.08,qualified_stop_s=.5,foot_measurement_valid=True,timeseries=str(series),timeseries_sha256=digest(series),
         approach_time_s=4.,approach_deadline_s=approach_deadline(level),speed_verified=True)
         for i,(r,level) in enumerate(exam_schedule(4))]
     report=dict(schema=SCHEMA,level=4,completed_updates=10000,evidence_scope=FULL_SWEEP,gate_scope=FULL_SWEEP,freeze_sha256="fixture",
@@ -477,14 +481,15 @@ def test_only_a_user_record_or_a_committed_full_sweep_promotion_unlocks_a_stage(
         assert unlock_level(bad)==0
 
 
-def test_belly_touch_is_success_only_after_supported_stop_and_gentle_fold():
+def test_near_ground_success_requires_supported_stop_and_gentle_fold():
     sample=dict(distance=BRAKE_RADIUS/2,speed=0.,linear_speed=0.,previous_linear_speed=.03,angular_speed=0.,
         roll_deg=0.,pitch_deg=0.,feet_supported=4,body_contact=False,belly_force_n=0.,
-        belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,cargo_lost=False)
+        belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,cargo_lost=False,
+        foot_positions_w=[[.55,.3,0.],[.55,-.3,0.],[-.55,.3,0.],[-.55,-.3,0.]],foot_contacts=[True]*4,foot_speeds_mps=[0.]*4,belly_clearance_m=.4,belly_bottom_position=[0.,0.,.4])
     state=DockingState()
     for _ in range(26):assert not state.update(sample,.02)
     assert state.phase=="lower"
-    sample.update(body_contact=True,belly_force_n=100.,belly_contact_position=[.05,0.,0.],min_hfe_abs=1.4,min_kfe_abs=2.8)
+    sample.update(body_contact=True,belly_force_n=100.,belly_contact_position=[.05,0.,0.],min_hfe_abs=1.4,min_kfe_abs=2.8,belly_clearance_m=.08,belly_bottom_position=[.05,0.,.08])
     for _ in range(51):state.update(sample,.02)
     assert state.phase=="done" and not state.failed
     assert not DockingState().update(sample,.02)  # Belly flop has no supported-stop history.
@@ -492,10 +497,13 @@ def test_belly_touch_is_success_only_after_supported_stop_and_gentle_fold():
         failed=DockingState(phase="lower")
         assert not failed.update({**sample,**override},.02) and failed.failed
     sample.update(body_contact=False,belly_force_n=0.,belly_contact_position=None)
+    state.update(sample,.02);assert state.held_s>1.  # Near-ground hold does not require pad contact.
+    sample.update(belly_clearance_m=.2,belly_bottom_position=[.05,0.,.2])
     state.update(sample,.02);assert state.held_s==0.
+    sample.update(belly_clearance_m=.08,belly_bottom_position=[.05,0.,.08])
     bounced={**sample,"body_contact":True,"belly_contact_recent":True,"recent_belly_contact_position":[.05,0.,0.]}
     safe=DockingState(phase="hold",held_s=.5)
-    safe.update(bounced,.02);assert not safe.failed and safe.held_s==0.
+    safe.update(bounced,.02);assert not safe.failed and .51<safe.held_s<.53
     bounced["belly_contact_recent"]=False
     assert not safe.update(bounced,.02) and safe.failed
 
@@ -516,10 +524,11 @@ def test_batched_docking_matches_scalar_and_resets_only_selected_worlds():
     batch=BatchedDockingState(2,"cpu")
     scalar=[DockingState(),DockingState()]
     base=dict(distance=BRAKE_RADIUS/2,speed=0.,linear_speed=0.,previous_linear_speed=.03,angular_speed=0.,roll_deg=0.,pitch_deg=0.,feet_supported=4,body_contact=False,belly_force_n=0.,belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,cargo_lost=False)
+    base.update(foot_positions_w=[[.55,.3,0.],[.55,-.3,0.],[-.55,.3,0.],[-.55,-.3,0.]],foot_contacts=[True]*4,foot_speeds_mps=[0.]*4,belly_clearance_m=.4,belly_bottom_position=[0.,0.,.4])
     for step in range(80):
-        good=base if step<26 else {**base,"body_contact":True,"belly_force_n":100.,"belly_contact_position":[.05,0.,0.],"min_hfe_abs":1.4,"min_kfe_abs":2.8}
+        good=base if step<26 else {**base,"body_contact":True,"belly_force_n":100.,"belly_contact_position":[.05,0.,0.],"min_hfe_abs":1.4,"min_kfe_abs":2.8,"belly_clearance_m":.08,"belly_bottom_position":[.05,0.,.08]}
         samples=[good,{**good,"distance":1.}]
-        tensor={k:torch.tensor([v[k] for v in samples]) for k in ('distance','speed','linear_speed','previous_linear_speed','angular_speed','feet_supported','body_contact','belly_force_n','goal','min_hfe_abs','min_kfe_abs','cargo_lost')}
+        tensor={k:torch.tensor([v[k] for v in samples]) for k in ('distance','speed','linear_speed','previous_linear_speed','angular_speed','feet_supported','body_contact','belly_force_n','goal','min_hfe_abs','min_kfe_abs','cargo_lost','foot_positions_w','foot_contacts','foot_speeds_mps','belly_clearance_m','belly_bottom_position')}
         tensor.update(tilt=torch.zeros(2),point=torch.tensor([v['belly_contact_position'] or [float('nan')]*3 for v in samples]),recent=torch.tensor([v['belly_force_n']>1 for v in samples]))
         tensor['recent_point']=tensor['point']
         batch.update(tensor,.02,torch.ones(2,dtype=torch.bool))

@@ -174,10 +174,10 @@ def gait_anchor(env):
 
 
 def goal_stance_alignment(env):
-    """Teach the same three-foot spatial prerequisite used by the stop gate, only near the goal."""
+    """Preserve the pre-stop folding cost; feet may support the body outside the destination circle."""
     s=env.dock_sample
     premature=torch.minimum(s['min_hfe_abs']/HFE_MIN,s['min_kfe_abs']/KFE_MIN).clamp(0.,2.)
-    return (s['stance_deficit']+premature)*(env.dock.phase<2)*(env.distance<.3)
+    return premature*(env.dock.phase<2)*(env.distance<.3)
 
 
 def approach_time_cost(env):
@@ -599,7 +599,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             touchdown_speed=self.dock.touchdown_speed,cargo_relative_velocity=self.cargo_relative_velocity,system_com_shift=self.system_com_shift)
         if self.dock_sample:
             for key in ("belly_force_n","belly_clearance_m","min_hfe_abs","min_kfe_abs","feet_supported","linear_speed","angular_speed"):fields[key]=self.dock_sample[key]
-            for key in ('foot_contacts','foot_speeds_mps','foot_goal_distances_m','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','foot_measurement_valid'):fields[key]=self.dock_sample[key]
+            for key in ('foot_contacts','foot_speeds_mps','foot_goal_distances_m','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','settled_feet_supported','foot_measurement_valid'):fields[key]=self.dock_sample[key]
             fields['qualified_stop_s']=self.dock.qualified_stop_s
             fields["belly_bottom_position"]=self.dock_sample["belly_bottom_position"]
             fields["belly_contact_position"]=self.dock_sample["point"]
@@ -664,7 +664,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             touchdown_speed=float(self.dock.touchdown_speed[index]))
         sample['qualified_stop_s']=float(self.dock.qualified_stop_s[index])
         if self.dock_sample:
-            for key in ('foot_contacts','foot_speeds_mps','foot_goal_distances_m','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','foot_measurement_valid'):
+            for key in ('foot_contacts','foot_speeds_mps','foot_goal_distances_m','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','settled_feet_supported','foot_measurement_valid'):
                 sample[key]=self.dock_sample[key][index].tolist()
         approach,deadline=float(self.approach.time_s[index]),approach_deadline(self.cfg.level,float(self.episode_distance[index]))
         sample.update(approach_time_s=approach if math.isfinite(approach) else None,approach_deadline_s=deadline,speed_verified=approach<=deadline)  # NaN: not stopped, not verified
@@ -733,7 +733,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             imgui.text(f"Approach {elapsed:.1f} s of {deadline:g} s{' (late)' if elapsed>deadline else ''} | {intent}")
             imgui.text_wrapped(f"Walk to circle, stop, fold legs, hold belly within {BELLY_CLEARANCE_MAX*100:g}cm of ground for 1s; contact optional")
             if self.dock_sample:imgui.text(f"Belly clearance: {float(self.dock_sample['belly_clearance_m'][shown])*100:.1f} cm")
-            if self.dock_sample:imgui.text(f"25cm foot stop: {int(self.dock_sample['settled_feet_in_goal'][shown])}/3 | qualified {float(self.dock.qualified_stop_s[shown]):.2f}/0.50s")
+            if self.dock_sample:imgui.text(f"Supported still feet: {int(self.dock_sample['settled_feet_supported'][shown])}/3 | qualified {float(self.dock.qualified_stop_s[shown]):.2f}/0.50s")
             imgui.text_wrapped("Green arrow: commanded velocity | Blue: actual velocity")
             imgui.text_wrapped("Cyan glass panels + dark fixed mounts | Orange: free cargo")
             for mode in ("overview","follow","cargo","free"):

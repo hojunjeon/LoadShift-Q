@@ -15,7 +15,7 @@ HFE_MIN = .85
 KFE_MIN = 1.7
 BELLY_CLEARANCE_MAX = .10
 BELLY_CLEARANCE_TARGET = .08
-DOCKING_CONTRACT = "belly-near-ground-v3-foot-stop-3d"
+DOCKING_CONTRACT = "belly-near-ground-v4-body-stop-3d"
 FOOT_STOP_SPEED = .05
 
 
@@ -29,9 +29,10 @@ def foot_goal_measurement(sample):
         inside=[valid and d<RADIUS for d in distances]
         supported=[i and bool(c) for i,c in zip(inside,contacts)]
         settled=[c and v<FOOT_STOP_SPEED for c,v in zip(supported,speeds)]
-        return dict(foot_goal_distances_m=distances,feet_in_goal=sum(inside),supported_feet_in_goal=sum(supported),settled_feet_in_goal=sum(settled),foot_measurement_valid=valid)
+        supported_still=[valid and bool(c) and v<FOOT_STOP_SPEED for c,v in zip(contacts,speeds)]
+        return dict(foot_goal_distances_m=distances,feet_in_goal=sum(inside),supported_feet_in_goal=sum(supported),settled_feet_in_goal=sum(settled),settled_feet_supported=sum(supported_still),foot_measurement_valid=valid)
     except (KeyError,TypeError,ValueError,IndexError):
-        return dict(foot_goal_distances_m=[],feet_in_goal=0,supported_feet_in_goal=0,settled_feet_in_goal=0,foot_measurement_valid=False)
+        return dict(foot_goal_distances_m=[],feet_in_goal=0,supported_feet_in_goal=0,settled_feet_in_goal=0,settled_feet_supported=0,foot_measurement_valid=False)
 
 
 def batched_foot_goal_measurement(feet,goal,contacts,speeds):
@@ -41,9 +42,10 @@ def batched_foot_goal_measurement(feet,goal,contacts,speeds):
     inside=(distances<RADIUS)&valid[:,None]
     supported=inside&contacts.bool()
     settled=supported&(speeds<FOOT_STOP_SPEED)
+    supported_still=contacts.bool()&(speeds<FOOT_STOP_SPEED)&valid[:,None]
     # Geometry-only dense guidance permits necessary foot repositioning; no loaded-foot movement cost.
     deficit=torch.nan_to_num((distances/RADIUS-1.).clamp_min(0),nan=4.,posinf=4.).sort(dim=-1).values[:,:3].mean(-1)
-    return dict(foot_goal_distances_m=distances,feet_in_goal=inside.sum(-1),supported_feet_in_goal=supported.sum(-1),settled_feet_in_goal=settled.sum(-1),foot_measurement_valid=valid,stance_deficit=deficit)
+    return dict(foot_goal_distances_m=distances,feet_in_goal=inside.sum(-1),supported_feet_in_goal=supported.sum(-1),settled_feet_in_goal=settled.sum(-1),settled_feet_supported=supported_still.sum(-1),foot_measurement_valid=valid,stance_deficit=deficit)
 
 
 def verify_spatial_stop_series(rows):
@@ -57,7 +59,7 @@ def verify_spatial_stop_series(rows):
             before_fold=row['min_hfe_abs']<HFE_MIN or row['min_kfe_abs']<KFE_MIN
             eligible=(row['distance']<BRAKE_RADIUS and row['speed']<.05 and row['linear_speed']<.05 and row['angular_speed']<.2 and before_fold
                       and max(abs(row['roll_deg']),abs(row['pitch_deg']))<=TILT_DEG
-                      and feet['settled_feet_in_goal']>=3)
+                      and feet['settled_feet_supported']>=3)
             stopped=stopped+dt if eligible else 0.
             if row['dock_phase'] in ('lower','hold','done'):return stopped>=.5-1.e-6
     except (KeyError,TypeError,ValueError):return False
@@ -82,7 +84,7 @@ class DockingState:
             feet=foot_goal_measurement(sample)
             before_fold=sample['min_hfe_abs']<HFE_MIN or sample['min_kfe_abs']<KFE_MIN
             stopped=stable and sample['linear_speed']<.05 and sample['angular_speed']<.2 and before_fold
-            self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stopped and feet['settled_feet_in_goal']>=3 else 0.
+            self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stopped and feet['settled_feet_supported']>=3 else 0.
             if self.stopped_s >= .5:
                 self.qualified_stop_s=self.stopped_s
                 self.phase = "lower"
@@ -135,7 +137,7 @@ class BatchedDockingState:
         feet=batched_foot_goal_measurement(s['foot_positions_w'],s['goal'],s['foot_contacts'],s['foot_speeds_mps'])
         before_fold=(s['min_hfe_abs']<HFE_MIN)|(s['min_kfe_abs']<KFE_MIN)
         stop_stable=stable&(s['linear_speed']<.05)&(s['angular_speed']<.2)&before_fold
-        stopped=torch.where(approach&(phase==1)&stop_stable&(feet['settled_feet_in_goal']>=3),self.stopped_s+dt,0.)
+        stopped=torch.where(approach&(phase==1)&stop_stable&(feet['settled_feet_supported']>=3),self.stopped_s+dt,0.)
         qualified=torch.where(approach&(stopped>=.5),stopped,self.qualified_stop_s)
         phase=torch.where(approach&(stopped>=.5),2,phase)
         contact=s['belly_force_n']>1.

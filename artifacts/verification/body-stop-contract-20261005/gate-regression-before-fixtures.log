@@ -1,0 +1,79 @@
+.....F.................F.F                                               [100%]
+================================== FAILURES ===================================
+___ test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion ___
+
+tmp_path = WindowsPath('C:/Users/SSAFY/AppData/Local/Temp/pytest-of-SSAFY/pytest-311/test_only_a_10000_full_sweep_o0')
+
+    def test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_path):
+        video=tmp_path/"fixture.mp4";video.write_bytes(b"fixture only")
+        trials=[dict(round=r,seed=i,scenario=dict(level=level,seed=i),video=str(video),video_sha256=digest(video),
+            success=True,fall=False,cargo_loss=False,final_distance=.1,max_tilt_deg=5.,duration_s=15.,recording=dict(complete=True),
+            docking_required=True,docking_verified=True,hold_s=1.02,touchdown_speed=.04,docking_contract="belly-near-ground-v2",belly_clearance_m=.08,
+            approach_time_s=4.,approach_deadline_s=approach_deadline(level),speed_verified=True)
+            for i,(r,level) in enumerate(exam_schedule(4))]
+        report=dict(schema=SCHEMA,level=4,completed_updates=10000,evidence_scope=FULL_SWEEP,gate_scope=FULL_SWEEP,freeze_sha256="fixture",
+            checkpoint_sha256="fixture",trials=trials)
+        def check():
+            report.pop("evaluation_sha256",None)
+            report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
+            review=dict(checkpoint_sha256="fixture",evaluation_sha256=report["evaluation_sha256"],verdict="pass",reviewer="fixture",evidence=["fixture only"])
+            return promotion_gate(report,review)
+        assert [(r,level+1) for r,level in exam_schedule(4)]==[(0,i) for i in range(1,6)]+[(1,i) for i in range(1,6)]
+>       assert check()
+E       assert False
+E        +  where False = <function test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion.<locals>.check at 0x000001D4997ECB80>()
+
+tests\test_training_gate.py:110: AssertionError
+____ test_belly_touch_is_success_only_after_supported_stop_and_gentle_fold ____
+
+    def test_belly_touch_is_success_only_after_supported_stop_and_gentle_fold():
+        sample=dict(distance=BRAKE_RADIUS/2,speed=0.,linear_speed=0.,previous_linear_speed=.03,angular_speed=0.,
+            roll_deg=0.,pitch_deg=0.,feet_supported=4,body_contact=False,belly_force_n=0.,
+            belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,cargo_lost=False)
+        state=DockingState()
+        for _ in range(26):assert not state.update(sample,.02)
+>       assert state.phase=="lower"
+E       AssertionError: assert 'brake' == 'lower'
+E         
+E         - lower
+E         + brake
+
+tests\test_training_gate.py:486: AssertionError
+_____ test_batched_docking_matches_scalar_and_resets_only_selected_worlds _____
+
+    def test_batched_docking_matches_scalar_and_resets_only_selected_worlds():
+        import torch
+        from loadshift_q.docking import BatchedDockingState
+        batch=BatchedDockingState(2,"cpu")
+        scalar=[DockingState(),DockingState()]
+        base=dict(distance=BRAKE_RADIUS/2,speed=0.,linear_speed=0.,previous_linear_speed=.03,angular_speed=0.,roll_deg=0.,pitch_deg=0.,feet_supported=4,body_contact=False,belly_force_n=0.,belly_contact_position=None,goal=[0.,0.,0.],min_hfe_abs=.4,min_kfe_abs=.8,cargo_lost=False)
+        for step in range(80):
+            good=base if step<26 else {**base,"body_contact":True,"belly_force_n":100.,"belly_contact_position":[.05,0.,0.],"min_hfe_abs":1.4,"min_kfe_abs":2.8}
+            samples=[good,{**good,"distance":1.}]
+            tensor={k:torch.tensor([v[k] for v in samples]) for k in ('distance','speed','linear_speed','previous_linear_speed','angular_speed','feet_supported','body_contact','belly_force_n','goal','min_hfe_abs','min_kfe_abs','cargo_lost')}
+            tensor.update(tilt=torch.zeros(2),point=torch.tensor([v['belly_contact_position'] or [float('nan')]*3 for v in samples]),recent=torch.tensor([v['belly_force_n']>1 for v in samples]))
+            tensor['recent_point']=tensor['point']
+>           batch.update(tensor,.02,torch.ones(2,dtype=torch.bool))
+
+tests\test_training_gate.py:525: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <loadshift_q.docking.BatchedDockingState object at 0x000001D4CFF1FE00>
+s = {'distance': tensor([0.0375, 1.0000]), 'speed': tensor([0., 0.]), 'linear_speed': tensor([0., 0.]), 'previous_linear_speed': tensor([0.0300, 0.0300]), ...}
+dt = 0.02, active = tensor([True, True])
+
+    def update(self, s, dt, active):
+        import torch
+        stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
+        approach=self.phase<2
+        phase=torch.where(approach,torch.where(s['distance']<BRAKE_RADIUS,1,0),self.phase)
+>       feet=batched_foot_goal_measurement(s['foot_positions_w'],s['goal'],s['foot_contacts'],s['foot_speeds_mps'])
+                                           ^^^^^^^^^^^^^^^^^^^^^
+E       KeyError: 'foot_positions_w'
+
+src\loadshift_q\docking.py:137: KeyError
+=========================== short test summary info ===========================
+FAILED tests/test_training_gate.py::test_only_a_10000_full_sweep_of_one_frozen_policy_can_certify_promotion
+FAILED tests/test_training_gate.py::test_belly_touch_is_success_only_after_supported_stop_and_gentle_fold
+FAILED tests/test_training_gate.py::test_batched_docking_matches_scalar_and_resets_only_selected_worlds
+3 failed, 23 passed in 31.29s

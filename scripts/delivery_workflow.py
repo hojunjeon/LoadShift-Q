@@ -893,7 +893,7 @@ def hud_lines(checkpoint,level,seed,t,state):
     return [f"{Path(checkpoint).name} | Stage {level+1} | {state.get('dock_phase','gait')} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
         "GREEN = commanded velocity   BLUE = actual velocity   YELLOW = destination",
         f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state),
-        f"25cm FOOT STOP: inside {state.get('feet_in_goal','?')}/4 | contact {state.get('supported_feet_in_goal','?')}/4 | still {state.get('settled_feet_in_goal','?')}/4 | qualified {state.get('qualified_stop_s',0):.2f}/0.50s",
+        f"FOOT STOP: supported-still {state.get('settled_feet_supported','?')}/3 | qualified {state.get('qualified_stop_s',0):.2f}/0.50s | circle diagnostic inside {state.get('feet_in_goal','?')}/4 in-circle contact {state.get('supported_feet_in_goal','?')}/4",
         "Foot goal distances [m] "+str([round(v,3) for v in state.get('foot_goal_distances_m',[])])+" | contact "+str(state.get('foot_contacts',[]))]
 
 def annotate_video(video,rows,checkpoint,level,seed):
@@ -974,7 +974,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         "duration_s":steps*.02,"scenario":scenario,"mission_distance":rows[0].get('mission_distance',local.distance)}
     record.update({key:outcome[key] for key in ("docking_required","docking_verified","hold_s","touchdown_speed")})
     record.update({key:outcome.get(key) for key in ("docking_contract","belly_clearance_m","belly_bottom_position")})
-    record.update({key:outcome.get(key) for key in ('qualified_stop_s','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','foot_measurement_valid')})
+    record.update({key:outcome.get(key) for key in ('qualified_stop_s','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','settled_feet_supported','foot_measurement_valid')})
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)

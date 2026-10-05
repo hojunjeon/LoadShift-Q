@@ -25,3 +25,6 @@
 ## 최신 인간 정정: 독립 평가와 불일치 복핵
 
 수치·영상은고정AND도자동OR도아니다. 한쪽만통과하면반대측정/기준/해석과통과평가의놓친실패를검토하고원결과를보존한근거기반adjudication으로최종판정한다. HUD가독립영상평가를대체하지않는다. 이지시는이전의모두pass조건/단순영상미확인veto해석을대체한다. 실제자료/정책/동결/SHA무결성은유지한다. 상세는[GATE_ADJUDICATION.md](GATE_ADJUDICATION.md)를따른다.
+
+
+Latest direct human definition2026-10-05: body/belly inside the destination circle; at least3 individually contacting stationary feet may be outside. Use belly-near-ground-v4-body-stop-3d and docs/CONTRACT_BODY_STOP_20261005.md. This supersedes the v3 individual-foot circle requirement. Keep body7.5cm/3D motion/angular/tilt/before-fold/0.5s and near-ground1s hold. Individual foot-circle counts are diagnostics, not a stop prerequisite or reward. Preserve old failures and use both independent assessments/adjudication.9307 preserved-policy application/9308 startup are verified; success effect awaits fresh500.
