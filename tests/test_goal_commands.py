@@ -93,7 +93,7 @@ def test_turn_error_rewards_rotation_without_changing_walk_or_lower_rewards():
     assert torch.allclose(turn_error(env)*cfg.rewards.turn_error.weight,torch.tensor([-5.76,0.,0.,0.,0.]))
 
 
-def test_turn_cost_is_continuous_through_command_taper_and_uses_yaw_only():
+def test_safety_rollback_restores_pure_turn_cost_and_spares_translation_lower_hold():
     from isaaclab.utils import math as math_utils
     from loadshift_q.isaac.delivery import turn_error
     from loadshift_q.mission_speed import goal_velocity
@@ -108,12 +108,10 @@ def test_turn_cost_is_continuous_through_command_taper_and_uses_yaw_only():
         env=NS(goal=goal,distance=torch.full((n,),distance),dock=NS(phase=torch.full((n,),phase)),scene={'robot':NS(data=data)},command_manager=NS(get_command=lambda _:command))
         actual=turn_error(env)
         if distance>.3 and phase<2:
-            expected=command[:,2].square()*((angle.abs()-.6)/.3).clamp(0,1)
-            assert torch.allclose(actual,expected,atol=2.e-6)
             pure=command[:,:2].norm(dim=-1)<1.e-6
-            assert torch.equal(actual[pure],command[pure,2].square()), 'pure turning stays bit identical'
-            assert actual[4]>1., 'large yaw with tiny xy must keep a turning signal'
-            assert abs(float(actual[5]-actual[7]))<.006, 'no jump at the pure-turn boundary'
+            expected=command[:,2].square()*pure*(command[:,2].abs()>.1)
+            assert torch.equal(actual,expected)
+            assert torch.equal(actual[~pure],zero[~pure]), 'rollback removes the newly added taper cost'
         else:assert torch.equal(actual,zero), 'near stop and learned lower/hold remain unchanged'
 
 

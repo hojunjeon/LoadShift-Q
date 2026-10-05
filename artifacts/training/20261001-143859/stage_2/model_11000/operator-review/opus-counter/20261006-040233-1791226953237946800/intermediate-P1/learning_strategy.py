@@ -1,0 +1,61 @@
+"""Versioned, training-only bridge between arrived practice and full missions."""
+
+STRATEGY = "phase-bridge-v1"
+ZERO_FRACTION = .25
+TRANSITION_FRACTION = .125
+TRANSITION_DISTANCES = (.15, .3, .5)
+KIND_NAMES = ("goal0m", "full-mission", "transition-practice")
+
+
+def strategy_metadata(enabled):
+    return dict(version=STRATEGY if enabled else "legacy-goal0m-v1",
+                goal0m_fraction=ZERO_FRACTION,
+                transition_fraction=TRANSITION_FRACTION if enabled else 0.,
+                transition_distances=list(TRANSITION_DISTANCES) if enabled else [],
+                full_mission_fraction=1-ZERO_FRACTION-(TRANSITION_FRACTION if enabled else 0.),
+                goal0m_start_phase="lower-practice" if enabled else "approach")
+
+
+def lower_start_mask(kind, *, enabled, evaluation):
+    """Dedicated zero-distance lowering practice; never a measured stop or formal mission."""
+    return (kind==0)&enabled&(not evaluation)
+
+
+def sample_distances(env_ids, full_distance, *, evaluation=False, gui_env=None, enabled=False):
+    import torch
+    distance=torch.full((len(env_ids),),float(full_distance),device=env_ids.device)
+    kind=torch.ones(len(env_ids),dtype=torch.long,device=env_ids.device)
+    index=torch.full_like(kind,-1)
+    if not evaluation:
+        draw=torch.rand(len(env_ids),device=env_ids.device)
+        zero=draw<ZERO_FRACTION
+        distance[zero]=0.;kind[zero]=0
+        if enabled:
+            near=(draw>=ZERO_FRACTION)&(draw<ZERO_FRACTION+TRANSITION_FRACTION)
+            selected=torch.randint(len(TRANSITION_DISTANCES),(len(env_ids),),device=env_ids.device)
+            values=torch.tensor(TRANSITION_DISTANCES,dtype=distance.dtype,device=distance.device)
+            distance[near]=values[selected[near]];kind[near]=2;index[near]=selected[near]
+        if gui_env is not None:
+            gui=env_ids==gui_env;distance[gui]=full_distance;kind[gui]=1;index[gui]=-1
+    return distance,kind,index
+
+
+def select_ground(env_ids,kind,index,full,zero,transition=None):
+    import torch
+    ground=torch.where(kind==0,zero[env_ids],full[env_ids])
+    near=kind==2
+    if transition is None:
+        if bool(near.any()):raise ValueError("Transition practice requires its real terrain ground cache")
+    else:
+        ground=torch.where(near,transition[index.clamp_min(0),env_ids],ground)
+    return ground
+
+
+def transition_offsets(num_envs,seed,device):
+    """Per-world, per-kind directions fixed for one seeded map batch."""
+    import math
+    import torch
+    generator=torch.Generator(device=device).manual_seed(int(seed)^0x5B71D6)
+    angle=torch.rand((len(TRANSITION_DISTANCES),num_envs),generator=generator,device=device)*(2*math.pi)-math.pi
+    radius=torch.tensor(TRANSITION_DISTANCES,dtype=angle.dtype,device=device)[:,None,None]
+    return torch.stack((angle.cos(),angle.sin()),-1)*radius

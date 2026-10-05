@@ -194,13 +194,9 @@ def approach_crouch(env):
 
 def turn_error(env):
     command=env.command_manager.get_command("base_velocity")
-    data=env.scene["robot"].data
-    local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),env.goal-data.root_link_pos_w.torch)
-    share=((torch.atan2(local[:,1],local[:,0]).abs()-.6)/.3).clamp(0,1)
-    share=torch.where(command[:,:2].norm(dim=-1)<1.e-6,1.,share)
-    turning=share*(command[:,2].abs()>.1)*(env.dock.phase<2)*(env.distance>.3)
-    # Match the walking-command taper without dropping yaw cost at its nearly stationary edge.
-    return (command[:,2]-data.root_ang_vel_b.torch[:,2]).square()*turning
+    turning=(command[:,:2].norm(dim=-1)<1.e-6)&(command[:,2].abs()>.1)&(env.dock.phase<2)
+    # Exponential yaw tracking is almost flat at a1.2rad/s error; keep a turning-only error signal.
+    return (command[:,2]-env.scene["robot"].data.root_ang_vel_b.torch[:,2]).square()*turning
 
 
 def arrival_reward(env):

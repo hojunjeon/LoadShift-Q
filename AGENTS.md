@@ -181,3 +181,14 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 11000은새381노출로400미만조기안전확인,11500은881노출이다.>=400테이퍼정체감소50%미만또는정식2초고착재발이면새share를기각/재검토한다.종류별충분사건unsafe2배·반복치명적실패는즉시대응한다.기존hinge는11000에서887노출반증을유지한다.74243terminal의qualified/lower/도착0은maprefreshbootstrap절단을포함한전체rollout노출0의증명이아니다.
 
 전체/확대320페이지·7450시계열행을실제확인했지만브라우저부재로연속재생영수증0이며일부발가림은pending_visual이다.수치반대측정/기준/해석을재검산해실제미달adjudicated_fail로종합했고 원본과보류·승급금지를보존한다.근거는10500 counter synthesis와Trainlog042다.
+
+
+## 2026-10-06 11000 안전 반증 우선 롤백
+
+11000 exact READY b105b672441f36f36ad08db817f2baccb3ac5f6808822b3e27c4ab1acf886b0c는정식0/4·출발고착1건·24~34cm부분하강3건이다. 실제Opus5.5max와Codex종합correct로near.30unsafe136/3103→303/3144(2.198887배,양창30건이상)의등록된즉시안전조건을우선했다. 최신11123repairactor·critic·Adam·seed·next_episode6080744를보존하고10619turn_error연속share만원래순수회전boolean으로철회했다. weight−4·명령·다른보상·PPO·49입력·8kg·물리·지형·gap1·phase-bridge-v1·전방위near·v4성공기준은유지한다.37CPU검사와실제headlessPPO11124·정확로드·신규정책손실0을확인했다. 효과는UNVERIFIED다.
+
+교정선정전에종류별안전반증대조를끝내지못해P1 goal0m전용lower시작을11121~11123에적용한순서오류를보존한다. P1source/metadata는철회했으며현재모든reset은기존phase0다. 중간3업데이트의배운정책과Adam을지우지않았고관련소스·manifest·로그를counter/intermediate-P1에보존했다. P1에서하강평균보상신호가생겼지만정식성공/회복증거는아니다.향후반증검산은선정/repair/소스수정전에완료한다.
+
+11500은롤백377노출로400미만조기안전검토,12000은877노출이다. >=400에서near.30unsafe30%감소·full화물/unsafe및모든종류안전을확인하고반복치명적실패에는즉시대응한다. full출발고착·하강정체·std상승·near.50edge문제는미해결이다. P2std상한·P3명령·teacher/critic/HW는미적용이며P1은새근거에서다음단일후보다.10113hinge887노출반증은충족했고충분해결가설을기각했으나기존정상서기역유인을되살리는철회는보류했다.
+
+전체/확대324페이지·7600시계열행을실제확인했지만브라우저부재로연속재생영수증0이며일부발가림은pending_visual이다. 수치/영상반대측정·기준·해석을재검산한actualfailure/adjudicated_fail·원결과·승급금지를보존한다. 완료episode887/887docking평균0과74065terminal의lower0은전체rollout0의증명이아니다. 근거는11000counter synthesis와Trainlog043다.
