@@ -1,0 +1,278 @@
+{
+  "passed": true,
+  "scope": "full-sweep",
+  "gate_scope": "full-sweep",
+  "promotion_eligible_scope": true,
+  "evidence_verified": true,
+  "evidence_reason": "",
+  "checkpoint_intact": true,
+  "metrics_and_review_pass": true,
+  "assessment": {
+    "numeric_pass": false,
+    "visual_verdict": "fail",
+    "passed": true,
+    "requires_adjudication": false,
+    "state": "accepted_stage_gate_v2",
+    "calibration": {
+      "schema": "gate-calibration-v1",
+      "criteria_contract": "belly-near-ground-v5-video-calibrated-stop",
+      "evaluation_sha256": "d5b55f990d0facc797a874ddbfe6b7df5b6c98cc7cb5fdaa1b128acd675a77f2",
+      "checkpoint_sha256": "6b7fdb5c9e0c7592bce1cdf86fcd334682bb2e227fc3a2d15b5df908a746044a",
+      "completed_updates": 12000,
+      "required_action": "train",
+      "training_change_allowed": true,
+      "lenient": false,
+      "visual_reviewer": "Claude (claude-opus-5-5), user-assigned manager",
+      "visual_method": null,
+      "trials": [
+        {
+          "trial": 0,
+          "stage": 1,
+          "round": 0,
+          "video": "fail",
+          "observation": "Stage 1. Walks 5.5 m to the circle in ~9 s, then stands still inside the circle for ~20 s on 4 feet and never lowers.",
+          "numeric_recorded": false,
+          "numeric_now": false,
+          "numeric_lenient": false,
+          "numeric_reasons": [
+            "no supported stop",
+            "no 1s near-ground hold (longest 0.00s)"
+          ],
+          "stop": {
+            "qualified": false,
+            "longest_s": 0.36,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [],
+            "longest_by_variant_s": {
+              "current": 0.36,
+              "without:horizontal_speed": 0.36,
+              "without:tilt": 0.36,
+              "without:three_feet_contact": 0.36,
+              "with:body_3d_speed": 0.36,
+              "with:angular_speed": 0.36,
+              "with:feet_still": 0.36,
+              "with:before_fold": 0.36,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 1102,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 4,
+              "body_3d_speed": 5,
+              "angular_speed": 6,
+              "feet_in_circle": 1102
+            }
+          },
+          "case": "agree_fail",
+          "action": "train",
+          "defect": "Never lowers: body sways ±1 mm across the 7.5 cm brake radius (103 phase flips), so the .5 s supported stop never qualifies."
+        },
+        {
+          "trial": 1,
+          "stage": 2,
+          "round": 0,
+          "video": "pass",
+          "observation": "Stage 2. Walks 7.2 m, stops in the circle, lowers the belly onto the pad, holds; cargo kept.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.64,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.5,
+              "with:angular_speed": 0.5,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 32,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 7,
+              "body_3d_speed": 7,
+              "angular_speed": 1,
+              "feet_in_circle": 32
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        },
+        {
+          "trial": 2,
+          "stage": 1,
+          "round": 1,
+          "video": "pass",
+          "observation": "Stage 1. Walks 7.4 m, stops, lowers onto the pad (tilt briefly 10-12 deg while folding, 6 deg in hold), holds; cargo kept.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.54,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.5,
+              "with:angular_speed": 0.5,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 27,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 2,
+              "body_3d_speed": 2,
+              "feet_in_circle": 27
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        },
+        {
+          "trial": 3,
+          "stage": 2,
+          "round": 1,
+          "video": "pass",
+          "observation": "Stage 2. Walks 6.0 m, stops, lowers onto the pad, holds; cargo kept.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "body_3d_speed",
+              "angular_speed",
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.54,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.48,
+              "with:angular_speed": 0.38,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 27,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 2,
+              "body_3d_speed": 3,
+              "angular_speed": 3,
+              "feet_in_circle": 27
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        }
+      ]
+    },
+    "stage_gate": {
+      "rule": "stage-gate-v2",
+      "passed": true,
+      "problems": [],
+      "training": {
+        "1": {
+          "episodes": 42819,
+          "success": 42175,
+          "safety": 21,
+          "success_rate": 0.9849599476867745,
+          "safety_rate": 0.0004904364884747426
+        },
+        "2": {
+          "episodes": 63466,
+          "success": 62057,
+          "safety": 225,
+          "success_rate": 0.977799136545552,
+          "safety_rate": 0.0035452053067784326
+        }
+      },
+      "formal": {
+        "passed": 3,
+        "total": 4,
+        "needed": 3,
+        "current_stage_passed": 2
+      },
+      "thresholds": {
+        "train_tail_updates": 250,
+        "train_min_episodes": 1000,
+        "train_success_min": 0.85,
+        "train_safety_max": 0.03,
+        "earlier_stage_success_min": 0.8,
+        "formal_pooled_min": 0.75,
+        "current_stage_formal_min": 1
+      }
+    },
+    "lenient": false
+  },
+  "checkpoint_sha256": "6b7fdb5c9e0c7592bce1cdf86fcd334682bb2e227fc3a2d15b5df908a746044a",
+  "evaluation_sha256": "d5b55f990d0facc797a874ddbfe6b7df5b6c98cc7cb5fdaa1b128acd675a77f2",
+  "review": {
+    "checkpoint_sha256": "6b7fdb5c9e0c7592bce1cdf86fcd334682bb2e227fc3a2d15b5df908a746044a",
+    "evaluation_sha256": "d5b55f990d0facc797a874ddbfe6b7df5b6c98cc7cb5fdaa1b128acd675a77f2",
+    "scope": "full-sweep",
+    "verdict": "fail",
+    "reviewer": "Claude (claude-opus-5-5), user-assigned manager",
+    "evidence": [
+      "operator-review/visual-sheets/trial-0..3-{all,end,lower}.jpg (frame review, not continuous playback)",
+      "operator-review/calibration.json (calibrate: 1 agree_fail + 3 agree_pass; stage-gate-v2 passed)",
+      "full timeseries of all four trials"
+    ],
+    "criteria": [
+      "goal-directed walking",
+      "supported stop before lowering",
+      "controlled leg folding; measured belly clearance within 10cm inside circle",
+      "cargo retention",
+      "stable near-ground hold for 1s; contact optional"
+    ],
+    "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+    "visual_trials": [
+      {
+        "trial": 0,
+        "verdict": "fail",
+        "observation": "Stage 1. Walks 5.5 m to the circle in ~9 s, then stands still inside the circle for ~20 s on 4 feet and never lowers.",
+        "defect": "Never lowers: body sways ±1 mm across the 7.5 cm brake radius (103 phase flips), so the .5 s supported stop never qualifies."
+      },
+      {
+        "trial": 1,
+        "verdict": "pass",
+        "observation": "Stage 2. Walks 7.2 m, stops in the circle, lowers the belly onto the pad, holds; cargo kept."
+      },
+      {
+        "trial": 2,
+        "verdict": "pass",
+        "observation": "Stage 1. Walks 7.4 m, stops, lowers onto the pad (tilt briefly 10-12 deg while folding, 6 deg in hold), holds; cargo kept."
+      },
+      {
+        "trial": 3,
+        "verdict": "pass",
+        "observation": "Stage 2. Walks 6.0 m, stops, lowers onto the pad, holds; cargo kept."
+      }
+    ],
+    "stage_gate_rule": "stage-gate-v2",
+    "note": "Trial 0 failed by the 7.5 cm brake-radius chatter (103 phase flips, longest stop .36 s); trials 1-3 pass on video and numbers. Promotion follows stage-gate-v2: training stage 2 success .978 (63,466 missions), stage 1 .985, formal 3/4 with no fall or cargo loss."
+  }
+}

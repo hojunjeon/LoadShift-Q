@@ -1,0 +1,536 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "belly-near-ground-v5-video-calibrated-stop",
+  "evaluation_sha256": "d5b55f990d0facc797a874ddbfe6b7df5b6c98cc7cb5fdaa1b128acd675a77f2",
+  "checkpoint_sha256": "6b7fdb5c9e0c7592bce1cdf86fcd334682bb2e227fc3a2d15b5df908a746044a",
+  "completed_updates": 12000,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "Claude (claude-opus-5-5), user-assigned manager",
+  "visual_method": "gate_calibration sheets (whole clip 12 frames, last 3.2 s 8 frames, lowering start) plus full timeseries",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "Stage 1. Walks 5.5 m to the circle in ~9 s, then stands still inside the circle for ~20 s on 4 feet and never lowers.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": false,
+        "longest_s": 0.36,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [],
+        "longest_by_variant_s": {
+          "current": 0.36,
+          "without:horizontal_speed": 0.36,
+          "without:tilt": 0.36,
+          "without:three_feet_contact": 0.36,
+          "with:body_3d_speed": 0.36,
+          "with:angular_speed": 0.36,
+          "with:feet_still": 0.36,
+          "with:before_fold": 0.36,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 1102,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 4,
+          "body_3d_speed": 5,
+          "angular_speed": 6,
+          "feet_in_circle": 1102
+        }
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "Never lowers: body sways ±1 mm across the 7.5 cm brake radius (103 phase flips), so the .5 s supported stop never qualifies."
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "pass",
+      "observation": "Stage 2. Walks 7.2 m, stops in the circle, lowers the belly onto the pad, holds; cargo kept.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.64,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.5,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 32,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 7,
+          "body_3d_speed": 7,
+          "angular_speed": 1,
+          "feet_in_circle": 32
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 2,
+      "stage": 1,
+      "round": 1,
+      "video": "pass",
+      "observation": "Stage 1. Walks 7.4 m, stops, lowers onto the pad (tilt briefly 10-12 deg while folding, 6 deg in hold), holds; cargo kept.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.54,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.5,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 27,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 2,
+          "body_3d_speed": 2,
+          "feet_in_circle": 27
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 3,
+      "stage": 2,
+      "round": 1,
+      "video": "pass",
+      "observation": "Stage 2. Walks 6.0 m, stops, lowers onto the pad, holds; cargo kept.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "body_3d_speed",
+          "angular_speed",
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.54,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.48,
+          "with:angular_speed": 0.38,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 27,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 2,
+          "body_3d_speed": 3,
+          "angular_speed": 3,
+          "feet_in_circle": 27
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_500",
+      "completed_updates": 500,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1500",
+      "completed_updates": 1500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2000",
+      "completed_updates": 2000,
+      "numeric_now": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2500",
+      "completed_updates": 2500,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_3000",
+      "completed_updates": 3000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_3500",
+      "completed_updates": 3500,
+      "numeric_now": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_4000",
+      "completed_updates": 4000,
+      "numeric_now": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_4500",
+      "completed_updates": 4500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_5000",
+      "completed_updates": 5000,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_5500",
+      "completed_updates": 5500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_6000",
+      "completed_updates": 6000,
+      "numeric_now": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_6500",
+      "completed_updates": 6500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_7000",
+      "completed_updates": 7000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_7500",
+      "completed_updates": 7500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_8000",
+      "completed_updates": 8000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_8500",
+      "completed_updates": 8500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_9000",
+      "completed_updates": 9000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_9500",
+      "completed_updates": 9500,
+      "numeric_now": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_10000",
+      "completed_updates": 10000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_10500",
+      "completed_updates": 10500,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_11000",
+      "completed_updates": 11000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_11500",
+      "completed_updates": 11500,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_12000",
+      "completed_updates": 12000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "fail",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [
+    "model_8500"
+  ],
+  "needs_visual": [
+    "model_5500",
+    "model_7500"
+  ],
+  "training_health": {
+    "change_update": 11500,
+    "success_before": 0.0,
+    "success_after": 0.9080910723262686,
+    "updates_before": 246,
+    "updates_after": 246,
+    "docking_reward_after": 0.22528603515774012,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": true,
+    "problems": [],
+    "training": {
+      "1": {
+        "episodes": 42819,
+        "success": 42175,
+        "safety": 21,
+        "success_rate": 0.9849599476867745,
+        "safety_rate": 0.0004904364884747426
+      },
+      "2": {
+        "episodes": 63466,
+        "success": 62057,
+        "safety": 225,
+        "success_rate": 0.977799136545552,
+        "safety_rate": 0.0035452053067784326
+      }
+    },
+    "formal": {
+      "passed": 3,
+      "total": 4,
+      "needed": 3,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}

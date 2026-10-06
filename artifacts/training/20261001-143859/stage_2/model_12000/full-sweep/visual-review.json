@@ -1,0 +1,45 @@
+{
+ "checkpoint_sha256": "6b7fdb5c9e0c7592bce1cdf86fcd334682bb2e227fc3a2d15b5df908a746044a",
+ "evaluation_sha256": "d5b55f990d0facc797a874ddbfe6b7df5b6c98cc7cb5fdaa1b128acd675a77f2",
+ "scope": "full-sweep",
+ "verdict": "fail",
+ "reviewer": "Claude (claude-opus-5-5), user-assigned manager",
+ "evidence": [
+  "operator-review/visual-sheets/trial-0..3-{all,end,lower}.jpg (frame review, not continuous playback)",
+  "operator-review/calibration.json (calibrate: 1 agree_fail + 3 agree_pass; stage-gate-v2 passed)",
+  "full timeseries of all four trials"
+ ],
+ "criteria": [
+  "goal-directed walking",
+  "supported stop before lowering",
+  "controlled leg folding; measured belly clearance within 10cm inside circle",
+  "cargo retention",
+  "stable near-ground hold for 1s; contact optional"
+ ],
+ "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+ "visual_trials": [
+  {
+   "trial": 0,
+   "verdict": "fail",
+   "observation": "Stage 1. Walks 5.5 m to the circle in ~9 s, then stands still inside the circle for ~20 s on 4 feet and never lowers.",
+   "defect": "Never lowers: body sways ±1 mm across the 7.5 cm brake radius (103 phase flips), so the .5 s supported stop never qualifies."
+  },
+  {
+   "trial": 1,
+   "verdict": "pass",
+   "observation": "Stage 2. Walks 7.2 m, stops in the circle, lowers the belly onto the pad, holds; cargo kept."
+  },
+  {
+   "trial": 2,
+   "verdict": "pass",
+   "observation": "Stage 1. Walks 7.4 m, stops, lowers onto the pad (tilt briefly 10-12 deg while folding, 6 deg in hold), holds; cargo kept."
+  },
+  {
+   "trial": 3,
+   "verdict": "pass",
+   "observation": "Stage 2. Walks 6.0 m, stops, lowers onto the pad, holds; cargo kept."
+  }
+ ],
+ "stage_gate_rule": "stage-gate-v2",
+ "note": "Trial 0 failed by the 7.5 cm brake-radius chatter (103 phase flips, longest stop .36 s); trials 1-3 pass on video and numbers. Promotion follows stage-gate-v2: training stage 2 success .978 (63,466 missions), stage 1 .985, formal 3/4 with no fall or cargo loss."
+}

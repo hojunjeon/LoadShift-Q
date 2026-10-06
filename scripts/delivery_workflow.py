@@ -1950,6 +1950,7 @@ def _main():
         args.level=handoff["to_level"];args.checkpoint=resolve_path(handoff["start"]["checkpoint"])
         args.cargo_mass=lineage["cargo_mass"];args.distance=lineage["mission_distance"];args.seed=lineage["master_seed"];args.episode_start=lineage["next_episode"]
         if args.learning_strategy is None:
+            import torch  # resume reaches here before the continue/correct branch imports it
             saved_strategy=torch.load(args.checkpoint,map_location="cpu",weights_only=True).get("infos",{}).get("learning_strategy") or {}
             args.learning_strategy=saved_strategy.get("version","legacy-goal0m-v1")
         if args.mission_upgrade:
