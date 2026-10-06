@@ -18,3 +18,7 @@ OpenCV/Pillow가 있는 기본 Python으로 실행한다. 학습용 vendor Pytho
 ## 최신 인간 정정: 독립 평가와 불일치 복핵
 
 수치·영상은고정AND도자동OR도아니다. 한쪽만통과하면반대측정/기준/해석과통과평가의놓친실패를검토하고원결과를보존한근거기반adjudication으로최종판정한다. HUD가독립영상평가를대체하지않는다. 이지시는이전의모두pass조건/단순영상미확인veto해석을대체한다. 실제자료/정책/동결/SHA무결성은유지한다. 상세는[GATE_ADJUDICATION.md](GATE_ADJUDICATION.md)를따른다.
+
+## 2026-10-06 프레임 시트 판정
+
+연속 재생 영수증은 영상 판정의 필수 조건이 아니다. `scripts/gate_calibration.py sheets`가 미션마다 전체 구간 12프레임, 하강 시작 8프레임, 마지막 3.2초 8프레임 시트를 만든다. 운영자는 시트를 보고 미션별 pass/fail을 `visual-trials.json`에 기록한다. 판독할 수 없는 미션은 시트를 추가로 만들어 판정을 끝낸다. pending으로 남기지 않는다.

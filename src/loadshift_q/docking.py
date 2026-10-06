@@ -1,6 +1,8 @@
 """Measured docking state machine; no pose writes or scripted joint actions."""
 from dataclasses import dataclass
+import json
 import math
+from pathlib import Path
 
 # Calibration knobs for the simulated belly touchdown, in SI units.
 RADIUS = .25
@@ -15,19 +17,64 @@ HFE_MIN = .85
 KFE_MIN = 1.7
 BELLY_CLEARANCE_MAX = .10
 BELLY_CLEARANCE_TARGET = .08
-DOCKING_CONTRACT = "belly-near-ground-v5-video-calibrated-stop"
 FOOT_STOP_SPEED = .05
+CRITERIA_PATH = Path(__file__).with_name("criteria.json")
+
+# Every supported-stop clause that can be measured. criteria.json decides which ones gate the stop; the rest are diagnostics.
+# Each clause takes one sample view (floats or tensors) with tilt and the foot metrics merged in.
+STOP_CLAUSES = {
+    "distance_in_brake_radius": lambda s: s["distance"] < BRAKE_RADIUS,
+    "horizontal_speed": lambda s: s["speed"] < .05,
+    "tilt": lambda s: s["tilt"] <= TILT_DEG,
+    "three_feet_contact": lambda s: s["feet_supported"] >= 3,
+    "body_3d_speed": lambda s: s["linear_speed"] < .05,
+    "angular_speed": lambda s: s["angular_speed"] < .2,
+    "feet_still": lambda s: s["settled_feet_supported"] >= 3,
+    "before_fold": lambda s: (s["min_hfe_abs"] < HFE_MIN) | (s["min_kfe_abs"] < KFE_MIN),
+    "feet_in_circle": lambda s: s["supported_feet_in_goal"] >= 3,
+}
 
 
-def stop_trigger(distance, speed, tilt, feet_supported):
-    """The one supported-stop condition for control, training and the numeric gate (floats or tensors).
+def load_criteria(path=CRITERIA_PATH):
+    """The criterion registry. A gating clause added by an agent must name the video trials that justified it."""
+    data = json.loads(Path(path).read_text(encoding="utf-8"))
+    clauses = data["stop_clauses"]
+    if set(clauses) != set(STOP_CLAUSES):raise ValueError("criteria.json and STOP_CLAUSES name different clauses")
+    for name, clause in clauses.items():
+        if clause["status"] not in ("gating", "diagnostic"):raise ValueError(f"{name}: unknown status")
+        last = clause["history"][-1] if clause["history"] else None
+        if clause["status"] == "gating" and last and last.get("by") != "user" and not last.get("video_trials"):
+            raise ValueError(f"{name}: an agent made it gating without video trials")
+    return data
 
-    2026-10-06 video calibration: model_8500 passed 4/4 on video, but the v3/v4 extra clauses (body 3D speed, angular
-    speed, per-foot speed, stop-before-fold) cut every stop to 0.34..0.44 s. This trigger also sets the policy's
-    dock_phase input and enables the lowering reward, so a clause added here can block the motion itself. Add a clause
-    only when the video shows a numeric pass with the wrong motion. Keep other measurements as diagnostics only.
+
+CRITERIA = load_criteria()
+DOCKING_CONTRACT = CRITERIA["contract"]
+GATING_STOP_CLAUSES = tuple(n for n, c in CRITERIA["stop_clauses"].items() if c["status"] == "gating")
+
+
+def stop_trigger(view, clauses=None):
+    """The one supported-stop condition for control, training and the numeric gate.
+
+    It also sets the policy's dock_phase input and enables the lowering reward, so a gating clause can block the motion
+    itself. Change clauses only through scripts/gate_calibration.py with video evidence.
     """
-    return (distance<BRAKE_RADIUS)&(speed<.05)&(tilt<=TILT_DEG)&(feet_supported>=3)
+    result = True
+    for name in (GATING_STOP_CLAUSES if clauses is None else clauses):
+        result = result & STOP_CLAUSES[name](view)
+    return result
+
+
+def stop_view(sample):
+    """One recorded or live scalar sample with the fields every clause reads."""
+    view = dict(sample)
+    if "roll_deg" in sample:view["tilt"] = max(abs(sample["roll_deg"]), abs(sample["pitch_deg"]))
+    if "foot_contacts" in sample and "feet_supported" not in sample:view["feet_supported"] = sum(bool(c) for c in sample["foot_contacts"])
+    if "settled_feet_supported" not in sample or "supported_feet_in_goal" not in sample:
+        feet = foot_goal_measurement(sample)
+        view.setdefault("settled_feet_supported", feet["settled_feet_supported"])
+        view.setdefault("supported_feet_in_goal", feet["supported_feet_in_goal"])
+    return view
 
 
 def foot_goal_measurement(sample):
@@ -66,9 +113,7 @@ def verify_spatial_stop_series(rows):
         for row in rows:
             dt=float(row['time_s'])-previous;previous=float(row['time_s'])
             if abs(dt-.02)>1.e-4:return False
-            # feet_supported is the contact count of the four foot sensors; older or minimal traces carry the sensors only.
-            feet_supported=row['feet_supported'] if 'feet_supported' in row else sum(bool(c) for c in row['foot_contacts'])
-            eligible=bool(stop_trigger(row['distance'],row['speed'],max(abs(row['roll_deg']),abs(row['pitch_deg'])),feet_supported))
+            eligible=bool(stop_trigger(stop_view(row)))
             stopped=stopped+dt if eligible else 0.
             if row['dock_phase'] in ('lower','hold','done'):return stopped>=.5-1.e-6
     except (KeyError,TypeError,ValueError):return False
@@ -90,7 +135,7 @@ class DockingState:
         inside = sample["distance"] < RADIUS
         if self.phase in ("approach", "brake"):
             self.phase = "brake" if sample["distance"] < BRAKE_RADIUS else "approach"
-            stopped=stop_trigger(sample["distance"],sample["speed"],tilt,sample["feet_supported"])
+            stopped=stop_trigger(stop_view(sample))
             self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stopped else 0.
             if self.stopped_s >= .5:
                 self.qualified_stop_s=self.stopped_s
@@ -141,7 +186,7 @@ class BatchedDockingState:
         stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
         approach=self.phase<2
         phase=torch.where(approach,torch.where(s['distance']<BRAKE_RADIUS,1,0),self.phase)
-        stopped=torch.where(approach&(phase==1)&stop_trigger(s['distance'],s['speed'],s['tilt'],s['feet_supported']),self.stopped_s+dt,0.)
+        stopped=torch.where(approach&(phase==1)&stop_trigger(s),self.stopped_s+dt,0.)
         qualified=torch.where(approach&(stopped>=.5),stopped,self.qualified_stop_s)
         phase=torch.where(approach&(stopped>=.5),2,phase)
         contact=s['belly_force_n']>1.

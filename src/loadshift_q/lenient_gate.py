@@ -16,11 +16,13 @@ import json
 import math
 from pathlib import Path
 
-from loadshift_q.docking import (BELLY_CLEARANCE_MAX, BRAKE_RADIUS, CONTACT_FORCE_MAX, DOCKING_CONTRACT, HFE_MIN, KFE_MIN, RADIUS,
-    TILT_DEG, TOUCHDOWN_SPEED)
+from loadshift_q.docking import (BELLY_CLEARANCE_MAX, BRAKE_RADIUS, CONTACT_FORCE_MAX, DOCKING_CONTRACT, GATING_STOP_CLAUSES, HFE_MIN,
+    KFE_MIN, RADIUS, TILT_DEG, TOUCHDOWN_SPEED, stop_trigger, stop_view)
 from loadshift_q.goals import MISSION_CONTRACT, MISSION_DISTANCE_RANGE
 
 TOLERANCE = 1.25
+# These stop clauses are widened below; any other gating clause in criteria.json is applied unchanged.
+WIDENED_STOP_CLAUSES = ("distance_in_brake_radius", "horizontal_speed", "tilt", "three_feet_contact")
 FALL_TILT_DEG = 45.
 STOP_S = .5
 HOLD_S = 1.
@@ -52,7 +54,8 @@ def replay(series, deadline, tolerance=TOLERANCE):
         inside = s["distance"] < RADIUS
         if phase in ("approach", "brake"):
             phase = "brake" if s["distance"] < t["brake_radius"] else "approach"
-            stopped = stopped+dt if phase == "brake" and stable and s["feet_supported"] >= 3 else 0.
+            other = tuple(c for c in GATING_STOP_CLAUSES if c not in WIDENED_STOP_CLAUSES)
+            stopped = stopped+dt if phase == "brake" and stable and s["feet_supported"] >= 3 and stop_trigger(stop_view(s), other) else 0.
             if stopped >= STOP_S-EPS:
                 phase, approach_time = "lower", now
         contact = s["belly_force_n"] > 1.

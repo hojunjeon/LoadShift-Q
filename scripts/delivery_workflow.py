@@ -1162,7 +1162,7 @@ class Trainer:
                 kind_order=['full-mission','goal0m','near0.15m','near0.30m','near0.50m'])
         write_json(self.folder/"manifest.json",{"schema":SCHEMA,"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
-            "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"docking_contract":DOCKING_CONTRACT,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,

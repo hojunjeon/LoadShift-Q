@@ -64,3 +64,15 @@ Latest human correction2026-10-05: numeric and visual assessments are independen
 
 
 Latest direct human definition2026-10-05: body/belly inside the destination circle; at least3 individually contacting stationary feet may be outside. Use belly-near-ground-v4-body-stop-3d and docs/CONTRACT_BODY_STOP_20261005.md. This supersedes the v3 individual-foot circle requirement. Keep body7.5cm/3D motion/angular/tilt/before-fold/0.5s and near-ground1s hold. Individual foot-circle counts are diagnostics, not a stop prerequisite or reward. Preserve old failures and use both independent assessments/adjudication.9307 preserved-policy application/9308 startup are verified; success effect awaits fresh500.
+
+## Mandatory every-500n criterion calibration (human rule 2026-10-06, overrides older review wording)
+
+Numeric pass + wrong motion on video means the numeric criterion is too loose. Video pass + numeric fail means it is too strict. A disagreement is a criterion problem first, never a training problem. Run for every READY 500n, before any decision:
+
+1. `python scripts/gate_calibration.py sheets --evidence <stage_S/model_N/full-sweep>`; look at every sheet.
+2. Write `operator-review/visual-trials.json`: one pass/fail, observation and (for fail) defect per trial. Never "pending"; frame sheets suffice when continuous playback is unavailable.
+3. `vendor/IsaacLab/.venv/Scripts/python.exe scripts/gate_calibration.py calibrate --evidence <...>`. Its `required_action` decides: promote (lenient=user 25 %), criterion_change (apply demote/tighten with `apply`; no reward/strategy/control/observation change), recheck_video, user_decision (ask with the measured margins), train (only case that allows a learning correction).
+4. Act on `promotion_candidates` (earlier sweeps of this stage that pass under the current criteria) and `needs_visual`.
+5. `training_health` reverts or re-checks a criterion change that stopped training success.
+
+Criteria live only in src/loadshift_q/criteria.json and change only through `apply`. An agent cannot make a clause gating without video trials. `docking.stop_trigger` (control, dock_phase input, lowering reward, numeric gate) reads only the gating clauses.

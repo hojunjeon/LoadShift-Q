@@ -196,19 +196,35 @@ review-dispatch.json의 operation_hold가 active/human-authorized-hardware-tunin
 
 ## 2026-10-06 인간 정정: 두 평가는 기준을 조율하는 도구다 (최우선)
 
-사용자 원문: "수치 상으론 통과인데 영상에서 동작이 목적한 것과 다르게 나타나거나 영상은 통과했지만 수치가 [실패]하면 기준이 빡빡한 것이니 조율하라고." 이 규칙은 위의 모든 수치·영상 판정 규칙보다 우선한다.
+사용자 원문: "수치 상으론 통과인데 영상에서 동작이 목적한 것과 다르게 나타나거나 영상은 통과했지만 수치가 [실패]하면 기준이 빡빡한 것이니 조율하라고." 이 규칙은 위의 모든 수치·영상 판정 규칙보다 우선한다. 같은 문제가 다시 생겨도 사용자 개입 없이 처리하도록 아래 장치를 매500n 심사에 강제한다.
 
 | 경우 | 의미 | 조치 |
 |---|---|---|
-| 수치 통과, 영상에서 목적과 다른 동작 | 수치 기준이 느슨하다 | 영상에서 본 실제 결함을 잡도록 수치 기준을 조정한다 |
-| 영상 통과, 수치 실패 | 수치 기준이 빡빡하다 | 영상에서 본 성공 동작이 통과하도록 수치 기준을 완화한다 |
+| 수치 통과, 영상에서 목적과 다른 동작 | 수치 기준이 느슨하다 | 결함을 잡는 조항을 gating으로 올린다(tighten) |
+| 영상 통과, 수치 실패 | 수치 기준이 빡빡하다 | 막은 조항을 diagnostic으로 내리거나 25% 관용으로 완화한다(demote/lenient) |
 | 둘 다 통과 | 정상 | 무결성을 확인하고 승급한다 |
 | 둘 다 실패 | 실제 실패 | 학습 또는 제어를 교정한다 |
 
-1. 불일치의 조치 대상은 기준이다. 불일치를 학습 실패로 처리하지 않는다. 보상만 바꾸지 않는다.
-2. 영상 판정을 "pending"으로 남기지 않는다. 원본 영상의 프레임을 실제로 보고 미션마다 pass 또는 fail을 기록한다. 연속 재생 도구가 없으면 프레임 판정으로 결정한다.
-3. 영상 근거 없이 수치 기준을 강화하지 않는다. 문서 문구만으로 기준을 강화하지 않는다.
-4. 수치 평가 기준을 정책 관측(`dock_phase`)과 보상 활성화 경로에 그대로 연결하지 않는다. 평가 기준이 동작 자체를 막으면 "영상 통과, 수치 실패" 경우를 관찰할 수 없다.
-5. 2026-10-02 사용자 지시도 적용한다: "승급할만 하다 싶으면 너무 엄격하게 보지 말고 승급시켜."
-6. 원본 수치 결과와 영상 결과는 지우지 않는다. 기준 조정의 전후와 근거를 판정 영수증에 기록한다.
-7. 2026-10-06 적용: 8500 영상 4/4 통과·v4 수치 0/4(연속 정지 0.34~0.44 s)로 v4가 빡빡함을 확인했다. 정지 조건을 `docking.stop_trigger`(거리<.075·수평속도<.05·기울기≤10도·접지 발≥3, 0.5 s) 하나로 되돌렸다. 계약 belly-near-ground-v5-video-calibrated-stop. 3D 속도·각속도·발 속도·굽힘 순서·발 원 소속은 진단이다. v5 재판정은 8500 4/4, 11000 0/4로 영상과 일치한다. 근거: artifacts/verification/video-calibration-20261006/.
+### 매500n 심사 절차 (생략 금지)
+
+1. `python scripts/gate_calibration.py sheets --evidence <stage_S/model_N/full-sweep>`로 미션별 프레임 시트를 만든다.
+2. 시트를 실제로 보고 `operator-review/visual-trials.json`에 미션마다 pass/fail·관찰·결함을 쓴다. "pending"은 허용하지 않는다. 연속 재생 도구가 없어도 프레임으로 판정한다.
+3. `vendor/IsaacLab/.venv/Scripts/python.exe scripts/gate_calibration.py calibrate --evidence <...>`를 실행한다. 결과 `operator-review/calibration.json`의 `required_action`이 다음 조치를 정한다.
+   - `promote`: 승급한다. `lenient`가 true이면 2026-10-02 사용자 관용(25%) 승급이다.
+   - `criterion_change`: 기준을 고친다. 보상·전략·제어·관측 교정은 금지한다(`training_change_allowed=false`). demote는 `apply --status diagnostic`, tighten은 후보 조항을 `apply --status gating --video-trials <근거 미션>`으로 적용한다. 후보가 없으면 결함을 측정하는 새 조항을 `STOP_CLAUSES`와 criteria.json에 추가한다.
+   - `recheck_video`: 수치가 낙상·화물 손실 같은 안전 실패를 기록했다. 영상을 다시 본다.
+   - `user_decision`: 사용자가 정한 조항이 25% 관용을 넘어 영상 통과 미션을 막았다. 측정값과 함께 사용자에게 묻는다.
+   - `train`: 두 평가 모두 실패다. 이때만 학습 교정을 한다.
+4. `calibrate`는 같은 단계의 과거 모든 심사를 현재 기준으로 다시 판정한다. `promotion_candidates`에 있는 심사는 그 심사로 승급을 진행한다. `needs_visual`에 있는 심사는 영상 판정을 먼저 한다.
+5. `calibrate`는 현재 기준 계약이 학습에 적용된 시점 앞뒤의 훈련 성공률을 비교한다. 성공률이 절반 아래로 떨어지면 `revert_last_criterion_change`, 0.05 미만에 머물면 `check_gating_clauses_in_training`이며, 이때 `train`은 `criterion_change`로 바뀐다.
+
+### 강제 장치
+
+- 판정 조항은 `src/loadshift_q/criteria.json`에만 있다. `docking.stop_trigger`(제어·정책 관측 `dock_phase`·하강 보상·수치 게이트 공통)는 gating 조항만 쓴다. 나머지는 진단이다.
+- 에이전트는 영상 근거(`video_trials`) 없이 조항을 gating으로 올릴 수 없다. `load_criteria`가 이를 거부한다. 문서 문구만으로 기준을 강화하지 않는다.
+- criteria.json은 `scripts/gate_calibration.py apply`로만 고친다. 바꾸면 계약 이름이 바뀌고, 이전 계약의 기록은 시계열로 다시 판정된다.
+- `training_gate.gate_assessment`는 미션별 영상 판정이 없으면 `visual_required`, 불일치가 있으면 `criterion_calibration_required`를 반환하고 승급을 막는다.
+- 원본 수치·영상 결과는 지우지 않는다. 판정 영수증에 calibration.json을 남긴다.
+- 2026-10-02 사용자 지시: "승급할만 하다 싶으면 너무 엄격하게 보지 말고 승급시켜." 사용자 조항의 25% 관용으로 구현돼 있다.
+
+2026-10-06 첫 적용: 8500 영상 4/4 통과·v4 수치 0/4(본체 3D 속도·각속도 조항이 정지를 0.34~0.44 s로 끊음)로 v4가 빡빡함을 확인해 해당 조항을 diagnostic으로 내렸다. 현재 계약 belly-near-ground-v5-video-calibrated-stop. 11000 재판정 결과 8500이 승급 후보다. 근거: artifacts/verification/video-calibration-20261006/.

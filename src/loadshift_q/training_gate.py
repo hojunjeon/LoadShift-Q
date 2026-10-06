@@ -565,18 +565,25 @@ def numerical_gate(trials, base=None):
         for t in trials:
             video=_resolve(base,t.get("video"))
             if not video or not video.is_file(): return False
-            if not t.get("success") or t.get("fall") or t.get("cargo_loss"): return False
+            if t.get("fall") or t.get("cargo_loss"): return False
             if t.get("max_tilt_deg",math.inf)>45: return False
-            if t.get("docking_required") and (not t.get("docking_verified") or t.get("hold_s",0)<1. or t.get("touchdown_speed",math.inf)>.15):return False
-            if t.get("docking_required"):
-                clearance=t.get("belly_clearance_m",math.inf)
-                if t.get("docking_contract")!=DOCKING_CONTRACT or not math.isfinite(clearance) or not -.005<=clearance<=BELLY_CLEARANCE_MAX:return False
-                if t.get('qualified_stop_s',0)<.5-1.e-6:return False  # Foot geometry/speed are diagnostics (v5).
+            # Evidence recorded under an earlier criteria contract is re-scored from its own timeseries under the current one.
+            rejudged=bool(t.get("docking_required")) and t.get("docking_contract")!=DOCKING_CONTRACT
+            if not rejudged:
+                if not t.get("success"):return False
+                if t.get("docking_required") and (not t.get("docking_verified") or t.get("hold_s",0)<1. or t.get("touchdown_speed",math.inf)>.15):return False
+                if t.get("docking_required"):
+                    clearance=t.get("belly_clearance_m",math.inf)
+                    if not math.isfinite(clearance) or not -.005<=clearance<=BELLY_CLEARANCE_MAX:return False
+                    if t.get('qualified_stop_s',0)<.5-1.e-6:return False  # Foot geometry/speed are diagnostics (v5).
             if t.get("video_sha256")!=digest(video):return False
             if t.get("timeseries"):
                 series=_resolve(base,t["timeseries"])
                 if not series.is_file() or t.get("timeseries_sha256")!=digest(series):return False
                 if t.get('docking_required') and not verify_spatial_stop_series(read_json(series)):return False
+                if rejudged:
+                    from loadshift_q.gate_calibration import trial_numeric
+                    if not trial_numeric(t,read_json(series))["passed"]:return False
             elif t.get('docking_required'):return False
             if not all(math.isfinite(float(t[k])) for k in ("final_distance","max_tilt_deg","duration_s")): return False
     except (OSError,TypeError,ValueError,KeyError):return False
@@ -585,9 +592,13 @@ def numerical_gate(trials, base=None):
 def gate_assessment(report,review,base=None):
     """Keep independent raw outcomes; resolve disagreement by accountable assessment, never automatic AND/OR."""
     numeric=numerical_gate(report.get('trials',[]),base)
+    from loadshift_q.docking import DOCKING_CONTRACT
     if report.get('evidence_scope')==FULL_SWEEP:
-        numeric=numeric and all(approach_on_time(t) for t in report['trials'])
+        # A re-scored trial already met the stage deadline inside its replay.
+        numeric=numeric and all(approach_on_time(t) or t.get('docking_contract')!=DOCKING_CONTRACT for t in report['trials'])
     visual=review.get('verdict','pending')
+    if review.get('visual_trials'):
+        visual='pass' if all(v.get('verdict')=='pass' for v in review['visual_trials']) else 'fail'
     assessment=dict(numeric_pass=numeric,visual_verdict=visual,passed=False,
                     requires_adjudication=(numeric!=(visual=='pass')) or visual=='pending',state='unresolved')
     content={k:v for k,v in report.items() if k!='evaluation_sha256'}
@@ -609,6 +620,20 @@ def gate_assessment(report,review,base=None):
         assessment.update(state='invalid_evidence',reason=str(exc));return assessment
     if not review.get('reviewer') or not review.get('evidence'):
         assessment.update(state='pending_review',reason='No accountable independent review');return assessment
+    # User rule 2026-10-06: a disagreement is a criterion problem first. Each trial needs its own video verdict.
+    if review.get('visual_trials') or visual=='pending':
+        from loadshift_q.gate_calibration import VisualVerdictRequired,calibrate
+        try:
+            calibration=calibrate(report,{'reviewer':review.get('reviewer'),'trials':review.get('visual_trials',[])},base)
+        except VisualVerdictRequired as exc:
+            assessment.update(state='visual_required',reason=str(exc));return assessment
+        assessment['calibration']=calibration
+        if calibration['required_action'] in ('criterion_change','recheck_video','user_decision'):
+            assessment.update(state='criterion_calibration_required',reason=calibration['required_action'],
+                              training_change_allowed=False);return assessment
+        if calibration['required_action']=='promote' and (numeric or calibration['lenient']):
+            assessment.update(state='accepted' if numeric else 'accepted_lenient',passed=True,requires_adjudication=False,
+                              lenient=calibration['lenient']);return assessment
     if numeric and visual=='pass' and not review.get('adjudication'):
         assessment.update(state='accepted',passed=True,requires_adjudication=False);return assessment
     a=review.get('adjudication') or {}

@@ -1,0 +1,472 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "belly-near-ground-v5-video-calibrated-stop",
+  "evaluation_sha256": "3892445a0a1b12b604dbd7af1a164d934f94ddb2ece3842cbfb2f9680ac1d906",
+  "checkpoint_sha256": "0a5f03a79a6a39f0f02ad118eff0d435ed0c182d5d4b6bcb2ec2713df440e753",
+  "completed_updates": 11000,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "Claude (claude-opus-5-5)",
+  "visual_method": "frame sheets: 12 frames whole clip + 8 frames last 3.2 s + cropped close-ups; artifacts/verification/video-calibration-20261006/frames",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "Does not move from the start corner for 39 s. Roll -10 deg.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": false,
+        "longest_s": 0.0,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [],
+        "longest_by_variant_s": {
+          "current": 0.0,
+          "without:horizontal_speed": 0.0,
+          "without:tilt": 0.0,
+          "without:three_feet_contact": 0.0,
+          "with:body_3d_speed": 0.0,
+          "with:angular_speed": 0.0,
+          "with:feet_still": 0.0,
+          "with:before_fold": 0.0,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 0,
+        "misses_in_brake_radius": {}
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "Does not move from the start corner for 39 s. Roll -10 deg."
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "fail",
+      "observation": "Walks to goal, stops, bends partly, stays at a crouch with a gap under the belly for 31 s (cmp right).",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.6,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.6,
+          "without:horizontal_speed": 0.66,
+          "without:tilt": 0.6,
+          "without:three_feet_contact": 0.6,
+          "with:body_3d_speed": 0.58,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.6,
+          "with:before_fold": 0.6,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 33,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 3,
+          "body_3d_speed": 4,
+          "angular_speed": 5,
+          "feet_in_circle": 33
+        }
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "Walks to goal, stops, bends partly, stays at a crouch with a gap under the belly for 31 s (cmp right)."
+    },
+    {
+      "trial": 2,
+      "stage": 1,
+      "round": 1,
+      "video": "fail",
+      "observation": "Walks to goal, stops, bends partly, stays high on bent legs for 32 s.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.56,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.56,
+          "without:horizontal_speed": 0.92,
+          "without:tilt": 0.56,
+          "without:three_feet_contact": 0.56,
+          "with:body_3d_speed": 0.5,
+          "with:angular_speed": 0.56,
+          "with:feet_still": 0.56,
+          "with:before_fold": 0.56,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 48,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 18,
+          "tilt": 2,
+          "three_feet_contact": 1,
+          "body_3d_speed": 23,
+          "angular_speed": 18,
+          "feet_still": 3,
+          "feet_in_circle": 48
+        }
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "Walks to goal, stops, bends partly, stays high on bent legs for 32 s."
+    },
+    {
+      "trial": 3,
+      "stage": 2,
+      "round": 1,
+      "video": "fail",
+      "observation": "Walks to goal, stops, crouches with a clear gap under the belly for 27 s (cmp2 right).",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.92,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.5,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 48,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 23,
+          "three_feet_contact": 2,
+          "body_3d_speed": 23,
+          "angular_speed": 18,
+          "feet_still": 2,
+          "feet_in_circle": 48
+        }
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "Walks to goal, stops, crouches with a clear gap under the belly for 27 s (cmp2 right)."
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_500",
+      "completed_updates": 500,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1500",
+      "completed_updates": 1500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2000",
+      "completed_updates": 2000,
+      "numeric_now": [
+        true,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2500",
+      "completed_updates": 2500,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_3000",
+      "completed_updates": 3000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_3500",
+      "completed_updates": 3500,
+      "numeric_now": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_4000",
+      "completed_updates": 4000,
+      "numeric_now": [
+        false,
+        true,
+        false,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_4500",
+      "completed_updates": 4500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_5000",
+      "completed_updates": 5000,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_5500",
+      "completed_updates": 5500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_6000",
+      "completed_updates": 6000,
+      "numeric_now": [
+        true,
+        true,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_6500",
+      "completed_updates": 6500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_7000",
+      "completed_updates": 7000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_7500",
+      "completed_updates": 7500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_8000",
+      "completed_updates": 8000,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_8500",
+      "completed_updates": 8500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_9000",
+      "completed_updates": 9000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_9500",
+      "completed_updates": 9500,
+      "numeric_now": [
+        true,
+        false,
+        true,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_10000",
+      "completed_updates": 10000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_10500",
+      "completed_updates": 10500,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": null,
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_11000",
+      "completed_updates": 11000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [
+    "model_8500"
+  ],
+  "needs_visual": [
+    "model_5500",
+    "model_7500"
+  ],
+  "training_health": {
+    "action": "unknown",
+    "why": "no runtime manifest names the current criteria contract yet"
+  }
+}
