@@ -73,7 +73,8 @@ def test_training_signal_preserves_folding_order_without_charging_foot_circle_ge
     assert torch.allclose(goal_stance_alignment(env),torch.tensor([1.,0.,0.,0.]))
     env.dock_sample['min_hfe_abs'].fill_(.85);env.dock_sample['min_kfe_abs'].zero_()
     assert torch.allclose(goal_stance_alignment(env),torch.tensor([1.,0.,0.,0.]))
-    assert torch.equal(gait_anchor(env),torch.tensor([0.,-1.,0.,0.]))
+    # 8500 regime (restored 2026-10-06): the teacher anchor applies to every world before lowering.
+    assert torch.equal(gait_anchor(env),torch.tensor([-1.,-1.,0.,0.]))
 
 def test_gate_and_video_expose_same_measured_foot_prerequisite(tmp_path):
     import runpy

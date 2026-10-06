@@ -155,8 +155,6 @@ def docking_progress(env):
     s=env.dock_sample
     # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready.
     deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)
-    # Retain a leveling gradient below the success threshold instead of settling at its edge.
-    deficit+=.5*(s['tilt']/TILT_DEG).square()
     # Noncontact descent must not win by dropping onto the feet faster than supported lowering.
     deficit+=((s['linear_speed']-.30)/.03).clamp(0,30)*(env.dock.phase==2)
     deficit+=.5*(3.-s['feet_supported']).clamp_min(0)*(env.dock.phase==2)
@@ -170,7 +168,7 @@ def supported_stop(env):
 
 def gait_anchor(env):
     if not hasattr(env,"teacher_actions"):return torch.zeros(env.num_envs,device=env.device)
-    return -(env.action_manager.action-env.teacher_actions).square().mean(-1)*(env.dock.phase<2)*(env.distance>=.3)
+    return -(env.action_manager.action-env.teacher_actions).square().mean(-1)*(env.dock.phase<2)
 
 
 def goal_stance_alignment(env):
@@ -282,7 +280,6 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.rewards.docking_progress=RewardTermCfg(func=docking_progress,weight=8.)
         self.rewards.supported_stop=RewardTermCfg(func=supported_stop,weight=5.)
         self.rewards.gait_anchor=RewardTermCfg(func=gait_anchor,weight=2.)
-        self.rewards.goal_stance_alignment=RewardTermCfg(func=goal_stance_alignment,weight=-4.)
         self.rewards.approach_time=RewardTermCfg(func=approach_time_cost,weight=-APPROACH_TIME_COST_PER_S)
         self.rewards.approach_crouch=RewardTermCfg(func=approach_crouch,weight=-4.)
         self.rewards.turn_error=RewardTermCfg(func=turn_error,weight=-4.)

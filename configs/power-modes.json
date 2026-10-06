@@ -1,0 +1,21 @@
+{
+  "schema": "loadshift-power-modes-v1",
+  "measured": "runs/experiments/hw-power-modes-20261006/results.json (2026-10-06, interrupt_5111.pt, 8 updates, AC power)",
+  "note": "Both modes keep the frozen PPO profile (configs/gui_learning.json) so a mode switch never changes learning; only speed, CPU load and noise change. The OS power mode (Samsung/Windows) must be set by the user; the trainer only checks the GPU power limit.",
+  "modes": {
+    "고성능모드": {
+      "aliases": ["performance", "high-performance", "고성능"],
+      "num_envs": 12288,
+      "tile_workers": 14,
+      "gpu_power_limit_w_min": 40,
+      "expected": {"transitions_per_s": 22800, "gpu_power_w": 66.5, "sm_mhz": 2300, "seconds_per_update": 17.2, "updates_per_hour": 209, "vram_gib": 5.2, "gpu_temp_c": 69, "cpu_peak_pct": 72}
+    },
+    "저소음모드": {
+      "aliases": ["quiet", "silent", "저소음"],
+      "num_envs": 12288,
+      "tile_workers": 6,
+      "gpu_power_limit_w_max": 30,
+      "expected": {"transitions_per_s": 7670, "gpu_power_w": 19.4, "sm_mhz": 600, "seconds_per_update": 51.3, "updates_per_hour": 70, "vram_gib": 5.2, "gpu_temp_c": 52, "cpu_peak_pct": 41}
+    }
+  }
+}

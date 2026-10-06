@@ -78,3 +78,5 @@ Numeric pass + wrong motion on video means the numeric criterion is too loose. V
 5. `training_health` reverts or re-checks a criterion change that stopped training success.
 
 Criteria live only in src/loadshift_q/criteria.json and change only through `apply`. An agent cannot make a clause gating without video trials. `docking.stop_trigger` (control, dock_phase input, lowering reward, numeric gate) reads only the gating clauses.
+
+Hardware modes (2026-10-06): the user names 고성능모드 or 저소음모드. Pass `--power-mode <name>` to train/continue/correct/resume; configs/power-modes.json and the AGENTS.md "하드웨어 모드" section hold the values. The PPO profile never changes with the mode.

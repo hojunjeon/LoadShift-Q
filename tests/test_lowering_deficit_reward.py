@@ -11,7 +11,7 @@ def stationary_feet(env):
     env.foot_body_ids=env.foot_sensor_ids=[0,1,2,3]
 
 
-def test_invalid_settled_lowering_costs_more_and_tilt_cost_is_active_in_hold(monkeypatch):
+def test_invalid_settled_lowering_costs_more_without_changing_approach_or_valid_hold(monkeypatch):
     monkeypatch.setattr('loadshift_q.isaac.delivery.dock_potential',lambda env:torch.zeros(4))
     env=NS(dock=NS(phase=torch.tensor([2,2,0,3]),failed=torch.zeros(4,dtype=torch.bool)),
            previous_dock_potential=torch.zeros(4),step_dt=.02,
@@ -22,8 +22,7 @@ def test_invalid_settled_lowering_costs_more_and_tilt_cost_is_active_in_hold(mon
     stationary_feet(env)
     reward=docking_progress(env)
     expected=-.25-(1.-.598269/.85)-(1.-1.525077/1.7)-(11.119/10.-1.)
-    expected-=.5*(11.119/10.)**2
-    assert torch.allclose(reward,torch.tensor([expected,-.75,0.,1.25]),atol=1.e-6)
+    assert torch.allclose(reward,torch.tensor([expected,-.25,0.,1.75]),atol=1.e-6)
 
 
 def test_unsupported_fast_descent_cost_is_bounded_and_only_in_lower(monkeypatch):
@@ -37,7 +36,7 @@ def test_unsupported_fast_descent_cost_is_bounded_and_only_in_lower(monkeypatch)
                             feet_supported=torch.tensor([1.,1.,3.,2.,0.,1.,0.])))
     stationary_feet(env)
     reward=docking_progress(env)
-    assert torch.allclose(reward,torch.tensor([0.,0.,-.75,-11.25,-32.25,1.25,0.]),atol=1.e-5)
+    assert torch.allclose(reward,torch.tensor([0.,0.,-.25,-10.75,-31.75,1.75,0.]),atol=1.e-5)
 
 
 def test_removed_foot_cost_keeps_lower_and_hold_reward_during_stabilizing_foot_motion(monkeypatch):

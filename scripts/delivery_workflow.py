@@ -37,7 +37,8 @@ MISSION_STEPS=1200
 ROUGH_TILE_GRID=23
 # Worker processes that build a rough batch's tiles while the env starts (the learner itself keeps one core busy; leave a few for the OS
 # and the GUI). Measured 2026-10-03: one stage-2 tile takes ~180 ms, so 529 tiles cost ~95 s of each ~150 s rebuild on one core.
-TILE_WORKERS=max(1,min(14,(os.cpu_count() or 2)-4))
+# Terrain tile workers. LOADSHIFT_TILE_WORKERS lowers CPU load (quiet power mode); tiles depend only on their seeds, not on the count.
+TILE_WORKERS=int(os.environ.get("LOADSHIFT_TILE_WORKERS") or 0) or max(1,min(14,(os.cpu_count() or 2)-4))
 _tile_pool=None
 SPEED_KEYS=("approach_time_s","approach_deadline_s","speed_verified")  # the stage speed budget the physics reports with every snapshot
 VIEWER_MODES=("train","continue","correct","resume")  # the runs --gui gives an independent CPU preview
@@ -1162,7 +1163,7 @@ class Trainer:
                 kind_order=['full-mission','goal0m','near0.15m','near0.30m','near0.50m'])
         write_json(self.folder/"manifest.json",{"schema":SCHEMA,"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
-            "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"docking_contract":DOCKING_CONTRACT,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"docking_contract":DOCKING_CONTRACT,"power_mode":getattr(args,"power_mode_record",None),"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
@@ -1767,7 +1768,19 @@ def _main():
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evidence scopes are selected by --scope")
     p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 500 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
+    p.add_argument("--power-mode",default=os.environ.get("LOADSHIFT_POWER_MODE"),help="고성능모드 or 저소음모드 (configs/power-modes.json): tile workers only; the PPO profile never changes")
     args=p.parse_args();args.run=resolve_path(args.run)
+    args.power_mode_record=None
+    if args.power_mode:
+        global TILE_WORKERS
+        from loadshift_q.power_mode import check,resolve
+        try:mode=resolve(args.power_mode)
+        except ValueError as exc:p.error(str(exc))
+        if args.num_envs and args.num_envs!=mode["num_envs"] and not args.smoke_updates:p.error("A power mode keeps the frozen num_envs")
+        TILE_WORKERS=mode["tile_workers"];args.power_mode_record=check(mode)
+        print(json.dumps({"power_mode":args.power_mode_record},ensure_ascii=False),flush=True)
+        if not args.power_mode_record["os_mode_matches"]:
+            print(f"Warning: GPU power limit {args.power_mode_record['gpu_power_limit_w']} W does not match {mode['name']}; set the OS performance mode",file=sys.stderr,flush=True)
     mission_maximum=args.distance
     if args.mission_upgrade and (args.mode not in ('continue','resume') or not 5.<=mission_maximum<=8.):
         p.error('mission-upgrade requires continue/resume and a maximum distance of 5..8m')
