@@ -893,7 +893,7 @@ def hud_lines(checkpoint,level,seed,t,state):
     return [f"{Path(checkpoint).name} | Stage {level+1} | {state.get('dock_phase','gait')} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
         "GREEN = commanded velocity   BLUE = actual velocity   YELLOW = destination",
         f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state),
-        f"FOOT STOP: supported-still {state.get('settled_feet_supported','?')}/3 | qualified {state.get('qualified_stop_s',0):.2f}/0.50s | circle diagnostic inside {state.get('feet_in_goal','?')}/4 in-circle contact {state.get('supported_feet_in_goal','?')}/4",
+        f"STOP: qualified {state.get('qualified_stop_s',0):.2f}/0.50s | diagnostic still feet {state.get('settled_feet_supported','?')}/4 | circle diagnostic inside {state.get('feet_in_goal','?')}/4 in-circle contact {state.get('supported_feet_in_goal','?')}/4",
         "Foot goal distances [m] "+str([round(v,3) for v in state.get('foot_goal_distances_m',[])])+" | contact "+str(state.get('foot_contacts',[]))]
 
 def annotate_video(video,rows,checkpoint,level,seed):

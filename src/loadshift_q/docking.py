@@ -15,8 +15,19 @@ HFE_MIN = .85
 KFE_MIN = 1.7
 BELLY_CLEARANCE_MAX = .10
 BELLY_CLEARANCE_TARGET = .08
-DOCKING_CONTRACT = "belly-near-ground-v4-body-stop-3d"
+DOCKING_CONTRACT = "belly-near-ground-v5-video-calibrated-stop"
 FOOT_STOP_SPEED = .05
+
+
+def stop_trigger(distance, speed, tilt, feet_supported):
+    """The one supported-stop condition for control, training and the numeric gate (floats or tensors).
+
+    2026-10-06 video calibration: model_8500 passed 4/4 on video, but the v3/v4 extra clauses (body 3D speed, angular
+    speed, per-foot speed, stop-before-fold) cut every stop to 0.34..0.44 s. This trigger also sets the policy's
+    dock_phase input and enables the lowering reward, so a clause added here can block the motion itself. Add a clause
+    only when the video shows a numeric pass with the wrong motion. Keep other measurements as diagnostics only.
+    """
+    return (distance<BRAKE_RADIUS)&(speed<.05)&(tilt<=TILT_DEG)&(feet_supported>=3)
 
 
 def foot_goal_measurement(sample):
@@ -49,17 +60,15 @@ def batched_foot_goal_measurement(feet,goal,contacts,speeds):
 
 
 def verify_spatial_stop_series(rows):
-    """Recompute the prerequisite from per-foot physics, before the first lower entry; do not trust a success flag."""
+    """Recompute the supported stop from the recorded physics before the first lower entry; do not trust a success flag."""
     stopped=0.;previous=0.
     try:
         for row in rows:
             dt=float(row['time_s'])-previous;previous=float(row['time_s'])
             if abs(dt-.02)>1.e-4:return False
-            feet=foot_goal_measurement(row)
-            before_fold=row['min_hfe_abs']<HFE_MIN or row['min_kfe_abs']<KFE_MIN
-            eligible=(row['distance']<BRAKE_RADIUS and row['speed']<.05 and row['linear_speed']<.05 and row['angular_speed']<.2 and before_fold
-                      and max(abs(row['roll_deg']),abs(row['pitch_deg']))<=TILT_DEG
-                      and feet['settled_feet_supported']>=3)
+            # feet_supported is the contact count of the four foot sensors; older or minimal traces carry the sensors only.
+            feet_supported=row['feet_supported'] if 'feet_supported' in row else sum(bool(c) for c in row['foot_contacts'])
+            eligible=bool(stop_trigger(row['distance'],row['speed'],max(abs(row['roll_deg']),abs(row['pitch_deg'])),feet_supported))
             stopped=stopped+dt if eligible else 0.
             if row['dock_phase'] in ('lower','hold','done'):return stopped>=.5-1.e-6
     except (KeyError,TypeError,ValueError):return False
@@ -81,10 +90,8 @@ class DockingState:
         inside = sample["distance"] < RADIUS
         if self.phase in ("approach", "brake"):
             self.phase = "brake" if sample["distance"] < BRAKE_RADIUS else "approach"
-            feet=foot_goal_measurement(sample)
-            before_fold=sample['min_hfe_abs']<HFE_MIN or sample['min_kfe_abs']<KFE_MIN
-            stopped=stable and sample['linear_speed']<.05 and sample['angular_speed']<.2 and before_fold
-            self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stopped and feet['settled_feet_supported']>=3 else 0.
+            stopped=stop_trigger(sample["distance"],sample["speed"],tilt,sample["feet_supported"])
+            self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stopped else 0.
             if self.stopped_s >= .5:
                 self.qualified_stop_s=self.stopped_s
                 self.phase = "lower"
@@ -134,10 +141,7 @@ class BatchedDockingState:
         stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
         approach=self.phase<2
         phase=torch.where(approach,torch.where(s['distance']<BRAKE_RADIUS,1,0),self.phase)
-        feet=batched_foot_goal_measurement(s['foot_positions_w'],s['goal'],s['foot_contacts'],s['foot_speeds_mps'])
-        before_fold=(s['min_hfe_abs']<HFE_MIN)|(s['min_kfe_abs']<KFE_MIN)
-        stop_stable=stable&(s['linear_speed']<.05)&(s['angular_speed']<.2)&before_fold
-        stopped=torch.where(approach&(phase==1)&stop_stable&(feet['settled_feet_supported']>=3),self.stopped_s+dt,0.)
+        stopped=torch.where(approach&(phase==1)&stop_trigger(s['distance'],s['speed'],s['tilt'],s['feet_supported']),self.stopped_s+dt,0.)
         qualified=torch.where(approach&(stopped>=.5),stopped,self.qualified_stop_s)
         phase=torch.where(approach&(stopped>=.5),2,phase)
         contact=s['belly_force_n']>1.

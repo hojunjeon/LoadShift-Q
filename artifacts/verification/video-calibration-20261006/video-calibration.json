@@ -1,0 +1,164 @@
+{
+ "date": "2026-10-06",
+ "reviewer": "Claude (claude-opus-5-5), direct frame review",
+ "human_rule": "Numeric pass + wrong motion on video -> numeric criterion too loose; video pass + numeric fail -> criterion too strict. Adjust the criterion.",
+ "method": "12-frame contact sheet over the full clip + 8 frames over the last 3.2 s per trial, plus two cropped close-ups. Frame review, not continuous playback.",
+ "trials": [
+  {
+   "model": 8500,
+   "trial": 0,
+   "video": "runs/delivery/20261001-143859/stage_2/model_8500/full-sweep/trial-0/mission-labeled.mp4",
+   "video_sha256": "b1c6c808b474620a22103654720aded184b183ec1a945a6c64ced2df209f3654",
+   "visual": "pass",
+   "observation": "Walks 6.0 m, stops in the circle, lowers the belly onto the pad, holds. Cargo stays. Roll 8 deg.",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v2",
+    "success": true
+   },
+   "belly_clearance_m": 0.065,
+   "hold_s": 1.0
+  },
+  {
+   "model": 8500,
+   "trial": 1,
+   "video": "runs/delivery/20261001-143859/stage_2/model_8500/full-sweep/trial-1/mission-labeled.mp4",
+   "video_sha256": "fe9004eafbd318355568531946a03a363e9d615c6139603ee6933a540ca2461e",
+   "visual": "pass",
+   "observation": "Walks 5.9 m, stops, lowers belly onto the pad, holds. Body drifts .06->.17 m during lowering, still inside .25 m.",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v2",
+    "success": true
+   },
+   "belly_clearance_m": 0.073,
+   "hold_s": 1.0
+  },
+  {
+   "model": 8500,
+   "trial": 2,
+   "video": "runs/delivery/20261001-143859/stage_2/model_8500/full-sweep/trial-2/mission-labeled.mp4",
+   "video_sha256": "90884cc4852004096d4a449cd2c191b3354b6943958c4d4181b488dd54056b39",
+   "visual": "pass",
+   "observation": "Walks 6.2 m, stops, lowers belly onto the pad, holds. Cargo stays.",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v2",
+    "success": true
+   },
+   "belly_clearance_m": 0.075,
+   "hold_s": 1.0
+  },
+  {
+   "model": 8500,
+   "trial": 3,
+   "video": "runs/delivery/20261001-143859/stage_2/model_8500/full-sweep/trial-3/mission-labeled.mp4",
+   "video_sha256": "15f5c91707336123e80d40cccc65746c45c4b5962e2f973d62dbd867747b4754",
+   "visual": "pass",
+   "observation": "Walks 5.7 m, stops, lowers belly onto the pad, holds. Belly touches pad (cmp2 left).",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v2",
+    "success": true
+   },
+   "belly_clearance_m": 0.05,
+   "hold_s": 1.0
+  },
+  {
+   "model": 11000,
+   "trial": 0,
+   "video": "runs/delivery/20261001-143859/stage_2/model_11000/full-sweep/trial-0/mission-labeled.mp4",
+   "video_sha256": "293fb58b6bb47f07819faa85d170fbe0df6e34be70138d07715a50fe9fe407b7",
+   "visual": "fail",
+   "observation": "Does not move from the start corner for 39 s. Roll -10 deg.",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v4-body-stop-3d",
+    "success": false
+   },
+   "belly_clearance_m": -0.031,
+   "hold_s": 0.0
+  },
+  {
+   "model": 11000,
+   "trial": 1,
+   "video": "runs/delivery/20261001-143859/stage_2/model_11000/full-sweep/trial-1/mission-labeled.mp4",
+   "video_sha256": "b3d56350834e4f3fa7a268b6275c8a8dfabf3eefe6e0bdc9c7100e75781e43dd",
+   "visual": "fail",
+   "observation": "Walks to goal, stops, bends partly, stays at a crouch with a gap under the belly for 31 s (cmp right).",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v4-body-stop-3d",
+    "success": false
+   },
+   "belly_clearance_m": 0.242,
+   "hold_s": 0.0
+  },
+  {
+   "model": 11000,
+   "trial": 2,
+   "video": "runs/delivery/20261001-143859/stage_2/model_11000/full-sweep/trial-2/mission-labeled.mp4",
+   "video_sha256": "72bddf6b55d8e80d5f8d2738ce85c78b07477dd92af713c50f3eee293a54f092",
+   "visual": "fail",
+   "observation": "Walks to goal, stops, bends partly, stays high on bent legs for 32 s.",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v4-body-stop-3d",
+    "success": false
+   },
+   "belly_clearance_m": 0.343,
+   "hold_s": 0.0
+  },
+  {
+   "model": 11000,
+   "trial": 3,
+   "video": "runs/delivery/20261001-143859/stage_2/model_11000/full-sweep/trial-3/mission-labeled.mp4",
+   "video_sha256": "ba46418b2888cdd0911f71b7062bdeea80aa1684dcb9336c6a292e5a20e3d439",
+   "visual": "fail",
+   "observation": "Walks to goal, stops, crouches with a clear gap under the belly for 27 s (cmp2 right).",
+   "numeric_recorded": {
+    "contract": "belly-near-ground-v4-body-stop-3d",
+    "success": false
+   },
+   "belly_clearance_m": 0.256,
+   "hold_s": 0.0
+  }
+ ],
+ "comparison": {
+  "model_8500": {
+   "visual": "4/4 pass",
+   "numeric_v2_recorded": "4/4 pass",
+   "numeric_v4": "0/4: longest continuous stop .34-.44 s < .5 s; body 3D speed and angular speed clauses break the run",
+   "case": "video pass + numeric(v4) fail -> v4 too strict"
+  },
+  "model_11000": {
+   "visual": "0/4",
+   "numeric": "0/4",
+   "case": "agree: actual failure (no lowering below 24 cm, one start stall)"
+  }
+ },
+ "criterion_change": {
+  "before": "belly-near-ground-v4-body-stop-3d",
+  "after": "belly-near-ground-v5-video-calibrated-stop",
+  "stop_trigger": "distance<.075 & horizontal speed<.05 & tilt<=10 & >=3 feet in contact, .5 s continuous (one function for control, training, numeric gate)",
+  "moved_to_diagnostics": [
+   "body 3D speed<.05",
+   "angular speed<.2",
+   "per-foot 3D speed<.05",
+   "stop before fold",
+   "foot positions vs circle"
+  ],
+  "unchanged": [
+   "circle .25 m",
+   "belly clearance -.005..+.10 m",
+   "fold",
+   "hold 1 s",
+   "touchdown<.15",
+   "cargo",
+   "falls",
+   "approach deadline"
+  ],
+  "v5_recheck": {
+   "8500": "4/4 pass",
+   "11000": "0/4 fail"
+  }
+ },
+ "not_done": [
+  "Training not restarted (human learning stop active).",
+  "8500 not promoted (needs user decision).",
+  "Reward terms added for v3 (goal_stance_alignment premature-fold cost) unchanged."
+ ]
+}

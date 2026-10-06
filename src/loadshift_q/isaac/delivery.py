@@ -733,7 +733,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             imgui.text(f"Approach {elapsed:.1f} s of {deadline:g} s{' (late)' if elapsed>deadline else ''} | {intent}")
             imgui.text_wrapped(f"Walk to circle, stop, fold legs, hold belly within {BELLY_CLEARANCE_MAX*100:g}cm of ground for 1s; contact optional")
             if self.dock_sample:imgui.text(f"Belly clearance: {float(self.dock_sample['belly_clearance_m'][shown])*100:.1f} cm")
-            if self.dock_sample:imgui.text(f"Supported still feet: {int(self.dock_sample['settled_feet_supported'][shown])}/3 | qualified {float(self.dock.qualified_stop_s[shown]):.2f}/0.50s")
+            if self.dock_sample:imgui.text(f"Stop qualified {float(self.dock.qualified_stop_s[shown]):.2f}/0.50s | diagnostic still feet {int(self.dock_sample['settled_feet_supported'][shown])}/4")
             imgui.text_wrapped("Green arrow: commanded velocity | Blue: actual velocity")
             imgui.text_wrapped("Cyan glass panels + dark fixed mounts | Orange: free cargo")
             for mode in ("overview","follow","cargo","free"):

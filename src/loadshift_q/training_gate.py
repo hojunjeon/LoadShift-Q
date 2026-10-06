@@ -571,7 +571,7 @@ def numerical_gate(trials, base=None):
             if t.get("docking_required"):
                 clearance=t.get("belly_clearance_m",math.inf)
                 if t.get("docking_contract")!=DOCKING_CONTRACT or not math.isfinite(clearance) or not -.005<=clearance<=BELLY_CLEARANCE_MAX:return False
-                if not t.get('foot_measurement_valid') or t.get('qualified_stop_s',0)<.5-1.e-6:return False
+                if t.get('qualified_stop_s',0)<.5-1.e-6:return False  # Foot geometry/speed are diagnostics (v5).
             if t.get("video_sha256")!=digest(video):return False
             if t.get("timeseries"):
                 series=_resolve(base,t["timeseries"])
