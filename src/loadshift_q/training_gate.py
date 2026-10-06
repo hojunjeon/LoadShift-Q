@@ -631,9 +631,17 @@ def gate_assessment(report,review,base=None):
         if calibration['required_action'] in ('criterion_change','recheck_video','user_decision'):
             assessment.update(state='criterion_calibration_required',reason=calibration['required_action'],
                               training_change_allowed=False);return assessment
-        if calibration['required_action']=='promote' and (numeric or calibration['lenient']):
-            assessment.update(state='accepted' if numeric else 'accepted_lenient',passed=True,requires_adjudication=False,
-                              lenient=calibration['lenient']);return assessment
+        # stage-gate-v2: large-sample training success plus the calibrated formal sweep, not every mission passing.
+        from loadshift_q.promotion_rule import evaluate
+        try:
+            rule=evaluate(report,calibration,base)
+        except (OSError,ValueError,KeyError,TypeError) as exc:
+            rule={'rule':'stage-gate-v2','passed':False,'problems':[f'unreadable training evidence: {exc}']}
+        assessment['stage_gate']=rule
+        if rule['passed']:
+            assessment.update(state='accepted_stage_gate_v2',passed=True,requires_adjudication=False,lenient=calibration['lenient']);return assessment
+        assessment.update(state='stage_gate_failed',reason='; '.join(rule['problems']),
+                          training_change_allowed=calibration['training_change_allowed']);return assessment
     if numeric and visual=='pass' and not review.get('adjudication'):
         assessment.update(state='accepted',passed=True,requires_adjudication=False);return assessment
     a=review.get('adjudication') or {}

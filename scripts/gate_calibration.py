@@ -5,8 +5,8 @@
                                                       re-score the stage, check training health; writes calibration.json
   apply     --clause <name> --status gating|diagnostic --by <who> --evidence <calibration.json> [--video-trials ...]
 
-The calibration result fixes the next step: promote, criterion_change, recheck_video, user_decision or train.
-Only "train" allows a reward/strategy/control change.
+The result is the manager's evidence, not an order: required_action (promote, criterion_change, recheck_video,
+user_decision, train) and, when no criterion work is open, stage_gate (stage-gate-v2 promotion rule).
 """
 import argparse
 import json
@@ -96,8 +96,12 @@ def run_calibration(evidence):
                 else "training success stayed near zero: check whether a gating clause blocks the motion before any reward change")
     else:
         result["training_health"] = {"action": "unknown", "why": "no runtime manifest names the current criteria contract yet"}
+    if result["required_action"] in ("promote", "train"):
+        from loadshift_q.promotion_rule import evaluate
+        result["stage_gate"] = evaluate(report, result, evidence)
     write_json(model_dir/"operator-review"/"calibration.json", result)
     summary = {k: result[k] for k in ("required_action", "training_change_allowed", "lenient", "promotion_candidates", "needs_visual")}
+    if "stage_gate" in result:summary["stage_gate"] = {k: result["stage_gate"][k] for k in ("passed", "problems", "formal")}
     summary["trials"] = [{k: r.get(k) for k in ("trial", "case", "action", "clauses", "candidates", "why")} for r in result["trials"]]
     summary["training_health"] = result["training_health"].get("action")
     print(json.dumps(summary, ensure_ascii=False, indent=1))

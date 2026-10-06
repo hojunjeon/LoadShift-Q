@@ -28,7 +28,7 @@
 
 반복/치명적 문제는 실제 교정한다. repair 저장→GPU 해제→수정/관련검사→same-stage continue(근거 있는 rollback만 correct)→첫 update/nativeframe→새 증거 효과 확인이다. 정책/optimizer/count/seed/episode/8kg를 보존한다. 학습 포기·교정 횟수 제한·실패 승인 대기는 없다.
 
-모든 미션이 영상/수치/무결성을 통과한500 full-sweep만 review/promote한다. 승급 후 awaiting_stage_change를 확인하고 반환 resume_run에 resume --gui/Detach를 한 번 실행하여 소비기록·새 단계0을 확인한다.9단계 통과는 완료보고+유지이며 stop하지 않는다. 과거772/852 수동심사는 재실행하지 않는다.
+무결성을 갖추고 stage-gate-v2(AGENTS.md: 큰 표본 훈련 성공률 + 보정된 정식 미션 75% 이상, 낙상·화물 손실 0, 현재 단계 2개 중 1개 이상)를 통과한500 full-sweep만 review/promote한다. 승급 후 awaiting_stage_change를 확인하고 반환 resume_run에 resume --gui/Detach를 한 번 실행하여 소비기록·새 단계0을 확인한다.9단계 통과는 완료보고+유지이며 stop하지 않는다. 과거772/852 수동심사는 재실행하지 않는다.
 
 ## 경로·게시
 

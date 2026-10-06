@@ -2,28 +2,151 @@
   "schema": "loadshift-criteria-v1",
   "contract": "belly-near-ground-v5-video-calibrated-stop",
   "rule": "Numeric pass + wrong motion on video: the numeric criterion is too loose, add or promote a clause. Video pass + numeric fail: the criterion is too strict, demote or relax the blocking clause. A clause becomes gating only with a video trial where the numeric gate passed and the motion was wrong. Only scripts/gate_calibration.py apply changes this file.",
+  "equivalent_contracts": {
+    "belly-near-ground-v2": {
+      "gating_signature": "e7628769",
+      "evidence": "v2 stop = distance<.075, horizontal speed<.05, tilt<=10, >=3 feet in contact, .5 s; same hold. model_8500 re-scored 4/4 under v5 (artifacts/verification/video-calibration-20261006)."
+    }
+  },
   "stop_clauses": {
-    "distance_in_brake_radius": {"status": "gating", "owner": "user", "meaning": "base within 7.5 cm of the destination centre", "history": []},
-    "horizontal_speed": {"status": "gating", "owner": "user", "meaning": "horizontal base speed < .05 m/s", "history": []},
-    "tilt": {"status": "gating", "owner": "user", "meaning": "roll and pitch <= 10 deg", "history": []},
-    "three_feet_contact": {"status": "gating", "owner": "user", "meaning": ">= 3 feet in contact, anywhere (user 2026-10-05)", "history": []},
-    "body_3d_speed": {"status": "diagnostic", "owner": "agent", "meaning": "3D base speed < .05 m/s", "history": [
-      {"date": "2026-10-05", "update": 8826, "to": "gating", "by": "Codex", "evidence": "document wording; no video evidence"},
-      {"date": "2026-10-06", "to": "diagnostic", "by": "Claude calibration", "evidence": "model_8500 video pass 4/4; this clause cut the stops to .34..44 s", "video_trials": ["stage_2/model_8500 trial 0-3"]}]},
-    "angular_speed": {"status": "diagnostic", "owner": "agent", "meaning": "base angular speed < .2 rad/s", "history": [
-      {"date": "2026-10-05", "update": 8826, "to": "gating", "by": "Codex", "evidence": "document wording; no video evidence"},
-      {"date": "2026-10-06", "to": "diagnostic", "by": "Claude calibration", "evidence": "model_8500 video pass 4/4; this clause cut the stops", "video_trials": ["stage_2/model_8500 trial 2-3"]}]},
-    "feet_still": {"status": "diagnostic", "owner": "agent", "meaning": ">= 3 contacting feet with 3D speed < .05 m/s", "history": [
-      {"date": "2026-10-05", "update": 8826, "to": "gating", "by": "Codex", "evidence": "document wording; no video evidence"},
-      {"date": "2026-10-06", "to": "diagnostic", "by": "Claude calibration", "evidence": "training success .92 -> 0 after 8826; 8500 video pass"}]},
-    "before_fold": {"status": "diagnostic", "owner": "agent", "meaning": "stop completes before full leg fold", "history": [
-      {"date": "2026-10-05", "update": 8826, "to": "gating", "by": "Codex", "evidence": "document wording; no video evidence"},
-      {"date": "2026-10-06", "to": "diagnostic", "by": "Claude calibration", "evidence": "training success .92 -> 0 after 8826; 8500 video pass"}]},
-    "feet_in_circle": {"status": "diagnostic", "owner": "user", "meaning": ">= 3 contacting feet inside the .25 m circle", "history": [
-      {"date": "2026-10-05", "update": 8826, "to": "gating", "by": "Codex", "evidence": "document wording"},
-      {"date": "2026-10-05", "update": 9307, "to": "diagnostic", "by": "user", "evidence": "user: body in the circle, feet may be outside"}]}
+    "distance_in_brake_radius": {
+      "status": "gating",
+      "owner": "user",
+      "meaning": "base within 7.5 cm of the destination centre",
+      "history": []
+    },
+    "horizontal_speed": {
+      "status": "gating",
+      "owner": "user",
+      "meaning": "horizontal base speed < .05 m/s",
+      "history": []
+    },
+    "tilt": {
+      "status": "gating",
+      "owner": "user",
+      "meaning": "roll and pitch <= 10 deg",
+      "history": []
+    },
+    "three_feet_contact": {
+      "status": "gating",
+      "owner": "user",
+      "meaning": ">= 3 feet in contact, anywhere (user 2026-10-05)",
+      "history": []
+    },
+    "body_3d_speed": {
+      "status": "diagnostic",
+      "owner": "agent",
+      "meaning": "3D base speed < .05 m/s",
+      "history": [
+        {
+          "date": "2026-10-05",
+          "update": 8826,
+          "to": "gating",
+          "by": "Codex",
+          "evidence": "document wording; no video evidence"
+        },
+        {
+          "date": "2026-10-06",
+          "to": "diagnostic",
+          "by": "Claude calibration",
+          "evidence": "model_8500 video pass 4/4; this clause cut the stops to .34..44 s",
+          "video_trials": [
+            "stage_2/model_8500 trial 0-3"
+          ]
+        }
+      ]
+    },
+    "angular_speed": {
+      "status": "diagnostic",
+      "owner": "agent",
+      "meaning": "base angular speed < .2 rad/s",
+      "history": [
+        {
+          "date": "2026-10-05",
+          "update": 8826,
+          "to": "gating",
+          "by": "Codex",
+          "evidence": "document wording; no video evidence"
+        },
+        {
+          "date": "2026-10-06",
+          "to": "diagnostic",
+          "by": "Claude calibration",
+          "evidence": "model_8500 video pass 4/4; this clause cut the stops",
+          "video_trials": [
+            "stage_2/model_8500 trial 2-3"
+          ]
+        }
+      ]
+    },
+    "feet_still": {
+      "status": "diagnostic",
+      "owner": "agent",
+      "meaning": ">= 3 contacting feet with 3D speed < .05 m/s",
+      "history": [
+        {
+          "date": "2026-10-05",
+          "update": 8826,
+          "to": "gating",
+          "by": "Codex",
+          "evidence": "document wording; no video evidence"
+        },
+        {
+          "date": "2026-10-06",
+          "to": "diagnostic",
+          "by": "Claude calibration",
+          "evidence": "training success .92 -> 0 after 8826; 8500 video pass"
+        }
+      ]
+    },
+    "before_fold": {
+      "status": "diagnostic",
+      "owner": "agent",
+      "meaning": "stop completes before full leg fold",
+      "history": [
+        {
+          "date": "2026-10-05",
+          "update": 8826,
+          "to": "gating",
+          "by": "Codex",
+          "evidence": "document wording; no video evidence"
+        },
+        {
+          "date": "2026-10-06",
+          "to": "diagnostic",
+          "by": "Claude calibration",
+          "evidence": "training success .92 -> 0 after 8826; 8500 video pass"
+        }
+      ]
+    },
+    "feet_in_circle": {
+      "status": "diagnostic",
+      "owner": "user",
+      "meaning": ">= 3 contacting feet inside the .25 m circle",
+      "history": [
+        {
+          "date": "2026-10-05",
+          "update": 8826,
+          "to": "gating",
+          "by": "Codex",
+          "evidence": "document wording"
+        },
+        {
+          "date": "2026-10-05",
+          "update": 9307,
+          "to": "diagnostic",
+          "by": "user",
+          "evidence": "user: body in the circle, feet may be outside"
+        }
+      ]
+    }
   },
   "changes": [
-    {"date": "2026-10-06", "contract": "belly-near-ground-v5-video-calibrated-stop", "applied_update": null, "evidence": "artifacts/verification/video-calibration-20261006/video-calibration.json"}
+    {
+      "date": "2026-10-06",
+      "contract": "belly-near-ground-v5-video-calibrated-stop",
+      "applied_update": null,
+      "evidence": "artifacts/verification/video-calibration-20261006/video-calibration.json"
+    }
   ]
 }

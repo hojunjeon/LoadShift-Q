@@ -1,0 +1,116 @@
+"""Stage promotion by measured success rates (stage-gate-v2, manager design 2026-10-06, user-approved direction).
+
+The old rule promoted only when every formal mission passed (stages 1..current twice). With per-mission success p the
+chance is p**(2*stage): stage 2 had p ~ .75 and passed 3 of 9 sweeps, and stage 9 would pass < 1 % even at p = .75.
+Two missions per stage are also too few to prove a policy. This rule measures capability on a large sample and keeps the
+formal sweep as the deterministic, filmed check:
+
+1. Training: full 5..8 m missions of the current stage in the last TRAIN_TAIL_UPDATES updates of the frozen policy's own
+   lineage. Success >= TRAIN_SUCCESS_MIN over >= TRAIN_MIN_EPISODES, safety failures (fall, cargo loss) <= TRAIN_SAFETY_MAX.
+   Earlier stages are checked the same way when the training batch contains their terrain.
+2. Formal sweep (calibrated per-trial results, video included): no fall or cargo loss, >= 1 of the 2 current-stage
+   missions, and >= FORMAL_POOLED_MIN of all missions.
+Practice episodes (0 m, near) never count. Integrity and calibration are checked before this rule.
+"""
+import json
+import math
+from pathlib import Path
+
+TRAIN_TAIL_UPDATES = 250
+TRAIN_MIN_EPISODES = 1000
+TRAIN_SUCCESS_MIN = .85
+TRAIN_SAFETY_MAX = .03
+EARLIER_STAGE_MIN_EPISODES = 300
+EARLIER_STAGE_SUCCESS_MIN = .80
+FORMAL_POOLED_MIN = .75
+CURRENT_STAGE_FORMAL_MIN = 1
+FALL_TILT_DEG = 45.
+CACHE = Path(__file__).resolve().parents[2]/"logs"/"operator"/"window-summaries"
+
+
+def _window_rows(path):
+    """Compact rows [stage, full, arrived, safety, contract] of one training window, cached by name, size and mtime."""
+    path = Path(path); stat = path.stat()
+    cache = CACHE/f"{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"
+    if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
+    rows = []
+    for x in json.loads(path.read_text(encoding="utf-8")):
+        stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
+        safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
+        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")), safety, x.get("docking_contract")])
+    CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
+    return rows
+
+
+def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
+    """Training windows of the frozen policy's own lineage that overlap (upto-tail, upto], newest first, with the share used."""
+    from loadshift_q.run_paths import resolve_path
+    found, run, seen = [], Path(resolve_path(execution)), set()
+    while run and run.is_dir() and run not in seen:
+        seen.add(run)
+        for w in (run/"training-windows").glob("episodes-*-*.json"):
+            start, end = (int(v) for v in w.stem.split("-")[1:3])
+            if end <= upto and end > upto-tail and end > start:
+                # Records are in time order; keep the tail that falls inside the window of interest.
+                found.append((w, (end-max(start, upto-tail))/(end-start)))
+        manifest = run/"manifest.json"
+        source = json.loads(manifest.read_text(encoding="utf-8")).get("source_run") if manifest.is_file() else None
+        run = Path(resolve_path(source)) if source else None
+    return found
+
+
+def training_rates(execution, upto, stage, contracts):
+    rates = {}
+    for path, share in lineage_windows(execution, upto):
+        rows = _window_rows(path)
+        for row in rows[int(len(rows)*(1-share)):]:
+            s, full, arrived, safety, contract = row
+            if not full:continue
+            if contract not in contracts:
+                rates.setdefault("excluded_contracts", {}).setdefault(contract, 0); rates["excluded_contracts"][contract] += 1; continue
+            r = rates.setdefault(s, {"episodes": 0, "success": 0, "safety": 0})
+            r["episodes"] += 1; r["success"] += arrived; r["safety"] += safety
+    for key, r in rates.items():
+        if key == "excluded_contracts":continue
+        r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]
+    return rates
+
+
+def accepted_contracts(criteria=None):
+    """The current contract and earlier ones the registry declares equivalent for the same gating clauses."""
+    from loadshift_q.docking import CRITERIA
+    from loadshift_q.gate_calibration import gating_signature
+    criteria = criteria or CRITERIA
+    signature = gating_signature(criteria)
+    return {criteria["contract"]}|{c for c, e in criteria.get("equivalent_contracts", {}).items() if e.get("gating_signature") == signature}
+
+
+def evaluate(report, calibration, base, contracts=None):
+    """stage-gate-v2 result for one frozen 500n full sweep. `calibration` is gate_calibration.calibrate's output."""
+    stage = report["level"]+1; problems = []; contracts = contracts or accepted_contracts()
+    freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))
+    training = training_rates(freeze["run"], report["completed_updates"], stage, contracts)
+    current = training.get(stage, {"episodes": 0})
+    if current["episodes"] < TRAIN_MIN_EPISODES:
+        excluded = training.get("excluded_contracts", {})
+        problems.append(f"training: {current['episodes']} current-stage full missions under an accepted contract < {TRAIN_MIN_EPISODES}"
+                        +(f" (excluded other contracts: {excluded})" if excluded else ""))
+    else:
+        if current["success_rate"] < TRAIN_SUCCESS_MIN:problems.append(f"training success {current['success_rate']:.3f} < {TRAIN_SUCCESS_MIN}")
+        if current["safety_rate"] > TRAIN_SAFETY_MAX:problems.append(f"training safety failures {current['safety_rate']:.3f} > {TRAIN_SAFETY_MAX}")
+    for s, r in training.items():
+        if isinstance(s, int) and s < stage and r["episodes"] >= EARLIER_STAGE_MIN_EPISODES and r["success_rate"] < EARLIER_STAGE_SUCCESS_MIN:
+            problems.append(f"training stage {s} success {r['success_rate']:.3f} < {EARLIER_STAGE_SUCCESS_MIN}")
+    trials = calibration["trials"]
+    passed = [t["case"] == "agree_pass" or t.get("action") == "lenient_pass" for t in trials]
+    safety = [bool(r.get("fall") or r.get("cargo_loss")) for r in report["trials"]]
+    if any(safety):problems.append(f"formal safety failures in trials {[i for i, s in enumerate(safety) if s]}")
+    current_formal = sum(p for p, t in zip(passed, trials) if t["stage"] == stage)
+    if current_formal < CURRENT_STAGE_FORMAL_MIN:problems.append(f"formal current stage {current_formal} < {CURRENT_STAGE_FORMAL_MIN} of 2")
+    needed = math.ceil(FORMAL_POOLED_MIN*len(trials)-1e-9)
+    if sum(passed) < needed:problems.append(f"formal {sum(passed)}/{len(trials)} < {needed}")
+    return {"rule": "stage-gate-v2", "passed": not problems, "problems": problems, "training": training,
+        "formal": {"passed": sum(passed), "total": len(trials), "needed": needed, "current_stage_passed": current_formal},
+        "thresholds": {"train_tail_updates": TRAIN_TAIL_UPDATES, "train_min_episodes": TRAIN_MIN_EPISODES, "train_success_min": TRAIN_SUCCESS_MIN,
+            "train_safety_max": TRAIN_SAFETY_MAX, "earlier_stage_success_min": EARLIER_STAGE_SUCCESS_MIN,
+            "formal_pooled_min": FORMAL_POOLED_MIN, "current_stage_formal_min": CURRENT_STAGE_FORMAL_MIN}}

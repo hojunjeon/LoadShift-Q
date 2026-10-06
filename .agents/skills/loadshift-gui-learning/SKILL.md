@@ -28,7 +28,7 @@ Every complete500 full-sweep READY enqueues a durable event and starts the exist
 1. Follow active-run.json's latest actualrun, state, controller-state and GPUlock timeout0. A lock file alone is not liveness. Resource-probe/CPUpreview/diagnostic are not recoverytargets. Respect human stops until explicitresume; repair/crash are recovered automatically. Reconcile recovery requests and never resurrect consumed ones.
 2. Review the latest COMPLETE500 full-sweep not already reviewed by the sameSHA/contract. Inspect full timeseries and videos across every stage twice, clearly distinguish sampled frames from continuous playback. Write exact-SHA visual-review.json and review gate. Outcomes:maintain/repair/promote. Never certify with representativepictures or0mpractice.
 3. Repeated/critical trouble requires a concrete reward/strategy/control/observation/policy correction, even without a codebug. Read real full5..8m history, separate25%0mpractice, identify the smallest cause/repair. Code/physics/assets change only after repair saves and GPUlock releases. Preserve latestpolicy/optimizer/count/seed/episode/mass; prefer continue for learnedgait/crouch, correct only for evidencedrollback. Do not erase good crouching with repeated cold walking resets. No retry ceiling/approvalwait for failure. Check firstupdate/nativeframe and then effects in new evidence.
-4. If every mission passes video/metrics/integrity and stage<9, review/promote the500 full-sweep once. Await awaiting_stage_change and use returned resume_run with resume --gui throughDetach. Check consumedhandoff and newstage0. Nevercontinue/correct/train around thehandoff. Stage9pass:report curriculumcomplete andmaintain, neverstop. Completed772/852manualexams remain completed.
+4. If integrity holds and stage-gate-v2 passes (AGENTS.md; src/loadshift_q/promotion_rule.py: large-sample training success plus >=75 % calibrated formal missions, no fall/cargo loss, >=1 of 2 current-stage missions) and stage<9, review/promote the500 full-sweep once. Await awaiting_stage_change and use returned resume_run with resume --gui throughDetach. Check consumedhandoff and newstage0. Nevercontinue/correct/train around thehandoff. Stage9pass:report curriculumcomplete andmaintain, neverstop. Completed772/852manualexams remain completed.
 5. Publish everycompletedunpublished500, ptpendingfirst then allvideos/series/metrics/review. Use artifact-paths.json's stable session archive, neverrestartfoldernames. Koreanheader/blank/body commits; branchcheckbeforeeachGitmutation, relatedfilesonly, push/remoteSHA. LargefilesLFS, originalbytes/hashpreserved, failuresretained/retried. No unrelatedchanges/worktrees/otherchatmessages/extraagents/repeatedtests. Trainlog only actualappliedtrainingchanges; implementation/devlog separate.
 
 ## Fixed contract
@@ -65,13 +65,15 @@ Latest human correction2026-10-05: numeric and visual assessments are independen
 
 Latest direct human definition2026-10-05: body/belly inside the destination circle; at least3 individually contacting stationary feet may be outside. Use belly-near-ground-v4-body-stop-3d and docs/CONTRACT_BODY_STOP_20261005.md. This supersedes the v3 individual-foot circle requirement. Keep body7.5cm/3D motion/angular/tilt/before-fold/0.5s and near-ground1s hold. Individual foot-circle counts are diagnostics, not a stop prerequisite or reward. Preserve old failures and use both independent assessments/adjudication.9307 preserved-policy application/9308 startup are verified; success effect awaits fresh500.
 
-## Mandatory every-500n criterion calibration (human rule 2026-10-06, overrides older review wording)
+## Every-500n criterion calibration and stage-gate-v2 (2026-10-06, overrides older review wording)
+
+The manager is the agent the user assigns (Claude or Codex). AGENTS.md defines the role.
 
 Numeric pass + wrong motion on video means the numeric criterion is too loose. Video pass + numeric fail means it is too strict. A disagreement is a criterion problem first, never a training problem. Run for every READY 500n, before any decision:
 
 1. `python scripts/gate_calibration.py sheets --evidence <stage_S/model_N/full-sweep>`; look at every sheet.
 2. Write `operator-review/visual-trials.json`: one pass/fail, observation and (for fail) defect per trial. Never "pending"; frame sheets suffice when continuous playback is unavailable.
-3. `vendor/IsaacLab/.venv/Scripts/python.exe scripts/gate_calibration.py calibrate --evidence <...>`. Its `required_action` decides: promote (lenient=user 25 %), criterion_change (apply demote/tighten with `apply`; no reward/strategy/control/observation change), recheck_video, user_decision (ask with the measured margins), train (only case that allows a learning correction).
+3. `vendor/IsaacLab/.venv/Scripts/python.exe scripts/gate_calibration.py calibrate --evidence <...>`. Its `required_action` (promote, criterion_change, recheck_video, user_decision, train) and `stage_gate` are the manager's evidence, not orders. The manager decides; an override records its reason. Resolve criterion disagreements before reward changes.
 4. Act on `promotion_candidates` (earlier sweeps of this stage that pass under the current criteria) and `needs_visual`.
 5. `training_health` reverts or re-checks a criterion change that stopped training success.
 
