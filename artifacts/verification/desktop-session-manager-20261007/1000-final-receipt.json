@@ -1,0 +1,84 @@
+{
+  "event_id": "s3-u1000-86bb0f34d92f086c",
+  "ready_sha256": "86bb0f34d92f086ca8374c651cd612dc35c0de5ff2ae30967970c3ffd2fdd303",
+  "status": "complete",
+  "decision": "correct",
+  "review_mode": "codex-solo",
+  "reviewer": "Codex current desktop session 01a1144c-1d4e-7dd3-8385-8cc571196293",
+  "at": "2026-10-07T19:43:29+09:00",
+  "reason": "1000 policy: formal 5/6 but stage3 training success84.0804% and safety6.2234% fail stage-gate-v2. This session directly inspected17 sheets and recomputed all4965 time-series rows. Preserve the already-applied1030 control correction and continue latest1031 policy; no promotion or new overlapping correction.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.841 < 0.85",
+      "training safety failures 0.062 > 0.03"
+    ],
+    "training": {
+      "3": {
+        "episodes": 88633,
+        "success": 74523,
+        "safety": 5516,
+        "success_rate": 0.8408042151343179,
+        "safety_rate": 0.062234156578249634
+      },
+      "1": {
+        "episodes": 3315,
+        "success": 3298,
+        "safety": 17,
+        "success_rate": 0.9948717948717949,
+        "safety_rate": 0.005128205128205128
+      }
+    },
+    "formal": {
+      "passed": 5,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "visual_method": "Actual inspection of all 17 whole-route/lowering/end frame sheets in this session; sampled frames, no continuous playback; numeric hold and physical clearance checked independently from full time series",
+  "time_series_rows_recomputed": 4965,
+  "correction": {
+    "kind": "control",
+    "function": "goal_velocity",
+    "before": "distant yaw maximum1.2rad/s",
+    "after": "level>=2 and distance>.3m yaw maximum.6rad/s",
+    "application_count": 1030,
+    "hypothesis": "High rotation demand while carrying8kg on rough corner routes contributes to early instability and mixed turn/translation stalls; lower demand reduces that burden. Terrain/initialization and actor local optimum remain alternative causes.",
+    "causal_effect_verified": false,
+    "safety_rollback": "First completed post-change training window with >=1000stage3 full missions: restore1.2 if safety rate exceeds.062234156578249634 or cargo loss rate exceeds51/88633, with maps/episode-kind/contract matched where available. Any verified critical failure/collapse triggers earlier inspection. Do not attribute change to control if terrain differs.",
+    "normal_effect_check": ">=1000 actual completed updates after1030, earliest ordinary500boundary2500. At1500and2000 inspect safety only; no overlapping correction except safety/collapse.",
+    "policy_source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u267-1791324455431434900\\interrupt_1030.pt",
+    "policy_sha256": "2f9ff14be5ed4daf9ac545bb607b8f509efa38e198f2ee6f77f07ac23ade0f8a",
+    "optimizer_preserved": true,
+    "criteria_changed": false,
+    "rewards_changed": false
+  },
+  "inherited_work": "Background manager safety audit and1030 applied yaw cap retained with original provenance; this session completed the unfinished review, not a new GPU exam",
+  "resume_execution": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u1031-1791369446538411600",
+  "resume_source_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u1030-1791361888359130400\\interrupt_1031.pt",
+  "resume_source_sha256": "07ecb2facfbaac82c0494ab63198c39724c8b2015497ca32da15d6eca2b78fae",
+  "start_completed_updates": 1031,
+  "first_resumed_updates_observed": [
+    1032,
+    1033
+  ],
+  "exact_load": {
+    "actor_state_dict": true,
+    "critic_state_dict": true,
+    "optimizer_state_dict": true
+  },
+  "next_check": "1500: safety only for1030 yaw-cap correction; ordinary effect check after>=1000post-correction updates (2500 boundary)",
+  "criteria_changed": false,
+  "additional_training_change": false
+}

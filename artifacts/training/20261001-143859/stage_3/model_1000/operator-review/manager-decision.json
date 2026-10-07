@@ -1,0 +1,83 @@
+{
+  "event_id": "s3-u1000-86bb0f34d92f086c",
+  "ready_sha256": "86bb0f34d92f086ca8374c651cd612dc35c0de5ff2ae30967970c3ffd2fdd303",
+  "decision": "correct",
+  "required_action": "train",
+  "override_reason": "train remains the appropriate same-stage course; immediate safety correction exception selected. No criterion disagreement or collapse. Exact-policy stage gate failed. The isolated exam stall is not the reward-change justification.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.841 < 0.85",
+      "training safety failures 0.062 > 0.03"
+    ],
+    "training": {
+      "3": {
+        "episodes": 88633,
+        "success": 74523,
+        "safety": 5516,
+        "success_rate": 0.8408042151343179,
+        "safety_rate": 0.062234156578249634
+      },
+      "1": {
+        "episodes": 3315,
+        "success": 3298,
+        "safety": 17,
+        "success_rate": 0.9948717948717949,
+        "safety_rate": 0.005128205128205128
+      }
+    },
+    "formal": {
+      "passed": 5,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "promotion_candidates": [
+    {
+      "model": "model_500",
+      "action": "reconciled_existing_receipts_no_repeat",
+      "own_lineage_safety": 0.04271313856142149,
+      "promotion_allowed": false,
+      "reason": "Its recorded 6/6 formal pass still has safety 4.2713%>3%; historical policy cannot promote current or justify unrecorded rollback."
+    }
+  ],
+  "needs_visual": [],
+  "prior_conditions": {
+    "previous": "stage3 model500 registered >3% concentrated risk at1000; immediate action on increasing safety risk",
+    "comparison": "Same full-mission kind, stage3, v5, same execution lineage and no intermediate source correction. Maps differ, so aggregate4.2713->6.2234% is not proof of causal policy deterioration. Worst current rear-heading route has2753/15724 safety,2643early; safety exception permits intervention before1000postrebootupdates.",
+    "actual_policy_exposure_at_freeze": 734,
+    "displayed_count": 1000,
+    "reboot_lost_updates": 266,
+    "matched_window_audit": "training-safety-audit.json"
+  },
+  "correction": {
+    "kind": "control",
+    "function": "goal_velocity",
+    "before": "distant yaw maximum1.2rad/s",
+    "after": "level>=2 and distance>.3m yaw maximum.6rad/s",
+    "application_count": 1030,
+    "hypothesis": "High rotation demand while carrying8kg on rough corner routes contributes to early instability and mixed turn/translation stalls; lower demand reduces that burden. Terrain/initialization and actor local optimum remain alternative causes.",
+    "causal_effect_verified": false,
+    "safety_rollback": "First completed post-change training window with >=1000stage3 full missions: restore1.2 if safety rate exceeds.062234156578249634 or cargo loss rate exceeds51/88633, with maps/episode-kind/contract matched where available. Any verified critical failure/collapse triggers earlier inspection. Do not attribute change to control if terrain differs.",
+    "normal_effect_check": ">=1000 actual completed updates after1030, earliest ordinary500boundary2500. At1500and2000 inspect safety only; no overlapping correction except safety/collapse.",
+    "policy_source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u267-1791324455431434900\\interrupt_1030.pt",
+    "policy_sha256": "2f9ff14be5ed4daf9ac545bb607b8f509efa38e198f2ee6f77f07ac23ade0f8a",
+    "optimizer_preserved": true,
+    "criteria_changed": false,
+    "rewards_changed": false
+  },
+  "review_mode": "codex-solo",
+  "opus_authorization": "ended",
+  "power_mode": "저소음모드"
+}

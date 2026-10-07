@@ -1,0 +1,135 @@
+{
+  "checkpoint_sha256": "b2770850c7bfbddaf89d548e9586a24f37862c17c535df8069cfa9d296805098",
+  "evaluation_sha256": "f1cd644a8b3e3a80eb1092b09b481e782902c633c9b812253d638a126b92d446",
+  "scope": "full-sweep",
+  "verdict": "fail",
+  "reviewer": "Codex sole manager",
+  "evidence": [
+    "operator-review/visual-trials.json",
+    "operator-review/numeric-timeseries-audit.json",
+    "operator-review/video-audit/s3-u1000-86bb0f34d92f086c/inspection-notes.json"
+  ],
+  "criteria": [
+    "goal-directed walking",
+    "supported stop before lowering",
+    "controlled leg folding; measured belly clearance within 10cm inside circle",
+    "cargo retention",
+    "stable near-ground hold for 1s; contact optional"
+  ],
+  "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+  "status": "complete_failed",
+  "ready_sha256": "86bb0f34d92f086ca8374c651cd612dc35c0de5ff2ae30967970c3ffd2fdd303",
+  "visual_trials": [
+    {
+      "trial": 0,
+      "verdict": "pass",
+      "observation": "코너에서 7.44m 경로를 걸었다. 원 위에서 보행을 멈춘 뒤 다리를 점진적으로 굽혔다. 낮은 자세를 유지했고 화물을 보존했다. 전수 프레임에서 낙상을 보지 않았다.",
+      "defect": ""
+    },
+    {
+      "trial": 1,
+      "verdict": "pass",
+      "observation": "5.14m 경로의 돌 사이를 걸었다. 원 위에서 지지 정지 후 점진적으로 굽혀 낮은 자세를 유지했다. 화물은 상자 안에 남았다. 뒤쪽 발의 접촉면은 일부 가려진다.",
+      "defect": ""
+    },
+    {
+      "trial": 2,
+      "verdict": "pass",
+      "observation": "5.72m 돌길에서 방향을 맞춘 뒤 걸었다. 돌을 지나 원 위에서 정지, 굽힘, 낮은 자세 유지가 이어졌다. 낙상과 화물 이탈은 보이지 않는다.",
+      "defect": ""
+    },
+    {
+      "trial": 3,
+      "verdict": "pass",
+      "observation": "5.67m 경로를 이동해 원 위에 멈췄다. 정지 구간 후 다리를 굽혀 몸체를 낮추고 자세를 유지했다. 화물을 보존했다.",
+      "defect": ""
+    },
+    {
+      "trial": 4,
+      "verdict": "pass",
+      "observation": "7.07m 경로에서 돌 사이로 이동했다. 원 위에서 정지한 뒤 천천히 굽혀 낮은 자세를 유지했다. 화물을 보존했다.",
+      "defect": ""
+    },
+    {
+      "trial": 5,
+      "verdict": "fail",
+      "observation": "초기 약 1.9초 동안 방향을 바꿨다. 이후 출발 코너 부근에서 47초 끝까지 발을 거의 움직이지 않고 머물렀다. 노란 목표 원은 먼 곳에 남았다. 하강·목표 정지가 없으며 화물은 보존했다.",
+      "defect": "navigation_stall"
+    }
+  ],
+  "continuous_playback": false,
+  "content_limitations": [
+    "Some rear foot surfaces and belly underside occluded by single camera. No hidden contact surface certified visually."
+  ],
+  "pending_visual_limitation": "Continuous player unavailable: iab unavailable, enabled browsers=[]; complete chronological frames nevertheless support pass/fail motion verdicts.",
+  "review_mode": "codex-solo",
+  "opus_status": "not_authorized_ended",
+  "at": "2026-10-07T17:30:40.591107+09:00",
+  "adjudication": {
+    "policy": "cross-gate-adjudication-v1",
+    "checkpoint_sha256": "b2770850c7bfbddaf89d548e9586a24f37862c17c535df8069cfa9d296805098",
+    "evaluation_sha256": "f1cd644a8b3e3a80eb1092b09b481e782902c633c9b812253d638a126b92d446",
+    "gates_reviewed": [
+      "numeric",
+      "visual"
+    ],
+    "numeric_analysis": {
+      "raw": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "current": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "all_timeseries_rows": 4965,
+      "finding": "Trials 0-4 on-time stop .5s then 1s hold. Trial 5 never leaves approach: minimum goal distance 6.632143m, final 6.658477m, stop/hold 0. No fall/cargo loss in formal sweep. Negative goal-reference clearance on trial5 is not local belly penetration: local clearance .445211m at end; goal ground differs from current ground, so that remote number cannot diagnose a fall."
+    },
+    "visual_analysis": {
+      "raw": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "finding": "All 17 sheets and all 108 source-wide + 108 zoom raw/labeled pages actually viewed. Visible route/stop/fold/hold supports five successes. Initial rotation then stationary stance far from goal confirms trial5 navigation failure. HUD is not the basis. Contact surfaces partly hidden; synchronized measured support and geometry are separate numeric evidence.",
+      "continuous_playback": false
+    },
+    "cause": "Actual navigation stall on trial5; large-sample training safety risk is separate from criterion calibration. No numeric/visual disagreement in this sweep.",
+    "condition": "Full corner-5to8-v1 mission, current v5 criteria, 8kg. Goal radius and deadlines unchanged.",
+    "verified_correction_evidence": [
+      "numeric-timeseries-audit.json",
+      "calibration.json",
+      "training-safety-audit.json"
+    ],
+    "actual_goal_met": false,
+    "confirmed_actual_failures": [
+      {
+        "trial": 5,
+        "kind": "navigation_stall",
+        "final_distance_m": 6.658476829528809,
+        "minimum_distance_m": 6.632143020629883,
+        "qualified_stop_s": 0,
+        "hold_s": 0
+      }
+    ],
+    "conclusion": "fail",
+    "reason": "A real formal mission failed; the formal pooled rate meets stage-gate-v2 but own-lineage training success and safety fail. Current policy is not promoted.",
+    "evidence": [
+      "operator-review/visual-trials.json",
+      "operator-review/numeric-timeseries-audit.json",
+      "operator-review/video-audit/s3-u1000-86bb0f34d92f086c/inspection-notes.json"
+    ],
+    "issues": []
+  }
+}

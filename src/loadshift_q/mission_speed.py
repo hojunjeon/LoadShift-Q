@@ -36,6 +36,8 @@ def goal_velocity(local_xy, distance, level):
     taper=((.9-angle.abs())/.3).clamp(0.,1.)
     xy=xy*torch.where(distance>.3,taper,torch.ones_like(taper))[:,None]
     yaw=(angle*1.5).clamp(-1.2,1.2)*((distance-BRAKE_RADIUS)/.3).clamp(0.,1.)
+    # Stage-3 rear-heading routes concentrate early falls; reduce distant turning demand, keep docking commands.
+    if level>=2:yaw=torch.where(distance>.3,yaw.clamp(-.6,.6),yaw)
     velocity=torch.cat((xy,yaw[:,None]),dim=-1)
     velocity[distance<STOP_COMMAND_RADIUS]=0.
     return velocity

@@ -10,7 +10,7 @@ import threading
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from loadshift_q.training_gate import read_json, write_json, digest, stamp
+from loadshift_q.training_gate import read_json, write_json, digest, stamp, verify_frozen_evidence
 from loadshift_q.run_paths import resolve_path
 
 
@@ -51,7 +51,9 @@ def send(transport, thread, prompt):
         except subprocess.TimeoutExpired: child.terminate()
 
 
-def notify(event_path, probe=False):
+def notify(event_path, probe=False, phase='result'):
+    if phase not in ('ready', 'session', 'result') or (probe and phase != 'result'):
+        raise ValueError('Unknown notification phase')
     event_path = resolve_path(event_path)
     event_path.relative_to(ROOT / 'runs/delivery/review-events')
     event = read_json(event_path) or {}
@@ -62,11 +64,56 @@ def notify(event_path, probe=False):
         raise ValueError('Notification target differs from the human-assigned manager chat')
     if not transport.get('human_authorized_at'):
         raise ValueError('Notification has no direct human authorization')
-    output = event_path.with_suffix('.notification.json')
+    output = event_path.with_suffix({'ready': '.ready-notification.json', 'session': '.session-request.json', 'result': '.notification.json'}[phase])
     prior = read_json(output) or {}
     if prior.get('status') in ('delivered', 'delivery_unknown'):
         return prior
-    if probe:
+    if phase == 'session' and (config.get('transport') != 'desktop-session' or (config.get('operation_hold') or {}).get('status') == 'active'):
+        raise ValueError('This desktop session is not authorized for event work now')
+    if phase == 'session' and event.get('kind') == 'recovery-handoff':
+        base = resolve_path(event['evidence'])
+        base.relative_to(ROOT / 'runs/delivery')
+        state = read_json(base / 'state.json') or {}
+        active = read_json(ROOT / 'runs/delivery/active-run.json') or {}
+        if (resolve_path(active.get('run', '.')) != base or state.get('status') != 'awaiting_correction' or
+                state.get('user_stopped') or digest(base / 'state.json') != event.get('state_sha256')):
+            raise ValueError('Not a current nonhuman recovery event')
+        identity = event['state_sha256']
+        prompt = ('[LoadShift-Q 이 세션 복구 요청] 사용자가 학습 재개와 이 세션의 직접 지휘를 승인했습니다. '
+                  '백그라운드 모델 운영자는 실행하지 않습니다. 이 세션에서 현재 실행·인간 중단·GPU 잠금·'
+                  '저장 정책을 검증하고 승인된 복구를 수행하세요. 승급 심사가 아닙니다. '
+                  '새 사용자 중단이 있으면 재개하지 마세요. 정확한 이벤트: ' + str(event_path))
+    elif phase in ('ready', 'session'):
+        if (event.get('kind') != 'ready-review' or not isinstance(event.get('ready_sha256'), str) or
+                len(event['ready_sha256']) != 64 or not isinstance(event.get('completed_updates'), int) or
+                event['completed_updates'] <= 0 or event['completed_updates'] % 500):
+            raise ValueError('Not an exact READY 500n event')
+        base = resolve_path(event['evidence'])
+        base.relative_to(ROOT / 'runs/delivery')
+        valid, reason = verify_frozen_evidence(base, read_json(base / 'evaluation.json'))
+        if not valid or digest(base / 'READY.json') != event['ready_sha256']:
+            raise ValueError(reason or 'READY changed')
+        identity = event['ready_sha256']
+        controller = read_json(ROOT / 'runs/delivery/controller-state.json') or {}
+        progress = {}
+        if controller.get('event_path') and resolve_path(controller['event_path']) == event_path:
+            progress = {k: controller.get(k) for k in ('status', 'started_at', 'codex_pid')}
+        prompt = (f"[LoadShift-Q 500n READY] {event.get('stage')}단계 {event['completed_updates']} READY가 "
+                  '완성됐고 동결 정책·전체 증거 SHA를 확인했습니다. 이 도착 사실과 아래 운영 상태를 '
+                  '사용자에게 즉시 한국어로 보고하세요. 최종 판정은 아직 별도입니다. '
+                  '심사·교정·재개를 중복 실행하거나 새 컨트롤러/GPU 작업을 만들지 마세요. '
+                  '진행 중인 별도 작업은 유지하세요. 운영 상태: ' + json.dumps(progress, ensure_ascii=False))
+        if phase == 'session':
+            prompt = (f"[LoadShift-Q 이 세션 심사 요청] {event.get('stage')}단계 {event['completed_updates']} READY가 완성됐습니다. "
+                      '사용자의 직접 지시: 학습 재개 시키고 500n 승급심사는 백그라운드에서 하지말고 이 세션에서 해. '
+                      '백그라운드 모델 심사는 실행하지 않습니다. 이 세션의 Codex가 즉시 심사 시작을 보고하고 '
+                      'AGENTS.md 및 최신 이 세션 운영 지침에 따라 직접 영상·수치·훈련 안전·계보·SHA를 확인해 '
+                      '유지·교정·승급을 결정하고 필요한 조치·검증·게시·결과 보고를 완료하세요. '
+                      '작성 중 자료나 완료된 같은 READY/계약 심사를 반복하지 마세요. 기존 완료 영수증이 있으면 '
+                      '그 결과를 전달하고 종료하세요. 새 GPU 시험·추가 모델·다른 채팅을 만들지 마세요. '
+                      '활성 심사 잠금을 빼앗지 말고 새 인간 중단을 존중하세요. 정확한 이벤트: ' + str(event_path) +
+                      '\nREADY SHA: ' + identity + '\n동결 증거: ' + str(base))
+    elif probe:
         if event.get('kind') != 'transport-probe': raise ValueError('Not a transport probe')
         identity = event['nonce']
         prompt = ('[LoadShift-Q 500n 알림 전달 시험] 완료 이벤트의 데스크톱 채팅 전달 경로를 시험했습니다. '
@@ -94,7 +141,7 @@ def notify(event_path, probe=False):
                   '이 알림 자체로 재심사·학습 재시작·새 컨트롤러·GPU 작업을 만들지 마세요. '
                   '별도의 진행 중 작업이 있으면 그 작업을 유지하세요. 결과: ' +
                   json.dumps(receipt, ensure_ascii=False) + '\n원본 영수증: ' + str(receipt_path))
-    record = dict(event_id=event['event_id'], identity=identity, target_thread_id=target,
+    record = dict(event_id=event['event_id'], phase=phase, identity=identity, target_thread_id=target,
                   transport='codex-app-tools-mcp', attempted_at=stamp())
     try:
         record.update(tool_result=send(transport, target, prompt), status='delivered', delivered_at=stamp())
@@ -111,6 +158,7 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('--event', type=Path, required=True)
     parser.add_argument('--probe', action='store_true')
+    parser.add_argument('--phase', choices=('ready', 'session', 'result'), default='result')
     args = parser.parse_args()
-    result = notify(args.event, args.probe)
+    result = notify(args.event, args.probe, args.phase)
     print(json.dumps({k: result.get(k) for k in ('event_id', 'status', 'target_thread_id')}))

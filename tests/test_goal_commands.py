@@ -138,3 +138,18 @@ def test_approach_time_cost_preserves_lowering_and_hold_rewards():
     assert term.func is approach_time_cost
     assert torch.equal(term.func(env)*term.weight,torch.tensor([-8.,-8.,0.,0.,0.]))
     assert approach_deadline(0)==8. and speed_for_level(0)==.55
+
+
+def test_rough_distant_turn_cap_preserves_translation_and_near_commands():
+    from loadshift_q.mission_speed import goal_velocity
+    distance=torch.tensor([7.,7.,7.,.3,.075,.049])
+    angle=torch.tensor([2.8,-2.8,.677,2.8,2.8,2.8])
+    local=torch.stack((distance*angle.cos(),distance*angle.sin()),1)
+    # Level changes walking speed, so compare each stage with its original yaw expression and translation.
+    for level in range(2,9):
+        command=goal_velocity(local,distance,level)
+        assert torch.allclose(command[:3,2],torch.tensor([.6,-.6,.6]))
+        assert command[:2,:2].norm()==0 and command[2,:2].norm()>0
+        assert torch.equal(command[3:,2],goal_velocity(local,distance,1)[3:,2])
+        assert torch.equal(command[4:],goal_velocity(local,distance,1)[4:])
+    assert torch.allclose(goal_velocity(local,distance,1)[:3,2],torch.tensor([1.2,-1.2,1.0155]))

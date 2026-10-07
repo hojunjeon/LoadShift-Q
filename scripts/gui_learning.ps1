@@ -246,6 +246,10 @@ function Invoke-ControllerTurn {
         [System.IO.File]::WriteAllText($promptFile, $Prompt, (New-Object System.Text.UTF8Encoding($false)))
         $proc = [NativeProc]::Start($Exe, $commandLine, $Cwd, $promptFile, $outputFile, $stderrFile, $false)
         $state.codex_pid = $proc.Pid; $state.status = 'running'; Save-Json $statePath $state
+        if ($Evidence.mode -eq 'Artifact' -and $Evidence.event_path -and (Get-Content -LiteralPath $Evidence.event_path -Raw -Encoding UTF8 | ConvertFrom-Json).kind -eq 'ready-review') {
+            & (Join-Path $Cwd 'vendor/IsaacLab/.venv/Scripts/python.exe') -X utf8 (Join-Path $Cwd 'scripts/codex_event_notify.py') --event $Evidence.event_path --phase ready
+            if ($LASTEXITCODE -ne 0) { Write-Warning 'READY notification failed; its receipt is preserved and the existing review continues.' }
+        }
         $tail = @{ Stream = (New-Object System.IO.FileStream($outputFile, 'Open', 'Read', ([System.IO.FileShare]'ReadWrite,Delete')))
                    Buffer = (New-Object byte[] 65536); Pending = (New-Object System.IO.MemoryStream) }
         $terminal = $null; $deadline = $null; $lingering = $false
@@ -540,6 +544,7 @@ if ($Mode -eq 'Artifact') {
     if ($event.kind -notin @('transport-probe','ready-review','recovery-handoff') -or $event.thread_id -ne $ReviewThread) { throw 'Event kind/thread mismatch' }
     if ($event.kind -ne 'transport-probe') {
         $dispatch = Get-Content -LiteralPath (Join-Path $ProjectRoot 'runs/delivery/review-dispatch.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+        if ($dispatch.transport -eq 'desktop-session') { throw '500n/recovery management belongs to the desktop session; background Codex Artifact is disabled.' }
         if ($dispatch.operation_hold.status -eq 'active') {
             throw 'Artifact dispatch held by the current human-authorized hardware operation; queue remains pending'
         }

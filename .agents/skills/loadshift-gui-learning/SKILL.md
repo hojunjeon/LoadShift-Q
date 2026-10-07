@@ -80,3 +80,8 @@ Numeric pass + wrong motion on video means the numeric criterion is too loose. V
 Criteria live only in src/loadshift_q/criteria.json and change only through `apply`. An agent cannot make a clause gating without video trials. `docking.stop_trigger` (control, dock_phase input, lowering reward, numeric gate) reads only the gating clauses.
 
 Hardware modes (2026-10-06): the user names 고성능모드 or 저소음모드. Pass `--power-mode <name>` to train/continue/correct/resume; configs/power-modes.json and the AGENTS.md "하드웨어 모드" section hold the values. The PPO profile never changes with the mode.
+
+## Latest direct human routing override (2026-10-07)
+
+The human explicitly requested: "학습 재개 시키고 500n 승급심사는 백그라운드에서 하지말고 이 세션에서 해."
+The current desktop session is the sole model manager. With review-dispatch transport=desktop-session, the CPU outbox worker only validates and sends the exact READY/recovery request to this chat; it never launches a model. Background Codex Artifact review is forbidden. On receipt this session reports the start, checks existing receipts/locks/human stops, directly completes the video/numeric/training-safety review and authorized correction/promotion, and reports the verified result. Keep headless GPU learning independent. No background reviewer, extra chat, polling, heartbeat, duplicate exam or reactivated ended Opus authorization. Use Detach directly for an explicitly authorized resume; do not invoke Start/Artifact to delegate it.

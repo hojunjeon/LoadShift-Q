@@ -121,6 +121,17 @@ def process(path):
                     ok,reason=verify_frozen_evidence(base,read_json(base/'evaluation.json'))
                     if not ok or digest(base/'READY.json')!=event['ready_sha256']:raise ValueError(reason or 'READY changed')
                 config=read_json(CONFIG) or {}
+                if config.get('transport')=='desktop-session' and event['kind']!='transport-probe':
+                    if (config.get('operation_hold') or {}).get('status')=='active':return
+                    result=subprocess.run([sys.executable,'-X','utf8',str(ROOT/'scripts/codex_event_notify.py'),
+                                           '--event',str(event_path),'--phase','session'],capture_output=True,text=True)
+                    notice=read_json(event_path.with_suffix('.session-request.json')) or {}
+                    if result.returncode or notice.get('status')!='delivered':
+                        event['last_error']=result.stderr[-1500:] or 'Desktop session request was not delivered'
+                        write_json(event_path,event);return
+                    event.update(status='awaiting_session_review',delivered_at=time.time(),
+                                 session_request=str(event_path.with_suffix('.session-request.json')))
+                    write_json(event_path,event);continue
                 delay=max(0.,config.get('not_before',0.)-time.time())
                 if delay:time.sleep(delay)
                 # Wait only for another controller's lock after an event, never poll training.
