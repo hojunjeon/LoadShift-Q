@@ -37,7 +37,8 @@ class TerrainView:
     def show(self,index):
         if self.tree is None or self.index==index:return
         import warp as wp
-        self.index=index;lower=self.origins[index,:2]-self.start_xy
+        start=self.start_xy[index] if self.start_xy.ndim==2 else self.start_xy  # per-world routes: one start per world
+        self.index=index;lower=self.origins[index,:2]-start
         faces=tile_faces(self.vertices,self.faces,self.tree,lower)
         if not len(faces):raise ValueError('Selected tile has no actual terrain triangles')
         colors=np.rint(self.colors[faces].mean(1)*255).astype(np.uint8)

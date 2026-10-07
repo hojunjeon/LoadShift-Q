@@ -220,6 +220,8 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     level: int = 0
     mission_distance: float = 2.0
     goal_heading: float | None = None  # baseline: new angle; composite scenes: matches the generated landing patch
+    tile_routes: list | None = None  # training batch: one corner route per tile (goals.ROUTE_SAMPLING); world i is on tile i mod tiles
+    route_sampling: str | None = None
     cargo_enabled: bool = True
     evaluation: bool = False
     bridge_practice: bool = False  # training-only strategy; historical checkpoints default to their original sampler
@@ -302,6 +304,15 @@ class DeliveryEnv(ManagerBasedRLEnv):
             self.physics_audit=physics_audit(NewtonManager.get_model())
             problems=audit_problems(self.physics_audit,self.cfg.cargo_mass)
             if problems:raise RuntimeError("Delivery physics audit failed: "+"; ".join(problems))
+        # Per-world route of its tile, or None when every world shares cfg.goal_heading/cfg.mission_distance (exams, legacy).
+        self.route_heading=self.route_distance=self.route_start_xy=self.route_corner=None
+        if self.cfg.tile_routes:
+            routes=self.cfg.tile_routes
+            tile=torch.arange(self.num_envs,device=self.device)%len(routes)  # the workflow's rough_tile_index
+            self.route_heading=torch.tensor([float(r["heading"]) for r in routes],device=self.device)[tile]
+            self.route_distance=torch.tensor([float(r["distance"]) for r in routes],device=self.device)[tile]
+            self.route_start_xy=torch.tensor([[float(v) for v in r["start_xy"]] for r in routes],device=self.device)[tile]
+            self.route_corner=torch.tensor([int(r["corner"]) for r in routes],device=self.device)[tile]
         self.goal_ground=torch.zeros(self.num_envs,device=self.device)  # real ground height under each destination [m]
         self.rough_waiting=torch.zeros(self.num_envs,device=self.device,dtype=torch.bool)  # set by the workflow after each step
         self.restart_ground=None  # (full-mission, practice) ground under each world's goals on its tile; set by the workflow per batch
@@ -510,12 +521,13 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.goal[env_ids]=data.root_link_pos_w.torch[env_ids].clone()
         from loadshift_q.learning_strategy import sample_distances
         shown=self.gui_env_index if self.cfg.mission_distance>=5. and self.sim.visualizers else None
-        distance,kind,near_index=sample_distances(env_ids,self.cfg.mission_distance,evaluation=self.cfg.evaluation,
+        full=self.route_distance[env_ids] if self.route_distance is not None else self.cfg.mission_distance
+        distance,kind,near_index=sample_distances(env_ids,full,evaluation=self.cfg.evaluation,
             gui_env=shown,enabled=getattr(self.cfg,'bridge_practice',False))
         self.episode_distance[env_ids]=distance
         self.episode_sample_kind[env_ids]=kind
         self.episode_transition_index[env_ids]=near_index
-        offsets=goal_offsets(distance,self.cfg.goal_heading)
+        offsets=goal_offsets(distance,self.route_heading[env_ids] if self.route_heading is not None else self.cfg.goal_heading)
         if getattr(self.cfg,'bridge_practice',False):
             offsets=torch.where((kind==2)[:,None],self.transition_goal_offsets[near_index.clamp_min(0),env_ids],offsets)
         self.goal[env_ids,:2]+=offsets
@@ -606,11 +618,13 @@ class DeliveryEnv(ManagerBasedRLEnv):
             contact_point_goal_distance_m=self.contact_point_goal_distance(),approach_time_s=self.approach.time_s,
             approach_deadline_s=(8.+1.5*self.cfg.level)*(self.episode_distance/2.).clamp_min(1.),speed_verified=self.approach.verified(self.cfg.level,self.episode_distance))
         fields.update(self._navigation_telemetry())
+        if self.route_heading is not None:
+            fields.update(route_heading=self.route_heading,route_distance=self.route_distance,route_corner=self.route_corner,route_start_xy=self.route_start_xy)
         if hasattr(self,'foot_body_ids'):
             feet=d.body_link_pos_w.torch[:,self.foot_body_ids]
             fields['foot_positions_w_flat']=feet.reshape(self.num_envs,12)
-            if getattr(self.cfg,'mission_layout',None):
-                start=torch.tensor(self.cfg.mission_layout['start_xy'],device=self.device)
+            if self.route_start_xy is not None or getattr(self.cfg,'mission_layout',None):
+                start=self.route_start_xy if self.route_start_xy is not None else torch.tensor(self.cfg.mission_layout['start_xy'],device=self.device)
                 lower=self.scene.env_origins[:,:2]-start
                 fields['min_foot_tile_edge_distance_m']=torch.minimum(feet[:,:,:2]-lower[:,None,:],lower[:,None,:]+8.-feet[:,:,:2]).amin((1,2))
         widths=[v.shape[1] if v.ndim==2 else 1 for v in fields.values()]
@@ -686,8 +700,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
         if hasattr(self,'foot_body_ids'):
             feet=d.body_link_pos_w.torch[index,self.foot_body_ids].tolist()
             sample['foot_positions_w']=feet
-            if getattr(self.cfg,'mission_layout',None):
-                origin=self.scene.env_origins[index,:2].tolist();start=self.cfg.mission_layout['start_xy']
+            if self.route_start_xy is not None or getattr(self.cfg,'mission_layout',None):
+                origin=self.scene.env_origins[index,:2].tolist()
+                start=self.route_start_xy[index].tolist() if self.route_start_xy is not None else self.cfg.mission_layout['start_xy']
                 lower=[origin[j]-start[j] for j in (0,1)]
                 sample['min_foot_tile_edge_distance_m']=min(min(foot[j]-lower[j],lower[j]+8.-foot[j]) for foot in feet for j in (0,1))
             sample['belly_clearance_goal_ref_m']=sample.get('belly_clearance_m')
@@ -723,7 +738,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             index=int(self.dock.phase[shown])
             phase=("approach","brake","lower","hold","done")[index]
             imgui.text(f"Destination: {self.distance[shown]:.2f} m | {phase} | hold {float(self.dock.held_s[shown]):.2f}s")
-            stopped,deadline=float(self.approach.time_s[shown]),approach_deadline(self.cfg.level,self.cfg.mission_distance)
+            stopped,deadline=float(self.approach.time_s[shown]),approach_deadline(self.cfg.level,self.cfg.mission_distance if self.route_distance is None else float(self.route_distance[shown]))
             elapsed=stopped if math.isfinite(stopped) else float(self.episode_length_buf[shown])*self.step_dt
             command=self.command_manager.get_term("base_velocity").vel_command_b[shown]
             intent=INTENT[index] if index else f"command {float(command[:2].norm()):.2f} m/s, turn {float(command[2]):.2f} rad/s"

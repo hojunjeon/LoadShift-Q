@@ -5,6 +5,7 @@ The simulator, GL viewer and GPU are replaced by fakes, so these prove the orche
 """
 import hashlib
 import json
+import math
 import os
 import random
 import shutil
@@ -1385,6 +1386,45 @@ def test_restarting_worlds_get_the_ground_under_both_of_their_goals_from_one_que
     assert torch.allclose(sets[0],surface(goals[:,:2]),atol=1e-5)  # today's goals: a full route or the practice start, each on its own ground
     env.env.cfg.goal_heading=None
     with pytest.raises(RuntimeError,match="route heading"):env.place_goals(vertices,faces)
+
+def test_restarting_worlds_measure_goals_along_their_own_tile_routes(workflow):
+    vertices=np.array([[-20,-20,0],[20,-20,0],[20,20,0],[-20,20,0]],np.float32);vertices[:,2]=.3*vertices[:,0]-.2*vertices[:,1]+1.
+    faces=np.array([[0,1,2],[0,2,3]],np.int32)
+    starts=torch.tensor([[0.,0.],[1.,-1.],[-2.,1.]]);heading=torch.tensor([0.,math.pi/2,-2.5]);full=torch.tensor([5.,6.,7.5])
+    distance=torch.tensor([5.,0.,7.5])  # world 1 practises at its start
+    offsets=distance[:,None]*torch.stack((heading.cos(),heading.sin()),1)
+    goals=torch.cat((starts+offsets,torch.full((3,1),.04)),1)
+    grounds=[];env=workflow.EpisodeEnv.__new__(workflow.EpisodeEnv);env.restart_finished=True
+    env.env=SimpleNamespace(goal=goals,episode_distance=distance,device="cpu",cfg=SimpleNamespace(goal_heading=.1,mission_distance=2.),
+        route_heading=heading,route_distance=full,
+        set_goal_ground_height=lambda index,height:None,set_restart_ground=lambda full,practice:grounds.append((full,practice)),_show_goal=lambda:None)
+    env.place_goals(vertices,faces)
+    surface=lambda xy:.3*xy[:,0]-.2*xy[:,1]+1.
+    route=full[:,None]*torch.stack((heading.cos(),heading.sin()),1)
+    (measured_full,practice),=grounds
+    assert np.allclose(measured_full,surface(starts+route),atol=1e-5) and np.allclose(practice,surface(starts),atol=1e-5)
+
+def test_corner_training_batches_draw_one_route_per_tile_and_a_random_spawn_yaw(workflow,tmp_path,monkeypatch):
+    native_standins(workflow,monkeypatch,tmp_path)
+    Base=sys.modules["loadshift_q.isaac.delivery"].DeliveryCfg
+    class Cfg(Base):
+        def __init__(self):
+            super().__init__();self.events=SimpleNamespace(reset_base=SimpleNamespace(params={"pose_range":{},"velocity_range":{}}))
+    monkeypatch.setattr(sys.modules["loadshift_q.isaac.delivery"],"DeliveryCfg",Cfg)
+    from loadshift_q.goals import ROUTE_SAMPLING
+    from loadshift_q.mixed_terrain import batch_tile_seeds,tile_route
+    from loadshift_q.mission_speed import approach_deadline
+    seed=replay_seed(1,False)
+    cfg=workflow.make_cfg(batch_args(1,distance=8.),seed,0)
+    rows,cols=workflow.rough_tile_grid(4)
+    assert cfg.tile_routes==[tile_route(s,8.) for s in batch_tile_seeds(seed,rows*cols)] and cfg.route_sampling==ROUTE_SAMPLING
+    assert len({round(r["heading"],9) for r in cfg.tile_routes})==rows*cols
+    assert cfg.events.reset_base.params["pose_range"]=={"yaw":(-math.pi,math.pi)}
+    assert cfg.episode_length_s==math.ceil(approach_deadline(cfg.level,max(r["distance"] for r in cfg.tile_routes))+8.)
+    assert cfg.scene.terrain.terrain_generator.sub_terrains["mixed"].route_cfg.per_tile_route is True
+    exam=workflow.make_cfg(batch_args(1,distance=8.),seed,0,record_dir=tmp_path/"clip")
+    assert getattr(exam,"tile_routes",None) is None or isinstance(exam.tile_routes,StandIn)
+    assert exam.events.reset_base.params["pose_range"]=={} and exam.scene.terrain.terrain_generator.sub_terrains["mixed"].route_cfg.per_tile_route is False
 
 def test_the_logger_gets_plain_dones_when_nothing_is_deferred(workflow):
     logger=SimpleNamespace(cur_reward_sum=torch.ones(2),cur_episode_length=torch.ones(2),dones=[])

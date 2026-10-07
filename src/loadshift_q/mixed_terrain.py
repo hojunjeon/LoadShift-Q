@@ -232,6 +232,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
 # not registered (single-world evidence) keeps the generator's global seed stream, as before.
 _PREFETCHED={}
 _SEEDS=[]
+_ROUTES=[]  # route of every tile built since the last clear_prefetch, in generator order (= terrain_origins row-major order)
 _STATS={"queued":0,"hits":0,"misses":0,"worker_errors":0}
 
 
@@ -250,13 +251,27 @@ def batch_tile_seeds(seed,count):
     return [int(rng.randint(0,2**31-1)) for _ in range(count)]
 
 
-def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy):
-    """Register the next batch's tile seeds and queue its tiles on `pool` (an executor, or None to build them inline)."""
+def tile_route(seed,maximum):
+    """The corner route of one training tile, a fixed function of its tile seed (goals.ROUTE_SAMPLING)."""
+    from loadshift_q.goals import corner_mission
+    return corner_mission(seed,maximum)
+
+
+def _route(per_tile,seed,heading,distance,start_xy):
+    if not per_tile:return float(heading),float(distance),tuple(float(v) for v in start_xy)
+    route=tile_route(seed,distance)
+    return float(route["heading"]),float(route["distance"]),tuple(float(v) for v in route["start_xy"])
+
+
+def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy,per_tile_route=False):
+    """Register the next batch's tile seeds and queue its tiles on `pool` (an executor, or None to build them inline).
+
+    per_tile_route: each tile takes its own route from tile_route(seed, distance) instead of the shared heading/distance/start."""
     clear_prefetch()
     _SEEDS.extend(reversed(seeds))
     if pool is not None:
         for seed in seeds:
-            key=_key(stage,seed,heading,distance,start_xy)
+            key=_key(stage,seed,*_route(per_tile_route,seed,heading,distance,start_xy))
             _PREFETCHED[key]=pool.submit(_tile,*key)
     _STATS["queued"]=len(_PREFETCHED)
     return _STATS["queued"]
@@ -264,22 +279,29 @@ def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy):
 
 def clear_prefetch():
     for future in _PREFETCHED.values():future.cancel()
-    _PREFETCHED.clear();_SEEDS.clear();_STATS.update(queued=0,hits=0,misses=0,worker_errors=0)
+    _PREFETCHED.clear();_SEEDS.clear();_ROUTES.clear();_STATS.update(queued=0,hits=0,misses=0,worker_errors=0)
 
 
 def prefetch_stats():
     return dict(_STATS)
 
 
+def built_routes():
+    """Routes of the tiles built since the last clear, in generator order."""
+    return [dict(r) for r in _ROUTES]
+
+
 def mixed_terrain(difficulty,cfg):
     """Native TerrainGenerator callback: the registered batch seeds, else the global seed stream supplies distinct tiles."""
     seed=_SEEDS.pop() if _SEEDS else int(np.random.randint(0,2**31-1))
-    future=_PREFETCHED.pop(_key(cfg.stage,seed,cfg.heading,cfg.distance,cfg.start_xy),None)
+    heading,distance,start_xy=_route(getattr(cfg,"per_tile_route",False),seed,cfg.heading,cfg.distance,cfg.start_xy)
+    _ROUTES.append(dict(seed=int(seed),heading=heading,distance=distance,start_xy=start_xy))
+    future=_PREFETCHED.pop(_key(cfg.stage,seed,heading,distance,start_xy),None)
     if future is not None:
         try:
             tile=future.result();_STATS["hits"]+=1
             return tile
         except Exception:_STATS["worker_errors"]+=1  # a broken worker never stops training: build the tile here instead
     else:_STATS["misses"]+=1
-    meshes,origin,_=build_scene(cfg.stage,seed,cfg.heading,cfg.distance,cfg.size,cfg.start_xy)
+    meshes,origin,_=build_scene(cfg.stage,seed,heading,distance,cfg.size,start_xy)
     return meshes,origin

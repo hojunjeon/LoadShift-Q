@@ -104,8 +104,12 @@ def landing_terrain(difficulty,cfg):
     import numpy as np,trimesh
     route=cfg.route_cfg
     meshes,origin=route.function(difficulty,route)
-    x=float(origin[0])+cfg.landing_distance*math.cos(cfg.landing_heading)
-    y=float(origin[1])+cfg.landing_distance*math.sin(cfg.landing_heading)
+    distance,heading=cfg.landing_distance,cfg.landing_heading
+    if getattr(route,"per_tile_route",False):
+        from loadshift_q.mixed_terrain import built_routes
+        last=built_routes()[-1];distance,heading=last["distance"],last["heading"]  # the tile just built: its own route
+    x=float(origin[0])+distance*math.cos(heading)
+    y=float(origin[1])+distance*math.sin(heading)
     ceiling=-float("inf")
     for mesh in meshes:
         triangles=mesh.vertices[mesh.faces]
@@ -127,7 +131,7 @@ def release_view_caches():
         cached=getattr(ArticulationView,name,None)
         if hasattr(cached,"cache_clear"):cached.cache_clear()
 
-def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed):
+def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed,per_tile_route=False):
     """Register a rough batch's tile seeds and queue its tiles on worker processes while the env starts."""
     global _tile_pool
     from concurrent.futures import ProcessPoolExecutor
@@ -138,9 +142,9 @@ def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed):
         if _tile_pool is None:
             import multiprocessing
             _tile_pool=ProcessPoolExecutor(max_workers=TILE_WORKERS,mp_context=multiprocessing.get_context("spawn"))
-        try:return prefetch_tiles(_tile_pool,stage,seeds,heading,distance,start_xy)
+        try:return prefetch_tiles(_tile_pool,stage,seeds,heading,distance,start_xy,per_tile_route)
         except BrokenProcessPool:_tile_pool=None  # a dead pool is replaced once; after that the same seeds are built inline
-    return prefetch_tiles(None,stage,seeds,heading,distance,start_xy)
+    return prefetch_tiles(None,stage,seeds,heading,distance,start_xy,per_tile_route)
 
 def rough_tile_grid(num_envs):
     """(rows, cols) of rough sub-terrains: one per world up to ROUGH_TILE_GRID**2 tiles, shared beyond that."""
@@ -238,8 +242,9 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         from loadshift_q.mixed_terrain import CONTRACT,mixed_terrain
         cfg.terrain_contract=CONTRACT
         cfg.goal_heading=random.Random(f"goal-heading:{seed}").uniform(-math.pi,math.pi)
-        start_xy=(4.,4.)
+        start_xy=(4.,4.);corner_route=False
         if args.distance>=5. and getattr(args,'diagnostic_distance',None) is None:
+            corner_route=True
             from loadshift_q.goals import corner_mission
             route=corner_mission(seed,args.distance)
             start_xy=route['start_xy'];cfg.goal_heading=route['heading'];cfg.mission_distance=route['distance']
@@ -255,6 +260,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             heading: float=0.
             distance: float=2.
             start_xy: tuple=(4.,4.)
+            per_tile_route: bool=False
         @configclass
         class LandingCfg(t.SubTerrainBaseCfg):
             function=landing_terrain
@@ -263,14 +269,26 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             landing_heading: float=0.
         import numpy as np,torch
         np.random.seed(seed);torch.manual_seed(seed)
-        sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=cfg.mission_distance,start_xy=start_xy)
+        rows,cols=rough_tile_grid(cfg.scene.num_envs)
+        # A training batch of corner missions: every tile draws its own corner route and every world spawns with a random yaw
+        # (goals.ROUTE_SAMPLING). Single-world exams keep their one seeded route and the yaw-0 spawn.
+        per_tile=rows*cols>1 and corner_route
+        if per_tile:
+            from loadshift_q.goals import ROUTE_SAMPLING
+            from loadshift_q.mixed_terrain import batch_tile_seeds,tile_route
+            from loadshift_q.mission_speed import approach_deadline
+            cfg.tile_routes=[tile_route(s,args.distance) for s in batch_tile_seeds(seed,rows*cols)]
+            cfg.route_sampling=ROUTE_SAMPLING
+            cfg.episode_length_s=math.ceil(approach_deadline(cfg.level,max(r["distance"] for r in cfg.tile_routes))+8.)
+            cfg.events.reset_base.params["pose_range"]={"yaw":(-math.pi,math.pi)}
+        sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=args.distance if per_tile else cfg.mission_distance,
+            start_xy=start_xy,per_tile_route=per_tile)
         sub.size=(8.,8.)
         sub=LandingCfg(route_cfg=sub,landing_distance=cfg.mission_distance,landing_heading=cfg.goal_heading)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
-        rows,cols=rough_tile_grid(cfg.scene.num_envs)
         from loadshift_q.mixed_terrain import clear_prefetch
-        if rows*cols>1:prefetch_batch_tiles(cfg.level+1,rows*cols,cfg.goal_heading,cfg.mission_distance,start_xy,seed)
+        if rows*cols>1:prefetch_batch_tiles(cfg.level+1,rows*cols,cfg.goal_heading,args.distance if per_tile else cfg.mission_distance,start_xy,seed,per_tile)
         else:clear_prefetch()  # a single world keeps the generator's global seed stream
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
@@ -571,6 +589,14 @@ class EpisodeEnv:
             terrain=self.env.scene["terrain"]
             origins=terrain.terrain_origins.reshape(-1,3)
             terrain.env_origins[:]=origins[rough_tile_index(cfg.scene.num_envs,len(origins),origins.device)]
+            if isinstance(getattr(cfg,"tile_routes",None),list):
+                # The env maps world i to tile i mod tiles; the generator must have built exactly these routes in row-major order.
+                from loadshift_q.mixed_terrain import built_routes
+                built=built_routes()
+                if len(built)!=len(origins) or len(cfg.tile_routes)!=len(origins) or any(
+                        abs(b["heading"]-r["heading"])>1e-9 or abs(b["distance"]-r["distance"])>1e-9 or tuple(b["start_xy"])!=tuple(map(float,r["start_xy"]))
+                        for b,r in zip(built,cfg.tile_routes)):
+                    raise RuntimeError("Per-tile routes differ from the generated tiles; refusing goals that do not match their terrain")
         self.wrapped=RslRlVecEnvWrapper(self.env)
         self.env.last_episode=None
         terrain_hash="flat-plane"
@@ -586,8 +612,9 @@ class EpisodeEnv:
             if shows and _shared_visualizer is not None and hasattr(cfg,'mission_layout'):
                 from loadshift_q.terrain_visual import attach_terrain
                 colors=np.asarray(mesh.GetDisplayColorPrimvar().Get(),dtype=np.float32)
+                starts=self.env.route_start_xy.cpu().numpy() if getattr(self.env,"route_start_xy",None) is not None else cfg.mission_layout['start_xy']
                 self.terrain_view=attach_terrain(_shared_visualizer._viewer,vertices,faces.reshape(-1,3),colors,
-                    self.env.scene.env_origins.cpu().numpy(),cfg.mission_layout['start_xy'])
+                    self.env.scene.env_origins.cpu().numpy(),starts)
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
             "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading}
@@ -598,6 +625,14 @@ class EpisodeEnv:
             if cfg.scene.num_envs>1:self.scenario["terrain_prefetch"]={**prefetch_stats(),"workers":TILE_WORKERS}
             if self.args.distance>=5.:
                 self.scenario.update(mission_contract=cfg.mission_contract,mission_layout=cfg.mission_layout)
+                if isinstance(getattr(cfg,"tile_routes",None),list):
+                    # Each world's own route is in its records (route_*); the batch has no single heading or layout.
+                    routes=cfg.tile_routes
+                    self.scenario.update(goal_sampling=cfg.route_sampling,goal_heading=None,route_sampling=cfg.route_sampling,
+                        mission_layout={"contract":cfg.mission_contract,"sampling":cfg.route_sampling,"tiles":len(routes),
+                            "corner_counts":[sum(r["corner"]==c for r in routes) for c in range(4)],
+                            "distance_range_m":[min(r["distance"] for r in routes),max(r["distance"] for r in routes)],
+                            "spawn_yaw":"uniform -pi..pi per world and restart"})
         if self.glass is not None:self.scenario["glass"]=self.glass
         if self.args.gui:
             self.scenario["gui"]={"is_rendering":bool(self.env.sim.is_rendering),
@@ -779,12 +814,14 @@ class EpisodeEnv:
             cfg=self.env.cfg
             if cfg.goal_heading is None:raise RuntimeError("Restarting worlds need the batch route heading; refusing random goal directions")
             goals=self.env.goal[:,:2];distance=self.env.episode_distance
-            existing_offsets=goal_offsets(distance,cfg.goal_heading)
+            per_world=getattr(self.env,"route_heading",None) is not None
+            heading=self.env.route_heading if per_world else cfg.goal_heading
+            existing_offsets=goal_offsets(distance,heading)
             if getattr(cfg,"bridge_practice",False):
                 near=self.env.episode_sample_kind==2
                 existing_offsets=torch.where(near[:,None],self.env.transition_goal_offsets[self.env.episode_transition_index.clamp_min(0),torch.arange(len(goals),device=self.env.device)],existing_offsets)
             start=goals-existing_offsets
-            route=goal_offsets(torch.full_like(distance,cfg.mission_distance),cfg.goal_heading)
+            route=goal_offsets(self.env.route_distance.clone() if per_world else torch.full_like(distance,cfg.mission_distance),heading)
             points=[start+route,start]
             if getattr(cfg,"bridge_practice",False):
                 from loadshift_q.learning_strategy import TRANSITION_DISTANCES

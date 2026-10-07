@@ -16,8 +16,10 @@ def strategy_metadata(enabled):
 
 
 def sample_distances(env_ids, full_distance, *, evaluation=False, gui_env=None, enabled=False):
+    """full_distance: one full-mission distance, or one per world of env_ids (per-tile routes)."""
     import torch
-    distance=torch.full((len(env_ids),),float(full_distance),device=env_ids.device)
+    if torch.is_tensor(full_distance):full_distance=full_distance.to(device=env_ids.device,dtype=torch.float32).reshape(len(env_ids))
+    distance=full_distance.clone() if torch.is_tensor(full_distance) else torch.full((len(env_ids),),float(full_distance),device=env_ids.device)
     kind=torch.ones(len(env_ids),dtype=torch.long,device=env_ids.device)
     index=torch.full_like(kind,-1)
     if not evaluation:
@@ -30,7 +32,7 @@ def sample_distances(env_ids, full_distance, *, evaluation=False, gui_env=None, 
             values=torch.tensor(TRANSITION_DISTANCES,dtype=distance.dtype,device=distance.device)
             distance[near]=values[selected[near]];kind[near]=2;index[near]=selected[near]
         if gui_env is not None:
-            gui=env_ids==gui_env;distance[gui]=full_distance;kind[gui]=1;index[gui]=-1
+            gui=env_ids==gui_env;distance[gui]=full_distance[gui] if torch.is_tensor(full_distance) else full_distance;kind[gui]=1;index[gui]=-1
     return distance,kind,index
 
 
