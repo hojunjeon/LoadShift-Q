@@ -83,7 +83,7 @@
 - 단계별 **완료 PPO 업데이트 500n**마다 정확한 `model_N.pt`를 동결한다. `1→현재→1→현재` 두 순회의 한 full-sweep을 생성한다. 각 미션은 새 seed/map/화물 상태다. 현재 단계 두 미션을 별도로 중복 생성하지 않는다.
 - 파이프라인은 증거를 만들며 판단·승급하지 않는다. 학습은 심사와 독립적으로 계속한다. 경계에서 의도적으로 끝내거나 판정을 기다리지 않는다.
 - 완료 READY 이벤트로 운영자를 실행한다. 하트비트나 주기적 모델 감시는 사용하지 않는다. terminal 실패는 복구 이벤트이며 500 승급 증거가 아니다. 작성 중 파일은 읽거나 복사하지 않는다.
-- 최신 직접 사용자 지시(2026-10-07): 500n 심사·판단·교정·승급·보고는 이 Codex 데스크톱 세션에서 직접 수행한다. `review-dispatch.json.transport=desktop-session`의 CPU 이벤트 전달자는 READY/복구 요청만 이 대화에 전달하며 모델을 실행하지 않는다. 백그라운드 Codex Artifact 심사는 금지한다. GPU 학습은 기존 headless Detach로 계속한다. 이 세션은 요청을 받으면 심사 시작을 보고하고, 기존 완료 영수증·실행/잠금·인간 중단을 확인한 뒤 실제 심사와 조치를 끝내고 결과를 보고한다.
+- 최신 직접 사용자 지시(2026-10-07 23:29): 지휘자는 Claude 데스크톱 Code 세션이다. Codex 세션은 사용자가 부를 때까지 쉰다(`review-dispatch.json.operation_hold`). `enabled=false`이므로 READY/복구 이벤트는 `review-events/`에 queued로만 남는다. Claude 세션의 CPU 파일 대기 장치(`claude_session_conductor`)가 새 READY·복구 이벤트·learner 종료·상태 변화·정체·VRAM 초과에서 Claude를 깨운다. 대기 장치는 모델을 실행하지 않는다. Claude가 직접 심사·교정·승급·복구·재개·보고를 수행하고 영수증을 작성한다. GPU 학습은 기존 headless Detach로 계속한다. 이 세션이 끝나면 사용자가 지휘자를 다시 불러야 한다.
 - READY·freeze·pt·manifest SHA와 완료 영수증을 확인한다. 동일 READY SHA·동일 계약의 완료 심사를 반복하지 않는다. 기준 보정에 따른 기존 시계열 재평가는 새 버전으로 남긴다. GPU 미션이나 완료 Opus를 재실행하지 않는다.
 - Opus 모드는 직접 인간 승인과 `review-dispatch.json`의 유효한 `counter_authorization`으로 정한다. 지속 승인 활성 중에는 재개·교정·승급 후에도 유지한다. 종료된 승인을 과거 문장만으로 되살리지 않는다.
 - 승인된 Opus5.5 한 명은 읽기 전용으로 실패 원인 제거안을 제안한다. 새 이벤트의 승인 effort는 max이며 기존 high 이벤트는 고정 조건을 유지한다. 실제 모델·effort·동일 READY·완료 결과를 검증한다.
