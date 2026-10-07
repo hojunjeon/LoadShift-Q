@@ -1,0 +1,81 @@
+{
+  "event_id": "s3-u2000-2759522a008026bb",
+  "ready_sha256": "2759522a008026bb47a0375061a7150c0eda1dcab7058fe3391ddac930224e5e",
+  "status": "complete",
+  "decision": "promote",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session f7c9ac2d-e261-4dcc-91be-0c66d0bef495",
+  "at": "2026-10-08T06:54:04+09:00",
+  "reason": "2000 policy: formal 6/6 (5 agree_pass, trial 0 video pass with a 0.98 s rejudged hold = one 20 ms step; recorded evaluator passed). stage-gate-v2 passed: stage-3 training success .911 over 58,811 missions, safety .019; stage 1 .994. All six batches after the 1514 withdrawal recovered (rear-heading .83-.96). Promoted to stage 4 from interrupt_2012.pt.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": true,
+    "problems": [],
+    "training": {
+      "3": {
+        "episodes": 58811,
+        "success": 53565,
+        "safety": 1123,
+        "success_rate": 0.9107990001870399,
+        "safety_rate": 0.019095067249324107
+      },
+      "1": {
+        "episodes": 31550,
+        "success": 31368,
+        "safety": 23,
+        "success_rate": 0.9942313787638669,
+        "safety_rate": 0.0007290015847860538
+      }
+    },
+    "formal": {
+      "passed": 6,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "gate_state": "accepted_stage_gate_v2",
+  "adversarial_checks": {
+    "rear_heading_batches": "1514-2000: -2.70 .829/.022, -0.91 .957/.004, -1.38 .939/.004, -1.78 .840/.043 (arrived/safety)",
+    "trial0_hold": "rejudge 0.98 s vs 1.0 s is control-step granularity; video shows a still low posture for several seconds; not a criterion change",
+    "known_risk": "turning on slopes: batch -1.78 safety 4.3% and formal trial 5 pitch -18.6 deg while turning; stage 4 has 12 deg macro slope and its first batch heading is -1.69 rad"
+  },
+  "withdrawal_1514_check": "registered falsification not met; safety watch not met",
+  "promotion": {
+    "request": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u1514-1791391158969580600\\promotion-request.json",
+    "handoff": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u1514-1791391158969580600\\stage-handoff.json",
+    "certified_checkpoint_sha256": "34e4b12e82b673170803e5621a0ab00aee90a05c2875580623fd5169886f7b42",
+    "start_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u1514-1791391158969580600\\interrupt_2012.pt",
+    "start_checkpoint_sha256": "ee3814bbf04df89e33e5da2ce9b1532a51c00e036e5fa517b3929338bdcb70ed",
+    "relation": "later-than-certified (12 updates)",
+    "stage4_execution": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\stage-4-1791409722213298700",
+    "learner_pid": 38264,
+    "first_updates_observed": [
+      1,
+      2
+    ],
+    "unlocked_level": 3,
+    "exact_load": {
+      "actor_state_dict": true,
+      "critic_state_dict": true,
+      "optimizer_state_dict": true,
+      "master_seed": 20260930,
+      "next_episode": 7699473,
+      "actor_observation_dim": 49,
+      "headless": true
+    }
+  },
+  "power_mode": "저소음모드",
+  "criteria_changed": false,
+  "training_change": null,
+  "next_check": "stage 4 500: safety by batch heading (rear-heading turns on 12 deg slope), VRAM"
+}

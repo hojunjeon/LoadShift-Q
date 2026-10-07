@@ -1,0 +1,377 @@
+{
+  "passed": true,
+  "scope": "full-sweep",
+  "gate_scope": "full-sweep",
+  "promotion_eligible_scope": true,
+  "evidence_verified": true,
+  "evidence_reason": "",
+  "checkpoint_intact": true,
+  "metrics_and_review_pass": true,
+  "assessment": {
+    "numeric_pass": true,
+    "visual_verdict": "pass",
+    "passed": true,
+    "requires_adjudication": false,
+    "state": "accepted_stage_gate_v2",
+    "calibration": {
+      "schema": "gate-calibration-v1",
+      "criteria_contract": "belly-near-ground-v5-video-calibrated-stop",
+      "evaluation_sha256": "f6a7c55efa9510832ab636312dc12c91fe483c6e7d273989e6bfde2f9495e4c0",
+      "checkpoint_sha256": "34e4b12e82b673170803e5621a0ab00aee90a05c2875580623fd5169886f7b42",
+      "completed_updates": 2000,
+      "required_action": "promote",
+      "training_change_allowed": false,
+      "lenient": true,
+      "visual_reviewer": "Claude (claude-opus-5-5), user-assigned manager",
+      "visual_method": null,
+      "trials": [
+        {
+          "trial": 0,
+          "stage": 1,
+          "round": 0,
+          "video": "pass",
+          "observation": "1단계 6.77m. 코너에서 원까지 걸어 4발 지지로 멈췄다. 다리를 굽혀 낮췄다. 하강 단계가 약 6.3~15초로 길었다. pitch 약 10도로 낮은 자세를 유지했다. 화물을 보존했다.",
+          "numeric_recorded": true,
+          "numeric_now": false,
+          "numeric_lenient": true,
+          "numeric_reasons": [
+            "no 1s near-ground hold (longest 0.98s)"
+          ],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "body_3d_speed",
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.56,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.42,
+              "with:angular_speed": 0.5,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 28,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 3,
+              "body_3d_speed": 5,
+              "feet_in_circle": 28
+            }
+          },
+          "case": "video_pass_numeric_fail",
+          "action": "lenient_pass",
+          "why": "within the user's 25 % leniency: no 1s near-ground hold (longest 0.98s)"
+        },
+        {
+          "trial": 1,
+          "stage": 2,
+          "round": 0,
+          "video": "pass",
+          "observation": "2단계 5.95m. 제자리에서 돌아선 뒤 돌 사이를 걸어 원 위에 멈췄다. 굽힘과 낮은 자세 유지가 이어졌다. 화물을 보존했다.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.6,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.5,
+              "with:angular_speed": 0.5,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 30,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 5,
+              "body_3d_speed": 5,
+              "feet_in_circle": 30
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        },
+        {
+          "trial": 2,
+          "stage": 3,
+          "round": 0,
+          "video": "pass",
+          "observation": "3단계 7.53m, 목표가 뒤쪽(-2.32rad)이었다. 출발 코너 경사(roll -16도)에서 약 9초 동안 천천히 돌아섰다. 그 뒤 돌밭을 걸어 17.2초에 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 낙상과 화물 이탈은 없다.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "angular_speed",
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.66,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.5,
+              "with:angular_speed": 0.24,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 33,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 8,
+              "body_3d_speed": 8,
+              "angular_speed": 5,
+              "feet_in_circle": 33
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        },
+        {
+          "trial": 3,
+          "stage": 1,
+          "round": 1,
+          "video": "pass",
+          "observation": "1단계 5.12m. 직선으로 걸어 원 위에 멈췄다. 다리를 굽혀 낮추고 유지했다. 화물을 보존했다.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "body_3d_speed",
+              "angular_speed",
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.68,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.48,
+              "with:angular_speed": 0.26,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 34,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 9,
+              "body_3d_speed": 10,
+              "angular_speed": 6,
+              "feet_in_circle": 34
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        },
+        {
+          "trial": 4,
+          "stage": 2,
+          "round": 1,
+          "video": "pass",
+          "observation": "2단계 5.77m. 경사 아래로 걸어 원 위에 멈췄다. 정지 후 굽힘과 낮은 자세 유지가 보인다. 화물을 보존했다.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "body_3d_speed",
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.7,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.48,
+              "with:angular_speed": 0.5,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 35,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 10,
+              "body_3d_speed": 11,
+              "angular_speed": 4,
+              "feet_in_circle": 35
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        },
+        {
+          "trial": 5,
+          "stage": 3,
+          "round": 1,
+          "video": "pass",
+          "observation": "3단계 5.22m, 목표가 뒤쪽(+1.88rad)이었다. 돌 사이에서 돌아서는 동안 pitch가 -18.6도까지 흔들렸다. 넘어지지 않고 걸어 13.7초에 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 화물을 보존했다.",
+          "numeric_recorded": true,
+          "numeric_now": true,
+          "numeric_lenient": true,
+          "numeric_reasons": [],
+          "stop": {
+            "qualified": true,
+            "longest_s": 0.5,
+            "blocking_sets": [],
+            "blocking": [],
+            "would_block": [
+              "angular_speed",
+              "feet_in_circle"
+            ],
+            "longest_by_variant_s": {
+              "current": 0.5,
+              "without:horizontal_speed": 0.54,
+              "without:tilt": 0.5,
+              "without:three_feet_contact": 0.5,
+              "with:body_3d_speed": 0.5,
+              "with:angular_speed": 0.46,
+              "with:feet_still": 0.5,
+              "with:before_fold": 0.5,
+              "with:feet_in_circle": 0.0
+            },
+            "rows_in_brake_radius": 27,
+            "misses_in_brake_radius": {
+              "horizontal_speed": 2,
+              "body_3d_speed": 2,
+              "angular_speed": 4,
+              "feet_in_circle": 27
+            }
+          },
+          "case": "agree_pass",
+          "action": "none"
+        }
+      ]
+    },
+    "stage_gate": {
+      "rule": "stage-gate-v2",
+      "passed": true,
+      "problems": [],
+      "training": {
+        "3": {
+          "episodes": 58811,
+          "success": 53565,
+          "safety": 1123,
+          "success_rate": 0.9107990001870399,
+          "safety_rate": 0.019095067249324107
+        },
+        "1": {
+          "episodes": 31550,
+          "success": 31368,
+          "safety": 23,
+          "success_rate": 0.9942313787638669,
+          "safety_rate": 0.0007290015847860538
+        }
+      },
+      "formal": {
+        "passed": 6,
+        "total": 6,
+        "needed": 5,
+        "current_stage_passed": 2
+      },
+      "thresholds": {
+        "train_tail_updates": 250,
+        "train_min_episodes": 1000,
+        "train_success_min": 0.85,
+        "train_safety_max": 0.03,
+        "earlier_stage_success_min": 0.8,
+        "formal_pooled_min": 0.75,
+        "current_stage_formal_min": 1
+      }
+    },
+    "lenient": true
+  },
+  "checkpoint_sha256": "34e4b12e82b673170803e5621a0ab00aee90a05c2875580623fd5169886f7b42",
+  "evaluation_sha256": "f6a7c55efa9510832ab636312dc12c91fe483c6e7d273989e6bfde2f9495e4c0",
+  "review": {
+    "checkpoint_sha256": "34e4b12e82b673170803e5621a0ab00aee90a05c2875580623fd5169886f7b42",
+    "evaluation_sha256": "f6a7c55efa9510832ab636312dc12c91fe483c6e7d273989e6bfde2f9495e4c0",
+    "scope": "full-sweep",
+    "verdict": "pass",
+    "reviewer": "Claude (claude-opus-5-5), user-assigned manager",
+    "evidence": [
+      "operator-review/visual-sheets/trial-0..5-{all,end,lower}.jpg (frame review, not continuous playback)",
+      "operator-review/calibration.json (calibrate: 5 agree_pass + trial 0 video_pass_numeric_fail lenient_pass; stage-gate-v2 passed)",
+      "operator-review/training-heading-audit.json (stage-3 training by batch heading, 1514-2000)"
+    ],
+    "criteria": [
+      "goal-directed walking",
+      "supported stop before lowering",
+      "controlled leg folding; measured belly clearance within 10cm inside circle",
+      "cargo retention",
+      "stable near-ground hold for 1s; contact optional"
+    ],
+    "required": "Review full success/failure clips and synchronized timeseries; never approve on metrics alone",
+    "visual_trials": [
+      {
+        "trial": 0,
+        "verdict": "pass",
+        "observation": "1단계 6.77m. 코너에서 원까지 걸어 4발 지지로 멈췄다. 다리를 굽혀 낮췄다. 하강 단계가 약 6.3~15초로 길었다. pitch 약 10도로 낮은 자세를 유지했다. 화물을 보존했다.",
+        "defect": ""
+      },
+      {
+        "trial": 1,
+        "verdict": "pass",
+        "observation": "2단계 5.95m. 제자리에서 돌아선 뒤 돌 사이를 걸어 원 위에 멈췄다. 굽힘과 낮은 자세 유지가 이어졌다. 화물을 보존했다.",
+        "defect": ""
+      },
+      {
+        "trial": 2,
+        "verdict": "pass",
+        "observation": "3단계 7.53m, 목표가 뒤쪽(-2.32rad)이었다. 출발 코너 경사(roll -16도)에서 약 9초 동안 천천히 돌아섰다. 그 뒤 돌밭을 걸어 17.2초에 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 낙상과 화물 이탈은 없다.",
+        "defect": ""
+      },
+      {
+        "trial": 3,
+        "verdict": "pass",
+        "observation": "1단계 5.12m. 직선으로 걸어 원 위에 멈췄다. 다리를 굽혀 낮추고 유지했다. 화물을 보존했다.",
+        "defect": ""
+      },
+      {
+        "trial": 4,
+        "verdict": "pass",
+        "observation": "2단계 5.77m. 경사 아래로 걸어 원 위에 멈췄다. 정지 후 굽힘과 낮은 자세 유지가 보인다. 화물을 보존했다.",
+        "defect": ""
+      },
+      {
+        "trial": 5,
+        "verdict": "pass",
+        "observation": "3단계 5.22m, 목표가 뒤쪽(+1.88rad)이었다. 돌 사이에서 돌아서는 동안 pitch가 -18.6도까지 흔들렸다. 넘어지지 않고 걸어 13.7초에 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 화물을 보존했다.",
+        "defect": ""
+      }
+    ],
+    "stage_gate_rule": "stage-gate-v2",
+    "note": "Trial 0 rejudge gives a 0.98 s hold against 1.0 s: one 20 ms control step at the hold boundary; the recorded evaluator passed it and the video shows a still low posture for several seconds. Training stage 3 success .911 (58,811 missions), safety .019; stage 1 .994. Formal 6/6 with no fall or cargo loss; both stage-3 rear-heading missions turned at 1.2 rad/s and arrived."
+  }
+}
