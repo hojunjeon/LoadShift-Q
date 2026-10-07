@@ -1,0 +1,92 @@
+{
+  "event_id": "s3-u1500-0681be3acf1720a3",
+  "ready_sha256": "0681be3acf1720a3fc669fc4c185fc968ffb25c65c43cc9330fdc165559237f1",
+  "status": "complete",
+  "decision": "correct",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session f7c9ac2d-e261-4dcc-91be-0c66d0bef495",
+  "at": "2026-10-08T01:44:46+09:00",
+  "reason": "1500 policy: formal numeric 5/6 and video 5/6 agree; trial 5 (stage 3, heading error -2.29rad) stood still 52s under the [0,0,-0.6] turn-in-place command. stage-gate-v2 fails on stage-3 training success 0.649. Batch audit: the 1030 .6 yaw cap turned the rear-heading batch (-1.93rad) into a turn-in-place deadlock (success .029, stall .932) while cap-1.2 rear batches reached .69-.87. Learning-collapse exception applied: cap withdrawn, latest policy preserved, no promotion.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.649 < 0.85"
+    ],
+    "training": {
+      "1": {
+        "episodes": 26321,
+        "success": 26034,
+        "safety": 6,
+        "success_rate": 0.9890961589605258,
+        "safety_rate": 0.00022795486493674253
+      },
+      "3": {
+        "episodes": 30619,
+        "success": 19858,
+        "safety": 681,
+        "success_rate": 0.648551552957314,
+        "safety_rate": 0.022241092132336132
+      }
+    },
+    "formal": {
+      "passed": 5,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "promotion_candidates_reviewed": {
+    "model_500": "rejected: stage-3 training safety 4.3% > 3% at its own review; formal re-judgement alone cannot certify it"
+  },
+  "visual_method": "17 frame sheets inspected directly in this session; sampled frames, no continuous playback; trial 5 full 2600-row time series",
+  "correction": {
+    "kind": "control (withdrawal of 1030 correction)",
+    "function": "mission_speed.goal_velocity",
+    "before": "level>=2 and distance>.3m: yaw clamp +-.6rad/s",
+    "after": "yaw clamp +-1.2rad/s at every level (pre-1030)",
+    "application_count": 1514,
+    "first_completed_update": 1515,
+    "hypothesis": "The policy does not execute a .6rad/s turn in place on side slopes with 8kg cargo; standing still is a stable local optimum, so rear-heading worlds time out.",
+    "evidence": "stage_3/model_1500/operator-review/training-stall-audit.json",
+    "criteria_changed": false,
+    "rewards_changed": false,
+    "policy_source": "runtime/continue-s3-u1287-1791382096309727700/interrupt_1514.pt",
+    "policy_sha256": "b6d317d645ddc0bc993afa4646ad55a7ccd785ebfb96214b476b1c9161c97a6d",
+    "restored_policy_count": 992,
+    "optimizer_preserved": true
+  },
+  "falsification": {
+    "check_at": "2500 (>=1000 completed updates after 1514); 2000 checks safety only",
+    "withdrawal_wrong_if": "rear-heading stage-3 batches stay below .6 success, or stage-3 success <.80 in heading-matched windows",
+    "safety_watch": "stage-3 safety > .0632 (cap-1.2 500-1000 level) in heading-matched windows starts an immediate fall diagnosis"
+  },
+  "open_problem": "Cap-1.2 rear-heading batches fell 4-18%. All worlds of a batch share one heading at yaw 0, so turning on slopes is practised in bursts. Next correction must target falls with one cause after this withdrawal is measured.",
+  "resume_execution": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s3-u1514-1791391158969580600",
+  "start_completed_updates": 1514,
+  "first_resumed_updates_observed": [
+    1515,
+    1516
+  ],
+  "learner_pid": 39512,
+  "exact_load": {
+    "actor_state_dict": true,
+    "critic_state_dict": true,
+    "optimizer_state_dict": true,
+    "master_seed": 20260930,
+    "next_episode": 7397821,
+    "actor_observation_dim": 49,
+    "headless": true
+  },
+  "power_mode": "저소음모드 (user instruction; GPU limit read 45W, os_mode_matches false)",
+  "publication": "artifacts/training/20261001-143859/stage_3/model_1500/publication.json (166 files, SHA verified)"
+}

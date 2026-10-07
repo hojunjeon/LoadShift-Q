@@ -1,0 +1,65 @@
+{
+  "method": "stall_audit.py over terminal training records of stage-3 full 5..8m missions; stall = not arrived, |heading error|>0.9rad, command translation <0.05m/s, distance>0.3m, progress<10%",
+  "batch_heading_note": "All 12288 worlds of one rough batch share one corner route heading and spawn at yaw 0, so a whole batch faces the same initial heading error until the next rebuild.",
+  "cap_0.6_window_1287_1500": {
+    "episodes": 30619,
+    "arrived": 0.6486,
+    "stall_turn_at_start": 0.229,
+    "stall_turn_midway": 0.0187,
+    "safety": 0.0222,
+    "by_batch_heading": {
+      "-1.93": {
+        "n": 7835,
+        "arrived": 0.029,
+        "stall": 0.932,
+        "safety": 0.046
+      },
+      "+0.81": {
+        "n": 22784,
+        "arrived": 0.862,
+        "stall": 0.0,
+        "safety": 0.014
+      }
+    }
+  },
+  "cap_1.2_window_500_1000": {
+    "episodes": 89945,
+    "arrived": 0.8382,
+    "stall_turn_at_start": 0.0069,
+    "safety": 0.0632,
+    "by_batch_heading": {
+      "-0.84": {
+        "n": 31602,
+        "arrived": 0.92,
+        "safety": 0.025
+      },
+      "+2.29": {
+        "n": 21996,
+        "arrived": 0.843,
+        "safety": 0.058
+      },
+      "+2.73": {
+        "n": 20623,
+        "arrived": 0.823,
+        "safety": 0.042
+      },
+      "-2.88": {
+        "n": 15724,
+        "arrived": 0.688,
+        "stall": 0.041,
+        "safety": 0.175
+      }
+    }
+  },
+  "cap_1.2_window_1000_1030": {
+    "episodes": 8743,
+    "by_batch_heading": {
+      "+1.75": {
+        "arrived": 0.869,
+        "safety": 0.115
+      }
+    }
+  },
+  "formal_trial_5": "heading error -2.29rad, command [0,0,-0.6] for 52s, measured yaw rate 0.00, 9deg side slope, no fall, no motion",
+  "conclusion": "The .6 cap converts rear-heading batches from falls (4-18%) into turn-in-place deadlock (success .029). Excluding stalls, success 84.1% vs 84.4% and safety 2.9% vs 6.4%."
+}

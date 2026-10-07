@@ -14,7 +14,7 @@ def test_turn_transition_is_continuous_and_rear_goals_still_turn():
         assert abs(float(speed[0]-speed[2]))<.005
         assert speed[3]<.005 and speed[4:].max()<1e-6
         assert speed.max()<=speed_for_level(level)+1e-6
-        assert abs(float(commands[-1,2].abs())-(.6 if level>=2 else 1.2))<1.e-6
+        assert abs(float(commands[-1,2].abs())-1.2)<1.e-6
 
 
 def test_remote_crouch_cost_preserves_near_goal_and_all_lower_hold_phases():

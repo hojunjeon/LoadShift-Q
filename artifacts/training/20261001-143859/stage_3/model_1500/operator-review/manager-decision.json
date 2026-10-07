@@ -1,0 +1,86 @@
+{
+  "event_id": "s3-u1500-0681be3acf1720a3",
+  "ready_sha256": "0681be3acf1720a3fc669fc4c185fc968ffb25c65c43cc9330fdc165559237f1",
+  "manager": "Claude (claude-opus-5-5) sole manager",
+  "at": "2026-10-08T01:39:55+09:00",
+  "decision": "correct (withdraw 1030 yaw cap)",
+  "promotion": false,
+  "integrity": {
+    "verify": "complete",
+    "checkpoint_sha256": "d243eab8714f784672358e4508e4dea8754a48ca65f9071fc14e093301a2133d",
+    "freeze_matches": true,
+    "all_stage_twice": true,
+    "trials": 6
+  },
+  "formal": {
+    "numeric": "5/6",
+    "video": "5/6",
+    "case": "agree on all 6; trial 5 agree_fail (navigation_stall)"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.649 < 0.85"
+    ],
+    "training": {
+      "1": {
+        "episodes": 26321,
+        "success": 26034,
+        "safety": 6,
+        "success_rate": 0.9890961589605258,
+        "safety_rate": 0.00022795486493674253
+      },
+      "3": {
+        "episodes": 30619,
+        "success": 19858,
+        "safety": 681,
+        "success_rate": 0.648551552957314,
+        "safety_rate": 0.022241092132336132
+      }
+    },
+    "formal": {
+      "passed": 5,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "promotion_candidate_model_500": "rejected: its own 500 review had stage-3 training safety 4.3% > 3% (stage-gate-v2 training clause); formal re-judgement alone cannot certify it",
+  "registered_rollback_check": "safety .0222 <= .0622 and no cargo-loss increase, so the 1030 safety rollback condition is not met",
+  "exception_applied": "AGENTS.md 8: learning collapse (success 0 plateau) is handled immediately; rear-heading batch success .029 with 93% turn-in-place stall, identical formal trial 5",
+  "hypothesis": "The policy does not execute a .6 rad/s turn-in-place on side slopes with 8kg cargo; standing still is a stable local optimum under the cap, so rear-heading worlds time out.",
+  "alternatives_considered": [
+    "keep cap and wait: no in-batch recovery seen and the 1500 formal rear mission still stalled",
+    "new arc-turn or escalation command: a second command change on the same problem before evidence; rejected",
+    "withdraw cap: restores the 1000-state behaviour (rear batches 69-87% success, 4-18% falls)"
+  ],
+  "action": {
+    "kind": "control",
+    "file": "src/loadshift_q/mission_speed.py",
+    "before": "level>=2 and distance>.3: yaw clamp +-.6",
+    "after": "yaw clamp +-1.2 at every level (pre-1030 expression)",
+    "policy_source": "runs/delivery/20261001-143859/runtime/continue-s3-u1287-1791382096309727700/interrupt_1514.pt",
+    "policy_sha256": "b6d317d645ddc0bc993afa4646ad55a7ccd785ebfb96214b476b1c9161c97a6d",
+    "restored_policy_count": 992,
+    "criteria_changed": false,
+    "rewards_changed": false,
+    "profile_changed": false,
+    "power_mode": "저소음모드"
+  },
+  "open_problem": "Rear-heading batches with 1.2 fell 4-18% (stage-3 safety 6.3%). Falls need a separate, single-cause correction after this withdrawal is measured. Candidate cause: one heading per batch (all worlds share it), so turning on slopes is practised in bursts.",
+  "falsification": {
+    "check_at": "2500 (>=1000 completed updates after 1514); 2000 checks safety only",
+    "withdrawal_wrong_if": "stage-3 full-mission training success in rear-heading batches stays <0.6, or overall stage-3 success <0.80 with heading-matched batches",
+    "safety_watch": "stage-3 safety >0.0632 (the 500-1000 cap-1.2 level) in heading-matched windows triggers immediate fall diagnosis"
+  }
+}
