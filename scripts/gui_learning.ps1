@@ -14,7 +14,9 @@ param(
     [string]$WorkingDirectory = '',
     [string]$StdoutLog = '',
     [string]$StderrLog = '',
-    [int]$StartupSeconds = 10
+    [int]$StartupSeconds = 10,
+    [switch]$BrokerChild,
+    [string]$BrokerResultPath = ''
 )
 $ErrorActionPreference = 'Stop'
 $ProjectRoot = Split-Path -Parent $PSScriptRoot
@@ -496,6 +498,39 @@ if ($Mode -eq 'ExitWatch') {
 if ($Mode -eq 'Detach') {
     if (-not $Program -or -not $StdoutLog -or -not $StderrLog) { throw '-Program, -StdoutLog and -StderrLog are required' }
     $Cwd = if ($WorkingDirectory) { $WorkingDirectory } else { $ProjectRoot }
+    if (-not $BrokerChild) {
+        # Native breakaway keeps app ancestry. WMI owns this launcher outside Codex's process tree.
+        $StdoutLog = [System.IO.Path]::GetFullPath($StdoutLog)
+        $StderrLog = [System.IO.Path]::GetFullPath($StderrLog)
+        $resultPath = $StdoutLog + '.broker-' + [guid]::NewGuid().ToString('N') + '.json'
+        New-Item -ItemType Directory -Force -Path (Split-Path -Parent $resultPath) | Out-Null
+        $literal = { param($value) "'" + ([string]$value).Replace("'", "''") + "'" }
+        $array = '@(' + (($ProgramArguments | ForEach-Object { & $literal $_ }) -join ',') + ')'
+        $environment = '$env:PYTHONUTF8=''1''; '
+        foreach ($name in @('PYTHONPATH', 'CUDA_VISIBLE_DEVICES', 'LOADSHIFT_POWER_MODE', 'LOADSHIFT_TILE_WORKERS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS')) {
+            $value = [System.Environment]::GetEnvironmentVariable($name)
+            if ($null -ne $value) { $environment += '${env:' + $name + '}=' + (& $literal $value) + '; ' }
+        }
+        $command = $environment + '& ' + (& $literal $PSCommandPath) + ' -Mode Detach -BrokerChild -Program ' + (& $literal $Program) +
+            ' -ProgramArguments ' + $array + ' -WorkingDirectory ' + (& $literal $Cwd) +
+            ' -StdoutLog ' + (& $literal $StdoutLog) + ' -StderrLog ' + (& $literal $StderrLog) +
+            ' -StartupSeconds ' + $StartupSeconds + ' -BrokerResultPath ' + (& $literal $resultPath)
+        $encoded = [Convert]::ToBase64String([System.Text.Encoding]::Unicode.GetBytes($command))
+        $startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{ ShowWindow = [uint16]0 }
+        $broker = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
+            CommandLine = (ConvertTo-CommandLine @((Join-Path $env:WINDIR 'System32/WindowsPowerShell/v1.0/powershell.exe'), '-NoProfile', '-ExecutionPolicy', 'Bypass', '-EncodedCommand', $encoded))
+            CurrentDirectory = $Cwd; ProcessStartupInformation = $startup
+        }
+        if ($broker.ReturnValue -ne 0) { throw "Windows broker launch failed: $($broker.ReturnValue)" }
+        $timer = [System.Diagnostics.Stopwatch]::StartNew()
+        while (-not (Test-Path -LiteralPath $resultPath) -and $timer.Elapsed.TotalSeconds -lt [Math]::Min(55, $StartupSeconds + 30)) { Start-Sleep -Milliseconds 100 }
+        if (-not (Test-Path -LiteralPath $resultPath)) { throw "Windows broker result missing; do not launch a duplicate. PID=$($broker.ProcessId)" }
+        $Result = Get-Content -LiteralPath $resultPath -Raw -Encoding UTF8 | ConvertFrom-Json
+        $Result | Add-Member -NotePropertyName broker_pid -NotePropertyValue $broker.ProcessId
+        $Result | Add-Member -NotePropertyName ownership -NotePropertyValue 'Windows WMI broker; outside Codex process ancestry'
+        $Result | ConvertTo-Json -Depth 4
+        exit $(if ($Result.status -eq 'running') { 0 } else { 2 })
+    }
     $LaunchTime=(Get-Date).ToString('o')
     $Started = Start-Detached -Exe $Program -ArgumentList $ProgramArguments -Cwd $Cwd -Stdout $StdoutLog -Stderr $StderrLog
     if ($ProgramArguments.Count -gt 2 -and $ProgramArguments[0] -match 'delivery_workflow\.py$' -and $ProgramArguments[1] -in @('train','continue','correct','resume') -and $ProgramArguments -notcontains '--smoke-updates') {
@@ -510,11 +545,17 @@ if ($Mode -eq 'Detach') {
     $Died = [NativeProc]::Exited($Started.Handle, 1000 * $StartupSeconds)
     $Result = [ordered]@{ status = $(if ($Died) { 'exited_early' } else { 'running' }); pid = $Started.Pid; started_at = (Get-Date).ToString('o'); program = $Program
         arguments = $ProgramArguments; working_directory = $Cwd; stdout = $StdoutLog; stderr = $StderrLog; breakaway_from_job = $Started.Breakaway; startup_seconds = $StartupSeconds }
+    if ($BrokerChild) {
+        $owner = Get-CimInstance Win32_Process -Filter "ProcessId = $PID"
+        $Result.broker_parent_pid = $owner.ParentProcessId
+        $Result.broker_parent_name = (Get-CimInstance Win32_Process -Filter "ProcessId = $($owner.ParentProcessId)").Name
+    }
     if ($Died) {
         $Result.exit_code = [NativeProc]::ExitCode($Started.Handle)
         $Result.stderr_tail = (Get-Content -LiteralPath $StderrLog -Tail 20 -ErrorAction SilentlyContinue) -join "`n"
     }
     [NativeProc]::Release($Started.Handle)
+    if ($BrokerResultPath) { Save-Json $BrokerResultPath $Result }
     $Result | ConvertTo-Json -Depth 3
     exit $(if ($Died) { 2 } else { 0 })
 }
