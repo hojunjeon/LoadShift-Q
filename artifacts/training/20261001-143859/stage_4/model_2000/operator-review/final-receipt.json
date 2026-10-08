@@ -1,0 +1,63 @@
+{
+  "event_id": "s4-u2000-8e89a013a5fc4e93",
+  "ready_sha256": "8e89a013a5fc4e93f2db722e0097b53851d5f3697fd24b8802e863331dcffa31",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-09T04:57:47+09:00",
+  "reason": "Stage-4 2000 (terrain v4, turn step since 1713): formal 7/8, video and numeric agree; stage 4 1/2 (trial 3 passes 7.82 m downhill through rocks; trial 7 froze 40 s at the walk restart, bearing 0.55 rad, command [0.38,0.23,0.82]). stage-gate-v2 fails on training: stage-4 success .711 < .85, safety .067 > .03 (v4 rows 1750-2000). The turn step removed the freeze from 0.6-0.9 rad in formal rows (0% of 78) but moved it to 0.5-0.6 rad (97% of 2087 formal rows; training timeouts 0.6% -> 3.4%); heading-related timeouts are unchanged (8.1% -> 8.4%). Not a safety rollback: same-phase body-contact terminations fell (.071 -> .055).",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.711 < 0.85",
+      "training safety failures 0.067 > 0.03"
+    ],
+    "training": {
+      "3": {
+        "episodes": 16433,
+        "success": 14504,
+        "safety": 234,
+        "success_rate": 0.8826142518103816,
+        "safety_rate": 0.014239639749284976
+      },
+      "1": {
+        "episodes": 29866,
+        "success": 29569,
+        "safety": 61,
+        "success_rate": 0.9900555815978035,
+        "safety_rate": 0.0020424563048282328
+      },
+      "4": {
+        "episodes": 22420,
+        "success": 15947,
+        "safety": 1493,
+        "success_rate": 0.7112845673505799,
+        "safety_rate": 0.06659232827832293
+      }
+    },
+    "formal": {
+      "passed": 7,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "registered_checks": {
+    "2000_turn_step": "partly failed: taper-zone freeze gone in formal rows, but the freeze moved below 0.6 rad; total unchanged. Keep the step until 2713 (1000 updates, AGENTS rule 8); no safety or collapse exception applies.",
+    "2500": "stage-4 training window: timeouts at bearing 0.5-0.9 rad below 5% and the 0.5-0.6 share falling. If not, prepare the next command hypothesis (walk restart with forward and yaw only, no lateral, or a lower turn threshold) for 2713.",
+    "terrain_v4": "falls .067 vs v3 .040 on stage 4; same-phase body contact improving (.071 -> .055). Check again at 2500."
+  },
+  "training_change": null,
+  "criteria_changed": false
+}
