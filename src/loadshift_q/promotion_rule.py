@@ -45,16 +45,20 @@ def _window_rows(path):
 def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
     """Training windows of the frozen policy's own lineage that overlap (upto-tail, upto], newest first, with the share used."""
     from loadshift_q.run_paths import resolve_path
-    found, run, seen = [], Path(resolve_path(execution)), set()
+    found, run, seen, level = [], Path(resolve_path(execution)), set(), None
     while run and run.is_dir() and run not in seen:
         seen.add(run)
+        manifest = run/"manifest.json"
+        meta = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
+        # Counts are stage-local: an earlier stage's windows reuse the same numbers, so the lineage stops at the stage entry.
+        if level is None:level = meta.get("level")
+        elif meta.get("level") is not None and meta.get("level") != level:break
         for w in (run/"training-windows").glob("episodes-*-*.json"):
             start, end = (int(v) for v in w.stem.split("-")[1:3])
             if end <= upto and end > upto-tail and end > start:
                 # Records are in time order; keep the tail that falls inside the window of interest.
                 found.append((w, (end-max(start, upto-tail))/(end-start)))
-        manifest = run/"manifest.json"
-        source = json.loads(manifest.read_text(encoding="utf-8")).get("source_run") if manifest.is_file() else None
+        source = meta.get("source_run")
         run = Path(resolve_path(source)) if source else None
     return found
 

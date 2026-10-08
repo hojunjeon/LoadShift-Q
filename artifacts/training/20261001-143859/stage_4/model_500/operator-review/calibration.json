@@ -1,0 +1,407 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "belly-near-ground-v5-video-calibrated-stop",
+  "evaluation_sha256": "f1300f0e9a3fca14ff86be651aa5ac9c17c2116bde95ada3893529631f55f31a",
+  "checkpoint_sha256": "318246f1dd03e58df64204efef5e3dc0969cf28580c6c8ab64ca8454d0bf0d9f",
+  "completed_updates": 500,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "Claude (claude-opus-5-5) sole manager, desktop Code session",
+  "visual_method": "21 frame sheets (whole clip, lowering start, last 3.2 s) inspected; sampled frames, no continuous playback; failed trials cross-checked with full time series",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "1단계 7.62m. 목표가 뒤쪽(-2.53rad)이었다. 빠르게 돌아서 약 1.5m/s로 걸어 9초에 원 위에 도착했다. 그 뒤 목표 중심에서 7~8cm 떨어진 곳에 4발로 선 채 30초 동안 다리를 굽히지 않았다. 낙상과 화물 이탈은 없다.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": false,
+        "longest_s": 0.24,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [],
+        "longest_by_variant_s": {
+          "current": 0.24,
+          "without:horizontal_speed": 0.28,
+          "without:tilt": 0.24,
+          "without:three_feet_contact": 0.24,
+          "with:body_3d_speed": 0.24,
+          "with:angular_speed": 0.2,
+          "with:feet_still": 0.24,
+          "with:before_fold": 0.24,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 601,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 83,
+          "body_3d_speed": 100,
+          "angular_speed": 223,
+          "feet_in_circle": 601
+        }
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "stop_deadlock: distance hovers at 0.07-0.08m across the 0.075m brake radius; approach/brake phases alternate and the 0.19m/s backward step command is not executed, so the 0.5s supported stop never qualifies"
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "pass",
+      "observation": "2단계 5.42m. 걸어 원 위에 멈췄다. 다리를 굽혀 낮은 자세를 유지했다. 화물을 보존했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "body_3d_speed",
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.68,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.46,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 34,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 9,
+          "body_3d_speed": 11,
+          "angular_speed": 3,
+          "feet_in_circle": 34
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 2,
+      "stage": 3,
+      "round": 0,
+      "video": "pass",
+      "observation": "3단계 7.98m. 목표가 뒤쪽(-2.42rad)이었다. 출발 코너에서 약 10초 동안 천천히 돌아선 뒤 돌밭을 걸어 17초에 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 화물을 보존했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "body_3d_speed",
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.72,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.48,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 36,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 11,
+          "body_3d_speed": 12,
+          "angular_speed": 7,
+          "feet_in_circle": 36
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 3,
+      "stage": 4,
+      "round": 0,
+      "video": "fail",
+      "observation": "4단계 7.65m. 목표가 뒤쪽(-2.28rad)이었다. 3초 동안 거의 돌아선 뒤 출발 코너 근처 돌 사이에서 53초 끝까지 제자리걸음만 했다. 0.9m만 이동했다. 낙상과 화물 이탈은 없다.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": false,
+        "longest_s": 0.0,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [],
+        "longest_by_variant_s": {
+          "current": 0.0,
+          "without:horizontal_speed": 0.0,
+          "without:tilt": 0.0,
+          "without:three_feet_contact": 0.0,
+          "with:body_3d_speed": 0.0,
+          "with:angular_speed": 0.0,
+          "with:feet_still": 0.0,
+          "with:before_fold": 0.0,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 0,
+        "misses_in_brake_radius": {}
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "navigation_stall: after the turn the heading error settles near 0.7rad; command about [0.23,0.19,1.04] (taper zone) is not executed, the robot steps in place"
+    },
+    {
+      "trial": 4,
+      "stage": 1,
+      "round": 1,
+      "video": "pass",
+      "observation": "1단계 6.09m. 직선으로 걸어 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 화물을 보존했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "body_3d_speed",
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.7,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.48,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 35,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 10,
+          "body_3d_speed": 11,
+          "angular_speed": 2,
+          "feet_in_circle": 35
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 5,
+      "stage": 2,
+      "round": 1,
+      "video": "pass",
+      "observation": "2단계 5.97m. 내리막을 걸어 원 위에 멈췄다. 굽힘과 낮은 자세 유지가 보인다. 화물을 보존했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "angular_speed",
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.74,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.5,
+          "with:angular_speed": 0.3,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 37,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 12,
+          "body_3d_speed": 12,
+          "angular_speed": 22,
+          "feet_in_circle": 37
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 6,
+      "stage": 3,
+      "round": 1,
+      "video": "pass",
+      "observation": "3단계 7.33m. 출발 직후 돌아서 돌 사이를 걸어 8초에 원 위에 멈췄다. 굽힘과 유지가 이어졌다. 화물을 보존했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "longest_s": 0.5,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [
+          "feet_in_circle"
+        ],
+        "longest_by_variant_s": {
+          "current": 0.5,
+          "without:horizontal_speed": 0.78,
+          "without:tilt": 0.5,
+          "without:three_feet_contact": 0.5,
+          "with:body_3d_speed": 0.5,
+          "with:angular_speed": 0.5,
+          "with:feet_still": 0.5,
+          "with:before_fold": 0.5,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 39,
+        "misses_in_brake_radius": {
+          "horizontal_speed": 14,
+          "body_3d_speed": 14,
+          "feet_in_circle": 39
+        }
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 7,
+      "stage": 4,
+      "round": 1,
+      "video": "fail",
+      "observation": "4단계 5.63m. 목표가 뒤쪽(+2.15rad)이었다. 3초 동안 1.45rad 돌아선 뒤 출발 코너에서 44초 끝까지 4발로 서서 움직이지 않았다. 낙상과 화물 이탈은 없다.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no supported stop",
+        "no 1s near-ground hold (longest 0.00s)"
+      ],
+      "stop": {
+        "qualified": false,
+        "longest_s": 0.0,
+        "blocking_sets": [],
+        "blocking": [],
+        "would_block": [],
+        "longest_by_variant_s": {
+          "current": 0.0,
+          "without:horizontal_speed": 0.0,
+          "without:tilt": 0.0,
+          "without:three_feet_contact": 0.0,
+          "with:body_3d_speed": 0.0,
+          "with:angular_speed": 0.0,
+          "with:feet_still": 0.0,
+          "with:before_fold": 0.0,
+          "with:feet_in_circle": 0.0
+        },
+        "rows_in_brake_radius": 0,
+        "misses_in_brake_radius": {}
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "navigation_stall: heading error stops at 0.71rad; command [0.21,0.18,1.07] in the turn-to-walk taper zone, measured speed and yaw rate 0.00 for 40s"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_500",
+      "completed_updates": 500,
+      "numeric_now": [
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false
+      ],
+      "video": [
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [],
+  "needs_visual": [],
+  "training_health": {
+    "change_update": 0,
+    "success_before": null,
+    "success_after": 0.8053908975452793,
+    "updates_before": 0,
+    "updates_after": 245,
+    "docking_reward_after": 0.2608770821429789,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.723 < 0.85",
+      "training safety failures 0.087 > 0.03",
+      "formal current stage 0 < 1 of 2",
+      "formal 5/8 < 6"
+    ],
+    "training": {
+      "4": {
+        "episodes": 22436,
+        "success": 16212,
+        "safety": 1942,
+        "success_rate": 0.7225886967373863,
+        "safety_rate": 0.086557318595115
+      }
+    },
+    "formal": {
+      "passed": 5,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}

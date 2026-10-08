@@ -1,0 +1,62 @@
+{
+  "event_id": "s4-u500-79035f1f2387b0c8",
+  "ready_sha256": "79035f1f2387b0c8196902f2c1138a83e3607356ce4f7664a115bb7f3dacd805",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-08T12:42:38+09:00",
+  "reason": "Stage-4 500: formal 5/8 (video and numbers agree). Both stage-4 missions stalled after turning (heading error ~0.7rad, taper command not executed); stage-1 trial 0 arrived 7-8cm from the centre and never lowered (0.075m brake-radius deadlock). stage-gate-v2 fails: stage-4 training success .723, safety .087, current stage 0/2. Stage 4 has ~286 effective policy updates; the per-tile route + random yaw change (138) is judged at 1138. No new command/reward correction overlaps it now.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.723 < 0.85",
+      "training safety failures 0.087 > 0.03",
+      "formal current stage 0 < 1 of 2",
+      "formal 5/8 < 6"
+    ],
+    "training": {
+      "4": {
+        "episodes": 22436,
+        "success": 16212,
+        "safety": 1942,
+        "success_rate": 0.7225886967373863,
+        "safety_rate": 0.086557318595115
+      }
+    },
+    "formal": {
+      "passed": 5,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "integrity": {
+    "verify": "complete",
+    "checkpoint_sha256": "318246f1dd03e58df64204efef5e3dc0969cf28580c6c8ab64ca8454d0bf0d9f",
+    "trials": 8,
+    "all_stage_twice": true
+  },
+  "safety_assessment": "Safety rose 4.6%->7.9% (stage-4 full missions) after random yaw; the share of falls with <10% progress rose 6%->24%. Interpreted as turning-on-slope weakness previously hidden by batch-shared headings, not a regression of other skills (stage 1 success .99). Not reverted: reverting would hide the exam's real start conditions.",
+  "registered_checks": {
+    "at_1000": "stage-4 safety in heading-mixed windows must fall below 7.9%; if it rises above 10% at any window, or cargo loss rises, investigate immediately (candidates: yaw-curriculum on slopes, turn command shaping)",
+    "at_1138": "effect of per-tile routes + random yaw (trainlog #048): success vs safety trend",
+    "known_deadlocks": [
+      "taper-zone freeze (heading error 0.6-0.9rad, mixed command) 7.2% of stage-4 training missions",
+      "brake-radius deadlock (0.07-0.08m from centre, body inside the 0.25m circle) 2.0%; criterion candidate: the 0.075m stop radius is far stricter than the user's 0.25m circle"
+    ]
+  },
+  "measurement_fix": "promotion_rule.lineage_windows now stops at the stage entry (tests/test_promotion_rule.py)",
+  "training_change": null,
+  "criteria_changed": false
+}

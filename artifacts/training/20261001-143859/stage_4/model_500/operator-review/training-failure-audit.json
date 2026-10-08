@@ -1,0 +1,28 @@
+{
+  "window": "continue-s4-u364/episodes-364-500 vs stage-4/episodes-0-138",
+  "stage4_full_missions": {
+    "0-138 shared route yaw0": {
+      "n": 27561,
+      "arrived": 0.52,
+      "safety": 0.0455,
+      "turn_in_place_stall": 0.0001,
+      "taper_stall_or_midway": 0.161,
+      "walk_partial": 0.222,
+      "near_goal_no_stop": 0.02,
+      "falls_with_progress_lt_10pct_share": 0.06
+    },
+    "364-500 per-tile random yaw": {
+      "n": 22101,
+      "arrived": 0.734,
+      "safety": 0.0792,
+      "cargo_lost": 42,
+      "turn_in_place_stall": 0.029,
+      "taper_stall_or_midway": 0.072,
+      "walk_partial": 0.06,
+      "near_goal_no_stop": 0.02,
+      "falls_with_progress_lt_10pct_share": 0.24
+    }
+  },
+  "reading": "Random spawn yaw exposes turning on slopes in every batch: start-of-route falls rose from ~0.3% to ~1.9% of missions; walking falls 4.3%->6.0%. Success rose .52->.73 (policy effective updates ~150-286).",
+  "promotion_rule_fix": "lineage_windows crossed the stage entry and counted the stage-3 window 267-500 as earlier-stage stage-4 training (stage-local counts restart). Fixed: lineage stops where the manifest level changes; recalibrated."
+}

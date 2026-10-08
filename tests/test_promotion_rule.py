@@ -11,11 +11,11 @@ def record(stage, kind, arrived, contract=V5, tilt=0., cargo=False):
                 cargo_lost=cargo, docking_contract=contract)
 
 
-def lineage(tmp_path, windows, source=None, name="run-b"):
+def lineage(tmp_path, windows, source=None, name="run-b", level=None):
     run = tmp_path/name; (run/"training-windows").mkdir(parents=True)
     for (start, end), rows in windows.items():
         (run/"training-windows"/f"episodes-{start}-{end}.json").write_text(json.dumps(rows))
-    (run/"manifest.json").write_text(json.dumps({"source_run": str(source) if source else None}))
+    (run/"manifest.json").write_text(json.dumps({"source_run": str(source) if source else None, **({"level": level} if level is not None else {})}))
     return run
 
 
@@ -56,3 +56,14 @@ def test_only_the_lineage_tail_and_accepted_contracts_count(tmp_path, monkeypatc
     assert rates[2]["episodes"] == 600 and rates["excluded_contracts"] == {"v4": 600}
     half = lineage(tmp_path, {(0, 500): [record(2, "full-mission", False)]*500+[record(2, "full-mission", True)]*500}, name="half")
     assert training_rates(half, 500, 2, {V5})[2]["success_rate"] == 1.
+
+
+def test_the_lineage_stops_at_the_stage_entry_because_counts_restart_per_stage(tmp_path, monkeypatch):
+    monkeypatch.setattr(rule, "CACHE", tmp_path/"cache")
+    stage3 = lineage(tmp_path, {(267, 500): [record(3, "full-mission", False)]*800+[record(1, "full-mission", False)]*400}, name="s3", level=2)
+    entry = lineage(tmp_path, {(0, 138): [record(4, "full-mission", True)]*50}, source=stage3, name="s4-entry", level=3)
+    current = lineage(tmp_path, {(364, 500): [record(4, "full-mission", True)]*1200+[record(1, "full-mission", True)]*300},
+                      source=entry, name="s4-now", level=3)
+    rates = training_rates(current, 500, 4, {V5})
+    assert set(rates) == {4, 1} and rates[4]["episodes"] == 1200 and rates[1]["episodes"] == 300  # no stage-3 window 267-500
+    assert rates[1]["success_rate"] == 1.
