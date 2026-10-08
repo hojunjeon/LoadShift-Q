@@ -149,5 +149,24 @@ def test_distant_turn_uses_the_same_yaw_at_every_level():
     for level in range(9):
         command=goal_velocity(local,distance,level)
         assert torch.allclose(command[:3,2],torch.tensor([1.2,-1.2,1.0155]))
-        assert command[:2,:2].norm()==0 and command[2,:2].norm()>0
+        assert command[:3,:2].norm()==0  # .677 rad: a pure turn since the F6 taper was removed (2026-10-09)
         assert torch.equal(command[3:,2],goal_velocity(local,distance,1)[3:,2])
+
+
+def test_no_mixed_command_between_turning_and_walking():
+    """The policy froze on the F6 mixed command (0.6-0.9 rad: translation plus yaw 0.9-1.2 rad/s). Every distant command is now
+    either a full walk (bearing < 0.6 rad) or a pure turn that turn_error covers; the yaw formula is unchanged."""
+    import math
+    from loadshift_q.mission_speed import goal_velocity,speed_for_level,TURN_IN_PLACE_RAD
+    from loadshift_q.docking import BRAKE_RADIUS
+    angle=torch.linspace(-3.1,3.1,721)  # away from the +-pi atan2 sign flip
+    for distance in (7.,2.,.31):
+        d=torch.full_like(angle,distance);local=torch.stack((d*angle.cos(),d*angle.sin()),1)
+        for level in range(9):
+            command=goal_velocity(local,d,level);speed=command[:,:2].norm(dim=-1)
+            walk=min(speed_for_level(level),max(.2,1.5*(distance-BRAKE_RADIUS)))
+            turning=angle.abs()>=TURN_IN_PLACE_RAD
+            assert torch.all(speed[turning]==0) and torch.allclose(speed[~turning],torch.full_like(speed[~turning],walk),atol=1e-5)
+            yaw=(angle*1.5).clamp(-1.2,1.2)*min(1.,(distance-BRAKE_RADIUS)/.3)
+            assert torch.allclose(command[:,2],yaw,atol=1e-6)
+            assert torch.all(command[turning,2].abs()>.1)  # inside turn_error's pure-turn mask

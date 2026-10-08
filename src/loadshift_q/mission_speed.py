@@ -17,6 +17,7 @@ stage. They are practice, not speed evidence: evidence and the CPU preview alway
 
 APPROACH_TIME_COST_PER_S = 8.
 STOP_COMMAND_RADIUS = .05  # Settle 2.5cm inside the unchanged supported-stop radius; avoid command chatter at its edge.
+TURN_IN_PLACE_RAD = .6  # a goal bearing at least this far off (and > .3 m away) gets a pure turn, no translation
 
 
 def speed_for_level(level):
@@ -32,9 +33,12 @@ def goal_velocity(local_xy, distance, level):
     walk=(1.5*(distance-BRAKE_RADIUS)).clamp(min=.20,max=speed_for_level(level))
     speed=torch.where(distance<BRAKE_RADIUS,torch.full_like(walk,.04),walk)
     xy=local_xy/distance.clamp_min(.01)[:,None]*speed[:,None]
-    # Opus counter F6: continuous turn-to-walk transition; rear goals still turn in place.
-    taper=((.9-angle.abs())/.3).clamp(0.,1.)
-    xy=xy*torch.where(distance>.3,taper,torch.ones_like(taper))[:,None]
+    # Turn first, then walk: the stage 1-2 command, restored 2026-10-09. Opus counter F6 (2026-10-03) tapered the translation over
+    # 0.6-0.9 rad instead, and the policy froze inside that taper: 27 % (0.6-0.7 rad) and 79 % (0.7-0.8 rad) of the formal approach
+    # rows were still, against < 1 % below 0.6 and above 0.8 rad (stage-3/4 sweeps), and 8.4 % of stage-4 training missions timed out
+    # there. A mixed command gets no turn_error cost and an almost flat yaw-tracking reward; a pure turn gets both.
+    turn=(angle.abs()>=TURN_IN_PLACE_RAD)&(distance>.3)
+    xy=torch.where(turn[:,None],torch.zeros_like(xy),xy)
     yaw=(angle*1.5).clamp(-1.2,1.2)*((distance-BRAKE_RADIUS)/.3).clamp(0.,1.)
     # Stage-3 1030 cap (.6 distant yaw) withdrawn at 1513: rear-heading batches stalled turning in place (success .029, stall .93).
     velocity=torch.cat((xy,yaw[:,None]),dim=-1)

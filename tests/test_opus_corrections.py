@@ -6,13 +6,14 @@ from loadshift_q.mission_speed import goal_velocity,speed_for_level
 from loadshift_q.isaac.delivery import approach_crouch
 
 
-def test_turn_transition_is_continuous_and_rear_goals_still_turn():
+def test_turn_then_walk_step_and_rear_goals_still_turn():
+    # 2026-10-09: the continuous F6 taper (0.6-0.9 rad) froze the policy; the command is a pure turn from 0.6 rad on again.
     angles=torch.tensor([.599,.6,.601,.899,.9,.901,math.pi]);distance=torch.full_like(angles,2.)
     xy=distance[:,None]*torch.stack((angles.cos(),angles.sin()),1)
     for level in range(9):
         commands=goal_velocity(xy,distance,level);speed=commands[:,:2].norm(dim=1)
-        assert abs(float(speed[0]-speed[2]))<.005
-        assert speed[3]<.005 and speed[4:].max()<1e-6
+        assert abs(float(speed[0])-min(speed_for_level(level),1.5*(2.-.075)))<1e-5
+        assert speed[1:].max()<1e-6
         assert speed.max()<=speed_for_level(level)+1e-6
         assert abs(float(commands[-1,2].abs())-1.2)<1.e-6
 
