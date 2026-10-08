@@ -164,7 +164,7 @@ def test_actual_command_and_docking_thresholds_remain_unchanged():
     command_before = values["policy_command_b"].clone()
     navigation_telemetry(**values)
     assert torch.equal(values["policy_command_b"], command_before)
-    assert thresholds == (.25, .075, 10., .85, 1.7, .10, .08)
+    assert thresholds == (.25, .075, 12.5, .85, 1.7, .10, .08)  # tilt: contract v7 measured posture
     assert thresholds == (docking.RADIUS, docking.BRAKE_RADIUS, docking.TILT_DEG,
                           docking.HFE_MIN, docking.KFE_MIN, docking.BELLY_CLEARANCE_MAX,
                           docking.BELLY_CLEARANCE_TARGET)

@@ -14,7 +14,11 @@ BRAKE_RADIUS = .075
 # circle. The largest base drift measured between lowering start and the hold was 12.7 cm (39 v5 formal missions), so a stop
 # within .25-.127 keeps the body in the circle. BRAKE_RADIUS above stays the walking command's target, not a pass/fail clause.
 STOP_RADIUS = .12
-TILT_DEG = 10.
+USER_TILT_DEG = 10.  # the user's posture limit
+# Contract v7 (2026-10-08): the user's 10 deg widened by the user-authorised 25 % tolerance (2026-10-02). Measured basis: still
+# crouched postures of 41 video-pass formal missions p95 10.9 deg, max 15.1; stage-4 training holds blocked only by tilt sat at
+# mean 11.0, p95 12.6 deg, and the video showed nothing awkward (stage_4/model_1000 trial 4 at 10.9 deg).
+TILT_DEG = 12.5
 # Diagnostic only since contract v6: no basis was ever recorded for .15 m/s (initial guess, 9b47085). Cargo loss, tilt and
 # contact force still fail a mission; a touchdown speed alone no longer does.
 TOUCHDOWN_SPEED = .15

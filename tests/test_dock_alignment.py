@@ -23,7 +23,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = next((ROOT / "vendor/assets").rglob("anymal_c.usd"), None)
 needs_source = pytest.mark.skipif(SOURCE is None, reason="local ANYmal-C USD is not downloaded")
 WORKER_TIMEOUT_S = 420
-SUCCESS_CONSTANTS = dict(RADIUS=.25, TILT_DEG=10., TOUCHDOWN_SPEED=.15, CONTACT_FORCE_MAX=1800., HFE_MIN=.85, KFE_MIN=1.7)
+SUCCESS_CONSTANTS = dict(RADIUS=.25, TILT_DEG=12.5, TOUCHDOWN_SPEED=.15, CONTACT_FORCE_MAX=1800., HFE_MIN=.85, KFE_MIN=1.7)
 
 
 def settled(distance, state, steps=30):

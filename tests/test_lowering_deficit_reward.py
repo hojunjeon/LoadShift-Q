@@ -17,11 +17,11 @@ def test_invalid_settled_lowering_costs_more_without_changing_approach_or_valid_
            previous_dock_potential=torch.zeros(4),step_dt=.02,
            dock_sample=dict(min_hfe_abs=torch.tensor([.598269,.85,.598269,.85]),
                             min_kfe_abs=torch.tensor([1.525077,1.7,1.525077,1.7]),
-                            tilt=torch.tensor([11.119,10.,11.119,10.]),
+                            tilt=torch.tensor([13.9,12.5,13.9,12.5]),  # v7 posture limit 12.5 deg
                             linear_speed=torch.zeros(4),feet_supported=torch.full((4,),4.)))
     stationary_feet(env)
     reward=docking_progress(env)
-    expected=-.25-(1.-.598269/.85)-(1.-1.525077/1.7)-(11.119/10.-1.)
+    expected=-.25-(1.-.598269/.85)-(1.-1.525077/1.7)-(13.9/12.5-1.)
     assert torch.allclose(reward,torch.tensor([expected,-.25,0.,1.75]),atol=1.e-6)
 
 

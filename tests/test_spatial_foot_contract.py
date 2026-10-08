@@ -20,7 +20,7 @@ def test_body_at_goal_cannot_fake_measured_supported_stop(failure):
     if failure=='no_contact':s['feet_supported']=0
     if failure=='two_feet':s['feet_supported']=2
     if failure=='sliding':s['speed']=.1
-    if failure=='tilted':s['tilt']=s['roll_deg']=12.
+    if failure=='tilted':s['tilt']=s['roll_deg']=13.  # beyond the v7 posture limit (12.5)
     scalar=DockingState();batched=BatchedDockingState(1,'cpu');b=batch_sample(s)
     for _ in range(30):scalar.update(s,.02);batched.update(b,.02,torch.tensor([True]))
     assert scalar.phase=='brake' and batched.phase.item()==1
@@ -54,7 +54,7 @@ def test_three_outside_contacting_stationary_feet_require_continuous_half_second
 def test_numeric_trace_requires_a_continuous_supported_stop():
     rows=[dict(sample(),time_s=(i+1)*.02,dock_phase='lower' if i==24 else 'brake') for i in range(25)]
     assert verify_spatial_stop_series(rows)
-    for values in ({'feet_supported':2},{'speed':.1},{'roll_deg':12.},{'distance':.13}):  # .13 m is outside the v6 stop zone (.12)
+    for values in ({'feet_supported':2},{'speed':.1},{'roll_deg':13.},{'distance':.13}):  # .13 m is outside the v6 stop zone (.12)
         broken=copy.deepcopy(rows);broken[10].update(values);assert not verify_spatial_stop_series(broken)
 
 def test_training_signal_preserves_folding_order_without_charging_foot_circle_geometry():

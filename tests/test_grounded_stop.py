@@ -26,7 +26,7 @@ def batch(distance, n=1, **changes):
 
 
 def test_contract_and_stop_zone_follow_the_users_circle():
-    assert DOCKING_CONTRACT == "belly-near-ground-v6-grounded-stop" and abs(STOP_RADIUS-(.25-.127)) < .005
+    assert DOCKING_CONTRACT == "belly-near-ground-v7-measured-tilt" and abs(STOP_RADIUS-(.25-.127)) < .005
 
 
 def test_a_still_stop_ten_centimetres_from_the_centre_starts_lowering():
@@ -78,3 +78,12 @@ def test_a_trunk_contact_while_walking_is_still_a_failure():
     b = BatchedDockingState(1, 'cpu')
     b.update(batch(1.5, speed=torch.tensor([.5]), body_contact=torch.tensor([True]), belly_force_n=torch.tensor([200.])), .02, torch.ones(1, dtype=torch.bool))
     assert bool(b.failed[0])
+
+def test_a_still_crouch_tilted_eleven_degrees_holds_but_thirteen_does_not():
+    def held(roll):
+        state = DockingState()
+        for _ in range(26):state.update(scalar(.05), .02)
+        for _ in range(60):state.update(scalar(.05, roll_deg=roll, min_hfe_abs=1.2, min_kfe_abs=2.4, belly_clearance_m=.05,
+                                               belly_bottom_position=[.05, 0., .05]), .02)
+        return state.phase
+    assert held(11.) == "done" and held(13.) != "done"  # v6 (10 deg) refused the 11 deg crouch seen in stage_4/model_1000 trial 4

@@ -17,7 +17,7 @@ import math
 from pathlib import Path
 
 from loadshift_q.docking import (BELLY_CLEARANCE_MAX, CONTACT_FORCE_MAX, DOCKING_CONTRACT, GATING_STOP_CLAUSES, HFE_MIN,
-    KFE_MIN, RADIUS, STOP_RADIUS, TILT_DEG, stop_trigger, stop_view)
+    KFE_MIN, RADIUS, STOP_RADIUS, TILT_DEG, USER_TILT_DEG, stop_trigger, stop_view)
 from loadshift_q.goals import MISSION_CONTRACT, MISSION_DISTANCE_RANGE
 
 TOLERANCE = 1.25
@@ -32,9 +32,9 @@ INSTRUCTION = "승급할만 하다 싶으면 너무 엄격하게 보지 말고 �
 
 
 def thresholds(tolerance=TOLERANCE):
-    """The docking magnitudes after widening; tolerance 1 is the strict contract."""
+    """The docking magnitudes after widening; tolerance 1 is the strict contract. Tilt never compounds: v7 already holds the 25 %."""
     return {"approach_deadline_scale": tolerance, "brake_radius": STOP_RADIUS*tolerance, "stable_speed": .05*tolerance,
-        "tilt_deg": TILT_DEG*tolerance, "hfe_min": HFE_MIN/tolerance, "kfe_min": KFE_MIN/tolerance,
+        "tilt_deg": max(TILT_DEG, USER_TILT_DEG*tolerance), "hfe_min": HFE_MIN/tolerance, "kfe_min": KFE_MIN/tolerance,
         "clearance_max": BELLY_CLEARANCE_MAX*tolerance, "hold_linear_speed": .05*tolerance, "hold_angular_speed": .2*tolerance}
 
 

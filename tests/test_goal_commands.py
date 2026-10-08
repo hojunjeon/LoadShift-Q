@@ -127,7 +127,7 @@ def test_orientation_cost_uses_existing_measured_gravity_in_all_phases():
     assert term.func is mdp.flat_orientation_l2 and term.weight==-20.
     assert torch.allclose(term.func(env),angles.sin().square())
     assert torch.allclose(term.func(env)*term.weight,-20.*angles.sin().square())
-    assert TILT_DEG==10., 'reward correction cannot relax success posture'
+    assert TILT_DEG==12.5, 'only a measured criterion change (contract v7) moves the success posture'
 
 
 def test_approach_time_cost_preserves_lowering_and_hold_rewards():

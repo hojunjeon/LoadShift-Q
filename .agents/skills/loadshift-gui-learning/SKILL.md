@@ -65,6 +65,10 @@ Latest human correction2026-10-05: numeric and visual assessments are independen
 
 Latest direct human definition2026-10-05: body/belly inside the destination circle; at least3 individually contacting stationary feet may be outside. Use belly-near-ground-v4-body-stop-3d and docs/CONTRACT_BODY_STOP_20261005.md. This supersedes the v3 individual-foot circle requirement. Keep body7.5cm/3D motion/angular/tilt/before-fold/0.5s and near-ground1s hold. Individual foot-circle counts are diagnostics, not a stop prerequisite or reward. Preserve old failures and use both independent assessments/adjudication.9307 preserved-policy application/9308 startup are verified; success effect awaits fresh500.
 
+## Grounded criteria first (user 2026-10-08, overrides older wording)
+
+Never fail a mission on a threshold without a basis. When a mission fails, find the value that failed it and its source (user definition, measurement, or none). For a value without a basis: compute its distribution over video-judged formal missions and training records, take the mean as the first criterion, then move it only as far as the video stays natural and no fall, cargo loss or circle exit appears. Record value, statistics and video trials with `scripts/gate_calibration.py ground` and a new contract name; repair, apply and continue if training uses the value. Current bases and decisions: docs/CRITERIA_BASIS_20261008.md (contract v6 stop zone 0.12 m, touchdown diagnostic, legal contact in the docking context; v7 tilt 12.5 deg).
+
 ## Every-500n criterion calibration and stage-gate-v2 (2026-10-06, overrides older review wording)
 
 The manager is the agent the user assigns (Claude or Codex). AGENTS.md defines the role.
