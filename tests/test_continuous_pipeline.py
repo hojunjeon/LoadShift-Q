@@ -947,6 +947,28 @@ def test_r2_state_always_names_the_durable_checkpoint_and_a_hard_crash_recovers_
     assert final["lineage"]["rollback"]["lost_policy_updates"]==1 and final["rollback"]["kind"]=="crash-rollback"  # the heartbeat sees an applied correction at the top level
     assert read_json(folder/"state.json")["rollback"] is None and dead["rollback"] is None  # the crashed run itself applied none
 
+def test_autosave_bounds_the_loss_of_a_hard_crash_between_boundaries(workflow,tmp_path,monkeypatch):
+    monkeypatch.setattr(workflow,"AUTOSAVE_INTERVAL",3)
+    seen={}
+    def hook(n,trainer):
+        if n in (5,8):seen[n]=read_json(trainer.folder/"state.json")
+        if n==11:raise Crash("windows update restart")
+    trainer,folder,log=fake_trainer(workflow,tmp_path,Schedule(6,12),hook,name="runs/delivery/autosaved")
+    with pytest.raises(Crash):trainer.run()
+    autosave_3=(folder/"autosave_3.pt").resolve();autosave_9=(folder/"autosave_9.pt").resolve();model_6=(folder/"model_6"/"model_6.pt").resolve()
+    assert (seen[5]["checkpoint"],seen[5]["checkpoint_completed_updates"],seen[5]["restored_policy_count"])==(str(autosave_3),3,3)
+    assert (seen[8]["checkpoint"],seen[8]["checkpoint_completed_updates"])==(str(model_6),6)  # a boundary freeze is the durable file there, no autosave
+    assert sorted(p.name for p in folder.glob("autosave_*.pt"))==["autosave_9.pt"] and model_6.is_file()  # one autosave kept, frozen files untouched
+    saved=torch.load(autosave_9,weights_only=True);assert saved["iter"]==9 and saved["infos"]["completed_updates"]==9
+    dead=read_json(folder/"state.json")
+    assert (dead["status"],dead["completed_updates"],dead["checkpoint"],dead["checkpoint_completed_updates"],dead["restored_policy_count"])==("training",10,str(autosave_9),9,9)
+    teacher_file(workflow,tmp_path,monkeypatch);recovered=[];recording_train(workflow,monkeypatch,recovered)
+    run_cli(workflow,monkeypatch,"continue","--run",str(folder))
+    (args,)=recovered
+    rollback=args["rollback"]
+    assert (args["start_completed"],rollback["kind"],rollback["restored_policy_count"],rollback["lost_policy_updates"])==(10,"crash-rollback",9,1)
+    assert args["source"]==autosave_9  # one update lost instead of everything since the last boundary
+
 def test_a_state_without_a_durable_checkpoint_is_refused_with_guidance_not_a_traceback(workflow,tmp_path,monkeypatch,capsys):
     old=tmp_path/"runs/delivery/old";old.mkdir(parents=True)
     write_json(old/"state.json",{"status":"training","completed_updates":3,"level":0})  # written by code that never recorded the checkpoint

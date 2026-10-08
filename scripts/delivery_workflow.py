@@ -35,6 +35,9 @@ MISSION_STEPS=1200
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
 # rock triangles, 16 min of CPU generation) filled the 8 GB GPU and stalled stage 2 at update 3 on 2026-10-02.
 ROUGH_TILE_GRID=23
+# A durable policy+optimizer file every 50 completed updates. Boundaries (500n) and stop/repair saves alone let an OS restart or
+# power loss erase hundreds of updates (2026-10-07 app restart 256, 2026-10-08 Windows update 214).
+AUTOSAVE_INTERVAL=50
 # Worker processes that build a rough batch's tiles while the env starts (the learner itself keeps one core busy; leave a few for the OS
 # and the GUI). Measured 2026-10-03: one stage-2 tile takes ~180 ms, so 529 tiles cost ~95 s of each ~150 s rebuild on one core.
 # Terrain tile workers. LOADSHIFT_TILE_WORKERS lowers CPU load (quiet power mode); tiles depend only on their seeds, not on the count.
@@ -1401,6 +1404,19 @@ class Trainer:
         self.lost_offset=int((getattr(self.args,"rollback",None) or {}).get("lost_policy_updates",0))
         self.durable={"path":self.checkpoint,"raw_count":raw_count,"restored":max(0,(self.args.start_completed or 0)-self.lost_offset),"sha256":self.source_hash}
 
+    def autosave(self,completed):
+        """Make `completed` the durable recovery point between boundaries; older autosaves of this run are removed."""
+        if completed%AUTOSAVE_INTERVAL or self.schedule.smoke or self.schedule.scopes(completed):return None
+        path=self.folder/f"autosave_{completed}.pt";temporary=self.folder/f".autosave_{completed}.pt.tmp"
+        self.save_checkpoint(temporary,self.infos(completed))
+        replace(temporary,path)  # complete or absent, never half-written
+        self.set_durable(path,completed,digest(path));self.publish_state()
+        for older in self.folder.glob("autosave_*.pt"):
+            if older.name!=path.name:
+                try:older.unlink()
+                except OSError:pass  # an extra old autosave is harmless; the state names the current one
+        return path
+
     def set_durable(self,path,completed,sha):
         self.durable={"path":Path(path),"raw_count":completed,"restored":max(0,completed-self.lost_offset),"sha256":sha}
 
@@ -1645,6 +1661,7 @@ class Trainer:
                 stop=self.poll(self.completed,limit)
                 if stop:break
                 self.boundary(self.completed)
+                self.autosave(self.completed)
         except KeyboardInterrupt as exc:
             stop=(f"Interrupted/error: KeyboardInterrupt: {exc}","user");self.restore()
         except Exception as exc:
