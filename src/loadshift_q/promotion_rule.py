@@ -11,6 +11,8 @@ formal sweep as the deterministic, filmed check:
 2. Formal sweep (calibrated per-trial results, video included): no fall or cargo loss, >= 1 of the 2 current-stage
    missions, and >= FORMAL_POOLED_MIN of all missions.
 Practice episodes (0 m, near) never count. Integrity and calibration are checked before this rule.
+Training rows count only under an accepted docking contract and the current terrain contract (mixed_terrain.CONTRACT): the
+v4 terrain (2026-10-08) made every stage steeper and put obstacles on the route, so v3 successes do not prove v4 capability.
 """
 import json
 import math
@@ -29,15 +31,16 @@ CACHE = Path(__file__).resolve().parents[2]/"logs"/"operator"/"window-summaries"
 
 
 def _window_rows(path):
-    """Compact rows [stage, full, arrived, safety, contract] of one training window, cached by name, size and mtime."""
+    """Compact rows [stage, full, arrived, safety, docking contract, terrain contract] of one training window, cached by name, size and mtime."""
     path = Path(path); stat = path.stat()
-    cache = CACHE/f"{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"
+    cache = CACHE/f"t-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "t-": rows with the terrain contract
     if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
     rows = []
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")), safety, x.get("docking_contract")])
+        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")), safety, x.get("docking_contract"),
+                     x.get("terrain_contract")])
     CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
     return rows
 
@@ -73,19 +76,22 @@ def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
     return found
 
 
-def training_rates(execution, upto, stage, contracts):
+def training_rates(execution, upto, stage, contracts, terrains=None):
+    """Full-mission rates per stage; `terrains` (None: any) limits the rows to those terrain contracts."""
     rates = {}
     for path, share in lineage_windows(execution, upto):
         rows = _window_rows(path)
         for row in rows[int(len(rows)*(1-share)):]:
-            s, full, arrived, safety, contract = row
+            s, full, arrived, safety, contract, terrain = row
             if not full:continue
             if contract not in contracts:
                 rates.setdefault("excluded_contracts", {}).setdefault(contract, 0); rates["excluded_contracts"][contract] += 1; continue
+            if terrains is not None and terrain not in terrains:
+                rates.setdefault("excluded_terrains", {}).setdefault(terrain, 0); rates["excluded_terrains"][terrain] += 1; continue
             r = rates.setdefault(s, {"episodes": 0, "success": 0, "safety": 0})
             r["episodes"] += 1; r["success"] += arrived; r["safety"] += safety
     for key, r in rates.items():
-        if key == "excluded_contracts":continue
+        if key in ("excluded_contracts", "excluded_terrains"):continue
         r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]
     return rates
 
@@ -99,16 +105,21 @@ def accepted_contracts(criteria=None):
     return {criteria["contract"]}|{c for c, e in criteria.get("equivalent_contracts", {}).items() if e.get("gating_signature") == signature}
 
 
-def evaluate(report, calibration, base, contracts=None):
+def accepted_terrains():
+    from loadshift_q.mixed_terrain import CONTRACT
+    return {CONTRACT}
+
+
+def evaluate(report, calibration, base, contracts=None, terrains=None):
     """stage-gate-v2 result for one frozen 500n full sweep. `calibration` is gate_calibration.calibrate's output."""
-    stage = report["level"]+1; problems = []; contracts = contracts or accepted_contracts()
+    stage = report["level"]+1; problems = []; contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))
-    training = training_rates(freeze["run"], report["completed_updates"], stage, contracts)
+    training = training_rates(freeze["run"], report["completed_updates"], stage, contracts, terrains)
     current = training.get(stage, {"episodes": 0})
     if current["episodes"] < TRAIN_MIN_EPISODES:
-        excluded = training.get("excluded_contracts", {})
-        problems.append(f"training: {current['episodes']} current-stage full missions under an accepted contract < {TRAIN_MIN_EPISODES}"
-                        +(f" (excluded other contracts: {excluded})" if excluded else ""))
+        excluded = {**training.get("excluded_contracts", {}), **training.get("excluded_terrains", {})}
+        problems.append(f"training: {current['episodes']} current-stage full missions under an accepted contract and terrain < {TRAIN_MIN_EPISODES}"
+                        +(f" (excluded: {excluded})" if excluded else ""))
     else:
         if current["success_rate"] < TRAIN_SUCCESS_MIN:problems.append(f"training success {current['success_rate']:.3f} < {TRAIN_SUCCESS_MIN}")
         if current["safety_rate"] > TRAIN_SAFETY_MAX:problems.append(f"training safety failures {current['safety_rate']:.3f} > {TRAIN_SAFETY_MAX}")

@@ -4,11 +4,12 @@ import loadshift_q.promotion_rule as rule
 from loadshift_q.promotion_rule import evaluate, training_rates
 
 V5 = "belly-near-ground-v5-video-calibrated-stop"
+from loadshift_q.mixed_terrain import CONTRACT as TERRAIN
 
 
-def record(stage, kind, arrived, contract=V5, tilt=0., cargo=False):
+def record(stage, kind, arrived, contract=V5, tilt=0., cargo=False, terrain=TERRAIN):
     return dict(terrain_parameters=dict(stage=stage), training_sample_kind=kind, arrived=arrived, roll_deg=tilt, pitch_deg=0.,
-                cargo_lost=cargo, docking_contract=contract)
+                cargo_lost=cargo, docking_contract=contract, terrain_contract=terrain)
 
 
 def lineage(tmp_path, windows, source=None, name="run-b", level=None):
@@ -76,3 +77,16 @@ def test_a_hard_belly_touchdown_is_a_failed_mission_not_a_fall():
     assert formal_safety_failure(dict(fall=False, cargo_loss=False, max_tilt_deg=60., touchdown_speed=.2))
     assert formal_safety_failure(dict(fall=False, cargo_loss=True, max_tilt_deg=5.))
     assert not formal_safety_failure(dict(fall=False, cargo_loss=False, max_tilt_deg=30.))
+
+
+def test_only_the_current_terrain_counts_for_promotion(tmp_path, monkeypatch):
+    # v4 terrain (2026-10-08): steeper routes and obstacles on the route. Successes on the gentler v3 terrain prove nothing about v4.
+    monkeypatch.setattr(rule, "CACHE", tmp_path/"cache")
+    assert TERRAIN == "mixed-natural-initial-v4"
+    run = lineage(tmp_path, {(250, 500): [record(2, "full-mission", True, terrain="mixed-natural-initial-v3")]*1500
+                                          +[record(2, "full-mission", i % 2 == 0) for i in range(400)]})
+    rates = training_rates(run, 500, 2, {V5}, {TERRAIN})
+    assert rates[2]["episodes"] == 400 and rates["excluded_terrains"] == {"mixed-natural-initial-v3": 1500}
+    assert training_rates(run, 500, 2, {V5})[2]["episodes"] == 1900  # no terrain filter: every terrain
+    result = evaluate(*sweep(tmp_path, run, [True]*4), contracts={V5})
+    assert not result["passed"] and "excluded" in result["problems"][0]

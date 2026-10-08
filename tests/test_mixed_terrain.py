@@ -38,3 +38,36 @@ def test_composite_geometry_and_seed_contract():
     for bad in (0,10,True,1.5):
         with pytest.raises(ValueError):stage_parameters(bad)
     with pytest.raises(ValueError):build_scene(1,17,float('nan'))
+
+
+def test_v4_corner_routes_carry_the_stage_grade_and_obstacles():
+    """User 2026-10-08: the maps were too gentle. v3 corner routes measured 74 % of the stage grade and 2-11 cm of obstacle on the
+    route at stages 1-4 (40 tiles per stage). v4 routes carry the stage grade, and part of the stones and fragments lie on them."""
+    from loadshift_q.mixed_terrain import CONTRACT,ROUTE_SHARE,batch_tile_seeds,tile_route
+    assert CONTRACT=="mixed-natural-initial-v4"
+    for stage in (2,4,6):
+        grades=[]
+        for seed in batch_tile_seeds(100+stage,12):
+            r=tile_route(seed,8.)
+            meshes,origin,meta=build_scene(stage,seed,r['heading'],r['distance'],start_xy=r['start_xy'])
+            z=surface_heights(meshes[0].vertices,meshes[0].faces,np.array([r['start_xy'],r['goal_xy']]))
+            grades.append(math.degrees(math.atan(abs(z[1]-z[0])/r['distance'])))
+            for component in ("rocks","rubble"):
+                assert meta['route_obstacles'][component]>=.8*round(ROUTE_SHARE[component]*meta['parameters'][component])
+            assert meta['macro_gain']>1.
+        assert abs(np.mean(grades)-stage_parameters(stage)['macro_slope_deg'])<1.5, (stage,np.mean(grades))
+    _,_,legacy=build_scene(4,17,.2)  # short legacy/diagnostic routes keep the plain plane and the clustered stones
+    assert legacy['macro_gain']==1. and legacy['route_obstacles']=={"rocks":0,"rubble":0}
+
+
+def test_v4_ledges_stand_one_step_above_their_own_ground():
+    # v3 carried the previous ledge top over lower ground and stood level slabs 0.7-2.3 m above the route at stages 8-9.
+    from loadshift_q.mixed_terrain import batch_tile_seeds,tile_route
+    for stage in (8,9):
+        for seed in batch_tile_seeds(stage,10):
+            r=tile_route(seed,8.)
+            meshes,_,meta=build_scene(stage,seed,r['heading'],r['distance'],start_xy=r['start_xy'])
+            ledges=[q for q in meta['placements'] if q['component']=='ledges']
+            ground=surface_heights(meshes[0].vertices,meshes[0].faces,np.array([q['xy'] for q in ledges]))
+            # 5 cm: the generator samples its 0.2 m grid bilinearly, the mesh is triangulated (measured up to 2.4 cm apart).
+            assert all(q['top_m']-g<=meta['parameters']['step_height_m']+.05 for q,g in zip(ledges,ground))

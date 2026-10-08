@@ -7,8 +7,13 @@ import numpy as np
 import trimesh
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
 
-CONTRACT = "mixed-natural-initial-v3"
+CONTRACT = "mixed-natural-initial-v4"
 SPACING = .2
+SPAWN_BENCH = .65  # radius of the flat spawn disk (m)
+GOAL_HALF = .7     # half side of the flat goal square under the landing pad (m)
+# v4 (2026-10-08, user: "the maps are too gentle"): share of the stones and fragments laid across a corner route itself.
+# v3 kept them in clusters beside the route: 40 tiles per stage measured 2-11 cm of obstacle on the route at stages 1-4.
+ROUTE_SHARE = {"rocks": .3, "rubble": .4}
 COLORS = {"ground": (142,119,87,255), "rocks": (117,120,116,255),
           "rubble": (151,144,129,255), "ledges": (111,108,96,255)}
 
@@ -72,7 +77,13 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
     macro_angle=heading+rng.uniform(-math.pi/6,math.pi/6)
     macro_sign=1 if rng.random()<.5 else -1
     macro_direction=np.array([math.cos(macro_angle),math.sin(macro_angle)])
-    h += macro_sign*math.tan(math.radians(p['macro_slope_deg']))*((xy-center)@macro_direction)
+    # v4: the stage grade is the mean grade of a corner route itself. v3 routes measured 74 % of it (40 tiles per stage): the plane
+    # leans up to 30 deg off the route, and the flat spawn disk and goal square take ~1.4 m of the route. Corner routes steepen the
+    # plane by exactly those two factors. Short legacy and diagnostic routes keep the plain plane.
+    macro_gain=1.
+    if distance>=5.:
+        macro_gain=distance/(distance-SPAWN_BENCH-GOAL_HALF/np.abs(forward).max())/math.cos(macro_angle-heading)
+    h += macro_sign*macro_gain*math.tan(math.radians(p['macro_slope_deg']))*((xy-center)@macro_direction)
     without_landform=h.copy()
     uphill=macro_sign*macro_direction
     across=np.array([-uphill[1],uphill[0]])
@@ -87,11 +98,11 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
     sample_raw=lambda point:float(map_coordinates(raw,(np.asarray(point)/SPACING)[:,None],order=1,mode='nearest')[0])
     # Local slope envelopes preserve the large hillside and bound the transitions into benches.
     spawn_distance=np.linalg.norm(xy-spawn,axis=-1)
-    spawn_height=sample_raw(spawn+forward*.65)
-    goal_half=.7
+    spawn_height=sample_raw(spawn+forward*SPAWN_BENCH)
+    goal_half=GOAL_HALF
     goal_entry=goal-forward*(goal_half/np.abs(forward).max())
     goal_height=sample_raw(goal_entry)
-    spawn_mask=spawn_distance<=.65
+    spawn_mask=spawn_distance<=SPAWN_BENCH
     goal_mask=np.max(np.abs(xy-goal),axis=-1)<=goal_half
     spawn_distance=distance_transform_edt(~spawn_mask)*SPACING
     goal_distance=distance_transform_edt(~goal_mask)*SPACING
@@ -108,7 +119,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
         return map_coordinates(h,(points/SPACING).T,order=1,mode="nearest")
 
     def safe(point,radius):
-        return (np.linalg.norm(point-spawn)>.65+radius and
+        return (np.linalg.norm(point-spawn)>SPAWN_BENCH+radius and
                 np.max(np.abs(point-goal))>.55+radius and
                 (point-radius>.12).all() and (point+radius<7.88).all())
 
@@ -162,7 +173,6 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
     route_base=float(height([route_point])[0])
     slab(route_point,.6+.4*t,.16+.08*t,route_base+p["step_height_m"],route_base-.2,
          heading+math.pi/2,"ledges")
-    ledge_top=None
     ledge_direction=macro_sign*macro_direction
     for i in range(p["ledges"]-1):
         point=region_centers[3]+ledge_direction*(i-(p["ledges"]-1)/2)*(.35+.18*t)+side*rng.uniform(-.18,.18)
@@ -171,22 +181,28 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
             point=region_centers[3]+side*(.65+i*.42)
         if not safe(point,math.hypot(length,width)/2):continue
         base=float(height([point])[0]);step=p["step_height_m"]*rng.uniform(.75,1.)
-        ledge_top=(base if ledge_top is None else max(base,ledge_top))+step
-        slab(point,length,width,ledge_top,base-.2,macro_angle+math.pi/2+rng.uniform(-.3,.3),"ledges")
+        # v4: one step above its own ground. v3 carried the previous ledge top over lower ground (a fallback point or a gully),
+        # which stood level slabs 0.7-2.3 m above the route at stages 8-9.
+        slab(point,length,width,base+step,base-.2,macro_angle+math.pi/2+rng.uniform(-.3,.3),"ledges")
 
     # Stones and fragments are placed on the existing ground/bedrock, not floating over it.
     from loadshift_q.terrain_lookup import surface_heights
     bedrock=trimesh.util.concatenate(meshes)
-    occupied=[]
+    occupied=[];on_route={"rocks":0,"rubble":0}
     for component,target in (("rocks",p["rocks"]),("rubble",p["rubble"])):
-        placed=0
+        placed=0;route_target=round(ROUTE_SHARE[component]*target) if distance>=5. else 0;route_tries=0
         for attempt in range(target*80):
             if placed==target:break
-            if component=="rocks":
+            if component=="rocks":radius=rng.uniform(.085+.065*t,.16+.20*t)
+            else:radius=rng.uniform(.07+.04*t,.15+.11*t)
+            corridor=on_route[component]<route_target and route_tries<route_target*60
+            if corridor:
+                # Across the route between the spawn disk and the goal square, about one body width to either side.
+                route_tries+=1;point=spawn+forward*rng.uniform(.9,distance-.6)+side*rng.normal(0,.4)
+            elif component=="rocks":
                 c=region_centers[int(rng.integers(0,2))];point=c+rng.normal(0,1.35,2)
-                radius=rng.uniform(.085+.065*t,.16+.20*t)
             else:
-                point=region_centers[2]+rng.normal(0,1.1,2);radius=rng.uniform(.07+.04*t,.15+.11*t)
+                point=region_centers[2]+rng.normal(0,1.1,2)
             if not safe(point,radius):continue
             if any(np.linalg.norm(point-q)<(.8-.12*strength)*(radius+r) for q,r in occupied):continue
             base=float(surface_heights(bedrock.vertices,bedrock.faces,point[None,:],tile_size=(1.,1.))[0])
@@ -205,7 +221,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
             else:
                 slab(point,radius*2,radius*rng.uniform(.65,1.3),base+height_m,base-.08,
                      rng.uniform(0,2*math.pi),component)
-            occupied.append((point,radius));placed+=1
+            occupied.append((point,radius));placed+=1;on_route[component]+=corridor
         if placed<target:raise ValueError(f"Insufficient room for {component}: {placed}/{target}")
 
     assert all(counts[k]>0 for k in counts)
@@ -213,7 +229,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
                   region_area_percent={name:float((labels==i).mean()*100) for i,name in enumerate(("ground","rocks","rubble","ledges"))},
                   ground_height_range_m=[float(h.min()),float(h.max())],
                   ground_max_slope_deg=math.degrees(math.atan(float(np.hypot(*np.gradient(h,SPACING)).max()))),
-                  residual_max_slope_deg=residual_slope,macro_slope_deg=p['macro_slope_deg'],
+                  residual_max_slope_deg=residual_slope,macro_slope_deg=p['macro_slope_deg'],macro_gain=macro_gain,route_obstacles=on_route,
                   macro_heading=macro_angle,macro_sign=macro_sign,
                   mountain_landforms=dict(ridge_amplitude_m=1.5*strength,gully_depth_m=.65*strength),
                   actual_landform_signal_range_m=float(np.ptp(h-np.clip(without_landform,lower,upper))),
