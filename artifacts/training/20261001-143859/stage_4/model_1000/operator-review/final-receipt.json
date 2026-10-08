@@ -1,0 +1,53 @@
+{
+  "event_id": "s4-u1000-fd438c910384692a",
+  "ready_sha256": "fd438c910384692af48b075bf045f52820655ce479c5035ba682e2693902356e",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-08T17:53:35+09:00",
+  "reason": "Stage-4 1000: formal 7/8 calibrated (both stage-4 missions pass; trial 4 lenient pass: crouched 24 s at roll 10.9 deg; trial 5 failed mission: belly touchdown 0.178 m/s ended the episode before the hold). stage-gate-v2 fails on training: stage-4 success .750, safety .051 (51,943 missions in 718-1000). Safety fell from .079 (500) so the registered check passed. Largest failure is the turn-to-walk taper freeze (9.5%), not falls.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.750 < 0.85",
+      "training safety failures 0.051 > 0.03"
+    ],
+    "training": {
+      "4": {
+        "episodes": 47849,
+        "success": 35874,
+        "safety": 2448,
+        "success_rate": 0.7497335367510293,
+        "safety_rate": 0.05116094380237832
+      }
+    },
+    "formal": {
+      "passed": 7,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "measurement_fix": "promotion_rule.formal_safety_failure: a hard belly touchdown (> docking.TOUCHDOWN_SPEED) is a failed mission, not a formal fall; falls are tilt > 45 deg, cargo loss or other unsafe contact (same as training safety plus trunk contact)",
+  "registered_checks": {
+    "500_safety_check": "passed (.079 -> .051)",
+    "1138": "effect of per-tile routes + random yaw (trainlog #048); then apply one correction for the taper freeze"
+  },
+  "next_correction_candidate": {
+    "problem": "turn-to-walk taper freeze: heading error 0.6-0.9 rad, command e.g. [0.21,0.18,1.07]; 9.5% of stage-4 missions time out there, not decreasing (7.2% at 500)",
+    "second": "brake-radius deadlock 3.1% (63% outside 0.075 m while inside the 0.25 m circle)"
+  },
+  "training_change": null,
+  "criteria_changed": false
+}

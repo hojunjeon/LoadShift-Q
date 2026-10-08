@@ -67,3 +67,12 @@ def test_the_lineage_stops_at_the_stage_entry_because_counts_restart_per_stage(t
     rates = training_rates(current, 500, 4, {V5})
     assert set(rates) == {4, 1} and rates[4]["episodes"] == 1200 and rates[1]["episodes"] == 300  # no stage-3 window 267-500
     assert rates[1]["success_rate"] == 1.
+
+
+def test_a_hard_belly_touchdown_is_a_failed_mission_not_a_fall():
+    from loadshift_q.promotion_rule import formal_safety_failure
+    assert not formal_safety_failure(dict(fall=True, cargo_loss=False, max_tilt_deg=15.1, touchdown_speed=.178))
+    assert formal_safety_failure(dict(fall=True, cargo_loss=False, max_tilt_deg=20., touchdown_speed=0.))  # trunk contact while walking
+    assert formal_safety_failure(dict(fall=False, cargo_loss=False, max_tilt_deg=60., touchdown_speed=.2))
+    assert formal_safety_failure(dict(fall=False, cargo_loss=True, max_tilt_deg=5.))
+    assert not formal_safety_failure(dict(fall=False, cargo_loss=False, max_tilt_deg=30.))

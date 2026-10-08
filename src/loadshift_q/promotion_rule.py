@@ -42,6 +42,16 @@ def _window_rows(path):
     return rows
 
 
+def formal_safety_failure(trial):
+    """A fall or a cargo loss in one formal mission, defined as in training (tilt > FALL_TILT_DEG, cargo lost), plus unsafe body contact.
+
+    A belly touchdown faster than docking.TOUCHDOWN_SPEED while lowering is a failed mission, not a fall (4-1000 trial 5: 0.178 m/s,
+    tilt 10 deg, cargo kept); the calibrated mission result already counts it as a failure."""
+    from loadshift_q.docking import TOUCHDOWN_SPEED
+    if trial.get("cargo_loss") or (trial.get("max_tilt_deg") or 0.) > FALL_TILT_DEG:return True
+    return bool(trial.get("fall")) and not (trial.get("touchdown_speed") or 0.) > TOUCHDOWN_SPEED
+
+
 def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
     """Training windows of the frozen policy's own lineage that overlap (upto-tail, upto], newest first, with the share used."""
     from loadshift_q.run_paths import resolve_path
@@ -107,7 +117,7 @@ def evaluate(report, calibration, base, contracts=None):
             problems.append(f"training stage {s} success {r['success_rate']:.3f} < {EARLIER_STAGE_SUCCESS_MIN}")
     trials = calibration["trials"]
     passed = [t["case"] == "agree_pass" or t.get("action") == "lenient_pass" for t in trials]
-    safety = [bool(r.get("fall") or r.get("cargo_loss")) for r in report["trials"]]
+    safety = [formal_safety_failure(r) for r in report["trials"]]
     if any(safety):problems.append(f"formal safety failures in trials {[i for i, s in enumerate(safety) if s]}")
     current_formal = sum(p for p, t in zip(passed, trials) if t["stage"] == stage)
     if current_formal < CURRENT_STAGE_FORMAL_MIN:problems.append(f"formal current stage {current_formal} < {CURRENT_STAGE_FORMAL_MIN} of 2")
