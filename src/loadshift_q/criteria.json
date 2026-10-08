@@ -1,6 +1,6 @@
 {
   "schema": "loadshift-criteria-v1",
-  "contract": "belly-near-ground-v5-video-calibrated-stop",
+  "contract": "belly-near-ground-v6-grounded-stop",
   "rule": "Numeric pass + wrong motion on video: the numeric criterion is too loose, add or promote a clause. Video pass + numeric fail: the criterion is too strict, demote or relax the blocking clause. A clause becomes gating only with a video trial where the numeric gate passed and the motion was wrong. Only scripts/gate_calibration.py apply changes this file.",
   "equivalent_contracts": {
     "belly-near-ground-v2": {
@@ -11,9 +11,21 @@
   "stop_clauses": {
     "distance_in_brake_radius": {
       "status": "gating",
-      "owner": "user",
-      "meaning": "base within 7.5 cm of the destination centre",
-      "history": []
+      "owner": "agent",
+      "meaning": "base within 0.12 m (STOP_RADIUS) of the destination centre: user circle 0.25 m minus the largest measured lowering drift 0.127 m",
+      "history": [
+        {
+          "date": "2026-10-08",
+          "to": "gating",
+          "by": "Claude (manager)",
+          "evidence": "No recorded basis for 0.075 m; the user's definition is body and belly inside the 0.25 m circle (2026-10-05). Lowering drift over 39 v5 formal missions: median 0.04, p95 0.114, max 0.127 m. Stage-4 718-1000: 968 missions stuck before lowering inside 0.30 m, 49% at 0.075-0.12 m.",
+          "meaning": "base within 0.12 m (STOP_RADIUS) of the destination centre: user circle 0.25 m minus the largest measured lowering drift 0.127 m",
+          "video_trials": [
+            "stage_4/model_500 trial 0 (stood 7-8 cm from the centre on the pad for 30 s, never allowed to lower)",
+            "stage_4/model_1000 trial 5 (controlled lowering ended by a 0.178 m/s touchdown rule)"
+          ]
+        }
+      ]
     },
     "horizontal_speed": {
       "status": "gating",
@@ -147,6 +159,19 @@
       "contract": "belly-near-ground-v5-video-calibrated-stop",
       "applied_update": null,
       "evidence": "artifacts/verification/video-calibration-20261006/video-calibration.json"
+    },
+    {
+      "date": "2026-10-08",
+      "contract": "belly-near-ground-v6-grounded-stop",
+      "clause": "distance_in_brake_radius",
+      "meaning": "base within 0.12 m (STOP_RADIUS) of the destination centre: user circle 0.25 m minus the largest measured lowering drift 0.127 m",
+      "by": "Claude (manager)",
+      "evidence": "No recorded basis for 0.075 m; the user's definition is body and belly inside the 0.25 m circle (2026-10-05). Lowering drift over 39 v5 formal missions: median 0.04, p95 0.114, max 0.127 m. Stage-4 718-1000: 968 missions stuck before lowering inside 0.30 m, 49% at 0.075-0.12 m.",
+      "notes": [
+        "touchdown speed 0.15 m/s: no recorded basis; diagnostic only, it no longer fails a mission",
+        "legal belly contact: docking context (lowering phase, inside, folded, near ground, belly inside); low speed and tilt stay in the 1 s hold"
+      ],
+      "applied_update": null
     }
   ]
 }

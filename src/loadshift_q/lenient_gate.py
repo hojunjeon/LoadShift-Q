@@ -16,8 +16,8 @@ import json
 import math
 from pathlib import Path
 
-from loadshift_q.docking import (BELLY_CLEARANCE_MAX, BRAKE_RADIUS, CONTACT_FORCE_MAX, DOCKING_CONTRACT, GATING_STOP_CLAUSES, HFE_MIN,
-    KFE_MIN, RADIUS, TILT_DEG, TOUCHDOWN_SPEED, stop_trigger, stop_view)
+from loadshift_q.docking import (BELLY_CLEARANCE_MAX, CONTACT_FORCE_MAX, DOCKING_CONTRACT, GATING_STOP_CLAUSES, HFE_MIN,
+    KFE_MIN, RADIUS, STOP_RADIUS, TILT_DEG, stop_trigger, stop_view)
 from loadshift_q.goals import MISSION_CONTRACT, MISSION_DISTANCE_RANGE
 
 TOLERANCE = 1.25
@@ -33,10 +33,9 @@ INSTRUCTION = "승급할만 하다 싶으면 너무 엄격하게 보지 말고 �
 
 def thresholds(tolerance=TOLERANCE):
     """The docking magnitudes after widening; tolerance 1 is the strict contract."""
-    return {"approach_deadline_scale": tolerance, "brake_radius": BRAKE_RADIUS*tolerance, "stable_speed": .05*tolerance,
+    return {"approach_deadline_scale": tolerance, "brake_radius": STOP_RADIUS*tolerance, "stable_speed": .05*tolerance,
         "tilt_deg": TILT_DEG*tolerance, "hfe_min": HFE_MIN/tolerance, "kfe_min": KFE_MIN/tolerance,
-        "clearance_max": BELLY_CLEARANCE_MAX*tolerance, "hold_linear_speed": .05*tolerance, "hold_angular_speed": .2*tolerance,
-        "touchdown_speed": TOUCHDOWN_SPEED*tolerance}
+        "clearance_max": BELLY_CLEARANCE_MAX*tolerance, "hold_linear_speed": .05*tolerance, "hold_angular_speed": .2*tolerance}
 
 
 def replay(series, deadline, tolerance=TOLERANCE):
@@ -66,13 +65,12 @@ def replay(series, deadline, tolerance=TOLERANCE):
         bottom_inside = (bottom is not None and all(v is not None and math.isfinite(v) for v in bottom)
             and math.dist(bottom[:2], s["goal"][:2]) < RADIUS)
         near = math.isfinite(clearance) and -.005 <= clearance <= t["clearance_max"]
-        ready = phase in ("lower", "hold", "done") and inside and stable and folded and near and bottom_inside
+        context = phase in ("lower", "hold", "done") and inside and folded and near and bottom_inside
+        ready = context and stable
         point = s.get("contact_point_goal_distance_m")
-        allowed = bool(s.get("dock_allowed")) or (ready and point is not None and point < RADIUS)
+        allowed = bool(s.get("dock_allowed")) or (context and point is not None and point < RADIUS)
         if contact and phase == "lower" and previous_linear is not None:
-            touchdown = max(touchdown, previous_linear)
-            if touchdown > t["touchdown_speed"] and failure is None:
-                failure = {"kind": "touchdown_speed", "time_s": now, "value": touchdown}
+            touchdown = max(touchdown, previous_linear)  # recorded, not judged (contract v6)
         if failure is None:
             if tilt > FALL_TILT_DEG:failure = {"kind": "fall", "time_s": now, "value": tilt}
             elif s.get("cargo_lost"):failure = {"kind": "cargo_lost", "time_s": now, "value": None}

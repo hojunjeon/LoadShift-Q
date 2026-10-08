@@ -204,6 +204,24 @@ def gating_signature(criteria):
     return hashlib.sha256(",".join(gating).encode()).hexdigest()[:8]
 
 
+def ground_clause(clause, meaning, by, evidence, video_trials, contract, notes=(), path=CRITERIA_PATH, today=None):
+    """Re-base a gating clause's value on the user's definition and measurements, keeping its status. A new contract name marks
+    that earlier success rates are not comparable; the change records why and which video trials it rests on."""
+    path = Path(path); data = json.loads(path.read_text(encoding="utf-8"))
+    entry = data["stop_clauses"][clause]
+    if by != "user" and not video_trials:raise ValueError("A grounded change needs the video trials it rests on")
+    if contract == data["contract"]:raise ValueError("A changed value needs a new contract name")
+    today = today or datetime.date.today().isoformat()
+    entry["meaning"] = meaning; entry["owner"] = "agent" if by != "user" else "user"
+    entry["history"].append({"date": today, "to": entry["status"], "by": by, "evidence": evidence, "meaning": meaning, "video_trials": list(video_trials)})
+    data["contract"] = contract
+    data["changes"].append({"date": today, "contract": contract, "clause": clause, "meaning": meaning, "by": by, "evidence": evidence,
+        "notes": list(notes), "applied_update": None})
+    path.write_text(json.dumps(data, ensure_ascii=False, indent=2)+"\n", encoding="utf-8")
+    load_criteria(path)
+    return data
+
+
 def apply_change(clause, status, by, evidence, video_trials=None, path=CRITERIA_PATH, today=None):
     """The only writer of criteria.json. Promoting an agent clause to gating needs the video trials that justified it."""
     path = Path(path); data = json.loads(path.read_text(encoding="utf-8"))

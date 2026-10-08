@@ -18,7 +18,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT/"src"))
 from loadshift_q.docking import DOCKING_CONTRACT, load_criteria
-from loadshift_q.gate_calibration import apply_change, calibrate, rejudge, training_health
+from loadshift_q.gate_calibration import apply_change, calibrate, ground_clause, rejudge, training_health
 from loadshift_q.training_gate import read_json, verify_frozen_evidence, write_json
 
 
@@ -114,9 +114,16 @@ def main():
     a = sub.add_parser("apply")
     a.add_argument("--clause", required=True); a.add_argument("--status", required=True, choices=("gating", "diagnostic"))
     a.add_argument("--by", required=True); a.add_argument("--evidence", required=True); a.add_argument("--video-trials", nargs="*")
+    g = sub.add_parser("ground")
+    g.add_argument("--clause", required=True); g.add_argument("--meaning", required=True); g.add_argument("--by", required=True)
+    g.add_argument("--evidence", required=True); g.add_argument("--video-trials", nargs="+", required=True); g.add_argument("--contract", required=True)
+    g.add_argument("--note", action="append", default=[])
     args = parser.parse_args()
     if args.command == "sheets":sheets(args.evidence)
     elif args.command == "calibrate":run_calibration(args.evidence)
+    elif args.command == "ground":
+        data = ground_clause(args.clause, args.meaning, args.by, args.evidence, args.video_trials, args.contract, args.note)
+        print(json.dumps({"contract": data["contract"], "clause": data["stop_clauses"][args.clause]}, ensure_ascii=False, indent=1))
     else:
         data = apply_change(args.clause, args.status, args.by, args.evidence, args.video_trials)
         print(json.dumps({"contract": data["contract"], "gating": [n for n, c in data["stop_clauses"].items() if c["status"] == "gating"],

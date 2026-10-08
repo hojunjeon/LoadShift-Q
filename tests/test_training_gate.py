@@ -493,7 +493,8 @@ def test_near_ground_success_requires_supported_stop_and_gentle_fold():
     for _ in range(51):state.update(sample,.02)
     assert state.phase=="done" and not state.failed
     assert not DockingState().update(sample,.02)  # Belly flop has no supported-stop history.
-    for override in (dict(belly_contact_position=[1.,0.,0.]),dict(previous_linear_speed=1.),dict(cargo_lost=True),dict(min_kfe_abs=.8)):
+    # v6: a touchdown speed is recorded, not judged; a violent contact still fails through the contact force.
+    for override in (dict(belly_contact_position=[1.,0.,0.]),dict(belly_force_n=2000.),dict(cargo_lost=True),dict(min_kfe_abs=.8)):
         failed=DockingState(phase="lower")
         assert not failed.update({**sample,**override},.02) and failed.failed
     sample.update(body_contact=False,belly_force_n=0.,belly_contact_position=None)

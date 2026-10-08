@@ -10,7 +10,13 @@ RADIUS = .25
 # (pad half length .15), so only a stop well inside RADIUS keeps a gentle touch inside it. Phase entry and the walking
 # command stops further inside this radius to prevent boundary chatter. Tightening the stop does not relax any success clause.
 BRAKE_RADIUS = .075
+# The supported stop may happen anywhere in this zone (contract v6, 2026-10-08). User definition: body and belly inside the .25 m
+# circle. The largest base drift measured between lowering start and the hold was 12.7 cm (39 v5 formal missions), so a stop
+# within .25-.127 keeps the body in the circle. BRAKE_RADIUS above stays the walking command's target, not a pass/fail clause.
+STOP_RADIUS = .12
 TILT_DEG = 10.
+# Diagnostic only since contract v6: no basis was ever recorded for .15 m/s (initial guess, 9b47085). Cargo loss, tilt and
+# contact force still fail a mission; a touchdown speed alone no longer does.
 TOUCHDOWN_SPEED = .15
 CONTACT_FORCE_MAX = 1800.
 HFE_MIN = .85
@@ -23,7 +29,7 @@ CRITERIA_PATH = Path(__file__).with_name("criteria.json")
 # Every supported-stop clause that can be measured. criteria.json decides which ones gate the stop; the rest are diagnostics.
 # Each clause takes one sample view (floats or tensors) with tilt and the foot metrics merged in.
 STOP_CLAUSES = {
-    "distance_in_brake_radius": lambda s: s["distance"] < BRAKE_RADIUS,
+    "distance_in_brake_radius": lambda s: s["distance"] < STOP_RADIUS,
     "horizontal_speed": lambda s: s["speed"] < .05,
     "tilt": lambda s: s["tilt"] <= TILT_DEG,
     "three_feet_contact": lambda s: s["feet_supported"] >= 3,
@@ -134,7 +140,7 @@ class DockingState:
         stable = sample["speed"] < .05 and tilt <= TILT_DEG
         inside = sample["distance"] < RADIUS
         if self.phase in ("approach", "brake"):
-            self.phase = "brake" if sample["distance"] < BRAKE_RADIUS else "approach"
+            self.phase = "brake" if sample["distance"] < STOP_RADIUS else "approach"
             stopped=stop_trigger(stop_view(sample))
             self.stopped_s = self.stopped_s + dt if self.phase == "brake" and stopped else 0.
             if self.stopped_s >= .5:
@@ -150,11 +156,12 @@ class DockingState:
         bottom = sample.get("belly_bottom_position")
         bottom_inside = bottom is not None and all(math.isfinite(v) for v in bottom) and math.dist(bottom[:2], sample["goal"][:2]) < RADIUS
         near = math.isfinite(clearance) and -.005 <= clearance <= BELLY_CLEARANCE_MAX
-        ready = self.phase in ("lower", "hold", "done") and inside and stable and folded and near and bottom_inside
-        allowed = ready and sample.get("belly_contact_recent",contact) and recent_inside
+        # A belly contact is legal in the docking context; low speed and tilt belong to the user's 1 s hold, not to the touch.
+        context = self.phase in ("lower", "hold", "done") and inside and folded and near and bottom_inside
+        ready = context and stable
+        allowed = context and sample.get("belly_contact_recent",contact) and recent_inside
         if contact and self.phase == "lower":
-            self.touchdown_speed = max(self.touchdown_speed,sample["previous_linear_speed"])
-            self.failed |= self.touchdown_speed > TOUCHDOWN_SPEED
+            self.touchdown_speed = max(self.touchdown_speed,sample["previous_linear_speed"])  # recorded, not judged
         self.failed |= (tilt > 45 or sample["cargo_lost"] or sample["belly_force_n"] > CONTACT_FORCE_MAX
                         or (sample["body_contact"] and not allowed))
         if self.phase in ("lower", "hold", "done"):
@@ -185,7 +192,7 @@ class BatchedDockingState:
         import torch
         stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
         approach=self.phase<2
-        phase=torch.where(approach,torch.where(s['distance']<BRAKE_RADIUS,1,0),self.phase)
+        phase=torch.where(approach,torch.where(s['distance']<STOP_RADIUS,1,0),self.phase)
         stopped=torch.where(approach&(phase==1)&stop_trigger(s),self.stopped_s+dt,0.)
         qualified=torch.where(approach&(stopped>=.5),stopped,self.qualified_stop_s)
         phase=torch.where(approach&(stopped>=.5),2,phase)
@@ -197,10 +204,11 @@ class BatchedDockingState:
         bottom=s.get('belly_bottom_position',torch.full_like(s['point'],float('nan')))
         bottom_inside=torch.isfinite(bottom).all(-1)&(torch.linalg.vector_norm(bottom[:,:2]-s['goal'][:,:2],dim=-1)<RADIUS)
         near=torch.isfinite(clearance)&(clearance>=-.005)&(clearance<=BELLY_CLEARANCE_MAX)
-        ready=(phase>=2)&inside&stable&folded&near&bottom_inside
-        allowed=ready&s['recent']&recent_inside
-        touchdown=torch.where(contact&(phase==2),torch.maximum(self.touchdown_speed,s['previous_linear_speed']),self.touchdown_speed)
-        failed=self.failed|((contact&(phase==2))&(touchdown>TOUCHDOWN_SPEED))|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|(s['body_contact']&~allowed)
+        context=(phase>=2)&inside&folded&near&bottom_inside  # legal belly contact; the hold adds the user's low speed and tilt
+        ready=context&stable
+        allowed=context&s['recent']&recent_inside
+        touchdown=torch.where(contact&(phase==2),torch.maximum(self.touchdown_speed,s['previous_linear_speed']),self.touchdown_speed)  # recorded, not judged
+        failed=self.failed|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|(s['body_contact']&~allowed)
         holding=ready&(s['feet_supported']>=3)&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed
         held=torch.where(phase>=2,torch.where(holding,self.held_s+dt,0.),self.held_s)
         phase=torch.where(phase>=2,torch.where(held>=1.,4,torch.where(holding,3,2)),phase)
