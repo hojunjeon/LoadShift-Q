@@ -1,0 +1,57 @@
+{
+  "event_id": "s4-u1500-afd8c5fad0fc3795",
+  "ready_sha256": "afd8c5fad0fc37953cdf126b0a7c7e1de7e9bb6f15f8060fecba07b6714e9c19",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-08T23:44:39+09:00",
+  "reason": "Stage-4 1500 (first sweep on terrain v4): formal 6/8, video and numeric agree on every trial. Stages 1-3 pass 6/6. Both stage-4 missions fail on the known turn-to-walk taper freeze (heading error 0.65-0.73 rad, mixed command about [0.2-0.3, 0.2, 1.0-1.1]; trial 7 fully still for 37 s, trial 3 stepping in place 1.17 m from the goal). stage-gate-v2 fails: formal current stage 0/2, training success .743, safety .156 on v4 rows. The v4 training window is only 34 updates (21.8 s per world), shorter than every approach deadline, so it is censored: no timeouts, falls over-represented. Same-phase TensorBoard comparison puts v4 falls at about 1.5x v3 (estimate).",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.743 < 0.85",
+      "training safety failures 0.156 > 0.03",
+      "formal current stage 0 < 1 of 2"
+    ],
+    "training": {
+      "4": {
+        "episodes": 4192,
+        "success": 3116,
+        "safety": 654,
+        "success_rate": 0.7433206106870229,
+        "safety_rate": 0.15601145038167938
+      },
+      "excluded_terrains": {
+        "mixed-natural-initial-v3": 53534
+      }
+    },
+    "formal": {
+      "passed": 6,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "safety_assessment": "v4 terrain (user-directed at 1466) raised falls; the 1500 rate is censored. Keep v4. Not a policy collapse: mission success in the same restart phase is .89 (v4) vs .95 (v3).",
+  "registered_checks": {
+    "1700": "TensorBoard Episode_Termination/base_contact mean over 1650-1700 vs the v3 steady state (1214 run, last 50 updates). If 2x v3 or more, soften v4 for stage 4 (ramp the on-route obstacle share) instead of rolling the user's terrain back. Then apply one command correction for the taper freeze, measured against the v4 baseline.",
+    "2000": "stage-4 v4 training window 1750-2000 (uncensored): safety .08 or less and falling; taper-freeze share after the command correction."
+  },
+  "next_correction_candidate": {
+    "problem": "turn-to-walk taper freeze (heading 0.6-0.9 rad, mixed command): 8.4% of stage-4 missions in 1214-1466 and both formal stage-4 failures at 1500",
+    "constraint": "an earlier taper turn cost was rolled back for safety (stage 2, 11000); prefer a command-side change"
+  },
+  "training_change": null,
+  "criteria_changed": false
+}

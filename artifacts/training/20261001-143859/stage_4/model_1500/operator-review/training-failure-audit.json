@@ -1,0 +1,55 @@
+{
+  "windows": {
+    "v3 1214-1466 (contract v7, terrain v3)": {
+      "stage4_full_missions": 34202,
+      "arrived": 0.768,
+      "fall_or_cargo": 0.04,
+      "body_contact_no_fall": 0.025,
+      "timeout_taper_heading_0.5-1.0": 0.084,
+      "timeout_walking_heading_lt_0.5": 0.043,
+      "timeout_inside_circle": 0.026,
+      "timeout_turn_heading_gt_1.0": 0.014
+    },
+    "v4 1466-1500 (contract v7, terrain v4)": {
+      "stage4_full_missions": 4192,
+      "arrived": 0.743,
+      "fall_or_cargo": 0.156,
+      "body_contact_no_fall": 0.101,
+      "timeouts": 0.0
+    }
+  },
+  "censoring": "The v4 window is 34 updates x 32 steps = 21.8 s of simulated time per world, shorter than every approach deadline (30 s or more). No timeout can appear and early-ending falls are over-represented, so the 0.156 safety rate over-estimates v4 safety.",
+  "same_phase_comparison_tensorboard": {
+    "metric": "Episode_Termination/base_contact, updates after a fresh-batch restart",
+    "v3_1214": {
+      "u1-10": 0.0115,
+      "u11-20": 0.0326,
+      "u21-30": 0.0412,
+      "u31-38": 0.0444
+    },
+    "v3_1082": {
+      "u1-10": 0.01,
+      "u11-20": 0.0274,
+      "u21-30": 0.0375,
+      "u31-38": 0.0426
+    },
+    "v4_1466": {
+      "u1-10": 0.0181,
+      "u11-20": 0.0518,
+      "u21-30": 0.0636,
+      "u31-38": 0.0353
+    },
+    "reading": "v4 about 1.5x v3 in the same phase (estimate), not 3.9x"
+  },
+  "falls_v4": {
+    "phase": "all approach",
+    "roll_dominant_share": 0.65,
+    "progress_quintiles": [
+      242,
+      105,
+      62,
+      111,
+      76
+    ]
+  }
+}
