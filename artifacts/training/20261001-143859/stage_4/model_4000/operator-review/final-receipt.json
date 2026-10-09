@@ -1,0 +1,69 @@
+{
+  "event_id": "s4-u4000-5d4e75c496c489f6",
+  "ready_sha256": "5d4e75c496c489f66f8a897ee6aad20f1eba61b672d54aa56d2d5673ad5d441a",
+  "status": "complete",
+  "decision": "promote",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-10T04:09:39+09:00",
+  "reason": "4000, perceptive 300-input policy 622 updates after the 3378 upgrade. stage-gate-v2 passed: stage-4 training tail 3750-4000 success .905 over 33,661 missions, safety .024; stage 3 .983. Formal 7/8 with no fall or cargo loss; both stage-4 missions arrived (one walked a rocky 6.79 m climb at 1.15x the command). Trial 5 (stage 2) failed the grounded posture clause: roll 12.9 deg for 36 s on a flat goal pad (0.0 deg), beyond 12.5 deg (user 10 deg + approved 25 %); the video cannot confirm that clause, the measurement is valid, no goal change proposed.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": true,
+    "problems": [],
+    "training": {
+      "4": {
+        "episodes": 33661,
+        "success": 30453,
+        "safety": 817,
+        "success_rate": 0.9046968301595318,
+        "safety_rate": 0.024271412019844923
+      },
+      "3": {
+        "episodes": 30362,
+        "success": 29860,
+        "safety": 190,
+        "success_rate": 0.983466174823793,
+        "safety_rate": 0.006257822277847309
+      }
+    },
+    "layouts": [
+      "perceptive-300-v1"
+    ],
+    "formal": {
+      "passed": 7,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "gate_state": "accepted_stage_gate_v2",
+  "perception_check_3378": {
+    "registered": "at 4378 vs 3000-3378: success >= .78, active stall <= .07, falls <= .043, formal approach <= 1.3x command",
+    "result_at_4000_on_stage4_rows": "3500-4000: success .866 (tail .905), active stall .054, falls .027 -> met; formal approach 1.15-2.55x -> not met",
+    "reading": "effective for stalls, success and falls; the progress cap has not removed exam overspeed. The promotion ends stage-4 training, so the registered 4378 check is replaced by this one; overspeed is watched on stage 5"
+  },
+  "registered_next": {
+    "posture_creep": "docking_progress charges tilt only above 12.5 deg; the deterministic lowered roll crept 7-9 deg (1000) -> 11-13 deg (4000) on flat pads. Candidate: a level-posture term inside the band. Decide with stage-5 evidence (exam rolls and in-circle tilt failures)",
+    "edge_falls": "share of falls with a foot beyond the tile edge (.20 -> .26 of a smaller fall count)",
+    "overspeed": "formal approach ratio"
+  },
+  "promotion": {
+    "request": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s4-u3378-1791545334041322500\\promotion-request.json",
+    "handoff": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\continue-s4-u3378-1791545334041322500\\stage-handoff.json",
+    "resume_run": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\runtime\\stage-5-1791572583724719800",
+    "promoted_checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\20261001-143859\\stage_4\\model_4000\\model_4000.pt"
+  },
+  "power_mode": "저소음모드 (OS mode mismatch: GPU limit 45 W)",
+  "criteria_changed": false,
+  "training_change": null
+}
