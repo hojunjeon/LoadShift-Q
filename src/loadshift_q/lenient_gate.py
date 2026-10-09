@@ -111,7 +111,7 @@ def reproduces(record, strict):
 def lenient_gate(report, review, base, strict, tolerance=TOLERANCE):
     """Promotion gate for one reviewed 500n full sweep under the user's leniency; `strict` is review_gate's own result."""
     from loadshift_q.mission_speed import approach_deadline
-    from loadshift_q.training_gate import FULL_SWEEP, SCHEMA, SWEEP_INTERVAL, _resolve, digest, exam_schedule, locate_checkpoint
+    from loadshift_q.training_gate import FULL_SWEEP, SCHEMAS, SWEEP_INTERVAL, _resolve, digest, exam_schedule, locate_checkpoint
     base = Path(base); problems = []
     if not strict.get("evidence_verified"):problems.append(f"evidence not verified: {strict.get('evidence_reason')}")
     if not strict.get("checkpoint_intact"):problems.append("frozen checkpoint missing or changed")
@@ -122,7 +122,7 @@ def lenient_gate(report, review, base, strict, tolerance=TOLERANCE):
     if review.get("verdict") != "pass" or not review.get("reviewer") or not review.get("evidence"):problems.append("review verdict is not pass")
     leniency = review.get("leniency") or {}
     if leniency.get("authorized_by") != "user" or leniency.get("tolerance") != tolerance:problems.append("review records no user leniency authorization")
-    if report.get("schema") != SCHEMA or report.get("baseline") or report.get("smoke") or report.get("manual_promotion_exam"):problems.append("not a production sweep")
+    if report.get("schema") not in SCHEMAS or report.get("baseline") or report.get("smoke") or report.get("manual_promotion_exam"):problems.append("not a production sweep")  # legacy-schema sweeps stay reviewable
     if report.get("evidence_scope") != FULL_SWEEP or report.get("gate_scope") != FULL_SWEEP or not report.get("freeze_sha256"):problems.append("not a 500n full sweep")
     count, level = report.get("completed_updates"), report.get("level")
     if not isinstance(count, int) or isinstance(count, bool) or count <= 0 or count % SWEEP_INTERVAL:problems.append("count is not a 500 boundary")
@@ -168,7 +168,7 @@ def lenient_gate(report, review, base, strict, tolerance=TOLERANCE):
     if passed:
         import torch
         infos = torch.load(locate_checkpoint(report, base), map_location="cpu", weights_only=True).get("infos") or {}
-        if not (infos.get("schema") == SCHEMA and infos.get("completed_updates") == report["completed_updates"] and infos.get("level") == report["level"]):
+        if not (infos.get("schema") in SCHEMAS and infos.get("completed_updates") == report["completed_updates"] and infos.get("level") == report["level"]):
             problems.append("checkpoint infos do not match the report"); passed = False
     return {**strict, "passed": passed, "gate_mode": "user-lenient", "strict_passed": strict.get("passed"), "tolerance": tolerance,
         "thresholds": thresholds(tolerance), "never_widened": ["full mission distance", ".25 m arrival circle", ">=3 supported feet", ".5 s stop", "1 s hold",

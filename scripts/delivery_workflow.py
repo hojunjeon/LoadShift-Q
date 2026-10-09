@@ -24,12 +24,13 @@ from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CU
     scan_evidence,promotion_request,descends,stage_handoff,stage_entry,replace,stamp,jsonable,gate_assessment,
     human_stop,stamp_user_stop,unlock_level,curriculum_with_pending,curriculum_committed,same_stage_descendants,newest_same_stage_run,lineage_runs,pending_evidence,
     combined_latest,run_has_progress,handoff_consumer,mark_consumed,session_name)
+from loadshift_q.training_gate import LEGACY_SCHEMA,SCHEMAS,OBSERVATION_LAYOUT,LEGACY_LAYOUT,ACTOR_INPUTS,LEGACY_ACTOR_INPUTS,expand_policy_inputs
 
 PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/IsaacLab/PretrainedCheckpoints/rsl_rl/Isaac-Velocity-Flat-Anymal-C-v0/checkpoint.pt"
 _shared_visualizer=None
 PROFILE=ROOT/"configs/gui_learning.json"
 CODE_FILES=("scripts/delivery_workflow.py","src/loadshift_q/isaac/delivery.py","src/loadshift_q/docking.py","src/loadshift_q/training_gate.py","scripts/build_asset.py",
-    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/terrain_visual.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/isolated_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py")
+    "src/loadshift_q/terrain_lookup.py","src/loadshift_q/terrain_visual.py","src/loadshift_q/mixed_terrain.py","src/loadshift_q/isolated_terrain.py","src/loadshift_q/review_events.py","scripts/live_viewer.py","src/loadshift_q/mission_speed.py","src/loadshift_q/glass_visual.py","src/loadshift_q/goals.py","src/loadshift_q/runtime_pacing.py","src/loadshift_q/run_paths.py","src/loadshift_q/telemetry.py","src/loadshift_q/height_map.py")
 MISSION_STEPS=1200
 # A rough training batch shares at most 23x23 sub-terrains (~15 worlds per tile at 8192). Separate Newton worlds never collide, the
 # batch already shares one spawn yaw and goal heading, and every rebuild draws fresh tiles. One tile per world (8281 tiles, ~18.5M
@@ -52,6 +53,17 @@ def speed_ok(snapshot):
 
 def unlocked_level():
     return unlock_level(read_json(ROOT/"runs/delivery/curriculum-state.json"))
+
+def perceptive(args,baseline=False):
+    """Whether a world uses the 300-input perceptive layout. The training modes ask for it (args.perception, set in _main), evaluation follows
+    each checkpoint's schema, and the unloaded gait baseline and every caller that does not say so keep the legacy layout."""
+    return not baseline and bool(getattr(args,"perception",False))
+
+def saved_schema(path):
+    """The schema recorded in a checkpoint's infos, or None when the file is not a readable checkpoint."""
+    import torch
+    try:return (torch.load(path,map_location="cpu",weights_only=True).get("infos") or {}).get("schema")
+    except Exception:return None
 
 _PROVENANCE=None
 
@@ -198,6 +210,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     from loadshift_q.isaac.delivery import DeliveryCfg
     from isaaclab_visualizers.newton import NewtonGLVisualizerCfg
     cfg=DeliveryCfg()
+    cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)
     # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It
     # behaves like an evidence world (no replay stage, no 25 % near-goal sample, no deferral) but is shown, not recorded.
     preview=bool(getattr(args,"preview",False))
@@ -603,6 +616,9 @@ class EpisodeEnv:
         self.wrapped=RslRlVecEnvWrapper(self.env)
         self.env.last_episode=None
         terrain_hash="flat-plane"
+        if cfg.perception:
+            if not hasattr(self.env,"set_height_grid"):raise RuntimeError("DeliveryEnv.set_height_grid is missing; the perceptive layout is not integrated")
+            self.env.set_height_grid(None)  # a flat plane has no grid; a generated terrain gets its own below
         if cfg.scene.terrain.terrain_generator:
             import numpy as np
             from pxr import UsdGeom
@@ -611,6 +627,11 @@ class EpisodeEnv:
             faces=np.asarray(mesh.GetFaceVertexIndicesAttr().Get(),dtype=np.int32)
             self.terrain_vertices=vertices;self.terrain_faces=faces.reshape(-1,3)
             terrain_hash=hashlib.sha256(vertices.tobytes()+faces.tobytes()).hexdigest()
+            if cfg.perception:
+                # The grid of this env's mesh, from the same arrays the goal ground is measured on, on the env device. Every rebuilt batch is a new env and gets
+                # its own; the Warp mesh is gone when this returns.
+                from loadshift_q.height_map import build_height_grid
+                self.env.set_height_grid(build_height_grid(vertices,faces.reshape(-1,3),device=self.env.device))
             self.place_goals(vertices,faces.reshape(-1,3))
             if shows and _shared_visualizer is not None and hasattr(cfg,'mission_layout'):
                 from loadshift_q.terrain_visual import attach_terrain
@@ -618,9 +639,12 @@ class EpisodeEnv:
                 starts=self.env.route_start_xy.cpu().numpy() if getattr(self.env,"route_start_xy",None) is not None else cfg.mission_layout['start_xy']
                 self.terrain_view=attach_terrain(_shared_visualizer._viewer,vertices,faces.reshape(-1,3),colors,
                     self.env.scene.env_origins.cpu().numpy(),starts)
+        # The wrapper's initial reset ran before the grid and the goal ground existed: the first policy step must already see the terrain.
+        if cfg.perception:self.env.obs_buf=self.env.observation_manager.compute()
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
-            "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading}
+            "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading,
+            "observation_layout":OBSERVATION_LAYOUT if cfg.perception else LEGACY_LAYOUT}  # every terminal row carries it; the promotion rule counts one layout
         if family=="mixed":
             from loadshift_q.mixed_terrain import CONTRACT,prefetch_stats,stage_parameters
             self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
@@ -893,6 +917,22 @@ class EpisodeEnv:
             context.__exit__(None,None,None)
             release_view_caches()
 
+class TeacherView:
+    """The official teacher takes the first LEGACY_ACTOR_INPUTS columns of the policy observation. This one-world view of the env sizes its 49-input
+    network and its buffers, so the teacher's runner does not allocate a second 12288-world rollout storage (it would be 472 MB at 300 inputs)."""
+    def __init__(self,env,width):
+        self.env=env;self.width=width;self.num_envs=1;self.num_actions=getattr(env,"num_actions",12)
+        self.device=getattr(env,"device","cpu");self.cfg=getattr(env,"cfg",None);self.unwrapped=getattr(env,"unwrapped",env)
+
+    def get_observations(self):
+        from tensordict import TensorDict
+        return TensorDict({key:value[:1,:self.width] for key,value in self.env.get_observations().items()},batch_size=[1])
+
+def teacher_policy(policy,width=LEGACY_ACTOR_INPUTS):
+    """The inference policy of a `width`-input network applied to the first `width` columns of a wider observation."""
+    from tensordict import TensorDict
+    return lambda obs:policy(TensorDict({"policy":obs["policy"][:,:width]},batch_size=[len(obs["policy"])]))
+
 def runner_for(env,folder=None,learning_rate=3.e-4):
     from rsl_rl.runners import OnPolicyRunner
     from loadshift_q.isaac.rsl_rl_cfg import LoadShiftQPPORunnerCfg
@@ -909,17 +949,32 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     cfg=handle_deprecated_rsl_rl_cfg(cfg,version("rsl-rl-lib")).to_dict()
     return OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)
 
-def load_policy(runner,path,pretrained=False):
+def load_policy(runner,path,pretrained=False,upgrade=False):
+    """Load a policy into the runner's network, whose input width (49 or 300) is the env's observation layout.
+
+    The official teacher is padded to that width with zero input columns. A perceptive checkpoint loads with strict shapes into the 300-input network, a
+    legacy one into the 49-input network (replaying and evaluating a frozen legacy policy), or, with upgrade (the one-time --perception-upgrade),
+    into the 300-input network through expand_policy_inputs: same outputs, zero columns for the new inputs, optimizer moments padded to match."""
     import torch
     path=resolve_path(path)
     saved=torch.load(path,map_location=runner.device,weights_only=True)
+    width=runner.alg.get_policy().obs_dim
     if pretrained:
-        saved=convert_legacy_flat(saved,docking=runner.env.unwrapped.cfg.docking_required)
+        saved=convert_legacy_flat(saved,docking=runner.env.unwrapped.cfg.docking_required,inputs=width)
         runner.alg.load(saved,{"actor":True,"critic":True,"iteration":False},strict=True)
         runner.current_learning_iteration=0
-    else:
-        if saved.get("infos",{}).get("schema")!=SCHEMA:raise ValueError("Delivery checkpoint schema mismatch")
-        runner.load(str(path),map_location=runner.device)
+        return saved
+    schema=(saved.get("infos") or {}).get("schema")
+    if schema not in SCHEMAS:raise ValueError("Delivery checkpoint schema mismatch")
+    if schema==LEGACY_SCHEMA and width==ACTOR_INPUTS:
+        if not upgrade:raise ValueError(f"The checkpoint is a legacy {LEGACY_ACTOR_INPUTS}-input policy and this env gives the policy {width} inputs: migrate it once with "
+            "--perception-upgrade (continue/correct), or evaluate it with perception off")
+        saved=expand_policy_inputs(saved)
+        runner.alg.load(saved,None,True)
+        runner.current_learning_iteration=saved["iter"]
+        return saved
+    if (schema==SCHEMA)!=(width==ACTOR_INPUTS):raise ValueError(f"Delivery checkpoint schema {schema} does not fit an env whose policy takes {width} inputs")
+    runner.load(str(path),map_location=runner.device)
     return saved
 
 def approach_line(state):
@@ -1031,7 +1086,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         np.savez_compressed(data_path,actor_observation=np.asarray(teacher_obs,dtype=np.float32),
             raw_policy_action=np.asarray(teacher_actions,dtype=np.float32),applied_normalized_action=np.asarray(teacher_applied,dtype=np.float32),
             measured_time_s=np.asarray([r['time_s'] for r in rows],dtype=np.float64))
-        write_json(trial/"teacher-trajectory.json",dict(schema="actor49-action12-trajectory-v1",checkpoint_sha256=digest(checkpoint),
+        write_json(trial/"teacher-trajectory.json",dict(schema=f"actor{teacher_obs[0].shape[0]}-action12-trajectory-v1",checkpoint_sha256=digest(checkpoint),
             samples=len(teacher_obs),actor_observation_dim=int(teacher_obs[0].shape[0]),action_dim=int(teacher_actions[0].shape[0]),
             control_dt=.02,actor_observation_normalization=False,deterministic_policy=True,mission_distance=record["mission_distance"],
             passed_numeric_contract=record["success"],visual_review="pending",dataset=data_path.name,dataset_sha256=digest(data_path)))
@@ -1070,6 +1125,9 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
     checkpoint=resolve_path(checkpoint);folder=resolve_path(folder);schedule=getattr(args,"schedule",None) or Schedule()
     infos=torch.load(checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
     if completed is None:completed=0 if baseline or pretrained else stage_counter(infos)["stage_updates"]
+    # A perceptive checkpoint is exam-ed in the 300-input world, with the grid of the exam terrain exactly as training builds it; a frozen legacy policy
+    # and the official teacher keep the 49 (48) inputs they were trained on.
+    perception=not (baseline or pretrained) and infos.get("schema")==SCHEMA
     sha=digest(checkpoint);freeze_sha=None
     if freeze_path is not None:
         freeze=read_json(freeze_path) or {}
@@ -1085,11 +1143,11 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         try:
             for index,(round_index,level) in enumerate(missions):
                 if abort is not None and abort():raise KeyboardInterrupt("Stop requested during evidence generation")
-                local=argparse.Namespace(**vars(args));local.seed=seeds[index];local.level=level;local.episode_start=0
+                local=argparse.Namespace(**vars(args));local.seed=seeds[index];local.level=level;local.episode_start=0;local.perception=perception
                 local.display_phase=(f"diagnostic {args.distance:g}m, source policy {completed}; not training" if getattr(args,"diagnostic_distance",None) is not None else f"boundary video: {kind} frozen {completed}; rollout paused");local.display_completed=completed
                 trials.append(run_trial(local,partial/f"trial-{index}",checkpoint,pretrained,baseline,round_index,abort))
         finally:release_recording_window()
-        report=jsonable({"schema":SCHEMA,"pipeline":PIPELINE,"evidence_scope":kind,
+        report=jsonable({"schema":SCHEMA,"pipeline":PIPELINE,"observation_layout":OBSERVATION_LAYOUT if perception else LEGACY_LAYOUT,"evidence_scope":kind,
             "gate_scope":"manual-full-sweep" if getattr(args,"manual_promotion_exam",False) else gate_scope(schedule,scope,completed,frozen=freeze_path is not None,baseline=baseline),
             "manual_promotion_exam":bool(getattr(args,"manual_promotion_exam",False)),
             "diagnostic_distance_m":getattr(args,"diagnostic_distance",None),
@@ -1156,7 +1214,8 @@ class Trainer:
         self.startup_evidence()
         self.env=EpisodeEnv(args,self.folder)
         self.write_manifest()
-        self.runner=runner_for(self.env,self.folder,args.learning_rate);loaded=load_policy(self.runner,self.checkpoint,self.pretrained)
+        upgrade=(getattr(args,"migration",None) or {}).get("kind")=="perception-upgrade"  # only a legacy source needs it; a perceptive one loads strictly
+        self.runner=runner_for(self.env,self.folder,args.learning_rate);loaded=load_policy(self.runner,self.checkpoint,self.pretrained,**({"upgrade":True} if upgrade else {}))
         if not self.pretrained:
             def tensor_fingerprint(value):
                 import hashlib
@@ -1174,9 +1233,9 @@ class Trainer:
             if not all(checks.values()):raise ValueError('Continuation did not preserve policy/critic/optimizer exactly')
             write_json(self.folder/'startup-preservation.json',dict(source_checkpoint=str(self.checkpoint),source_sha256=self.source_hash,
                 exact_tensor_and_optimizer_checks=checks,start_completed_updates=args.start_completed,master_seed=args.seed,next_episode=args.episode_start,
-                actor_observation_dim=49,headless=not bool(args.gui),learning_strategy=getattr(args,'learning_strategy',None)))
-        teacher=runner_for(self.env);load_policy(teacher,ROOT/"assets/pretrained/anymal-c-flat-official.pt",True)
-        teacher.alg.eval_mode();self.env.teacher=teacher.get_inference_policy(self.env.device)
+                actor_observation_dim=ACTOR_INPUTS,headless=not bool(args.gui),learning_strategy=getattr(args,'learning_strategy',None)))
+        teacher=runner_for(TeacherView(self.env,LEGACY_ACTOR_INPUTS));load_policy(teacher,ROOT/"assets/pretrained/anymal-c-flat-official.pt",True)
+        teacher.alg.eval_mode();self.env.teacher=teacher_policy(teacher.get_inference_policy(self.env.device))
         if self.pretrained:
             with torch.no_grad():self.runner.alg.actor.distribution.std_param.fill_(.15)
         if args.start_completed is not None:
@@ -1220,7 +1279,7 @@ class Trainer:
                 CURRENT_STAGE:"two fresh-seed full-route missions of this stage at every stage-local interval",
                 FULL_SWEEP:"stages 1..current twice, same frozen checkpoint, at every sweep interval; promotion-eligible only after human-agent review"},
             "rough_terrain":"whole-batch collision-mesh rebuild at each rough reset; throughput ceiling UNVERIFIED and unmeasured",
-            "actor_observations":"48 legacy flat inputs + dock phase, simulator base velocity; B0 transfer, not sensor-only Proposed",
+            "actor_observations":f"{ACTOR_INPUTS} inputs ({OBSERVATION_LAYOUT}): 49 legacy inputs + goal_relative 4 + noisy height_scan 247 (sensor-like), simulator base velocity",
             "code_sha256":fixed["code"],"code_sha256_meaning":"hashed once at process start, before the lazily imported modules loaded; later disk edits are code_drift"})
 
     def update(self):
@@ -1552,6 +1611,8 @@ class Trainer:
         checkpoint=certified_checkpoint(promotion)
         if not checkpoint.is_file() or digest(checkpoint)!=cert.get("checkpoint_sha256"):return "certified checkpoint missing or changed"
         if not isinstance(cert.get("stage_updates"),int) or cert["stage_updates"]>self.completed:return "certified count is ahead of this run"
+        schema=saved_schema(checkpoint)  # a certificate of the legacy 49-input layout does not promote a perceptive policy
+        if schema is not None and schema!=SCHEMA:return "certified policy has another observation layout than this run's policy"
         return None
 
     def promotion_reason(self,request):
@@ -1696,7 +1757,7 @@ def review_gate(report,review,base):
         if passed:
             import torch
             infos=torch.load(checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
-            passed=infos.get("schema")==SCHEMA and infos.get("completed_updates")==report["completed_updates"] and infos.get("level")==report["level"]
+            passed=infos.get("schema") in SCHEMAS and infos.get("completed_updates")==report["completed_updates"] and infos.get("level")==report["level"]
     else:passed=None  # current-stage evidence informs maintain/repair decisions; it can never certify promotion
     return {"passed":passed,"scope":scope,"gate_scope":report.get("gate_scope"),"promotion_eligible_scope":scope==FULL_SWEEP,
         "evidence_verified":verified,"evidence_reason":reason,"checkpoint_intact":checkpoint is not None,"metrics_and_review_pass":metrics_and_review,"assessment":assessment,
@@ -1822,6 +1883,8 @@ def _main():
     p.add_argument("--validation",action="store_true",help="Compatibility alias; evidence scopes are selected by --scope")
     p.add_argument("--manual-promotion-exam",action="store_true",help="Only after an explicit user request: review/promote a separately frozen all-stage exam outside the 500 schedule")
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
+    p.add_argument("--perception-upgrade",action="store_true",help=f"continue/correct only, once: migrate a legacy {LEGACY_SCHEMA} policy to the {ACTOR_INPUTS}-input perceptive layout "
+        "(zero input columns keep its behaviour; Adam moments padded, the second at its row mean; count, lineage and seeds continue as in a normal continue)")
     p.add_argument("--power-mode",default=os.environ.get("LOADSHIFT_POWER_MODE"),help="고성능모드 or 저소음모드 (configs/power-modes.json): tile workers only; the PPO profile never changes")
     args=p.parse_args();args.run=resolve_path(args.run)
     args.power_mode_record=None
@@ -1839,6 +1902,7 @@ def _main():
     if args.mission_upgrade and (args.mode not in ('continue','resume') or not 5.<=mission_maximum<=8.):
         p.error('mission-upgrade requires continue/resume and a maximum distance of 5..8m')
     if args.profile_change_request and args.mode not in ("continue","correct"):p.error("--profile-change applies to continue/correct only")
+    if args.perception_upgrade and args.mode not in ("continue","correct"):p.error("--perception-upgrade applies to continue/correct only")
     if args.mode not in ("train","baseline","evaluate","verify","review","promote"):args.run=execution_path(args.run)
     if args.checkpoint:args.checkpoint=resolve_path(args.checkpoint)
     if args.diagnostic_distance is not None:
@@ -1864,6 +1928,7 @@ def _main():
     args.recovery_attempts=0
     args.episode_start=None
     args.migration=None
+    args.perception=True  # every training mode uses the perceptive layout; evaluate() decides per checkpoint, the baseline never does
     args.profile_change=None
     args.stage_entry=None
     args.rollback=None
@@ -2013,6 +2078,9 @@ def _main():
         args.retry_episode=None
         # A retry (the consumer made no update, whatever ended it: user stop, failed start or hard crash) never replays the episodes it already used.
         if consumer is not None:args.episode_start,args.retry_episode=retry_episode(lineage["next_episode"],consumer)
+        # The stage change is committed below: refuse a legacy start policy before the handoff is consumed (the flag migrates continue/correct only).
+        if saved_schema(args.checkpoint)==LEGACY_SCHEMA:p.error(f"The promoted policy has the legacy {LEGACY_ACTOR_INPUTS}-input layout ({LEGACY_SCHEMA}); this code trains the {ACTOR_INPUTS}-input layout. "
+            "Resume with the code that trained it, or migrate a continue/correct run of that stage first")
         args.start_completed=0;args.recovery_attempts=0;args.stage_entry=stage_entry(handoff)
         args.session_id=session_name(source)
         args.source_run=source
@@ -2057,9 +2125,21 @@ def _main():
         source_infos=None
         if digest(args.checkpoint)!=digest(pretrained):
             source_infos=torch.load(args.checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
-            if source_infos.get("schema")!=SCHEMA:p.error("Rollback policy must be the official teacher or current-schema policy")
+            if source_infos.get("schema") not in SCHEMAS:p.error("Rollback policy must be the official teacher or current-schema policy")
+            if source_infos.get("schema")==LEGACY_SCHEMA and not args.perception_upgrade:
+                p.error(f"The policy has the legacy {LEGACY_ACTOR_INPUTS}-input layout ({LEGACY_SCHEMA}); this code trains the {ACTOR_INPUTS}-input layout. "
+                    "Pass --perception-upgrade once to migrate it (zero input columns, same outputs, optimizer kept), or continue it with the code that trained it")
             if source_infos.get("smoke") and not args.smoke_updates:p.error("The rollback policy comes from a smoke run (verification only); it cannot seed a production restart")
             if source_infos.get("live_preview"):p.error("The rollback policy is a live GUI preview snapshot (nonboundary); it is never a recovery source")
+        if args.perception_upgrade:
+            if (source_infos or {}).get("schema")!=LEGACY_SCHEMA:p.error(f"--perception-upgrade applies only to a {LEGACY_SCHEMA} policy; this source is "
+                f"{(source_infos or {}).get('schema') or 'the official teacher'}")
+            # One migration record per restart: an earlier one (the mission-contract upgrade, or this one before a first save) is kept under "previous".
+            earlier=args.migration if isinstance(args.migration,dict) else None
+            if earlier and earlier.get("kind")=="perception-upgrade":earlier=earlier.get("previous")
+            args.migration={"kind":"perception-upgrade","from_schema":LEGACY_SCHEMA,"to_schema":SCHEMA,"from_actor_inputs":LEGACY_ACTOR_INPUTS,"to_actor_inputs":ACTOR_INPUTS,
+                "added":["goal_relative:4","height_scan:247"],"init":"zero input columns, Adam exp_avg zero, exp_avg_sq row mean of the old columns","progress_cap":"speed_for_level","recorded_at":stamp(),
+                **({"previous":earlier} if earlier else {})}
         if args.mode=="correct":args.rollback=correct_rollback(args.checkpoint,source_infos,args.level,args.start_completed)
         create_execution(args,f"{args.mode}-s{args.level+1}-u{args.start_completed}-{time.time_ns()}")
     if args.mode=="train":create_execution(args,f"train-{time.time_ns()}")

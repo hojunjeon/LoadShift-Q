@@ -10,7 +10,15 @@ import time
 from loadshift_q.mission_speed import approach_deadline
 from loadshift_q.run_paths import resolve_path, execution_path, run_root, freeze_paths, checkpoint_file
 
-SCHEMA = "delivery49-bellydock-v2"
+# Everything this code writes (checkpoints, evidence, manifests) uses SCHEMA: the 300-input perceptive layout of 2026-10-09. LEGACY_SCHEMA is the
+# 49-input layout of every earlier run; readers of historical evidence and checkpoints accept both (SCHEMAS), trainers only SCHEMA.
+SCHEMA = "delivery300-perceptive-v1"
+LEGACY_SCHEMA = "delivery49-bellydock-v2"
+SCHEMAS = (SCHEMA, LEGACY_SCHEMA)
+OBSERVATION_LAYOUT = "perceptive-300-v1"  # recorded in every training and evidence episode row; a row without it is the legacy layout
+LEGACY_LAYOUT = "legacy-49"
+ACTOR_INPUTS = 300
+LEGACY_ACTOR_INPUTS = 49
 PIPELINE = "continuous-stage-v1"
 STAGE_COUNT = 9
 BOUNDARY_INTERVAL = 500
@@ -24,6 +32,10 @@ MUTABLE_FILES = ("READY.json","WRITING.json","FAILED.json","INTERRUPTED.json","v
 
 def stamp():
     return datetime.now().astimezone().isoformat(timespec="seconds")
+
+def layout_of(schema):
+    """Observation layout of a policy or report from its schema; anything but the current schema (an old record, or none) is the legacy layout."""
+    return OBSERVATION_LAYOUT if schema==SCHEMA else LEGACY_LAYOUT
 
 @dataclass(frozen=True)
 class Schedule:
@@ -131,7 +143,8 @@ def stage_counter(infos, asserted=None):
     include earlier stages, so it is refused unless the operator asserts the stage-local count explicitly.
     """
     count=infos.get("completed_updates");level=infos.get("level")
-    if (infos.get("schema")!=SCHEMA or not isinstance(count,int) or isinstance(count,bool) or count<0
+    # A legacy checkpoint is readable: it is how a run is counted before it migrates (delivery_workflow --perception-upgrade) or is evaluated.
+    if (infos.get("schema") not in SCHEMAS or not isinstance(count,int) or isinstance(count,bool) or count<0
             or not isinstance(level,int) or isinstance(level,bool) or not 0<=level<STAGE_COUNT):
         raise ValueError("Recovery requires a valid current-schema checkpoint count")
     if infos.get("counter_scope")=="stage":
@@ -498,7 +511,7 @@ def unlock_level(state):
 
     Older records, such as unlocks that historical 500-boundary promotions wrote, are no certificate and count as stage 1 only.
     """
-    if not isinstance(state,dict) or state.get("schema")!=SCHEMA:return 0
+    if not isinstance(state,dict) or state.get("schema") not in SCHEMAS:return 0  # the curriculum record outlives the schema change
     level=state.get("unlocked_level",0)
     if not isinstance(level,int) or isinstance(level,bool) or not 0<=level<STAGE_COUNT:return 0
     committed=state.get("evidence_scope")==FULL_SWEEP and bool(state.get("certified_evaluation_sha256")) and bool(state.get("committed_by"))
@@ -676,8 +689,11 @@ def combined_gate(report,review,base=None):
     return gate_assessment(report,review,base)['passed']
 
 
-def convert_legacy_flat(saved, docking=False):
-    """Map official RSL-RL 2 ANYmal C flat weights to RSL-RL 5; no shape coercion."""
+def convert_legacy_flat(saved, docking=False, inputs=None):
+    """Map official RSL-RL 2 ANYmal C flat weights to RSL-RL 5; no shape coercion.
+
+    `inputs`, the width of the network that will load them, appends further zero input columns after the docking one, so the official
+    policy can sit in a wider network and ignore every input it was not trained on."""
     model=saved["model_state_dict"]
     if tuple(model["actor.0.weight"].shape)!=(128,48) or tuple(model["actor.6.weight"].shape)!=(12,128):
         raise ValueError("Expected official ANYmal C flat 48-input, 12-action policy")
@@ -690,7 +706,53 @@ def convert_legacy_flat(saved, docking=False):
         for network in (actor,critic):
             weight=network["mlp.0.weight"]
             network["mlp.0.weight"]=torch.cat((weight,weight.new_zeros((128,1))),dim=1)
+    if inputs is not None:
+        import torch
+        for network in (actor,critic):
+            weight=network["mlp.0.weight"]
+            if inputs<weight.shape[1]:raise ValueError("The official policy cannot take fewer inputs than it was trained with")
+            if inputs>weight.shape[1]:network["mlp.0.weight"]=torch.cat((weight,weight.new_zeros((weight.shape[0],inputs-weight.shape[1]))),dim=1)
     return {"actor_state_dict":actor,"critic_state_dict":critic,"iter":0,"infos":None}
+
+def expand_policy_inputs(saved, old_dim=LEGACY_ACTOR_INPUTS, new_dim=ACTOR_INPUTS):
+    """A checkpoint of this repo's RSL-RL 5 runner whose first layers take `new_dim` inputs instead of `old_dim`, with the same actor mean and critic
+    value for any value of the new inputs (the one-time perception upgrade, 2026-10-09).
+
+    The first linear weight of the actor and of the critic gets zero columns appended. Of the Adam moments of those two weights, exp_avg gets zero
+    columns and exp_avg_sq gets each row's mean over its old columns: Adam does not bias-correct a moment that starts at zero after ~3e5 steps, so
+    zero second moments made the first steps of the new columns 3.2x (first step) to 6.5x (tenth step) the learning rate under a steady gradient;
+    the row mean starts them at the scale of their row's existing columns. Every other tensor, the step counts, iter and infos are copied
+    unchanged, and `saved` is not modified. Anything but this project's plain
+    MLP actor and critic (no normalizer) under one Adam group over the actor, then the critic parameters raises ValueError."""
+    import copy,re,torch
+    if not (isinstance(old_dim,int) and isinstance(new_dim,int) and 0<old_dim<new_dim):raise ValueError("Expected 0 < old_dim < new_dim")
+    kinds=("actor_state_dict","critic_state_dict","optimizer_state_dict")
+    if not isinstance(saved,dict) or not all(isinstance(saved.get(kind),dict) for kind in kinds):
+        raise ValueError("Not a checkpoint of the RSL-RL 5 runner: actor_state_dict, critic_state_dict and optimizer_state_dict are required")
+    order=[]
+    for kind,extra in (("actor_state_dict",("distribution.std_param",)),("critic_state_dict",())):
+        weights=saved[kind]
+        if "mlp.0.weight" not in weights or any(not torch.is_tensor(v) or not (re.fullmatch(r"mlp\.\d+\.(weight|bias)",k) or k in extra) for k,v in weights.items()):
+            raise ValueError(f"Unexpected {kind} layout: {list(weights)}")
+        if weights["mlp.0.weight"].ndim!=2 or weights["mlp.0.weight"].shape[1]!=old_dim:
+            raise ValueError(f"{kind} mlp.0.weight is {tuple(weights['mlp.0.weight'].shape)}, not {old_dim} inputs")
+        order+=[(kind,key) for key in weights]
+    optimizer=saved["optimizer_state_dict"];groups=optimizer.get("param_groups");state=optimizer.get("state")
+    if not isinstance(state,dict) or not isinstance(groups,list) or len(groups)!=1 or list(groups[0].get("params",()))!=list(range(len(order))):
+        raise ValueError("Unexpected optimizer layout: one Adam group over the actor, then the critic parameters is required")
+    for index,(kind,key) in enumerate(order):
+        for moment in ("exp_avg","exp_avg_sq"):
+            if index in state and (moment not in state[index] or tuple(state[index][moment].shape)!=tuple(saved[kind][key].shape)):
+                raise ValueError(f"Optimizer state {index} ({moment}) does not match {kind} {key}")
+    widen=lambda tensor:torch.cat((tensor,tensor.new_zeros((tensor.shape[0],new_dim-old_dim))),dim=1)
+    row_mean=lambda tensor:torch.cat((tensor,tensor.mean(1,keepdim=True).expand(-1,new_dim-old_dim)),dim=1)
+    expanded=copy.deepcopy(saved)
+    for kind in ("actor_state_dict","critic_state_dict"):expanded[kind]["mlp.0.weight"]=widen(expanded[kind]["mlp.0.weight"])
+    for index,(kind,key) in enumerate(order):
+        if key=="mlp.0.weight" and index in state:
+            moments=expanded["optimizer_state_dict"]["state"][index]
+            moments["exp_avg"]=widen(moments["exp_avg"]);moments["exp_avg_sq"]=row_mean(moments["exp_avg_sq"])
+    return expanded
 
 def approach_on_time(t):
     """One trial stopped within the shared deadline of its own stage. Absent or non-numeric fields (evidence from before the speed contract) fail closed."""
@@ -703,7 +765,7 @@ def approach_on_time(t):
 def promotion_gate(report,review,base=None):
     """Only a reviewed 500n full sweep of one frozen policy, every approach on time, can certify promotion."""
     if not combined_gate(report,review,base):return False
-    if report.get("schema")!=SCHEMA or report.get("baseline") or report.get("smoke"):return False
+    if report.get("schema") not in SCHEMAS or report.get("baseline") or report.get("smoke"):return False  # evidence of a legacy policy stays reviewable
     manual=report.get("manual_promotion_exam") is True and report.get("gate_scope")=="manual-full-sweep"
     if report.get("evidence_scope")!=FULL_SWEEP or (report.get("gate_scope")!=FULL_SWEEP and not manual) or not report.get("freeze_sha256"):return False
     count=report.get("completed_updates",0)

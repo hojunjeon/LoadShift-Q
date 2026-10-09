@@ -1,5 +1,6 @@
 """Destination delivery with a compound box and separate passive six-DOF cargo."""
 from pathlib import Path
+import functools
 import math
 import torch
 from isaaclab.utils import configclass, math as math_utils
@@ -12,6 +13,7 @@ from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE
 from loadshift_q.goals import goal_offsets,DOCK_PRACTICE_DISTANCE
 from loadshift_q.telemetry import navigation_telemetry,TELEMETRY_SCHEMA
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
+from loadshift_q.height_map import sample_heights
 import isaaclab.sim as sim_utils
 from isaaclab_tasks.contrib.velocity.config.anymal_c.flat_env_cfg import AnymalCFlatEnvCfg
 
@@ -24,6 +26,16 @@ COMPACT_KEYS=("cargo_relative_velocity","system_com_shift","cargo_relative_speed
 PAD_BOTTOM=.115
 # What the robot is doing in each dock phase (approach, brake, lower, hold, done), in plain words for the panel.
 INTENT=("walking to the circle","stopping on three or more feet","folding legs to lower the belly","belly down, holding still","done")
+# Perceptive observation layout (perceptive-300-v1, 2026-10-09): the 49 legacy inputs keep columns 0..48 (the 7 stock terms, then dock_phase), then
+# goal_relative (columns 49..52) and height_scan (53..299). Scan points lie in the base yaw frame, x forward and y left; point k is 13*ix+iy.
+GOAL_RELATIVE_DIM=4
+SCAN_X=tuple(round(-.5+.1*i,1) for i in range(19))  # forward [m]: -0.5 .. 1.3
+SCAN_Y=tuple(round(-.6+.1*i,1) for i in range(13))  # left [m]: -0.6 .. +0.6
+HEIGHT_SCAN_DIM=len(SCAN_X)*len(SCAN_Y)  # 247
+SCAN_NOISE=.04  # per point and per observation, U(-.04,.04) m
+MAP_DRIFT=.03  # per world, redrawn when the world resets, U(-.03,.03) m: the elevation map's vertical drift
+SCAN_CHUNK=2048  # worlds per lookup chunk: keeps the transient VRAM of the 12288 x 247 point lookup small
+PERCEPTION_SEED=0x7E2C4A1  # xor-ed into cfg.seed: the height-scan noise has a stream of its own
 
 
 def limit_lower_folding(action,previous,phase,fold_direction,scale,dt):
@@ -34,9 +46,15 @@ def limit_lower_folding(action,previous,phase,fold_direction,scale,dt):
 
 
 def goal_progress(env):
+    """Approach progress [m/s] before the lower phase, credited only up to the stage's commanded speed; moving away is charged in full.
+
+    2026-10-09 (stage 4, updates 2715-3000): 56 % of the formal goal_progress reward was paid for speed above the commanded speed (.44 m/s at
+    stage 4; the policy ran 2-3x of it), and 60 % of the falls (4.5 % of the episodes) were downhill at a median 1.03 m/s. The cap removes the
+    payment for speed beyond the command; speed up to it, the approach time cost and every other reward are unchanged."""
     env.distance=torch.linalg.vector_norm((env.goal-env.scene["robot"].data.root_link_pos_w.torch)[:,:2],dim=-1)
+    progress=(env.previous_distance-env.distance)/env.step_dt
     # Reward real approach progress; lowering must not be encouraged to crawl around the circle.
-    return (env.previous_distance-env.distance)/env.step_dt*(env.dock.phase<2)
+    return progress.clamp(max=speed_for_level(env.cfg.level))*(env.dock.phase<2)
 
 
 def arrived(env):
@@ -128,6 +146,70 @@ def delivery_failure(env):
 def dock_phase(env):
     if not hasattr(env,"dock"):return torch.zeros(env.num_envs,1,device=env.device)
     return (env.dock.phase>=2).float()[:,None]
+
+
+@functools.lru_cache(maxsize=8)
+def scan_offsets(device):
+    """The 247 scan points (x forward, y left) in the base yaw frame as two [247] tensors, ix-major: point k is (SCAN_X[k//13], SCAN_Y[k%13])."""
+    x,y=torch.meshgrid(torch.tensor(SCAN_X),torch.tensor(SCAN_Y),indexing="ij")
+    return x.reshape(-1).to(device),y.reshape(-1).to(device)
+
+
+class HeightNoise:
+    """Sensor-like noise of the height scan, drawn from a generator of its own: an evaluation seed reproduces it and no other random stream moves.
+
+    points(): per-point U(-SCAN_NOISE,SCAN_NOISE) m, drawn at every observation. offset: one U(-MAP_DRIFT,MAP_DRIFT) m per world, redrawn
+    when that world resets (the elevation map's vertical drift)."""
+    def __init__(self,num_envs,seed,device):
+        self.generator=torch.Generator(device=device).manual_seed(int(seed))
+        self.offset=torch.zeros(num_envs,device=device)
+        self.redraw(torch.arange(num_envs,device=device))
+
+    def uniform(self,*shape,scale):
+        return (torch.rand(*shape,generator=self.generator,device=self.offset.device)*2-1)*scale
+
+    def redraw(self,env_ids):
+        ids=torch.as_tensor(env_ids,dtype=torch.long,device=self.offset.device)
+        self.offset[ids]=self.uniform(len(ids),scale=MAP_DRIFT)
+
+    def points(self,count):
+        return self.uniform(count,HEIGHT_SCAN_DIM,scale=SCAN_NOISE)
+
+
+def goal_relative(env):
+    """The destination relative to the base, 4 inputs, no noise: x and y in the base yaw frame (as _command) over 8 m, the horizontal
+    distance over 8 m, and the ground rise from under the base to under the destination over 2 m; each clipped to its range."""
+    if not hasattr(env,"goal"):return torch.zeros(env.num_envs,GOAL_RELATIVE_DIM,device=env.device)
+    data=env.scene["robot"].data
+    position=data.root_link_pos_w.torch
+    delta=env.goal-position
+    local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
+    distance=torch.linalg.vector_norm(delta[:,:2],dim=-1)
+    rise=env.goal_ground-sample_heights(getattr(env,"height_grid",None),position[:,:2])
+    return torch.stack(((local[:,0]/8.).clamp(-1.,1.),(local[:,1]/8.).clamp(-1.,1.),(distance/8.).clamp(0.,1.),(rise/2.).clamp(-1.,1.)),-1)
+
+
+def height_scan(env):
+    """The ground around the base, 247 inputs: clip(base_z - ground - .5, -1, 1) at the 19 x 13 points of SCAN_X x SCAN_Y (Isaac Lab's height_scan
+    convention: positive where the ground is lower than .5 m under the base; point order at scan_offsets). The ground is the env's elevation
+    grid (z = 0 on a flat plane) plus HeightNoise: map drift and per-point noise in every mode, none before the env has its noise stream."""
+    data=env.scene["robot"].data
+    position=data.root_link_pos_w.torch
+    count=position.shape[0]
+    grid,noise=getattr(env,"height_grid",None),getattr(env,"height_noise",None)
+    ox,oy=scan_offsets(position.device)
+    yaw=math_utils.yaw_quat(data.root_link_quat_w.torch)
+    cos,sin=1.-2.*yaw[:,2].square(),2.*yaw[:,2]*yaw[:,3]
+    jitter=None if noise is None else noise.points(count)
+    scan=torch.empty(count,HEIGHT_SCAN_DIM,dtype=position.dtype,device=position.device)
+    for start in range(0,count,SCAN_CHUNK):
+        rows=slice(start,start+SCAN_CHUNK)
+        x=position[rows,0:1]+cos[rows,None]*ox-sin[rows,None]*oy
+        y=position[rows,1:2]+sin[rows,None]*ox+cos[rows,None]*oy
+        ground=sample_heights(grid,torch.stack((x,y),-1))
+        if noise is not None:ground=ground+noise.offset[rows,None]+jitter[rows]
+        scan[rows]=position[rows,2:3]-ground-.5
+    return scan.clamp(-1.,1.)
 
 
 def unsafe_contact(env):
@@ -246,6 +328,23 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     # With defer_rough_reset: a finished world restarts natively on its own tile instead of waiting; the workflow still rebuilds all
     # maps once every world has ended its first episode. Worlds the workflow marks waiting (numerical failures) stay held.
     restart_finished_worlds: bool = False
+    # Actor and critic input layout: True is the 300 inputs (the 49 below, then goal_relative and a noisy height_scan); False is exactly the old 49,
+    # for replaying and evaluating legacy checkpoints. The terms follow the flag when the env is built (sync_perception), so it may be set after construction.
+    perception: bool = True
+
+    def sync_perception(self):
+        """Make observations.policy match `perception`; idempotent.
+
+        height_scan is a stock slot that AnymalCFlatEnvCfg set to None, and a reassigned slot keeps its place in the group, before dock_phase, which
+        would move dock_phase off column 48. Both new terms are dropped and added again so they always come last, in this order."""
+        policy=self.observations.policy
+        for name in ("goal_relative","height_scan"):policy.__dict__.pop(name,None)
+        if not self.perception:
+            policy.height_scan=None
+            return
+        if policy.dock_phase is None:raise ValueError("The perceptive layout extends the 49-input layout: dock_phase is required")
+        policy.goal_relative=ObservationTermCfg(func=goal_relative)
+        policy.height_scan=ObservationTermCfg(func=height_scan)
 
     def __post_init__(self):
         super().__post_init__()
@@ -271,6 +370,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
         self.events.reset_robot_joints.params.update(position_range=(1.,1.),velocity_range=(0.,0.))
         self.observations.policy.enable_corruption = False
         self.observations.policy.dock_phase=ObservationTermCfg(func=dock_phase)
+        self.sync_perception()  # after dock_phase: goal_relative and height_scan are the last two terms
         self.scene.belly_contact=ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Robot/base",
             sensor_shape_prim_expr=["{ENV_REGEX_NS}/Robot/base/belly_pad"],
             filter_shape_prim_expr=["/World/ground/.*"],track_contact_points=True,history_length=3)
@@ -307,6 +407,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
 
 class DeliveryEnv(ManagerBasedRLEnv):
     def __init__(self,cfg,**kwargs):
+        cfg.sync_perception()  # the observation terms follow cfg.perception as it is now
         if cfg.evaluation and cfg.cargo_enabled:
             # Exam worlds only: a third contact sensor costs solver-contact passes that the 8192 training worlds do not need.
             cfg.scene.cargo_contact=ContactSensorCfg(prim_path="{ENV_REGEX_NS}/Cargo",filter_prim_paths_expr=["{ENV_REGEX_NS}/Robot/box"],
@@ -328,6 +429,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
             self.route_start_xy=torch.tensor([[float(v) for v in r["start_xy"]] for r in routes],device=self.device)[tile]
             self.route_corner=torch.tensor([int(r["corner"]) for r in routes],device=self.device)[tile]
         self.goal_ground=torch.zeros(self.num_envs,device=self.device)  # real ground height under each destination [m]
+        self.height_grid=None  # elevation grid of this env's terrain mesh (set_height_grid); None: flat plane. It dies with the env.
+        self.height_noise=HeightNoise(self.num_envs,int(self.cfg.seed or 0)^PERCEPTION_SEED,self.device) if self.cfg.perception else None
         self.rough_waiting=torch.zeros(self.num_envs,device=self.device,dtype=torch.bool)  # set by the workflow after each step
         self.restart_ground=None  # (full-mission, practice) ground under each world's goals on its tile; set by the workflow per batch
         self.restart_transition_ground=None
@@ -382,6 +485,15 @@ class DeliveryEnv(ManagerBasedRLEnv):
     def goal_marker_lift(self):
         """Render-only goal ring height above the real ground; no reward reads it."""
         return .08
+
+    def set_height_grid(self,grid):
+        """The elevation grid (height_map.build_height_grid) of this env's terrain mesh, None for a flat plane. The grid belongs to the env: a rebuilt
+        batch is a new env that gets its own, and close() releases this one, so a closed batch's grid never survives."""
+        self.height_grid=grid
+
+    def close(self):
+        self.height_grid=None;self.height_noise=None
+        super().close()
 
     def _show_goal(self):
         # One selected-world ring; every caller uses this path instead of overwriting it with goal points.
@@ -528,6 +640,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
             elif deferred or (self.cfg.evaluation and bool((self.episode_length_buf[env_ids]>0).any())):
                 return
         super()._reset_idx(env_ids)
+        if getattr(self,"height_noise",None) is not None:self.height_noise.redraw(env_ids)  # a restarted world gets a new elevation-map drift
         if not hasattr(self,"goal"):
             return
         data=self.scene["robot"].data

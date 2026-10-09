@@ -147,7 +147,7 @@ def test_yaw_rotation_and_body_tilt_preserve_relative_goal_correction(dtype,yaw)
 
 def test_actual_49_policy_observations_distinguish_far_lower_goal_from_on_target():
     env,command = _env([.301,.049],[.601,0.])
-    env.cfg = DeliveryCfg()
+    env.cfg = DeliveryCfg(perception=False)  # the legacy layout: exactly 49 inputs (tests/test_perception_observations.py covers the 300)
     DeliveryEnv._command(env)
     manager = ObservationManager(env.cfg.observations,env)
     policy = manager.compute()["policy"]

@@ -128,9 +128,10 @@ def hud_lines(shown):
         "A preview: not a training world, not evidence"]
 
 def preview_args(record):
-    """The preview world: the learner's stage, mass and mission distance, one CPU world, never a training batch."""
+    """The preview world: the learner's stage, mass and mission distance, one CPU world, never a training batch. It has the observation layout of the
+    snapshot it shows: the 300 perceptive inputs for the current schema, the legacy 49 for a snapshot of an older learner."""
     return SimpleNamespace(gui=True,preview=True,device="cpu",num_envs=1,level=record["level"],cargo_mass=record["cargo_mass"],distance=record["mission_distance"],
-        seed=record["master_seed"],episode_start=EPISODE_BASE,mode="preview")
+        seed=record["master_seed"],episode_start=EPISODE_BASE,mode="preview",perception=record.get("schema")==SCHEMA)
 
 class Status:
     """run/viewer-status.json: what the viewer is doing. Small, and rewritten at most every 2 s unless forced."""
