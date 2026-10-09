@@ -1,0 +1,67 @@
+{
+  "stage4_outcomes_by_stall_type": {
+    "2000-2500 (pre)": {
+      "n": 83450,
+      "arrived": 0.683,
+      "fall": 0.053,
+      "contact": 0.031,
+      "in_circle": 0.022,
+      "static": 0.041,
+      "active": 0.17
+    },
+    "2500-2715 (pre)": {
+      "n": 36020,
+      "arrived": 0.707,
+      "fall": 0.05,
+      "contact": 0.023,
+      "in_circle": 0.023,
+      "static": 0.027,
+      "active": 0.169
+    },
+    "2715-3000 (post 2715)": {
+      "n": 31032,
+      "arrived": 0.705,
+      "fall": 0.045,
+      "contact": 0.018,
+      "in_circle": 0.039,
+      "static": 0.025,
+      "active": 0.168
+    }
+  },
+  "stall_type_definition": "timeout outside the circle; static = body speed < .05 m/s and every foot < .1 m/s at the end, active = otherwise",
+  "where (2715-3000)": {
+    "active": {
+      "goal_above_robot_gt_0.3m": 0.7,
+      "goal_below_robot_gt_0.3m": 0.1,
+      "median_progress": 0.26,
+      "median_speed": 0.08
+    },
+    "static": {
+      "goal_above": 0.64,
+      "goal_below": 0.11,
+      "median_progress": 0.22
+    },
+    "fall": {
+      "goal_above": 0.28,
+      "goal_below": 0.6,
+      "median_speed": 1.03
+    },
+    "in_circle": {
+      "goal_below": 0.2
+    }
+  },
+  "overspeed": {
+    "formal approach rows (2000, 2500, 3000)": 17350,
+    "rows_with_progress_over_1.2x_command": 0.32,
+    "share_of_goal_progress_reward_above_commanded_speed": 0.56,
+    "speed_ratio_by_sweep": {
+      "stage2 2000": 1.04,
+      "stage2 6000": 1.39,
+      "stage2 9000": 2.46,
+      "stage3 2000": 2.29,
+      "stage4 2500 passes": 2.3
+    },
+    "3000 slow walks": "trials 6 and 7 walked near the command (0.40-0.52 m/s, 18-21% rows on one foot or none)"
+  },
+  "reading": "Uphill: the robot stalls (stepping without progress). Downhill: it falls or overshoots. The 2715 time-cost correction did not change the stall rates after 285 updates (static .027 -> .025, active .169 -> .168); the active uphill stall is the largest failure."
+}

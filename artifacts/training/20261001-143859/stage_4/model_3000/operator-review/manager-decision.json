@@ -1,0 +1,63 @@
+{
+  "event_id": "s4-u3000-bcb4814ad4d32a8e",
+  "ready_sha256": "bcb4814ad4d32a8ef9d60ee240809ddd2a67c584a334c5915ead66c8870cec2c",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-09T16:12:30+09:00",
+  "reason": "Stage-4 3000 (terrain v4, turn step, progress-gated time cost since 2715): formal 8/8, video and numeric agree, stage 4 2/2. stage-gate-v2 fails on training: stage-4 success .670 < .85, safety .038 > .03 in the gate tail 2750-3000 (the whole 2715-3000 window: .705 and .045). Interim check of the 2715 correction at 285 updates: no change in stall rates. The largest failure is the active uphill stall (16.8%, 70% with the goal more than 0.3 m above); falls are 60% downhill. 56% of the formal goal_progress reward comes from speed above the command.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.670 < 0.85",
+      "training safety failures 0.038 > 0.03"
+    ],
+    "training": {
+      "4": {
+        "episodes": 26034,
+        "success": 17430,
+        "safety": 999,
+        "success_rate": 0.6695091034800645,
+        "safety_rate": 0.038372896980871166
+      },
+      "3": {
+        "episodes": 19763,
+        "success": 17914,
+        "safety": 141,
+        "success_rate": 0.9064413297576279,
+        "safety_rate": 0.007134544350554065
+      },
+      "2": {
+        "episodes": 4973,
+        "success": 4918,
+        "safety": 31,
+        "success_rate": 0.9889402774984919,
+        "safety_rate": 0.006233661773577317
+      }
+    },
+    "formal": {
+      "passed": 8,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "registered_checks": {
+    "2715_interim_3000": "no effect yet on static (.027 -> .025) or active (.169 -> .168) stalls; falls .050 -> .045; in-circle timeouts .023 -> .039 (watch). Final judgement at 3715 by stall type.",
+    "next_candidate": "cap goal_progress at the commanded speed (offline replay: 56% of the progress reward is above the command)"
+  },
+  "training_change": null,
+  "criteria_changed": false,
+  "calibrate_required_action_override": "calibrate suggested 'promote' because all eight formal missions agree as passes; stage-gate-v2 also needs the training statistics, which fail, so the decision is maintain"
+}
