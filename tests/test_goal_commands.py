@@ -130,10 +130,18 @@ def test_orientation_cost_uses_existing_measured_gravity_in_all_phases():
     assert TILT_DEG==12.5, 'only a measured criterion change (contract v7) moves the success posture'
 
 
+def time_cost_env(phase,command,previous,distance):
+    """Worlds on a line toward a goal at the origin: `distance` now, `previous` one 20 ms step ago."""
+    n=len(phase)
+    return NS(dock=NS(phase=torch.tensor(phase)),command_manager=NS(get_command=lambda _:torch.tensor(command,dtype=torch.float)),
+              goal=torch.zeros(n,3),scene={'robot':NS(data=NS(root_link_pos_w=NS(torch=torch.tensor([[d,0.,.5] for d in distance]))))},
+              previous_distance=torch.tensor(previous),step_dt=.02)
+
+
 def test_approach_time_cost_preserves_lowering_and_hold_rewards():
     from loadshift_q.isaac.delivery import DeliveryCfg, approach_time_cost
     from loadshift_q.mission_speed import approach_deadline, speed_for_level
-    env=NS(dock=NS(phase=torch.arange(5)))
+    env=time_cost_env([0,1,2,3,4],[[0.,0.,0.]]*5,[2.]*5,[2.]*5)  # still worlds: the old flat cost in every phase
     term=DeliveryCfg().rewards.approach_time
     assert term.func is approach_time_cost
     assert torch.equal(term.func(env)*term.weight,torch.tensor([-8.,-8.,0.,0.,0.]))
@@ -170,3 +178,19 @@ def test_no_mixed_command_between_turning_and_walking():
             yaw=(angle*1.5).clamp(-1.2,1.2)*min(1.,(distance-BRAKE_RADIUS)/.3)
             assert torch.allclose(command[:,2],yaw,atol=1e-6)
             assert torch.all(command[turning,2].abs()>.1)  # inside turn_error's pure-turn mask
+
+
+def test_walking_at_the_commanded_speed_pays_no_approach_time():
+    """2026-10-09: standing still and walking paid the same -8/s, so a 2 s horizon saw only +8 for walking against about -440 for a
+    fall and the policy stood still in hard states. An approaching world now pays the share of its commanded walk it does not make."""
+    from loadshift_q.isaac.delivery import approach_time_cost
+    v=.4;step=v*.02
+    env=time_cost_env([0,0,0,0,0,1,2],
+        [[v,0.,.3],[v,0.,.3],[v,0.,.3],[v,0.,.3],[0.,0.,1.2],[.04,0.,0.],[0.,0.,0.]],
+        [3.]*7,
+        [3.-step,3.-step/2,3.,3.+step,3.,3.-step,3.-step])
+    cost=approach_time_cost(env)
+    # full progress, half progress, still, walking away, pure turn, brake phase, lowering
+    assert torch.allclose(cost,torch.tensor([0.,.5,1.,1.,1.,1.,0.]),atol=1e-4)  # float32 positions
+    fast=time_cost_env([0],[[v,0.,0.]],[3.],[3.-2*step])  # running past the command earns nothing extra
+    assert torch.allclose(approach_time_cost(fast),torch.zeros(1),atol=1e-6)

@@ -7,7 +7,8 @@ Applied values:
   walking command    speed_for_level(level) = .55/(1+.08*level) m/s toward the destination (was .35 m/s on every stage)
   approach deadline  approach_deadline(level,distance) = (8+1.5*level)*max(1,distance/2) s, from episode start to the first
                      supported stop (dock phase >= 2: same >= 3 feet, stable .5 s); lowering and the 1 s hold are not counted
-  time cost          -8 reward per second while the dock phase is below lower (approach and brake); outweighs idle tracking
+  time cost          -8 reward per second while the dock phase is below lower (approach and brake); since 2026-10-09 an
+                     approaching world pays only the share of its commanded walk that makes no progress; outweighs idle tracking
                      sooner, never a stop, an abort or a PPO change
 Arrival (the arrived termination and its reward) needs the existing belly hold AND an on-time approach. A late arrival keeps
 playing out; nothing ends the run early.

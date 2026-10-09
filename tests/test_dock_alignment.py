@@ -99,10 +99,13 @@ def test_approach_speed_contract_fast_passes_slow_fails_and_the_clock_resets_per
     assert clock.time_s.isnan().tolist() == [True, False, True] and clock.time_s[1] == slow
     clock.update(torch.tensor([2, 2, 2]), torch.full((count,), .6))
     assert clock.time_s.tolist() == pytest.approx([.6, slow, .6])  # A records its new episode; B keeps its first stop
-    # the time cost applies only while approaching or braking
-    assert approach_time_cost(SimpleNamespace(dock=SimpleNamespace(phase=torch.tensor([0, 1, 2, 3, 4])))).tolist() == [1., 1., 0., 0., 0.]
+    # the time cost applies only while approaching or braking (still worlds; walking worlds pay only for missing progress since 2026-10-09)
+    still = SimpleNamespace(dock=SimpleNamespace(phase=torch.tensor([0, 1, 2, 3, 4])), command_manager=SimpleNamespace(get_command=lambda _: torch.zeros(5, 3)),
+                            goal=torch.zeros(5, 3), scene={"robot": SimpleNamespace(data=SimpleNamespace(root_link_pos_w=SimpleNamespace(torch=torch.tensor([[2., 0., .5]]*5))))},
+                            previous_distance=torch.full((5,), 2.), step_dt=.02)
+    assert approach_time_cost(still).tolist() == [1., 1., 0., 0., 0.]
     cfg = DeliveryCfg()
-    cost = cfg.rewards.approach_time.weight * approach_time_cost(SimpleNamespace(dock=SimpleNamespace(phase=torch.tensor([0, 1, 2, 3, 4]))))
+    cost = cfg.rewards.approach_time.weight * approach_time_cost(still)
     assert cost.tolist() == [-4., -4., 0., 0., 0.], 'strengthen late approach without penalizing learned lowering/hold'
 
 

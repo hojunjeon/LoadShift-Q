@@ -179,8 +179,22 @@ def goal_stance_alignment(env):
 
 
 def approach_time_cost(env):
-    # RewardManager multiplies by dt, so the weight is per second spent approaching or braking (phase below lower).
-    return (env.dock.phase<2).float()
+    """Seconds spent approaching or braking (phase below lower) that make no progress; RewardManager multiplies by dt.
+
+    2026-10-09 (stage 4, 2713): walking at the commanded speed toward the goal no longer pays it. Before, standing still and walking
+    paid the same -8/s, so with gamma .99 at 20 ms (about a 2 s horizon) walking only gained goal_progress (+8 in 2 s at .4 m/s)
+    against a fall (-200 and the remaining time, about -440). The policy stood still wherever a fall within 2 s looked more likely
+    than about 2 %: stage-4 falls .067 -> .053 while timeouts rose .174 -> .233 (1713-2000 -> 2000-2500). A world still in the
+    approach phase now pays (1 - progress/commanded speed), clamped to 0..1; pure turns, stop commands and the brake phase pay the
+    full cost as before, and a fall still costs more than standing still (failure_time is unchanged)."""
+    approaching=env.dock.phase<2
+    command=env.command_manager.get_command("base_velocity")
+    commanded=command[:,:2].norm(dim=-1)
+    distance=torch.linalg.vector_norm((env.goal-env.scene["robot"].data.root_link_pos_w.torch)[:,:2],dim=-1)
+    progress=(env.previous_distance-distance)/env.step_dt
+    walking=(env.dock.phase==0)&(commanded>.05)
+    paid=1.-torch.where(walking,(progress/commanded.clamp_min(.05)).clamp(0.,1.),torch.zeros_like(progress))
+    return approaching.float()*paid
 
 def approach_crouch(env):
     """Charge whole-body crouching only away from the goal, preserving learned docking."""
