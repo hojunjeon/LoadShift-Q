@@ -75,7 +75,7 @@
 | 정식 심사 (결정적 정책, 영상 포함) | 낙상·화물 손실 0건, 현재 단계 미션 2개 중 1개 이상 성공, 전체 미션의 75% 이상 성공 |
 
 - 미션별 성공은 `calibrate`의 보정 결과(영상·수치 일치 통과 또는 관용 통과)로 센다. 기준 불일치가 남아 있으면 먼저 기준을 해결한다.
-- 0m·근거리 연습은 세지 않는다. 훈련 기록은 현재 계약 또는 `criteria.json`의 `equivalent_contracts`(같은 gating 조항)만 센다. 지형은 현재 지형 계약(`mixed_terrain.CONTRACT`, v4)의 기록만 센다. 완만한 v3 지형의 성공은 v4 능력의 근거가 아니다.
+- 0m·근거리 연습은 세지 않는다. 훈련 기록은 현재 계약 또는 `criteria.json`의 `equivalent_contracts`(같은 gating 조항)만 센다. 지형은 현재 지형 계약(`mixed_terrain.CONTRACT`, v4)의 기록만 센다. 완만한 v3 지형의 성공은 v4 능력의 근거가 아니다. 관측 구조도 심사 정책과 같은 `observation_layout`의 기록만 센다. 49 입력(`legacy-49`)의 성공은 300 입력 정책의 근거가 아니다.
 - 무결성(READY·freeze·SHA·모든 단계 두 순회·새 seed)은 이 규칙과 별개로 그대로 필요하다.
 - 통과 실패의 원인이 이전 단계 재시험이면, 학습 배치에 이전 단계 지형을 섞는 교정을 우선 검토한다. 2단계 기록에서 1단계 재시험 성공률은 0.61로 2단계 미션(0.89)보다 낮았다. 각 심사의 첫 미션(trial 0)은 9회 중 4회 성공으로 trial 2(9회 중 8회)보다 낮아, 첫 미션의 평가 초기화 문제도 확인 대상이다(미확인 가설).
 
@@ -98,7 +98,7 @@
 - 교정·재개는 actor·critic·Adam optimizer·실제 완료 수·seed·episode·8kg·정책 계보를 보존한다. 저장되지 않은 가중치 손실은 롤백으로 기록한다. 공식 보행 전체 리셋으로 학습된 동작을 지우지 않는다.
 - 승급만 새 단계 count 0을 시작한다. 공식 promote의 `resume_run`을 headless resume으로 한 번 소비하고 새 단계·계보를 확인한다. awaiting_stage_change는 오류가 아니다. continue/correct/train으로 승급을 우회하지 않는다.
 - 9단계 완료는 초기 교육과정 완료 보고와 유지다. 사용자 승인 없이 학습을 중단하거나 실물 검증 완료를 선언하지 않는다.
-- 기준 프로필: envs 12288, rollout 32, epochs 4, minibatches 4, LR 0.0001 fixed, clip 0.1, entropy 0.001, CPU 8, nconmax 64, njmax 256. actor 입력 49, 물리 5ms, 제어 20ms를 확인한다.
+- 기준 프로필: envs 12288, rollout 32, epochs 4, minibatches 4, LR 0.0001 fixed, clip 0.1, entropy 0.001, CPU 8, nconmax 64, njmax 256. actor·critic 입력 300(`perceptive-300-v1`, 스키마 `delivery300-perceptive-v1`), 물리 5ms, 제어 20ms를 확인한다. 2026-10-09 이전 정책은 49 입력(`delivery49-bellydock-v2`)이며 `perception=False`로만 평가한다.
 - 승인된 하드웨어 조정은 보존 정책의 유한 순차 벤치마크로 선정하고 `--profile-change`와 계보에 기록한다. 이후 단계에서 VRAM 7.6GB 초과가 지속되면 기존 프로필 반증 조건으로 되돌린다. GPU 활용은 CUDA 작업·처리량·VRAM으로 확인한다. 3D 그래프나 메모리 점유만으로 학습을 판단하지 않는다.
 - 알고리즘·관측·teacher·critic 변경은 하드웨어 조정으로 숨기지 않는다. 호환성·승인 범위를 확인한 별도 교정으로 다룬다. 기준 프로필을 임의 튜닝이나 필요한 원인 해결을 영구 금지하는 규칙으로 해석하지 않는다.
 
@@ -129,6 +129,7 @@
 - 기준 reset은 `phase-bridge-v1`: 25% 도착 0m, 12.5% near(0.15/0.30/0.50m 균등), 62.5% full이다. near는 seed 기반 전방위이며 실제 goal mesh 높이를 사용한다. 어려운 방위를 버려 지표를 올리지 않는다.
 - 0m·near 연습은 정식 5~8m 성공률이나 지형 승급 근거에 합산하지 않는다. reset 전략은 필요한 교정에서 검토할 대상이며 영구 동결 규칙이 아니다.
 - 학습 타일은 `isolated-8m-gap1-v1`의 8×8m 메시·출발/목표와 1m 간격을 보존한다. 정식 single 맵과 배치 타일의 차이를 구분한다.
+- 지형 인식(2026-10-09 사용자 지시 "로봇이 판단해서 험지를 극복한다", 4단계 3378 적용): actor·critic은 기존 49 입력 뒤에 목표 상대 위치 4개(몸 yaw 기준 x·y/8 m, 거리/8 m, 지면 높이 차/2 m)와 높이 지도 247개(몸 기준 전방 −0.5~1.3 m × 좌우 ±0.6 m, 0.1 m 간격)를 받는다. 높이 지도는 지형 메시에서 Warp 광선으로 만든 0.05 m 격자이며 센서형 오차(점마다 ±0.04 m, 에피소드마다 ±0.03 m)를 넣는다. 진행 보상은 단계 기준 속도(`speed_for_level`)까지만 준다. 49 입력 정책은 `--perception-upgrade`(continue/correct, 한 번)로 이전한다. 근거·설계: `docs/JUDGMENT_MODEL_REVIEW_20261009.md`.
 - 학습 경로는 `per-tile-corner-5to8-random-yaw-v1`이다(2026-10-08 사용자 지적, 4단계 138 적용). 배치 529개 타일이 각자 tile seed로 출발 코너·5~8m 거리·목적지 방향을 뽑는다. 월드는 재출발마다 무작위 yaw로 출발한다. 이전에는 배치 전체가 경로 하나와 yaw 0을 공유했다. 정식 심사는 미션마다 seed 경로와 yaw 0을 유지한다. 타일 수 529는 VRAM 한계(8 GB)이며 다양성 기준이 아니다.
 - 완료 월드는 같은 타일에서 재출발한다. 맵 갱신 시 진행 중 에피소드의 부트스트랩 절단은 완료 에피소드가 아니다. terminal 집계의 lower 0을 전체 rollout 노출 0으로 확대하지 않는다.
 
