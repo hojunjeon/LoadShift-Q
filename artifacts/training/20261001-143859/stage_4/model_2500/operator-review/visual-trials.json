@@ -1,0 +1,55 @@
+{
+  "reviewer": "Claude (claude-opus-5-5) sole manager, desktop Code session",
+  "ready_sha256": "c5c010d3ec9377ef103a36754f4b9accc88248499281e633a57bd6ff9f380e6d",
+  "method": "20 frame sheets inspected (sampled frames, no continuous playback); trials 1, 2, 3 and 7 cross-checked with full time series",
+  "trials": [
+    {
+      "trial": 0,
+      "verdict": "pass",
+      "observation": "1단계 5.64m(지형 v4). 걸어 6.0초에 원 위에 멈췄다. 굽혀 내려앉고 유지했다. 화물을 보존했다.",
+      "defect": ""
+    },
+    {
+      "trial": 1,
+      "verdict": "fail",
+      "observation": "2단계 7.05m, 목표가 뒤쪽(-2.01rad). 돌아서 내리막을 명령(0.5m/s)보다 훨씬 빠르게(약 1.4m/s) 달려 목표를 지나쳤다. 8초부터 패드 위 목표 중심 0.13m(정지 구간 0.12m 바로 밖)에 뒤돌아 선 채, 뒤로 가라는 작은 명령에도 34초 동안 움직이지 않았다. 내려앉지 않았다. 화물을 보존했다.",
+      "defect": "overshoot_then_near_goal_deadlock: ran about 1.4 m/s downhill against a 0.5 m/s command, passed the goal, then stood still 0.129 m from the centre (outside the 0.12 m stop zone) facing away, ignoring the 0.2 m/s backward command until the timeout"
+    },
+    {
+      "trial": 2,
+      "verdict": "fail",
+      "observation": "3단계 5.82m, 목표가 뒤쪽(-1.72rad). 돌아서 내리막을 약 1.2m/s로 달려 목표를 지나쳤다. 6초부터 패드 위 목표 중심 0.17m에 뒤돌아 선 채 34초 동안 움직이지 않았다. 내려앉지 않았다. 화물을 보존했다.",
+      "defect": "overshoot_then_near_goal_deadlock: about 1.2 m/s downhill, passed the goal, still 0.165 m from the centre facing away until the timeout"
+    },
+    {
+      "trial": 3,
+      "verdict": "fail",
+      "observation": "4단계 5.24m, 목표가 뒤쪽(-2.41rad)이고 목표가 0.76m 높은 오르막. 돌아서 0.7m를 간 뒤 방위가 0.54rad로 벌어진 채 출발 코너 근처에서 35초 동안 제자리걸음만 했다. 넘어지지 않았고 화물을 보존했다.",
+      "defect": "uphill_walk_stall: bearing 0.54 rad with walk command [0.38,0.23,0.81], stepping in place 4.37 m from the goal near the start corner"
+    },
+    {
+      "trial": 4,
+      "verdict": "pass",
+      "observation": "1단계 5.98m. 걸어 5.8초에 원 위에 멈췄다. 굽혀 내려앉고 유지했다. 화물을 보존했다.",
+      "defect": ""
+    },
+    {
+      "trial": 5,
+      "verdict": "pass",
+      "observation": "2단계 6.08m, 목표가 뒤쪽(-2.52rad). 돌아서 걸어 6.8초에 원 위에 멈췄다. 굽혀 내려앉고 유지했다. 화물을 보존했다.",
+      "defect": ""
+    },
+    {
+      "trial": 6,
+      "verdict": "pass",
+      "observation": "3단계 6.29m. 경사를 내려와 6.2초에 원 위에 멈췄다. 굽혀 내려앉고 유지했다. 화물을 보존했다.",
+      "defect": ""
+    },
+    {
+      "trial": 7,
+      "verdict": "fail",
+      "observation": "4단계 7.38m, 목표가 뒤쪽(-2.53rad)이고 목표가 1.3m 높은 오르막. 돌아서 0.8m를 간 뒤 방위 0.4~0.5rad에서 출발 코너 근처를 50초 동안 맴돌며 거의 나아가지 못했다. 넘어지지 않았고 화물을 보존했다.",
+      "defect": "uphill_walk_stall: bearing 0.37-0.50 rad, walk command about [0.40,0.19,0.65], speed 0.03-0.1 m/s for 50 s, 6.5 m from the goal"
+    }
+  ]
+}

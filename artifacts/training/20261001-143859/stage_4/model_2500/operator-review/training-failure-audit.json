@@ -1,0 +1,39 @@
+{
+  "stage4_outcomes": {
+    "1713-2000": {
+      "n": 22420,
+      "arrived": 0.711,
+      "fall": 0.067,
+      "contact": 0.047,
+      "timeout_in_circle": 0.013,
+      "timeout_h0-0.3": 0.047,
+      "timeout_h0.3-0.5": 0.024,
+      "timeout_h0.5-0.6": 0.034,
+      "timeout_h0.6-0.9": 0.05,
+      "timeout_h>0.9": 0.007
+    },
+    "2000-2500": {
+      "n": 83450,
+      "arrived": 0.683,
+      "fall": 0.053,
+      "contact": 0.031,
+      "timeout_in_circle": 0.022,
+      "timeout_h0-0.3": 0.066,
+      "timeout_h0.3-0.5": 0.039,
+      "timeout_h0.5-0.6": 0.067,
+      "timeout_h0.6-0.9": 0.031,
+      "timeout_h>0.9": 0.008
+    }
+  },
+  "reading": "Falls fell (.067 -> .053) while stalls and freezes rose (timeouts .174 -> .233) and success fell (.711 -> .683): the policy trades falls for standing still.",
+  "freeze_hypothesis": {
+    "status": "estimate, to be tested",
+    "gamma": 0.99,
+    "control_dt_s": 0.02,
+    "effective_horizon_s": 2.0,
+    "fall_cost": "-200 (delivery_failure) - 8 x remaining seconds (failure_time): about -440 to -560 early in a mission",
+    "walk_gain_2s": "goal_progress +10 per metre: about +8 in 2 s at 0.4 m/s; approach_time -8/s is paid walking or still",
+    "consequence": "standing still beats walking once the fall probability within 2 s exceeds about 2 %; v4 terrain raised that risk"
+  },
+  "overshoot": "formal trials 1 and 2 ran about 1.2-1.4 m/s downhill against a 0.5 m/s command; goal_progress rewards any speed toward the goal"
+}
