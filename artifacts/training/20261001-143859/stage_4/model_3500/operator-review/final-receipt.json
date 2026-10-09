@@ -1,0 +1,55 @@
+{
+  "event_id": "s4-u3500-fad952b33ca40642",
+  "ready_sha256": "fad952b33ca406421b7c77ec31a74ab47809191fce4aca905d53d9e4ca6f6529",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-09T22:14:52+09:00",
+  "reason": "Stage-4 3500, first sweep of the perceptive 300-input policy (122 updates after the 3378 upgrade): formal 7/8, video and numeric agree. Trial 7 (stage 4) is a real fall: lateral drift of up to 1.0 m during the turn and uphill start put a foot over the tile edge 0.8 m from the start corner. stage-gate-v2 fails: the formal stage-4 pair is 1/2 with a fall, and perceptive training rows are below 250 updates of tail. Early training (3378-3500): success .803, active stall .074, falls .043. No correction: the perception change is judged at 4378.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.803 < 0.85",
+      "training safety failures 0.043 > 0.03",
+      "formal safety failures in trials [7]"
+    ],
+    "training": {
+      "4": {
+        "episodes": 21950,
+        "success": 17617,
+        "safety": 948,
+        "success_rate": 0.8025968109339408,
+        "safety_rate": 0.04318906605922551
+      },
+      "excluded_layouts": {
+        "legacy-49": 28397
+      }
+    },
+    "layouts": [
+      "perceptive-300-v1"
+    ],
+    "formal": {
+      "passed": 7,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "registered_checks": {
+    "perception_3378": "judge at 4378 vs 3000-3378: success >= .78, active stall <= .07, falls <= .043, formal approach <= 1.3x command; rollback if falls > .08 in a window, success < .65 after 250 updates, or VRAM > 7.6 GB",
+    "watch": "body contact .029 -> .036; edge falls (28 % of stage-4 falls)"
+  },
+  "training_change": null,
+  "criteria_changed": false
+}
