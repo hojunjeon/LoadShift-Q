@@ -1364,9 +1364,11 @@ class Trainer:
         runner=self.runner;start=time.monotonic()
         if goal_task(self.args):
             goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0)
-            self.env.env.completed_updates=self.completed;self.env.env._command()
-            self.env.env.obs_buf=self.env.env.observation_manager.compute()
-            self.obs=self.env.get_observations()
+            # A batch rebuilt during the last rollout made its env tensors inside inference mode; in-place writes to them must stay there (2026-10-11, update 37 crash).
+            with torch.inference_mode():
+                self.env.env.completed_updates=self.completed;self.env.env._command()
+                self.env.env.obs_buf=self.env.env.observation_manager.compute()
+                self.obs=self.env.get_observations()
         with torch.inference_mode():
             for rollout_index in range(runner.cfg["num_steps_per_env"]):
                 if self.args.gui:
