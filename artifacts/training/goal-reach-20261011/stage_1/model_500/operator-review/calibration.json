@@ -1,0 +1,116 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "goal-reach-v1",
+  "evaluation_sha256": "1f892eaa81f1a6260563f7ec448e69876123658878fb52c1cf4ea77b660c9a18",
+  "checkpoint_sha256": "f762638e17beb699e3bcbb9761372aae678cb1b60c11f082b114b19ac2efd548",
+  "completed_updates": 500,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "Claude (claude-opus-5-5) sole manager, desktop Code session",
+  "visual_method": "frame sheets inspected (whole clip and end sheets of both trials; sampled frames, no continuous playback); belly clearance, knee angle, speed and geodesic distance from the full time series",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "1단계 5.31m. 출발 코너에서 약 3초 안에 다리를 접어 배 간격을 0.21m에서 0.06m로 낮췄다(피치 -12도). 23.3초 제한까지 제자리에 머물렀다. 측지 거리 5.57m에서 5.55m. 넘어짐·화물 손실은 없다.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "정지형 정체(α=0): 명령 입력이 0이면 출발 직후 다리를 접어 몸을 낮추고 걷기를 시작하지 않음"
+    },
+    {
+      "trial": 1,
+      "stage": 1,
+      "round": 1,
+      "video": "fail",
+      "observation": "1단계 7.02m. 출발 코너에서 약 5초 안에 다리를 접어 배 간격을 0.11m에서 -0.01m로 낮췄다. 30.1초 제한까지 제자리에 머물렀다. 측지 거리 7.53m에서 7.37m. 넘어짐·화물 손실은 없다.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "정지형 정체(α=0): 명령 입력이 0이면 출발 직후 다리를 접어 몸을 낮추고 걷기를 시작하지 않음"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_500",
+      "completed_updates": 500,
+      "numeric_now": [
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [],
+  "needs_visual": [],
+  "training_health": {
+    "change_update": 0,
+    "success_before": null,
+    "success_after": 0.5419692953126793,
+    "updates_before": 0,
+    "updates_after": 194,
+    "docking_reward_after": null,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training: 0 current-stage full missions under an accepted contract, terrain and observation layout < 1000 (excluded: {'command scaffold (alpha > 0)': 61786})",
+      "formal current stage 0 < 1 of 2",
+      "formal 0/2 < 2"
+    ],
+    "training": {
+      "excluded_scaffold": 61786
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "formal": {
+      "passed": 0,
+      "total": 2,
+      "needed": 2,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}

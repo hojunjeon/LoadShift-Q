@@ -123,6 +123,7 @@ def test_official_checkpoint_expansion_equals_mean_on_1000_random_inputs():
 
 def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
     assert [task.alpha(i) for i in (0,200,700,1200,2000)]==[1.,1.,.5,0.,0.] and task.alpha(0,True)==0.
+    assert task.alpha(0,level=1)==task.alpha(700,level=8)==0.  # promotion restarts the stage count; the scaffold must not return
     p=task.progress(torch.tensor([2.,2.,2.]),torch.tensor([0.,4.,0.]),.02,torch.tensor([False,False,True]))
     assert p.tolist()==pytest.approx([.6,-1.,0.])
     assert task.stall(torch.tensor([0.,.1,0.]),torch.tensor([1.,1.,.5])).tolist()==[1.,0.,0.]
@@ -204,11 +205,11 @@ def test_real_training_rows_exclude_delivery_v4_legacy_and_unsafe_contacts(monke
     row=dict(level=0,training_sample_kind='full-mission',arrived=True,speed_verified=True,cargo_lost=False,roll_deg=0.,pitch_deg=0.,
              docking_contract=task.CONTRACT,terrain_contract=task.TERRAIN,observation_layout=task.LAYOUT)
     rows=[row,{**row,'docking_contract':'delivery'},{**row,'terrain_contract':'mixed-natural-initial-v4'},
-          {**row,'observation_layout':'perceptive-300-v1'},{**row,'unsafe_body_contact':True}]
+          {**row,'observation_layout':'perceptive-300-v1'},{**row,'unsafe_body_contact':True},{**row,'alpha':.7},{**row,'alpha':0.}]
     run=lineage(tmp_path,{(250,500):rows})
     rates=rule.training_rates(run,500,1,{task.CONTRACT},{task.TERRAIN},{task.LAYOUT})
-    assert rates[1]=={'episodes':2,'success':1,'safety':1,'success_rate':.5,'safety_rate':.5}
-    assert len(rates['excluded_contracts'])==len(rates['excluded_terrains'])==len(rates['excluded_layouts'])==1
+    assert rates[1]=={'episodes':3,'success':2,'safety':1,'success_rate':2/3,'safety_rate':1/3}
+    assert len(rates['excluded_contracts'])==len(rates['excluded_terrains'])==len(rates['excluded_layouts'])==1 and rates['excluded_scaffold']==1
 
 
 def test_cli_task_selection_rejects_mixing_and_remembers_saved_task(monkeypatch):

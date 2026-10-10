@@ -71,7 +71,8 @@ def contract_start(model_dir,contract=DOCKING_CONTRACT):
     stage = int(model_dir.parent.name.split("_")[1]); starts = []
     for manifest in (model_dir.parents[1]/"runtime").glob("*/manifest.json"):
         data = read_json(manifest)
-        if data.get("stage") == stage and data.get("docking_contract") == contract:starts.append(data["start_completed"])
+        # A fresh train manifest stores start_completed None: it started at update 0 (goal-reach 1-500, 2026-10-11).
+        if data.get("stage") == stage and data.get("docking_contract") == contract:starts.append(data.get("start_completed") or 0)
     return min(starts) if starts else None
 
 

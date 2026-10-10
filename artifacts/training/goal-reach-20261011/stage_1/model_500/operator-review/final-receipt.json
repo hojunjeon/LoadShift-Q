@@ -1,0 +1,56 @@
+{
+  "event_id": "s1-u500-1603415689d28f08",
+  "ready_sha256": "1603415689d28f08910f4ca89c38f5612ce90f920ea5f13be5274822603e5fee",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-11T06:38:28+09:00",
+  "reason": "Goal-reach stage-1 500 (alpha 0 in the exam, .70 in training): both formal missions failed, video and numeric agree. With a zero command the policy folded its legs, lowered the belly to .06 and -.01 m and stayed at the start. Training at alpha .95-.70 arrived in .93 of missions and kept most of its speed as alpha fell, so the goal inputs are taking over, but not yet enough to walk without the command. This is the expected state halfway through the scaffold; no collapse.",
+  "corrections": [
+    "stage gate counts only alpha-0 goal-reach rows (promotion_rule.py)",
+    "scaffold limited to stage 1 (goal_reach.alpha level argument)",
+    "gate_calibration contract_start accepts a fresh train manifest"
+  ],
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training: 0 current-stage full missions under an accepted contract, terrain and observation layout < 1000 (excluded: {'command scaffold (alpha > 0)': 61786})",
+      "formal current stage 0 < 1 of 2",
+      "formal 0/2 < 2"
+    ],
+    "training": {
+      "excluded_scaffold": 61786
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "formal": {
+      "passed": 0,
+      "total": 2,
+      "needed": 2,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "training_change": null,
+  "criteria_changed": false,
+  "watch": {
+    "at": 1000,
+    "checks": [
+      "arrival and median speed by alpha bucket (.45-.20)",
+      "stall share",
+      "alpha-0 formal: does the robot start walking"
+    ],
+    "registered_response": "slow the alpha decay (design risk table) if training arrival at alpha <= .4 falls below .5 or the stall share exceeds .3"
+  }
+}

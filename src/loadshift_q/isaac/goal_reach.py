@@ -43,7 +43,7 @@ def privileged(env):
     contacts=torch.linalg.vector_norm(env.scene['contact_forces'].data.net_normal_forces_w.torch[:,env.foot_sensor_ids],dim=-1)>1.
     return torch.cat((env.cargo_relative,env.cargo_relative_velocity,env.payload_mass[:,None],env.payload_friction[:,None],
                       env.base_com_offset,contacts.float(),torch.full((env.num_envs,1),env.cfg.level+1,device=env.device),
-                      torch.full((env.num_envs,1),task.alpha(env.completed_updates,env.cfg.evaluation),device=env.device)),1)
+                      torch.full((env.num_envs,1),task.alpha(env.completed_updates,env.cfg.evaluation,env.cfg.level),device=env.device)),1)
 
 
 def reached(env):
@@ -148,7 +148,7 @@ class GoalReachEnv(DeliveryEnv):
         data=self.scene['robot'].data;delta=self.goal-data.root_link_pos_w.torch
         self.distance=torch.linalg.vector_norm(delta[:,:2],dim=-1)
         local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
-        self.command_manager.get_term('base_velocity').vel_command_b[:]=task.alpha(self.completed_updates,self.cfg.evaluation)*goal_velocity(local[:,:2],self.distance,self.cfg.level)
+        self.command_manager.get_term('base_velocity').vel_command_b[:]=task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level)*goal_velocity(local[:,:2],self.distance,self.cfg.level)
         if not hasattr(self,'reach_arrived'):return
         self.horizontal_speed=torch.linalg.vector_norm(data.root_lin_vel_w.torch[:,:2],dim=-1)
         self.reach_limit=task.time_limit(self.cfg.level,self.episode_distance)
@@ -239,7 +239,7 @@ class GoalReachEnv(DeliveryEnv):
         result=ManagerBasedRLEnv.step(self,action)
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()
-        result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation)})
+        result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level)})
         return (self.obs_buf,*result[1:])
 
     def _reach_snapshot(self,row,index):
@@ -248,7 +248,7 @@ class GoalReachEnv(DeliveryEnv):
         row.update(task=task.TASK,schema=task.SCHEMA,observation_layout=task.LAYOUT,docking_contract=task.CONTRACT,arrived=bool(self.reach_arrived[index]),speed_verified=math.isfinite(t) and t<=limit,
                    approach_time_s=t if math.isfinite(t) else None,approach_deadline_s=limit,time_limit_s=limit,arrival_time_s=t if math.isfinite(t) else None,
                    remaining_time_s=max(0.,limit-float(self.episode_length_buf[index])*self.step_dt),geodesic_distance_m=float(self.geo_distance[index]),
-                   geodesic_start_m=float(self.geo_start[index]),geodesic_end_m=float(self.geo_distance[index]),alpha=task.alpha(self.completed_updates,self.cfg.evaluation),
+                   geodesic_start_m=float(self.geo_start[index]),geodesic_end_m=float(self.geo_distance[index]),alpha=task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level),
                    path_length_over_straight=float(self.path_length[index]/self.episode_distance[index].clamp_min(.01)),
                    steps_per_foot_per_s=(self.contact_steps[index]/(self.metric_steps[index]*self.step_dt).clamp_min(self.step_dt)).tolist(),
                    one_or_no_contact_share=float(self.low_contact_steps[index]/self.metric_steps[index].clamp_min(1)),
@@ -269,5 +269,5 @@ class GoalReachEnv(DeliveryEnv):
             from imgui_bundle import imgui
             i=self.gui_env_index
             imgui.text(f"Goal reach | remaining {max(0.,float(self.reach_limit[i])-float(self.episode_length_buf[i])*self.step_dt):.2f}s")
-            imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {task.alpha(self.completed_updates,self.cfg.evaluation):.3f}")
+            imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level):.3f}")
             imgui.text('Scripted docking: diagnostic only')

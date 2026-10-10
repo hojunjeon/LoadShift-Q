@@ -18,8 +18,9 @@ METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'a
            'steps_per_foot_per_s', 'one_or_no_contact_share', 'median_swing_apex_m')
 
 
-def alpha(completed, evaluation=False):
-    return 0. if evaluation else max(0., min(1., (1200-completed)/1000.))
+def alpha(completed, evaluation=False, level=0):
+    # The design scaffolds only the first stage; stage counts restart at promotion, so later stages would see alpha 1 again (2026-10-11 stage-1 500 review).
+    return 0. if evaluation or level>0 else max(0., min(1., (1200-completed)/1000.))
 
 
 def time_limit(level, distance):

@@ -60,7 +60,7 @@ def task_fields(args,completed=0,evaluation=False):
     """New-task metadata only; delivery records retain their existing keys (2026-10-11)."""
     if not goal_task(args):return {}
     return dict(task=goal_reach.TASK,schema=goal_reach.SCHEMA,observation_layout=goal_reach.LAYOUT,docking_contract=goal_reach.CONTRACT,
-                terrain_contract=goal_reach.TERRAIN,alpha=goal_reach.alpha(completed,evaluation),critic_warmup=not evaluation and completed<100 and args.level==0,
+                terrain_contract=goal_reach.TERRAIN,alpha=goal_reach.alpha(completed,evaluation,args.level),critic_warmup=not evaluation and completed<100 and args.level==0,
                 hardware_profile_change={'from_num_envs':12288,'to_num_envs':8192,'reason':'701 shared policy + 17 privileged rollout inputs'})
 
 def task_profile(args):
@@ -1383,7 +1383,7 @@ class Trainer:
             runner.alg.compute_returns(self.obs)
         self.render_actual_gui("PPO optimization (physics held)")
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
-        if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed),critic_warmup=float(self.completed<100 and self.args.level==0))
+        if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed,level=self.args.level),critic_warmup=float(self.completed<100 and self.args.level==0))
         self.env.pacer.pause(start)
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
         return loss,collected,learned
