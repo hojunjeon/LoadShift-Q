@@ -1,0 +1,69 @@
+{
+  "event_id": "s5-u1000-bc5fb262ac8034bf",
+  "ready_sha256": "bc5fb262ac8034bf5c07aae9b0942514cb9effa44511fe36f4ad605ed855cbc0",
+  "status": "complete",
+  "decision": "correct",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-10T17:38:26+09:00",
+  "reason": "Stage-5 1000: formal 1/10, video and numeric agree. Seven missions arrived on time and failed the hold with the body lowered on three feet and tilted 13.5-15.1 deg (limit 12.5); one tipped onto two feet while lowering (contact termination); one static freeze on a 25 deg start slope. docking_progress charged tilt only above 12.5 deg, and the deterministic lowered roll had crept from 7-9 deg (stage 4, 1000) to 11-13 (4000) and now 13.5-15.1. Correction at 1002: a continuous level-posture cost in lower and hold (0.5 per 10 deg of tilt, weight 8), pass limit unchanged.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.342 < 0.85",
+      "training safety failures 0.124 > 0.03",
+      "training stage 4 success 0.548 < 0.8",
+      "formal safety failures in trials [5]",
+      "formal 1/10 < 8"
+    ],
+    "training": {
+      "4": {
+        "episodes": 7103,
+        "success": 3894,
+        "safety": 80,
+        "success_rate": 0.5482190623680135,
+        "safety_rate": 0.011262846684499507
+      },
+      "5": {
+        "episodes": 20600,
+        "success": 7039,
+        "safety": 2552,
+        "success_rate": 0.3416990291262136,
+        "safety_rate": 0.12388349514563107
+      }
+    },
+    "layouts": [
+      "perceptive-300-v1"
+    ],
+    "formal": {
+      "passed": 1,
+      "total": 10,
+      "needed": 8,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "training_change": {
+    "at": 1002,
+    "commit": "45d92ca",
+    "change": "docking_progress deficit += 0.5 * tilt / USER_TILT_DEG in lower and hold",
+    "judge_at": 2002,
+    "effect": "formal lowered |roll| median <= 10 deg; stage-5 in-circle timeouts .089 -> <= .04; stage-4 replay success >= .85 when replayed",
+    "early_check": "1500 sweep lowered roll",
+    "rollback": "in-circle timeouts > .12 in a window, contact terminations during lowering x1.5, or stage-5 success < .20 in a window"
+  },
+  "registered_checks": {
+    "stalls": "re-test H1/H2 at 1500 and 2000 (active stalls about .43)",
+    "entropy": "watch the entropy rise (-3.67 at 1000)"
+  },
+  "criteria_changed": false
+}
