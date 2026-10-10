@@ -9,7 +9,7 @@ from isaaclab.assets import RigidObjectCfg
 from isaaclab.managers import RewardTermCfg, TerminationTermCfg, SceneEntityCfg, ObservationTermCfg
 from isaaclab.sensors import ContactSensorCfg
 from isaaclab.envs import mdp
-from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT,HFE_MIN,KFE_MIN,TILT_DEG,batched_foot_goal_measurement
+from loadshift_q.docking import BatchedDockingState,BRAKE_RADIUS,BELLY_CLEARANCE_MAX,BELLY_CLEARANCE_TARGET,DOCKING_CONTRACT,HFE_MIN,KFE_MIN,TILT_DEG,USER_TILT_DEG,batched_foot_goal_measurement
 from loadshift_q.goals import goal_offsets,DOCK_PRACTICE_DISTANCE
 from loadshift_q.telemetry import navigation_telemetry,TELEMETRY_SCHEMA
 from loadshift_q.mission_speed import APPROACH_TIME_COST_PER_S,ApproachClock,approach_deadline,speed_for_level,goal_velocity
@@ -24,6 +24,11 @@ COMPACT_KEYS=("cargo_relative_velocity","system_com_shift","cargo_relative_speed
 # Belly pad bottom below the base origin [m] (USD: pad centre -.105, half thickness .01). The height potential peaks here, so it peaks
 # when a level pad just touches the ground. physics_audit measures the imported pad and refuses a mismatch.
 PAD_BOTTOM=.115
+# Lowered tilt costs this much per USER_TILT_DEG of tilt in lower and hold, on top of the hinge above TILT_DEG (2026-10-10, stage 5, 1000).
+# With the hinge alone the tilt below 12.5 deg cost nothing: the deterministic lowered roll on flat goal pads crept from 7-9 deg (stage 4,
+# 1000) to 11-13 deg (stage 4, 4000) and 13.5-15.1 deg (stage 5, 1000), where 7 of 10 formal missions arrived on time and failed the hold
+# on tilt and one tipped onto two feet. The pass limit stays 12.5 deg; this only gives the level posture a gradient.
+LEVEL_POSTURE=.5
 # What the robot is doing in each dock phase (approach, brake, lower, hold, done), in plain words for the panel.
 INTENT=("walking to the circle","stopping on three or more feet","folding legs to lower the belly","belly down, holding still","done")
 # Perceptive observation layout (perceptive-300-v1, 2026-10-09): the 49 legacy inputs keep columns 0..48 (the 7 stock terms, then dock_phase), then
@@ -237,6 +242,7 @@ def docking_progress(env):
     s=env.dock_sample
     # Mean pose/height potential can settle with one under-folded leg or excess tilt; charge those measured deficits until ready.
     deficit=(1.-s['min_hfe_abs']/HFE_MIN).clamp_min(0)+(1.-s['min_kfe_abs']/KFE_MIN).clamp_min(0)+(s['tilt']/TILT_DEG-1.).clamp_min(0)
+    deficit+=LEVEL_POSTURE*s['tilt']/USER_TILT_DEG  # a level posture is preferred all the way down, not only past the limit
     # Noncontact descent must not win by dropping onto the feet faster than supported lowering.
     deficit+=((s['linear_speed']-.30)/.03).clamp(0,30)*(env.dock.phase==2)
     deficit+=.5*(3.-s['feet_supported']).clamp_min(0)*(env.dock.phase==2)
