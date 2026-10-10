@@ -1,0 +1,64 @@
+{
+  "event_id": "s5-u500-dd8183b941a8370e",
+  "ready_sha256": "dd8183b941a8370e22f6396204531a44de45f3407c849c61e5d0a82a5e897d33",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-10T10:37:29+09:00",
+  "reason": "Stage-5 500 (first sweep after the 4000 promotion): formal 6/10, video and numeric agree. All four stage-4/5 missions stalled without a fall: three static freezes with a walking command (two on open or lightly stony ground) and one active stall on a rocky descent. Training stage 5: success .29 -> .175 while falls .30 -> .13 and active stalls .12 -> .47 over the first 500 updates (falls traded for stalls). Exam approach speed fell to 1.4-1.8x the command. No correction yet: 500 updates into a new stage, the failures are safe stalls, and the cause is a hypothesis.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.182 < 0.85",
+      "training safety failures 0.150 > 0.03",
+      "formal current stage 0 < 1 of 2",
+      "formal 6/10 < 8"
+    ],
+    "training": {
+      "5": {
+        "episodes": 12698,
+        "success": 2316,
+        "safety": 1900,
+        "success_rate": 0.18239092770515042,
+        "safety_rate": 0.14962986297054653
+      },
+      "1": {
+        "episodes": 19256,
+        "success": 19219,
+        "safety": 18,
+        "success_rate": 0.9980785209804737,
+        "safety_rate": 0.0009347735770668883
+      }
+    },
+    "layouts": [
+      "perceptive-300-v1"
+    ],
+    "formal": {
+      "passed": 6,
+      "total": 10,
+      "needed": 8,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "registered_checks": {
+    "stall_hypotheses_at_1000": {
+      "H1_reward_asymmetry": "a non-delivery timeout costs 200 less than a fall, so the policy learns to stop where the fall hazard is high; predicts stage-5 success < .25 and stalls (static+active) >= .45 in 500-1000",
+      "H2_entry_dip": "predicts success >= .30 with stalls flattening",
+      "action_if_H1": "design a correction then: candidates are previous-stage replay instead of a uniform earlier stage, and removing the stall-versus-fall asymmetry without restoring the early-fall incentive"
+    },
+    "watch": "stage-4 exam freezes (both stage-4 missions froze at 500 after passing at 4000); lowered roll near 12.5 deg (passes 10.5-12.4)"
+  },
+  "training_change": null,
+  "criteria_changed": false
+}
