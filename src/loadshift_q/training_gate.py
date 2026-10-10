@@ -15,6 +15,8 @@ from loadshift_q.run_paths import resolve_path, execution_path, run_root, freeze
 SCHEMA = "delivery300-perceptive-v1"
 LEGACY_SCHEMA = "delivery49-bellydock-v2"
 SCHEMAS = (SCHEMA, LEGACY_SCHEMA)
+GOAL_SCHEMA = 'delivery701-goal-v1'
+SUPPORTED_SCHEMAS = (*SCHEMAS, GOAL_SCHEMA)
 OBSERVATION_LAYOUT = "perceptive-300-v1"  # recorded in every training and evidence episode row; a row without it is the legacy layout
 LEGACY_LAYOUT = "legacy-49"
 ACTOR_INPUTS = 300
@@ -35,7 +37,7 @@ def stamp():
 
 def layout_of(schema):
     """Observation layout of a policy or report from its schema; anything but the current schema (an old record, or none) is the legacy layout."""
-    return OBSERVATION_LAYOUT if schema==SCHEMA else LEGACY_LAYOUT
+    return 'goal-reach-701-v1' if schema==GOAL_SCHEMA else (OBSERVATION_LAYOUT if schema==SCHEMA else LEGACY_LAYOUT)
 
 @dataclass(frozen=True)
 class Schedule:
@@ -144,7 +146,7 @@ def stage_counter(infos, asserted=None):
     """
     count=infos.get("completed_updates");level=infos.get("level")
     # A legacy checkpoint is readable: it is how a run is counted before it migrates (delivery_workflow --perception-upgrade) or is evaluated.
-    if (infos.get("schema") not in SCHEMAS or not isinstance(count,int) or isinstance(count,bool) or count<0
+    if (infos.get("schema") not in SUPPORTED_SCHEMAS or not isinstance(count,int) or isinstance(count,bool) or count<0
             or not isinstance(level,int) or isinstance(level,bool) or not 0<=level<STAGE_COUNT):
         raise ValueError("Recovery requires a valid current-schema checkpoint count")
     if infos.get("counter_scope")=="stage":
@@ -511,7 +513,7 @@ def unlock_level(state):
 
     Older records, such as unlocks that historical 500-boundary promotions wrote, are no certificate and count as stage 1 only.
     """
-    if not isinstance(state,dict) or state.get("schema") not in SCHEMAS:return 0  # the curriculum record outlives the schema change
+    if not isinstance(state,dict) or state.get("schema") not in SUPPORTED_SCHEMAS:return 0  # the curriculum record outlives the schema change
     level=state.get("unlocked_level",0)
     if not isinstance(level,int) or isinstance(level,bool) or not 0<=level<STAGE_COUNT:return 0
     committed=state.get("evidence_scope")==FULL_SWEEP and bool(state.get("certified_evaluation_sha256")) and bool(state.get("committed_by"))
@@ -578,6 +580,12 @@ def numerical_gate(trials, base=None):
         for t in trials:
             video=_resolve(base,t.get("video"))
             if not video or not video.is_file(): return False
+            if t.get('docking_contract')=='goal-reach-v1':
+                from loadshift_q.goal_reach import numeric_success
+                series=_resolve(base,t.get('timeseries'))
+                if not series or not series.is_file() or digest(series)!=t.get('timeseries_sha256') or digest(video)!=t.get('video_sha256'):return False
+                if not numeric_success(t,read_json(series)):return False
+                continue
             if t.get("fall") or t.get("cargo_loss"): return False
             if t.get("max_tilt_deg",math.inf)>45: return False
             # Evidence recorded under an earlier criteria contract is re-scored from its own timeseries under the current one.
@@ -755,6 +763,9 @@ def expand_policy_inputs(saved, old_dim=LEGACY_ACTOR_INPUTS, new_dim=ACTOR_INPUT
     return expanded
 
 def approach_on_time(t):
+    if t.get('docking_contract')=='goal-reach-v1':
+        from loadshift_q.goal_reach import numeric_success
+        return numeric_success(t)
     """One trial stopped within the shared deadline of its own stage. Absent or non-numeric fields (evidence from before the speed contract) fail closed."""
     time_s,deadline,level=t.get("approach_time_s"),t.get("approach_deadline_s"),t.get("scenario",{}).get("level")
     if t.get("speed_verified") is not True or not isinstance(level,int):return False
@@ -765,7 +776,7 @@ def approach_on_time(t):
 def promotion_gate(report,review,base=None):
     """Only a reviewed 500n full sweep of one frozen policy, every approach on time, can certify promotion."""
     if not combined_gate(report,review,base):return False
-    if report.get("schema") not in SCHEMAS or report.get("baseline") or report.get("smoke"):return False  # evidence of a legacy policy stays reviewable
+    if report.get("schema") not in SUPPORTED_SCHEMAS or report.get("baseline") or report.get("smoke"):return False  # evidence of a legacy policy stays reviewable
     manual=report.get("manual_promotion_exam") is True and report.get("gate_scope")=="manual-full-sweep"
     if report.get("evidence_scope")!=FULL_SWEEP or (report.get("gate_scope")!=FULL_SWEEP and not manual) or not report.get("freeze_sha256"):return False
     count=report.get("completed_updates",0)
@@ -776,6 +787,6 @@ def promotion_gate(report,review,base=None):
     if report.get('mission_contract')=='corner-5to8-v1' and not all(5.<=t.get('mission_distance',0.)<=8. and t.get('scenario',{}).get('mission_contract')=='corner-5to8-v1' for t in trials):return False
     if [(t.get("round"),t.get("scenario",{}).get("level")) for t in trials]!=exam_schedule(level):return False
     return (len({t["seed"] for t in trials})==len(trials)
-        and all(t.get("docking_required") for t in trials)
+        and all(t.get("docking_required") or t.get('docking_contract')=='goal-reach-v1' for t in trials)
         and all(t["scenario"].get("seed")==t["seed"] for t in trials)
         and all((t.get("recording") or {}).get("complete") is True for t in trials))

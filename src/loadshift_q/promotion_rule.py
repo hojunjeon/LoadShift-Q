@@ -44,7 +44,9 @@ def _window_rows(path):
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")), safety, x.get("docking_contract"),
+        goal=x.get('docking_contract')=='goal-reach-v1'
+        if goal:safety=safety or bool(x.get('unsafe_body_contact'))
+        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT])
     CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
     return rows
@@ -56,6 +58,7 @@ def formal_safety_failure(trial):
     A belly touchdown faster than docking.TOUCHDOWN_SPEED while lowering is a failed mission, not a fall (4-1000 trial 5: 0.178 m/s,
     tilt 10 deg, cargo kept); the calibrated mission result already counts it as a failure."""
     from loadshift_q.docking import TOUCHDOWN_SPEED
+    if trial.get('docking_contract')=='goal-reach-v1':return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     if trial.get("cargo_loss") or (trial.get("max_tilt_deg") or 0.) > FALL_TILT_DEG:return True
     return bool(trial.get("fall")) and not (trial.get("touchdown_speed") or 0.) > TOUCHDOWN_SPEED
 
@@ -125,7 +128,10 @@ def accepted_layouts(report):
 
 def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=None):
     """stage-gate-v2 result for one frozen 500n full sweep. `calibration` is gate_calibration.calibrate's output."""
-    stage = report["level"]+1; problems = []; contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
+    stage = report["level"]+1; problems = []
+    if report.get('schema')=='delivery701-goal-v1':
+        contracts={'goal-reach-v1'};terrains={'mixed-natural-obstacles-v5'};layouts={'goal-reach-701-v1'}
+    else:contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     layouts = layouts or accepted_layouts(report)
     freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))
     training = training_rates(freeze["run"], report["completed_updates"], stage, contracts, terrains, layouts)

@@ -1,0 +1,273 @@
+"""Goal-reaching task beside the unchanged delivery environment (2026-10-11)."""
+import math
+import numpy as np
+import torch
+from isaaclab.utils import configclass, math as math_utils
+from isaaclab.envs import ManagerBasedRLEnv, mdp
+from isaaclab.managers import ObservationGroupCfg, ObservationTermCfg, RewardTermCfg, TerminationTermCfg, SceneEntityCfg
+from loadshift_q import goal_reach as task
+from loadshift_q.geodesic import GeodesicGrid, sample_distances
+from loadshift_q.height_map import sample_heights
+from loadshift_q.mission_speed import goal_velocity
+from loadshift_q.isaac.delivery import DeliveryCfg, DeliveryEnv, goal_relative, cargo_lost, cargo_motion, delivery_failure
+
+
+def height_scan(env, coarse=False):
+    data=env.scene['robot'].data;position=data.root_link_pos_w.torch
+    offsets=task.scan_offsets(position.device,coarse);yaw=math_utils.yaw_quat(data.root_link_quat_w.torch)
+    c,s=1-2*yaw[:,2].square(),2*yaw[:,2]*yaw[:,3];parts=[]
+    for lo in range(0,len(position),2048):
+        p=position[lo:lo+2048];cos,sin=c[lo:lo+2048,None],s[lo:lo+2048,None]
+        x=p[:,0:1]+cos*offsets[:,0]-sin*offsets[:,1];y=p[:,1:2]+sin*offsets[:,0]+cos*offsets[:,1]
+        value=p[:,2:3]-sample_heights(getattr(env,'height_grid',None),torch.stack((x,y),-1))-.5
+        if coarse:value=value.clamp(-2,2)/2
+        else:
+            value=value.clamp(-1,1)
+            if not env.cfg.evaluation:value=value+(torch.rand_like(value)*.2-.1)
+        parts.append(value)
+    return torch.cat(parts)
+
+
+def remaining_time(env):
+    limit=task.time_limit(env.cfg.level,env.episode_distance) if hasattr(env,'episode_distance') else torch.ones(env.num_envs,device=env.device)
+    return ((limit-env.episode_length_buf*env.step_dt)/limit).clamp(0,1)[:,None]
+
+
+def history(env):
+    if not hasattr(env,'proprio_history'):return torch.zeros(env.num_envs,240,device=env.device)
+    return env.proprio_history.flatten(1).clone()
+
+
+def privileged(env):
+    if not hasattr(env,'payload_mass'):return torch.zeros(env.num_envs,task.PRIVILEGED,device=env.device)
+    contacts=torch.linalg.vector_norm(env.scene['contact_forces'].data.net_normal_forces_w.torch[:,env.foot_sensor_ids],dim=-1)>1.
+    return torch.cat((env.cargo_relative,env.cargo_relative_velocity,env.payload_mass[:,None],env.payload_friction[:,None],
+                      env.base_com_offset,contacts.float(),torch.full((env.num_envs,1),env.cfg.level+1,device=env.device),
+                      torch.full((env.num_envs,1),task.alpha(env.completed_updates,env.cfg.evaluation),device=env.device)),1)
+
+
+def reached(env):
+    env._command()
+    return env.reach_arrived & ((env.episode_length_buf*env.step_dt-env.reach_time)>=3.5 if env.cfg.evaluation else True)
+
+
+def expired(env):
+    env._command()
+    return task.timeout(env.episode_length_buf*env.step_dt,env.reach_limit,env.reach_arrived)
+
+
+def geodesic_progress(env):
+    return task.progress(env.previous_geo,env.geo_distance,env.step_dt,env.reach_arrived)
+
+
+def arrival_reward(env):
+    return (env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
+
+
+def failure_reward(env):return delivery_failure(env).float()/env.step_dt
+def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
+def time_cost(env):return (~env.reach_arrived).float()
+def stall_reward(env):return task.stall(env.horizontal_speed,env.geo_distance)*(~env.reach_arrived)
+
+
+def feet_air_time(env, threshold=.5):
+    sensor=env.scene['contact_forces'];ids=env.foot_sensor_ids
+    contact=sensor.compute_first_contact(env.step_dt).torch[:,ids]
+    return ((sensor.data.last_air_time.torch[:,ids]-threshold)*contact).sum(-1)*(env.distance>.25)
+
+
+@configclass
+class GoalReachCfg(DeliveryCfg):
+    task: str = task.TASK
+    bridge_practice: bool = False
+    full_missions_only: bool = True
+
+    def sync_perception(self):
+        policy=self.observations.policy
+        for name in ('height_scan','goal_relative','remaining_time','coarse_scan','history'):policy.__dict__.pop(name,None)
+        policy.dock_phase=None
+        policy.height_scan=ObservationTermCfg(func=height_scan)
+        policy.goal_relative=ObservationTermCfg(func=goal_relative)
+        policy.remaining_time=ObservationTermCfg(func=remaining_time)
+        policy.coarse_scan=ObservationTermCfg(func=height_scan,params={'coarse':True})
+        policy.history=ObservationTermCfg(func=history)
+        self.observations.privileged=ObservationGroupCfg(concatenate_terms=True,enable_corruption=False)
+        self.observations.privileged.payload=ObservationTermCfg(func=privileged)
+
+    def __post_init__(self):
+        super().__post_init__()
+        self.bridge_practice=False;self.scene.num_envs=8192
+        for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,100.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
+                ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
+                ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
+                ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
+            setattr(self.rewards,name,RewardTermCfg(func=func,weight=weight))
+        self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
+        self.rewards.undesired_contacts=RewardTermCfg(func=mdp.undesired_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
+        self.terminations.arrived=TerminationTermCfg(func=reached)
+        self.terminations.time_out=TerminationTermCfg(func=expired,time_out=True)
+
+
+class GoalReachEnv(DeliveryEnv):
+    def __init__(self,cfg,**kwargs):
+        super().__init__(cfg,**kwargs)
+        zeros=lambda *s:torch.zeros(self.num_envs,*s,device=self.device)
+        self.geodesic_grid=None;self.geo_distance=zeros();self.previous_geo=zeros();self.geo_start=zeros()
+        self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
+        self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
+        self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
+        self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12)
+        self.path_length=zeros();self.last_xy=zeros(2);self.contact_steps=zeros(4);self.low_contact_steps=zeros();self.metric_steps=zeros()
+        # shortcut: 512 completed swings per foot; enlarge if swing_metric_overflow is reported.
+        self.last_contacts=zeros(4).bool();self.swing_apex=zeros(4);self.swing_count=zeros(4).long();self.swing_peaks=zeros(4,512)
+        self.payload_randomization={'mass':True,'friction':True,'offset':True,'velocity':True,'impulse':True,'base_com':True}
+        self.cargo_default_inertia=self.scene['cargo'].data.body_inertia.torch.clone()
+        self.base_body_ids=self.scene['robot'].find_bodies('base')[0]
+        self.base_default_com=self.scene['robot'].data.body_com_pos_b.torch[:,self.base_body_ids].clone()
+        if not cfg.evaluation:
+            from isaaclab_newton.physics import NewtonManager as SimulationManager
+            model=SimulationManager.get_model();starts=model.shape_world_start.numpy();labels=model.shape_label
+            indices=[[i for i in range(int(starts[w]),int(starts[w+1])) if '/Robot/box/' in labels[i] and labels[i].endswith(('/floor','/front','/rear','/left','/right'))] for w in range(self.num_envs)]
+            if any(len(i)!=5 for i in indices):raise RuntimeError('Cannot identify per-world tray friction shapes')
+            self.tray_shape_ids=torch.tensor(indices,device=self.device)
+
+    def set_geodesic(self,tiles,origins):
+        distances=torch.as_tensor(np.stack([t['geodesic'] for t in tiles]),device=self.device)
+        starts=torch.tensor([t['origin_xy'] for t in tiles],device=self.device)
+        self.geodesic_grid=GeodesicGrid(distances,origins[:,:2]-starts)
+        self._command();self.geo_start=self.geo_distance.clone();self.previous_geo=self.geo_distance.clone()
+
+    def close(self):
+        self.geodesic_grid=None
+        super().close()
+
+    def _command(self):
+        if not hasattr(self,'goal'):return
+        data=self.scene['robot'].data;delta=self.goal-data.root_link_pos_w.torch
+        self.distance=torch.linalg.vector_norm(delta[:,:2],dim=-1)
+        local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
+        self.command_manager.get_term('base_velocity').vel_command_b[:]=task.alpha(self.completed_updates,self.cfg.evaluation)*goal_velocity(local[:,:2],self.distance,self.cfg.level)
+        if not hasattr(self,'reach_arrived'):return
+        self.horizontal_speed=torch.linalg.vector_norm(data.root_lin_vel_w.torch[:,:2],dim=-1)
+        self.reach_limit=task.time_limit(self.cfg.level,self.episode_distance)
+        tiles=torch.arange(self.num_envs,device=self.device)%len(self.geodesic_grid.distances) if self.geodesic_grid is not None else None
+        self.geo_distance=sample_distances(self.geodesic_grid,data.root_link_pos_w.torch[:,:2],tiles) if tiles is not None else self.distance.clone()
+        now=self.episode_length_buf*self.step_dt
+        fresh=task.arrival(self.distance,self.horizontal_speed,now,self.reach_limit)&~self.reach_arrived&(self.episode_length_buf>0)
+        self.reach_arrived|=fresh;self.reach_time[fresh]=now[fresh];self._reach_tick[fresh]=self.episode_length_buf[fresh]
+        self.arrival_steps=torch.where(self.reach_arrived,torch.full_like(self.arrival_steps,50),torch.zeros_like(self.arrival_steps))
+        self.approach.time_s=self.reach_time.clone()
+        self.dock_start[fresh]=data.joint_pos.torch[fresh]
+        self.dock.phase=torch.where(self.reach_arrived,torch.where(now-self.reach_time<1.5,2,3),0)
+        self.dock_sample=self._measure_dock()
+        active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
+        self.dock.update(self.dock_sample,self.step_dt,active)
+        self._update_metrics()
+
+    def _update_metrics(self):
+        data=self.scene['robot'].data;active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
+        if not bool(active.any()):return
+        ids=active.nonzero().flatten();xy=data.root_link_pos_w.torch[:,:2]
+        self.path_length[ids]+=torch.linalg.vector_norm(xy[ids]-self.last_xy[ids],dim=-1);self.last_xy[ids]=xy[ids]
+        contacts=self.dock_sample['foot_contacts'];self.contact_steps[ids]+=((contacts&~self.last_contacts)&(self._metric_tick[:,None]>=0))[ids].float()
+        self.low_contact_steps[ids]+=(contacts.sum(-1)<=1)[ids].float();self.metric_steps[ids]+=1
+        feet=data.body_link_pos_w.torch[:,self.foot_body_ids];clearance=feet[:,:,2]-sample_heights(self.height_grid,feet[:,:,:2])
+        self.swing_apex[ids]=torch.where(contacts[ids],self.swing_apex[ids],torch.maximum(self.swing_apex[ids],clearance[ids]))
+        ended=(contacts&~self.last_contacts)&active[:,None]&(self._metric_tick[:,None]>=0)
+        env,foot=ended.nonzero(as_tuple=True)
+        self.swing_peaks[env,foot,self.swing_count[env,foot]%512]=self.swing_apex[env,foot]
+        self.swing_count[env,foot]+=1;self.swing_apex[contacts]=0.;self.last_contacts[ids]=contacts[ids]
+        joint_ids=self.action_manager.get_term('joint_pos')._joint_ids
+        proprio=torch.cat((data.root_ang_vel_b.torch,data.projected_gravity_b.torch,
+            data.joint_pos.torch[:,joint_ids],data.joint_vel.torch[:,joint_ids]),1)
+        self.proprio_history[ids]=torch.cat((self.proprio_history[ids,1:],proprio[ids,None]),1)
+        self._metric_tick[ids]=self.episode_length_buf[ids]
+
+    def _randomize_payload(self,ids):
+        import warp as wp
+        from isaaclab_newton.physics import NewtonManager as SimulationManager
+        from newton import ModelFlags
+        cargo=self.scene['cargo'];data=self.scene['robot'].data;n=len(ids)
+        mass=torch.empty(n,1,device=self.device).uniform_(5.,11.);cargo.set_masses_index(masses=mass,env_ids=ids)
+        inertia=self.cargo_default_inertia[ids]*mass[:,:,None]/self.cfg.cargo_mass
+        cargo.set_inertias_index(inertias=inertia,env_ids=ids)
+        binding=cargo._root_view.get_attribute('shape_material_mu',SimulationManager.get_model())[:,0]
+        friction=wp.to_torch(binding);mu=torch.empty(n,1,device=self.device).uniform_(.05,.30)
+        friction[ids]=mu;SimulationManager.add_model_change(ModelFlags.SHAPE_PROPERTIES)
+        wp.to_torch(SimulationManager.get_model().shape_material_mu)[self.tray_shape_ids[ids]]=mu
+        self.payload_mass[ids]=mass[:,0];self.payload_friction[ids]=mu[:,0]
+        shift=torch.empty(n,1,3,device=self.device).uniform_(-.05,.05)
+        self.scene['robot'].set_coms_index(coms=self.base_default_com[ids]+shift,body_ids=self.base_body_ids,env_ids=ids)
+        self.base_com_offset[ids]=shift[:,0]
+        state=cargo.data.root_state_w.torch[ids].clone();offset=torch.zeros(n,3,device=self.device)
+        offset[:,0].uniform_(-.10,.10);offset[:,1].uniform_(-.06,.06);offset[:,2]=.34
+        state[:,:3]=data.root_link_pos_w.torch[ids]+math_utils.quat_apply(data.root_link_quat_w.torch[ids],offset)
+        angle=torch.rand(n,device=self.device)*2*math.pi;speed=torch.rand(n,device=self.device)*.3
+        state[:,7:]=0;state[:,7]=speed*angle.cos();state[:,8]=speed*angle.sin()
+        cargo.write_root_state_to_sim(state,env_ids=ids);self.next_impulse[ids]=torch.empty(n,device=self.device).uniform_(3.,6.)
+
+    def _reset_idx(self,ids):
+        super()._reset_idx(ids)
+        if not hasattr(self,'reach_arrived') or (self.cfg.evaluation and bool((self.episode_length_buf[ids]>0).any())):return
+        ids=ids[self.episode_length_buf[ids]==0]
+        self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1
+        self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
+        self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
+        self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
+        if not self.cfg.evaluation:self._randomize_payload(ids)
+        self._command();self.geo_start[ids]=self.geo_distance[ids];self.previous_geo[ids]=self.geo_distance[ids]
+
+    def step(self,action):
+        self._command();self.previous_geo=self.geo_distance.clone();self.previous_distance=self.distance.clone()
+        self._telemetry_policy_command=self.command_manager.get_term('base_velocity').vel_command_b.clone()
+        self._telemetry_previous_distance=self.distance.clone();self._telemetry_previous_phase=self.dock.phase.clone();self._telemetry_command_valid.fill_(True)
+        if self.cfg.evaluation and bool(self.reach_arrived.any()):
+            term=self.action_manager.get_term('joint_pos');data=self.scene['robot'].data
+            target=task.docking_targets(self.dock_start,data.default_joint_pos.torch,self.fold_ids,self.episode_length_buf*self.step_dt-self.reach_time)
+            scripted=(target[:,term._joint_ids]-data.default_joint_pos.torch[:,term._joint_ids])/term.cfg.scale
+            action=torch.where(self.reach_arrived[:,None],scripted,action)
+        elif not self.cfg.evaluation:
+            ids=((self.episode_length_buf*self.step_dt>=self.next_impulse)&~self.rough_waiting).nonzero().flatten()
+            if len(ids):
+                velocity=self.scene['cargo'].data.root_vel_w.torch[ids].clone();angle=torch.rand(len(ids),device=self.device)*2*math.pi
+                delta=torch.rand(len(ids),device=self.device)*.3
+                velocity[:,0]+=delta*angle.cos();velocity[:,1]+=delta*angle.sin()
+                self.scene['cargo'].write_root_velocity_to_sim_index(root_velocity=velocity,env_ids=ids)
+                self.next_impulse[ids]=self.episode_length_buf[ids]*self.step_dt+torch.empty(len(ids),device=self.device).uniform_(3.,6.)
+        result=ManagerBasedRLEnv.step(self,action)
+        self._command();self.obs_buf=self.observation_manager.compute()
+        if self.cfg.gui_training:self._camera()
+        result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation)})
+        return (self.obs_buf,*result[1:])
+
+    def _reach_snapshot(self,row,index):
+        t=float(self.reach_time[index]);limit=float(self.reach_limit[index]);counts=self.swing_count[index].cpu().tolist()
+        peaks=self.swing_peaks[index].cpu();values=torch.cat([peaks[f,:min(c,512)] for f,c in enumerate(counts)])
+        row.update(task=task.TASK,schema=task.SCHEMA,observation_layout=task.LAYOUT,docking_contract=task.CONTRACT,arrived=bool(self.reach_arrived[index]),speed_verified=math.isfinite(t) and t<=limit,
+                   approach_time_s=t if math.isfinite(t) else None,approach_deadline_s=limit,time_limit_s=limit,arrival_time_s=t if math.isfinite(t) else None,
+                   remaining_time_s=max(0.,limit-float(self.episode_length_buf[index])*self.step_dt),geodesic_distance_m=float(self.geo_distance[index]),
+                   geodesic_start_m=float(self.geo_start[index]),geodesic_end_m=float(self.geo_distance[index]),alpha=task.alpha(self.completed_updates,self.cfg.evaluation),
+                   path_length_over_straight=float(self.path_length[index]/self.episode_distance[index].clamp_min(.01)),
+                   steps_per_foot_per_s=(self.contact_steps[index]/(self.metric_steps[index]*self.step_dt).clamp_min(self.step_dt)).tolist(),
+                   one_or_no_contact_share=float(self.low_contact_steps[index]/self.metric_steps[index].clamp_min(1)),
+                   median_swing_apex_m=float(values.quantile(.5)) if len(values) and max(counts)<=512 else None,swing_metric_overflow=max(counts)>512,
+                   cargo_mass=float(self.payload_mass[index]),cargo_friction=float(self.payload_friction[index]),
+                   docking_diagnostic={'belly_clearance_m':row.get('belly_clearance_m'),'roll_deg':row['roll_deg'],'pitch_deg':row['pitch_deg'],'cargo_lost':row['cargo_lost']})
+        return row
+
+    def snapshot(self,index=0):return self._reach_snapshot(super().snapshot(index),index)
+
+    def snapshots(self,ids):
+        rows=super().snapshots(ids)
+        return [self._reach_snapshot(row,row['env_index']) for row in rows]
+
+    def _ui(self,_imgui=None):
+        super()._ui(_imgui)
+        if hasattr(self,'reach_arrived'):
+            from imgui_bundle import imgui
+            i=self.gui_env_index
+            imgui.text(f"Goal reach | remaining {max(0.,float(self.reach_limit[i])-float(self.episode_length_buf[i])*self.step_dt):.2f}s")
+            imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {task.alpha(self.completed_updates,self.cfg.evaluation):.3f}")
+            imgui.text('Scripted docking: diagnostic only')

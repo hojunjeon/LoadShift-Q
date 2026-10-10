@@ -1,0 +1,65 @@
+"""Wall-aware tile distances and batched bilinear lookup (2026-10-11)."""
+from dataclasses import dataclass
+import numpy as np
+import torch
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import dijkstra
+
+RESOLUTION = .1
+BORDER = .4
+WALL_MARGIN = .3
+
+
+def wall_mask(xy, wall, margin=0.):
+    delta = xy-np.asarray(wall['xy'])
+    c, s = np.cos(wall['yaw']), np.sin(wall['yaw'])
+    u, v = delta[..., 0]*c+delta[..., 1]*s, -delta[..., 0]*s+delta[..., 1]*c
+    return (np.abs(u)<=wall['length']/2+margin)&(np.abs(v)<=wall['width']/2+margin)
+
+
+def distance_field(goal, walls=(), resolution=RESOLUTION):
+    """8-connected Euclidean Dijkstra; diagonal moves cannot cut wall corners (2026-10-11)."""
+    if not 0 < resolution <= .4:raise ValueError('resolution must be 0..0.4m')
+    axis = np.arange(round(8/resolution)+1)*resolution
+    x, y = np.meshgrid(axis, axis, indexing='ij');xy = np.stack((x, y), -1)
+    free = (x>BORDER+1e-8)&(x<8-BORDER-1e-8)&(y>BORDER+1e-8)&(y<8-BORDER-1e-8)
+    for wall in walls:free &= ~wall_mask(xy, wall, WALL_MARGIN)
+    n = len(axis);node = np.arange(n*n).reshape(n, n);rows, cols, costs = [], [], []
+    for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
+        a = (slice(0, n-dx), slice(max(0, -dy), min(n, n-dy)))
+        b = (slice(dx, n), slice(max(0, dy), min(n, n+dy)))
+        ok = free[a]&free[b]
+        if dx and dy:
+            ok &= free[(b[0], a[1])]&free[(a[0], b[1])]
+        src, dst = node[a][ok], node[b][ok]
+        rows.extend((src, dst));cols.extend((dst, src));costs.extend((np.full(len(src), resolution*np.hypot(dx, dy)),)*2)
+    graph = coo_matrix((np.concatenate(costs), (np.concatenate(rows), np.concatenate(cols))), shape=(n*n, n*n)).tocsr()
+    goal = np.asarray(goal, dtype=float)
+    if goal.shape != (2,) or not np.isfinite(goal).all() or (goal < BORDER).any() or (goal > 8-BORDER).any():raise ValueError('goal outside the safe tile')
+    index = np.rint(goal/resolution).astype(int)
+    if not free[tuple(index)]:return np.full((n, n), np.inf, np.float32)
+    field = dijkstra(graph, directed=False, indices=int(node[tuple(index)])).reshape(n, n).astype(np.float32)
+    field[~free] = np.inf
+    return field
+
+
+@dataclass
+class GeodesicGrid:
+    distances: torch.Tensor
+    origins: torch.Tensor
+    resolution: float = RESOLUTION
+
+
+def sample_distances(grid, xy, tiles):
+    """Bilinear world-xy lookup, infinite at blocked/outside cells (2026-10-11)."""
+    h = grid.distances;nx, ny = h.shape[1:]
+    q = (xy-grid.origins[tiles])/grid.resolution
+    valid = torch.isfinite(q).all(-1)&(q>=0).all(-1)&(q[:, 0]<=nx-1)&(q[:, 1]<=ny-1)
+    q = torch.nan_to_num(q).clamp_min(0);u, v = q[:, 0].clamp_max(nx-1), q[:, 1].clamp_max(ny-1)
+    i, j = u.floor().long().clamp_max(nx-2), v.floor().long().clamp_max(ny-2)
+    fu, fv = u-i, v-j
+    values = torch.stack((h[tiles, i, j], h[tiles, i+1, j], h[tiles, i, j+1], h[tiles, i+1, j+1]), -1)
+    weights = torch.stack(((1-fu)*(1-fv), fu*(1-fv), (1-fu)*fv, fu*fv), -1)
+    blocked = ((~torch.isfinite(values))&(weights>1e-6)).any(-1)
+    distance = (torch.where(torch.isfinite(values), values, torch.zeros_like(values))*weights).sum(-1)
+    return torch.where(valid&~blocked, distance, torch.full_like(distance, float('inf')))

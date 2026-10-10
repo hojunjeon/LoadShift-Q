@@ -66,12 +66,12 @@ def stage_logs(model_dir):
     return [d for d in logs.glob("*") if d.is_dir() and (f"-s{stage}-u" in d.name or d.name.startswith(f"stage-{stage}-"))]
 
 
-def contract_start(model_dir):
+def contract_start(model_dir,contract=DOCKING_CONTRACT):
     """First stage-local update trained under the current criteria contract, from the runtime manifests."""
     stage = int(model_dir.parent.name.split("_")[1]); starts = []
     for manifest in (model_dir.parents[1]/"runtime").glob("*/manifest.json"):
         data = read_json(manifest)
-        if data.get("stage") == stage and data.get("docking_contract") == DOCKING_CONTRACT:starts.append(data["start_completed"])
+        if data.get("stage") == stage and data.get("docking_contract") == contract:starts.append(data["start_completed"])
     return min(starts) if starts else None
 
 
@@ -86,7 +86,7 @@ def run_calibration(evidence):
     result["stage_rejudge"] = rejudge(model_dir.parent)
     result["promotion_candidates"] = [r["model"] for r in result["stage_rejudge"] if r["state"] == "promotion_candidate"]
     result["needs_visual"] = [r["model"] for r in result["stage_rejudge"] if r["state"] == "needs_visual"]
-    start = contract_start(model_dir)
+    start = contract_start(model_dir,report.get('docking_contract',DOCKING_CONTRACT))
     if start is not None:
         result["training_health"] = training_health(stage_logs(model_dir), start)
         health = result["training_health"]["action"]

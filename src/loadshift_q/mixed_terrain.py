@@ -8,6 +8,7 @@ import trimesh
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
 
 CONTRACT = "mixed-natural-initial-v4"
+OBSTACLE_CONTRACT = "mixed-natural-obstacles-v5"
 SPACING = .2
 SPAWN_BENCH = .65  # radius of the flat spawn disk (m)
 GOAL_HALF = .7     # half side of the flat goal square under the landing pad (m)
@@ -48,8 +49,12 @@ def _prism(polygon, bottom, top):
     return trimesh.Trimesh(vertices=vertices,faces=faces,process=False)
 
 
-def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.)):
+def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.), contract=CONTRACT):
     """Return collision meshes, native tile origin, and measured construction metadata."""
+    if contract==OBSTACLE_CONTRACT:
+        from loadshift_q.goal_terrain import build_obstacles
+        return build_obstacles(stage,seed,heading,distance,size,start_xy)
+    if contract!=CONTRACT:raise ValueError('Unknown terrain contract: '+str(contract))
     p = stage_parameters(stage)
     if tuple(size) != (8.,8.) or not math.isfinite(heading) or not 0 <= distance <= 8.:
         raise ValueError("Expected an 8m tile, finite heading and 0..8m mission")
@@ -249,11 +254,13 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
 _PREFETCHED={}
 _SEEDS=[]
 _ROUTES=[]  # route of every tile built since the last clear_prefetch, in generator order (= terrain_origins row-major order)
+_GOAL_TILES=[]
 _STATS={"queued":0,"hits":0,"misses":0,"worker_errors":0}
 
 
-def _tile(stage,seed,heading,distance,start_xy):
-    meshes,origin,_=build_scene(stage,seed,heading,distance,(8.,8.),start_xy)
+def _tile(stage,seed,heading,distance,start_xy,contract=CONTRACT):
+    meshes,origin,metadata=build_scene(stage,seed,heading,distance,(8.,8.),start_xy,contract)
+    if contract==OBSTACLE_CONTRACT:return meshes,origin,metadata
     return meshes,origin
 
 
@@ -279,7 +286,7 @@ def _route(per_tile,seed,heading,distance,start_xy):
     return float(route["heading"]),float(route["distance"]),tuple(float(v) for v in route["start_xy"])
 
 
-def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy,per_tile_route=False):
+def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy,per_tile_route=False,contract=CONTRACT):
     """Register the next batch's tile seeds and queue its tiles on `pool` (an executor, or None to build them inline).
 
     per_tile_route: each tile takes its own route from tile_route(seed, distance) instead of the shared heading/distance/start."""
@@ -288,6 +295,7 @@ def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy,per_tile_route=Fal
     if pool is not None:
         for seed in seeds:
             key=_key(stage,seed,*_route(per_tile_route,seed,heading,distance,start_xy))
+            if contract!=CONTRACT:key=(*key,contract)
             _PREFETCHED[key]=pool.submit(_tile,*key)
     _STATS["queued"]=len(_PREFETCHED)
     return _STATS["queued"]
@@ -295,7 +303,7 @@ def prefetch_tiles(pool,stage,seeds,heading,distance,start_xy,per_tile_route=Fal
 
 def clear_prefetch():
     for future in _PREFETCHED.values():future.cancel()
-    _PREFETCHED.clear();_SEEDS.clear();_ROUTES.clear();_STATS.update(queued=0,hits=0,misses=0,worker_errors=0)
+    _PREFETCHED.clear();_SEEDS.clear();_ROUTES.clear();_GOAL_TILES.clear();_STATS.update(queued=0,hits=0,misses=0,worker_errors=0)
 
 
 def prefetch_stats():
@@ -307,12 +315,29 @@ def built_routes():
     return [dict(r) for r in _ROUTES]
 
 
+def built_goal_tiles():
+    """V5 metadata and distance fields in terrain-origin order (2026-10-11)."""
+    return list(_GOAL_TILES)
+
+
 def mixed_terrain(difficulty,cfg):
     """Native TerrainGenerator callback: the registered batch seeds, else the global seed stream supplies distinct tiles."""
     seed=_SEEDS.pop() if _SEEDS else int(np.random.randint(0,2**31-1))
     heading,distance,start_xy=_route(getattr(cfg,"per_tile_route",False),seed,cfg.heading,cfg.distance,cfg.start_xy)
     _ROUTES.append(dict(seed=int(seed),heading=heading,distance=distance,start_xy=start_xy))
-    future=_PREFETCHED.pop(_key(cfg.stage,seed,heading,distance,start_xy),None)
+    contract=getattr(cfg,'contract',CONTRACT)
+    key=_key(cfg.stage,seed,heading,distance,start_xy)
+    if contract!=CONTRACT:key=(*key,contract)
+    future=_PREFETCHED.pop(key,None)
+    if contract==OBSTACLE_CONTRACT:
+        tile=None
+        if future is not None:
+            try:tile=future.result();_STATS['hits']+=1
+            except Exception:_STATS['worker_errors']+=1
+        else:_STATS['misses']+=1
+        meshes,origin,metadata=tile or build_scene(cfg.stage,seed,heading,distance,cfg.size,start_xy,contract)
+        _GOAL_TILES.append(metadata)
+        return meshes,origin
     if future is not None:
         try:
             tile=future.result();_STATS["hits"]+=1

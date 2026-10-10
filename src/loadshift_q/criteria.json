@@ -1,5 +1,15 @@
 {
   "schema": "loadshift-criteria-v1",
+  "tasks": {
+    "goal-reach-v1": {
+      "contract": "goal-reach-v1",
+      "observation_layout": "goal-reach-701-v1",
+      "terrain_contract": "mixed-natural-obstacles-v5",
+      "gating": {"goal_radius_m": 0.25, "horizontal_speed_mps_below": 0.3, "time_margin_s": 2.0, "time_limit": "approach_deadline + time_margin_s", "no_fall": true, "cargo_kept": true},
+      "diagnostics": ["scripted_docking", "belly_clearance", "tilt", "gait"],
+      "basis": "Manager design GOAL_REACH_DESIGN_20261011.md and implementer task, 2026-10-11"
+    }
+  },
   "contract": "belly-near-ground-v7-measured-tilt",
   "rule": "Numeric pass + wrong motion on video: the numeric criterion is too loose, add or promote a clause. Video pass + numeric fail: the criterion is too strict, demote or relax the blocking clause. A clause becomes gating only with a video trial where the numeric gate passed and the motion was wrong. Only scripts/gate_calibration.py apply changes this file.",
   "equivalent_contracts": {

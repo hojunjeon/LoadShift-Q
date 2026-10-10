@@ -72,6 +72,12 @@ def stop_analysis(rows, gating=None):
 
 def trial_numeric(trial, rows):
     """Re-score one recorded mission under the current criteria (strict) and under the user's 25 % leniency."""
+    if trial.get('docking_contract')=='goal-reach-v1':
+        from loadshift_q.goal_reach import numeric_success
+        passed=numeric_success(trial,rows);safety=bool(trial.get('fall') or trial.get('cargo_loss') or any(r.get('unsafe_body_contact') or r.get('cargo_lost') for r in rows))
+        reasons=[] if passed else ['fall or cargo loss' if safety else 'no arrival within the goal-reaching deadline']
+        return dict(passed=passed,lenient_passed=passed,safety_failure=safety,strict={'passed':passed,'reasons':reasons},lenient={'passed':passed,'reasons':reasons},
+                    stop={'qualified':True,'blocking':[],'blocking_sets':[],'would_block':[]})
     from loadshift_q.mission_speed import approach_deadline
     deadline = approach_deadline(trial["scenario"]["level"], float(trial.get("mission_distance") or 2.))
     strict, lenient = replay(rows, deadline, 1.), replay(rows, deadline, TOLERANCE)
@@ -99,6 +105,7 @@ def calibrate(report, visual, base, criteria=None):
     """One sweep: compare video and numeric per trial and return the required action. Never returns 'pending'."""
     from loadshift_q.training_gate import _resolve
     criteria = criteria or load_criteria()
+    if report.get('schema')=='delivery701-goal-v1':criteria={**criteria,'contract':'goal-reach-v1'}
     owners = {n: c["owner"] for n, c in criteria["stop_clauses"].items()}
     trials = report["trials"]
     visual, by_trial = read_visual(visual, len(trials))

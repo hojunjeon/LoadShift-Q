@@ -25,6 +25,8 @@ from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CU
     human_stop,stamp_user_stop,unlock_level,curriculum_with_pending,curriculum_committed,same_stage_descendants,newest_same_stage_run,lineage_runs,pending_evidence,
     combined_latest,run_has_progress,handoff_consumer,mark_consumed,session_name)
 from loadshift_q.training_gate import LEGACY_SCHEMA,SCHEMAS,OBSERVATION_LAYOUT,LEGACY_LAYOUT,ACTOR_INPUTS,LEGACY_ACTOR_INPUTS,expand_policy_inputs
+from loadshift_q.training_gate import SUPPORTED_SCHEMAS
+from loadshift_q import goal_reach
 
 PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/IsaacLab/PretrainedCheckpoints/rsl_rl/Isaac-Velocity-Flat-Anymal-C-v0/checkpoint.pt"
 _shared_visualizer=None
@@ -47,12 +49,47 @@ _tile_pool=None
 SPEED_KEYS=("approach_time_s","approach_deadline_s","speed_verified")  # the stage speed budget the physics reports with every snapshot
 VIEWER_MODES=("train","continue","correct","resume")  # the runs --gui gives an independent CPU preview
 
+def goal_task(args):return getattr(args,'task','delivery')==goal_reach.TASK
+def schema_for(args):return goal_reach.SCHEMA if goal_task(args) else SCHEMA
+def layout_for(args):return goal_reach.LAYOUT if goal_task(args) else OBSERVATION_LAYOUT
+def contract_for(args):return goal_reach.CONTRACT if goal_task(args) else DOCKING_CONTRACT
+def strategy_for(args):
+    from loadshift_q.learning_strategy import strategy_metadata
+    return dict(version=goal_reach.TASK,goal0m_fraction=0.,transition_fraction=0.,transition_distances=[],full_mission_fraction=1.) if goal_task(args) else strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1')
+def task_fields(args,completed=0,evaluation=False):
+    """New-task metadata only; delivery records retain their existing keys (2026-10-11)."""
+    if not goal_task(args):return {}
+    return dict(task=goal_reach.TASK,schema=goal_reach.SCHEMA,observation_layout=goal_reach.LAYOUT,docking_contract=goal_reach.CONTRACT,
+                terrain_contract=goal_reach.TERRAIN,alpha=goal_reach.alpha(completed,evaluation),critic_warmup=not evaluation and completed<100 and args.level==0,
+                hardware_profile_change={'from_num_envs':12288,'to_num_envs':8192,'reason':'701 shared policy + 17 privileged rollout inputs'})
+
+def task_profile(args):
+    global _GOAL_FIXED
+    fixed=provenance()
+    if not goal_task(args):return fixed
+    if _GOAL_FIXED is None or _GOAL_FIXED[0] is not fixed:
+        profile={**fixed['profile'],'num_envs':8192}
+        extra={name:optional_digest(ROOT/name) for name in GOAL_CODE_FILES}
+        _GOAL_FIXED=(fixed,{**fixed,'code':{**fixed['code'],**extra},'profile':profile,'profile_sha256':hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()})
+    return _GOAL_FIXED[1]
+
+GOAL_CODE_FILES=('src/loadshift_q/goal_reach.py','src/loadshift_q/geodesic.py','src/loadshift_q/goal_terrain.py','src/loadshift_q/isaac/goal_reach.py',
+                 'src/loadshift_q/promotion_rule.py','src/loadshift_q/gate_calibration.py','src/loadshift_q/criteria.json','scripts/gate_calibration.py')
+_GOAL_FIXED=None
+
+def select_task(args,infos=None):
+    """Resolve a saved task before any setup or run creation (2026-10-11)."""
+    args.task=goal_reach.resolve_task(getattr(args,'task',None),infos)
+    return args.task
+
 def speed_ok(snapshot):
     """The one arrival test beside `arrived`: the stage speed budget must hold when the physics reported one (older snapshots carry none)."""
     return snapshot.get("speed_verified",True) is not False
 
-def unlocked_level():
-    return unlock_level(read_json(ROOT/"runs/delivery/curriculum-state.json"))
+def curriculum_path(args=None):return ROOT/'runs/delivery'/('goal-reach-curriculum-state.json' if goal_task(args) else 'curriculum-state.json')
+def unlocked_level(args=None):
+    return unlock_level(read_json(curriculum_path(args)))
+def task_unlocked(args):return unlocked_level(args) if goal_task(args) else unlocked_level()
 
 def perceptive(args,baseline=False):
     """Whether a world uses the 300-input perceptive layout. The training modes ask for it (args.perception, set in _main), evaluation follows
@@ -86,8 +123,8 @@ def provenance(refresh=False):
     if _PROVENANCE is None or refresh:_PROVENANCE={**disk_provenance(),"captured_at":stamp(),"pid":os.getpid()}
     return _PROVENANCE
 
-def code_hashes():
-    return provenance()["code"]
+def code_hashes(args=None):
+    return task_profile(args)["code"]
 
 def profile_matches(saved,current,change=None):
     """A checkpoint resumes under the current fixed profile only if it was saved under it, or the user's recorded change maps one to the other."""
@@ -105,9 +142,12 @@ def benchmark_metadata(infos):
                 episode_start=infos['next_episode'],rollback=infos.get('rollback'),
                 learning_strategy=(infos.get('learning_strategy') or {}).get('version','legacy-goal0m-v1'))
 
-def provenance_drift():
+def provenance_drift(args=None):
     """Files whose on-disk hash differs now from what this process started with (empty when nothing changed)."""
-    now=disk_provenance();was=provenance();drift={}
+    now=disk_provenance();was=task_profile(args);drift={}
+    if goal_task(args):
+        now['code'].update({name:optional_digest(ROOT/name) for name in GOAL_CODE_FILES})
+        profile={**now['profile'],'num_envs':8192};now['profile_sha256']=hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()
     for name,value in was["code"].items():
         if now["code"].get(name)!=value:drift[name]={"at_process_start":value,"on_disk_now":now["code"].get(name)}
     for key in ("profile_sha256","asset_sha256","runtime_sha256"):
@@ -146,7 +186,7 @@ def release_view_caches():
         cached=getattr(ArticulationView,name,None)
         if hasattr(cached,"cache_clear"):cached.cache_clear()
 
-def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed,per_tile_route=False):
+def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed,per_tile_route=False,contract=None):
     """Register a rough batch's tile seeds and queue its tiles on worker processes while the env starts."""
     global _tile_pool
     from concurrent.futures import ProcessPoolExecutor
@@ -157,9 +197,9 @@ def prefetch_batch_tiles(stage,count,heading,distance,start_xy,seed,per_tile_rou
         if _tile_pool is None:
             import multiprocessing
             _tile_pool=ProcessPoolExecutor(max_workers=TILE_WORKERS,mp_context=multiprocessing.get_context("spawn"))
-        try:return prefetch_tiles(_tile_pool,stage,seeds,heading,distance,start_xy,per_tile_route)
+        try:return prefetch_tiles(_tile_pool,stage,seeds,heading,distance,start_xy,per_tile_route,**({'contract':contract} if contract else {}))
         except BrokenProcessPool:_tile_pool=None  # a dead pool is replaced once; after that the same seeds are built inline
-    return prefetch_tiles(None,stage,seeds,heading,distance,start_xy,per_tile_route)
+    return prefetch_tiles(None,stage,seeds,heading,distance,start_xy,per_tile_route,**({'contract':contract} if contract else {}))
 
 def rough_tile_grid(num_envs):
     """(rows, cols) of rough sub-terrains: one per world up to ROUGH_TILE_GRID**2 tiles, shared beyond that."""
@@ -184,7 +224,7 @@ def surface_height(vertices,faces,x,y):
     if not inside.any():raise ValueError("Goal lies outside terrain mesh")
     return float((u*a[:,2]+v*b[:,2]+(1-u-v)*c[:,2])[inside].max())
 
-def setup():
+def setup(task='delivery'):
     os.chdir(ROOT)
     os.environ.setdefault("PXR_WORK_THREAD_LIMIT","1")
     import warp as wp
@@ -199,6 +239,10 @@ def setup():
         from pxr import Usd
         existing=Usd.Stage.Open(str(target)) if target.exists() else None
         if not existing or not existing.GetPrimAtPath("/Robot/base/belly_pad"):build_asset.build_box(source,target)
+    if task==goal_reach.TASK:
+        pretrained=ROOT/'assets/pretrained/anymal-c-rough-official.pt'
+        if not pretrained.is_file():raise FileNotFoundError('goal-reach-v1 requires assets/pretrained/anymal-c-rough-official.pt')
+        return pretrained
     pretrained=ROOT/"assets/pretrained/anymal-c-flat-official.pt"
     if not pretrained.exists():
         from urllib.request import urlretrieve
@@ -209,13 +253,17 @@ def setup():
 def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     from loadshift_q.isaac.delivery import DeliveryCfg
     from isaaclab_visualizers.newton import NewtonGLVisualizerCfg
-    cfg=DeliveryCfg()
+    if goal_task(args) and not baseline:
+        from loadshift_q.isaac.goal_reach import GoalReachCfg
+        cfg=GoalReachCfg()
+    else:cfg=DeliveryCfg()
     cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)
     # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It
     # behaves like an evidence world (no replay stage, no 25 % near-goal sample, no deferral) but is shown, not recorded.
     preview=bool(getattr(args,"preview",False))
     cfg.seed=seed;cfg.level=args.level;cfg.gui_training=bool(args.gui or getattr(args,"viewer",False))
     cfg.bridge_practice=getattr(args,"learning_strategy",None)=="phase-bridge-v1" and record_dir is None and not preview
+    if goal_task(args):cfg.bridge_practice=False
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
@@ -240,7 +288,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         cfg.terminations.cargo_lost=None
     import copy
     cfg.sim.physics=copy.deepcopy(cfg.sim.physics.newton_mjwarp)
-    profile=provenance()["profile"]
+    profile=task_profile(args)["profile"]
     cfg.sim.physics.solver_cfg.nconmax=profile["nconmax"];cfg.sim.physics.solver_cfg.njmax=profile["njmax"]
     cfg.sim.physics.load_visual_shapes=bool(args.gui or record_dir)
     device=getattr(args,"device",None)  # unset: the GPU default; the CPU viewer asks for "cpu" and the MuJoCo CPU solver
@@ -256,7 +304,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     # Every stage is one composite scene; only the unloaded gait baseline stays flat.
     if not baseline:
         from loadshift_q.mixed_terrain import CONTRACT,mixed_terrain
-        cfg.terrain_contract=CONTRACT
+        cfg.terrain_contract=goal_reach.TERRAIN if goal_task(args) else CONTRACT
         cfg.goal_heading=random.Random(f"goal-heading:{seed}").uniform(-math.pi,math.pi)
         start_xy=(4.,4.);corner_route=False
         if args.distance>=5. and getattr(args,'diagnostic_distance',None) is None:
@@ -277,6 +325,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             distance: float=2.
             start_xy: tuple=(4.,4.)
             per_tile_route: bool=False
+            contract: str=CONTRACT
         @configclass
         class LandingCfg(t.SubTerrainBaseCfg):
             function=landing_terrain
@@ -299,12 +348,14 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             cfg.events.reset_base.params["pose_range"]={"yaw":(-math.pi,math.pi)}
         sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=args.distance if per_tile else cfg.mission_distance,
             start_xy=start_xy,per_tile_route=per_tile)
+        if goal_task(args):sub.contract=goal_reach.TERRAIN
         sub.size=(8.,8.)
         sub=LandingCfg(route_cfg=sub,landing_distance=cfg.mission_distance,landing_heading=cfg.goal_heading)
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
         from loadshift_q.mixed_terrain import clear_prefetch
-        if rows*cols>1:prefetch_batch_tiles(cfg.level+1,rows*cols,cfg.goal_heading,args.distance if per_tile else cfg.mission_distance,start_xy,seed,per_tile)
+        if rows*cols>1:prefetch_batch_tiles(cfg.level+1,rows*cols,cfg.goal_heading,args.distance if per_tile else cfg.mission_distance,start_xy,seed,per_tile,
+            **({'contract':goal_reach.TERRAIN} if goal_task(args) else {}))
         else:clear_prefetch()  # a single world keeps the generator's global seed stream
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
             use_cache=False,curriculum=False,horizontal_scale=.1,vertical_scale=.002,
@@ -557,7 +608,10 @@ class EpisodeEnv:
         global _shared_visualizer
         from isaaclab_rl.rsl_rl import RslRlVecEnvWrapper
         from loadshift_q.isaac.delivery import DeliveryEnv
-        self.env=DeliveryEnv(cfg)
+        if goal_task(self.args) and not self.baseline:
+            from loadshift_q.isaac.goal_reach import GoalReachEnv
+            self.env=GoalReachEnv(cfg)
+        else:self.env=DeliveryEnv(cfg)
         self.deferred=bool(getattr(cfg,"defer_rough_reset",False));self.held=None;self.fresh=None;self.rebuilt=False
         self.restart_finished=self.deferred and bool(getattr(cfg,"restart_finished_worlds",False));self.finished_once=None;self.nonfinite=None
         self.terminal_actions=None
@@ -633,6 +687,9 @@ class EpisodeEnv:
                 from loadshift_q.height_map import build_height_grid
                 self.env.set_height_grid(build_height_grid(vertices,faces.reshape(-1,3),device=self.env.device))
             self.place_goals(vertices,faces.reshape(-1,3))
+            if goal_task(self.args):
+                from loadshift_q.mixed_terrain import built_goal_tiles
+                self.env.set_geodesic(built_goal_tiles(),self.env.scene['terrain'].terrain_origins.reshape(-1,3))
             if shows and _shared_visualizer is not None and hasattr(cfg,'mission_layout'):
                 from loadshift_q.terrain_visual import attach_terrain
                 colors=np.asarray(mesh.GetDisplayColorPrimvar().Get(),dtype=np.float32)
@@ -644,10 +701,11 @@ class EpisodeEnv:
         family=next(iter(cfg.scene.terrain.terrain_generator.sub_terrains)) if cfg.scene.terrain.terrain_generator else "flat"
         self.scenario={"episode":self.episode,"seed":cfg.seed,"level":cfg.level,"family":family,"terrain_sha256":terrain_hash,
             "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading,
-            "observation_layout":OBSERVATION_LAYOUT if cfg.perception else LEGACY_LAYOUT}  # every terminal row carries it; the promotion rule counts one layout
+            "observation_layout":layout_for(self.args) if cfg.perception else LEGACY_LAYOUT}  # every terminal row carries it; the promotion rule counts one layout
         if family=="mixed":
             from loadshift_q.mixed_terrain import CONTRACT,prefetch_stats,stage_parameters
             self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
+            if goal_task(self.args):self.scenario.update(task=goal_reach.TASK,schema=goal_reach.SCHEMA,terrain_contract=goal_reach.TERRAIN)
             if hasattr(cfg,"terrain_batch_layout"):self.scenario["terrain_batch_layout"]=cfg.terrain_batch_layout
             if cfg.scene.num_envs>1:self.scenario["terrain_prefetch"]={**prefetch_stats(),"workers":TILE_WORKERS}
             if self.args.distance>=5.:
@@ -939,6 +997,9 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     from isaaclab_rl.rsl_rl.utils import handle_deprecated_rsl_rl_cfg
     cfg=LoadShiftQPPORunnerCfg()
     cfg.actor.hidden_dims=cfg.critic.hidden_dims=[128,128,128]
+    if goal_task(getattr(env,'args',None)):
+        cfg.actor.hidden_dims=cfg.critic.hidden_dims=[512,256,128]
+        cfg.obs_groups={'actor':['policy'],'critic':['policy','privileged']}
     cfg.actor.obs_normalization=cfg.critic.obs_normalization=False
     profile=provenance()["profile"]
     cfg.num_steps_per_env=profile["num_steps_per_env"]
@@ -960,11 +1021,15 @@ def load_policy(runner,path,pretrained=False,upgrade=False):
     saved=torch.load(path,map_location=runner.device,weights_only=True)
     width=runner.alg.get_policy().obs_dim
     if pretrained:
-        saved=convert_legacy_flat(saved,docking=runner.env.unwrapped.cfg.docking_required,inputs=width)
+        saved=goal_reach.expand_rough(saved) if width==goal_reach.INPUTS else convert_legacy_flat(saved,docking=runner.env.unwrapped.cfg.docking_required,inputs=width)
         runner.alg.load(saved,{"actor":True,"critic":True,"iteration":False},strict=True)
         runner.current_learning_iteration=0
         return saved
     schema=(saved.get("infos") or {}).get("schema")
+    if width==goal_reach.INPUTS or schema==goal_reach.SCHEMA:
+        if width!=goal_reach.INPUTS or schema!=goal_reach.SCHEMA:raise ValueError('Cannot mix delivery and goal-reach-v1 policies')
+        runner.load(str(path),map_location=runner.device)
+        return saved
     if schema not in SCHEMAS:raise ValueError("Delivery checkpoint schema mismatch")
     if schema==LEGACY_SCHEMA and width==ACTOR_INPUTS:
         if not upgrade:raise ValueError(f"The checkpoint is a legacy {LEGACY_ACTOR_INPUTS}-input policy and this env gives the policy {width} inputs: migrate it once with "
@@ -986,6 +1051,11 @@ def approach_line(state):
 
 def hud_lines(checkpoint,level,seed,t,state):
     """The rows drawn over every frame of a labeled clip."""
+    if state.get('task')==goal_reach.TASK:
+        return [f"{Path(checkpoint).name} | Stage {level+1} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
+            f"Remaining {state['remaining_time_s']:.2f}s | geodesic {state['geodesic_distance_m']:.2f}m | alpha {state['alpha']:.3f}",
+            f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ {state['cargo_relative']}",
+            f"Arrival {state.get('arrival_time_s')} | docking: diagnostics only"]
     return [f"{Path(checkpoint).name} | Stage {level+1} | {state.get('dock_phase','gait')} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
         "GREEN = commanded velocity   BLUE = actual velocity   YELLOW = destination",
         f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state),
@@ -1073,6 +1143,9 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     record.update({key:outcome.get(key) for key in ('qualified_stop_s','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','settled_feet_supported','foot_measurement_valid')})
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
+    if goal_task(local):
+        record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha','docking_diagnostic')})
+        record.update(task=goal_reach.TASK,success=goal_reach.numeric_success(record,rows))
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
     from loadshift_q.learning_diagnostics import diagnose_mission
     record['learning_diagnostics']=diagnose_mission(rows,record)
@@ -1124,10 +1197,11 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
     provenance()
     checkpoint=resolve_path(checkpoint);folder=resolve_path(folder);schedule=getattr(args,"schedule",None) or Schedule()
     infos=torch.load(checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
+    if infos.get('schema')==goal_reach.SCHEMA:select_task(args,infos)
     if completed is None:completed=0 if baseline or pretrained else stage_counter(infos)["stage_updates"]
     # A perceptive checkpoint is exam-ed in the 300-input world, with the grid of the exam terrain exactly as training builds it; a frozen legacy policy
     # and the official teacher keep the 49 (48) inputs they were trained on.
-    perception=not (baseline or pretrained) and infos.get("schema")==SCHEMA
+    perception=not (baseline or pretrained) and infos.get("schema") in (SCHEMA,goal_reach.SCHEMA)
     sha=digest(checkpoint);freeze_sha=None
     if freeze_path is not None:
         freeze=read_json(freeze_path) or {}
@@ -1147,26 +1221,26 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
                 local.display_phase=(f"diagnostic {args.distance:g}m, source policy {completed}; not training" if getattr(args,"diagnostic_distance",None) is not None else f"boundary video: {kind} frozen {completed}; rollout paused");local.display_completed=completed
                 trials.append(run_trial(local,partial/f"trial-{index}",checkpoint,pretrained,baseline,round_index,abort))
         finally:release_recording_window()
-        report=jsonable({"schema":SCHEMA,"pipeline":PIPELINE,"observation_layout":OBSERVATION_LAYOUT if perception else LEGACY_LAYOUT,"evidence_scope":kind,
+        report=jsonable({**task_fields(args,completed,evaluation=True),"schema":schema_for(args),"pipeline":PIPELINE,"observation_layout":layout_for(args) if perception else LEGACY_LAYOUT,"evidence_scope":kind,
             "gate_scope":"manual-full-sweep" if getattr(args,"manual_promotion_exam",False) else gate_scope(schedule,scope,completed,frozen=freeze_path is not None,baseline=baseline),
             "manual_promotion_exam":bool(getattr(args,"manual_promotion_exam",False)),
             "diagnostic_distance_m":getattr(args,"diagnostic_distance",None),
             "checkpoint":str(checkpoint.resolve()),"checkpoint_name":checkpoint.name,"checkpoint_sha256":sha,"freeze_sha256":freeze_sha,
             "level":args.level,"stage":args.level+1,"baseline":baseline,"trials":trials,"cargo_mass":args.cargo_mass,
-            "mission_distance":args.distance,"mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":DOCKING_CONTRACT,
+            "mission_distance":args.distance,"mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":contract_for(args),
             "master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
             "smoke":schedule.smoke,"boundary_interval":schedule.interval,"sweep_interval":schedule.sweep,
-            "generation":{"started_at":started,"finished_at":stamp(),"code_sha256":code_hashes(),"code_drift":provenance_drift(),
-                "profile_sha256":provenance()["profile_sha256"],"asset_sha256":provenance()["asset_sha256"],"frame_size":list(FRAME_SIZE),"missions":len(missions)}})
+            "generation":{"started_at":started,"finished_at":stamp(),"code_sha256":code_hashes(args),"code_drift":provenance_drift(args) if goal_task(args) else provenance_drift(),
+                "profile_sha256":task_profile(args)["profile_sha256"],"asset_sha256":provenance()["asset_sha256"],"frame_size":list(FRAME_SIZE),"missions":len(missions)}})
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"],
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","scripted docking and gait: diagnostics only"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,
             completed_updates=completed,level=args.level,evaluation_sha256=report["evaluation_sha256"],missions=len(missions),
-            recording_complete=all((t.get("recording") or {}).get("complete") is True for t in trials))
+            recording_complete=all((t.get("recording") or {}).get("complete") is True for t in trials),**task_fields(args,completed,evaluation=True))
         publish_evidence(partial,folder)
     except KeyboardInterrupt as exc:
         write_json(partial/"INTERRUPTED.json",{"at":stamp(),"reason":str(exc),"missions_done":len(trials)})
@@ -1195,7 +1269,7 @@ class Trainer:
     def prepare(self):
         import torch
         args=self.args
-        fixed=provenance()  # code, fixed profile and asset are hashed once, here, before the lazily imported modules load
+        fixed=task_profile(args)  # code, fixed profile and asset are hashed once, here, before the lazily imported modules load
         saved=torch.load(self.checkpoint,map_location="cpu",weights_only=True)
         saved_profile=(saved.get("infos") or {}).get("profile_sha256")
         if not profile_matches(saved_profile,fixed["profile_sha256"],getattr(args,"profile_change",None)):
@@ -1205,7 +1279,7 @@ class Trainer:
         self.source_hash=digest(self.checkpoint)
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
-            write_json(ROOT/"runs/delivery/active-run.json",{"schema":SCHEMA,"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
+            write_json(ROOT/"runs/delivery/active-run.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
                 "logical_run":str(run_root(self.folder)),"session_id":getattr(args,"session_id",None),
                 "level":args.level,"stage":args.level+1,"operation":args.mode,"started_at":stamp()})
         self.write_artifact_paths()  # where everything of this run will be generated, before anything below can fail
@@ -1233,10 +1307,11 @@ class Trainer:
             if not all(checks.values()):raise ValueError('Continuation did not preserve policy/critic/optimizer exactly')
             write_json(self.folder/'startup-preservation.json',dict(source_checkpoint=str(self.checkpoint),source_sha256=self.source_hash,
                 exact_tensor_and_optimizer_checks=checks,start_completed_updates=args.start_completed,master_seed=args.seed,next_episode=args.episode_start,
-                actor_observation_dim=ACTOR_INPUTS,headless=not bool(args.gui),learning_strategy=getattr(args,'learning_strategy',None)))
-        teacher=runner_for(TeacherView(self.env,LEGACY_ACTOR_INPUTS));load_policy(teacher,ROOT/"assets/pretrained/anymal-c-flat-official.pt",True)
-        teacher.alg.eval_mode();self.env.teacher=teacher_policy(teacher.get_inference_policy(self.env.device))
-        if self.pretrained:
+                actor_observation_dim=goal_reach.INPUTS if goal_task(args) else ACTOR_INPUTS,headless=not bool(args.gui),learning_strategy=getattr(args,'learning_strategy',None)))
+        if not goal_task(args):
+            teacher=runner_for(TeacherView(self.env,LEGACY_ACTOR_INPUTS));load_policy(teacher,ROOT/"assets/pretrained/anymal-c-flat-official.pt",True)
+            teacher.alg.eval_mode();self.env.teacher=teacher_policy(teacher.get_inference_policy(self.env.device))
+        if self.pretrained and not goal_task(args):
             with torch.no_grad():self.runner.alg.actor.distribution.std_param.fill_(.15)
         if args.start_completed is not None:
             self.runner.current_learning_iteration=args.start_completed
@@ -1252,7 +1327,7 @@ class Trainer:
 
     def write_manifest(self):
         from loadshift_q.learning_strategy import strategy_metadata
-        args=self.args;fixed=provenance();run=self.folder.resolve()
+        args=self.args;fixed=task_profile(args);run=self.folder.resolve()
         sampling=None
         if hasattr(self.env.env,'episode_sample_kind'):
             import torch
@@ -1260,13 +1335,13 @@ class Trainer:
             public=torch.where(e.episode_sample_kind==1,0,torch.where(e.episode_sample_kind==0,1,e.episode_transition_index+2))
             sampling=dict(public_episode_kind_counts=torch.bincount(public,minlength=5).cpu().tolist(),
                 kind_order=['full-mission','goal0m','near0.15m','near0.30m','near0.50m'])
-        write_json(self.folder/"manifest.json",{"schema":SCHEMA,"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
+        write_json(self.folder/"manifest.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
-            "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"docking_contract":DOCKING_CONTRACT,"power_mode":getattr(args,"power_mode_record",None),"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
+            "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"docking_contract":contract_for(args),"power_mode":getattr(args,"power_mode_record",None),"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
-            "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
+            "learning_strategy":strategy_for(args),
             "terrain_batch_layout":getattr(self.env.cfg,"terrain_batch_layout",None),
             "initial_sampling":sampling,
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
@@ -1274,12 +1349,12 @@ class Trainer:
             "artifact_paths":str(run/"artifact-paths.json"),"evidence_index":str(run/"evidence-index.json"),
             "live_gui":{"requested":bool(args.gui),"gpu_jobs":1,"source":"actual GPU learning batch state","selected_env":0,"separate_physics":False,"policy_replay":False},
             "locked_stage_smoke":bool(getattr(args,"smoke_allow_locked_stage",False)),
-            "asset_sha256":fixed["asset_sha256"],"code_drift":provenance_drift(),
+            "asset_sha256":fixed["asset_sha256"],"code_drift":provenance_drift(args) if goal_task(args) else provenance_drift(),
             "evidence":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep,"smoke":self.schedule.smoke,
                 CURRENT_STAGE:"two fresh-seed full-route missions of this stage at every stage-local interval",
                 FULL_SWEEP:"stages 1..current twice, same frozen checkpoint, at every sweep interval; promotion-eligible only after human-agent review"},
             "rough_terrain":"whole-batch collision-mesh rebuild at each rough reset; throughput ceiling UNVERIFIED and unmeasured",
-            "actor_observations":f"{ACTOR_INPUTS} inputs ({OBSERVATION_LAYOUT}): 49 legacy inputs + goal_relative 4 + noisy height_scan 247 (sensor-like), simulator base velocity",
+            "actor_observations":("701 inputs: official 48 + fine 187 + goal 4 + remaining 1 + coarse 221 + history 240; critic shares policy and adds privileged 17" if goal_task(args) else f"{ACTOR_INPUTS} inputs ({OBSERVATION_LAYOUT}): 49 legacy inputs + goal_relative 4 + noisy height_scan 247 (sensor-like), simulator base velocity"),
             "code_sha256":fixed["code"],"code_sha256_meaning":"hashed once at process start, before the lazily imported modules loaded; later disk edits are code_drift"})
 
     def update(self):
@@ -1287,6 +1362,11 @@ class Trainer:
         import torch
         from rsl_rl.utils import check_nan
         runner=self.runner;start=time.monotonic()
+        if goal_task(self.args):
+            goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0)
+            self.env.env.completed_updates=self.completed;self.env.env._command()
+            self.env.env.obs_buf=self.env.env.observation_manager.compute()
+            self.obs=self.env.get_observations()
         with torch.inference_mode():
             for rollout_index in range(runner.cfg["num_steps_per_env"]):
                 if self.args.gui:
@@ -1301,6 +1381,7 @@ class Trainer:
             runner.alg.compute_returns(self.obs)
         self.render_actual_gui("PPO optimization (physics held)")
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
+        if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed),critic_warmup=float(self.completed<100 and self.args.level==0))
         self.env.pacer.pause(start)
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
         return loss,collected,learned
@@ -1386,7 +1467,7 @@ class Trainer:
                 "timeseries":str(base/"trial-{i}"/"timeseries.json"),"evaluation":str(base/"evaluation.json"),"ready":str(base/"READY.json"),
                 "trials":len(mission_schedule(name,args.level))}
         following=self.schedule.next(start)
-        return {"schema":SCHEMA,"pipeline":PIPELINE,"kind":"artifact-paths","run":str(run),"run_name":run.name,"stage":args.level+1,"level":args.level,
+        return {**task_fields(args,start),"schema":schema_for(args),"pipeline":PIPELINE,"kind":"artifact-paths","run":str(run),"run_name":run.name,"stage":args.level+1,"level":args.level,
             "counter_scope":"stage","start_completed":start,"written_at":stamp(),
             "logical_run":str(run_root(run)),"stage_root":str(stage),"log_dir":str(log_root(run)),
             "frozen_checkpoint":str(stage/"model_{N}"/"model_{N}.pt"),"freeze_record":str(stage/"model_{N}"/"freeze.json"),"interrupt_checkpoint":str(run/"interrupt_{N}.pt"),
@@ -1444,12 +1525,12 @@ class Trainer:
 
     def infos(self,completed):
         from loadshift_q.learning_strategy import strategy_metadata
-        args=self.args;fixed=provenance()
-        return {"schema":SCHEMA,"pipeline":PIPELINE,"counter_scope":"stage","completed_updates":completed,"level":args.level,"stage":args.level+1,
+        args=self.args;fixed=task_profile(args)
+        return {**task_fields(args,completed),"schema":schema_for(args),"pipeline":PIPELINE,"counter_scope":"stage","completed_updates":completed,"level":args.level,"stage":args.level+1,
             "recovery_attempts":args.recovery_attempts,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,
-            "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":DOCKING_CONTRACT,"next_episode":self.episode()+1,
+            "mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":contract_for(args),"next_episode":self.episode()+1,
             "master_seed":args.seed,"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],
-            "learning_strategy":strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1'),
+            "learning_strategy":strategy_for(args),
             "terrain_batch_layout":getattr(getattr(self.env,"cfg",None),"terrain_batch_layout",None),
             "runtime_mode":fixed["runtime_mode"],"runtime_sha256":fixed["runtime_sha256"],
             "asset_sha256":fixed["asset_sha256"],"source_checkpoint_sha256":self.source_hash,
@@ -1484,7 +1565,7 @@ class Trainer:
 
     def lineage(self):
         args=self.args
-        return {"level":args.level,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"master_seed":args.seed,
+        return {**task_fields(args,self.completed),"level":args.level,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"master_seed":args.seed,
             "recovery_attempts":args.recovery_attempts,"next_episode":self.next_episode(),"migration":getattr(args,"migration",None),
             "stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),"profile_change":getattr(args,"profile_change",None)}
 
@@ -1497,7 +1578,7 @@ class Trainer:
     def publish_state(self,status=None,**fields):
         args=self.args
         write_json(self.folder/"state.json",{"status":status or self.phase,"completed_updates":self.completed,"next_boundary":self.schedule.next(self.completed),
-            "next_sweep":self.schedule.next(self.completed,FULL_SWEEP),"schema":SCHEMA,"pipeline":PIPELINE,"level":args.level,"stage":args.level+1,
+            "next_sweep":self.schedule.next(self.completed,FULL_SWEEP),**task_fields(args,self.completed),"schema":schema_for(args),"pipeline":PIPELINE,"level":args.level,"stage":args.level+1,
             "counter_scope":"stage","recovery_attempts":args.recovery_attempts,"evidence_pending":self.queue.summary(),**self.durable_fields(),**fields})
 
     def lineage_runs(self):
@@ -1551,14 +1632,14 @@ class Trainer:
         saved=torch.load(path,map_location="cpu",weights_only=True);infos=saved.get("infos") or {}
         if saved.get("iter")!=completed or infos.get("completed_updates")!=completed or infos.get("level")!=self.args.level:
             raise ValueError("Saved checkpoint does not match the completed update it freezes")
-        args=self.args;fixed=provenance();sha=digest(path)
-        write_json(freeze_path,{"schema":SCHEMA,"pipeline":PIPELINE,"kind":"frozen-checkpoint","checkpoint_name":name,"checkpoint_sha256":sha,
+        args=self.args;fixed=task_profile(args);sha=digest(path)
+        write_json(freeze_path,{**task_fields(args,completed),"schema":schema_for(args),"pipeline":PIPELINE,"kind":"frozen-checkpoint","checkpoint_name":name,"checkpoint_sha256":sha,
             "checkpoint_bytes":path.stat().st_size,"completed_updates":completed,"stage":args.level+1,"level":args.level,"counter_scope":"stage",
             "scopes_due":list(self.schedule.scopes(completed)),"boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},
             "smoke":self.schedule.smoke,"run":str(self.folder.resolve()),"logical_run":str(run_root(self.folder)),"evidence_root":str(folder),"checkpoint_path":str(path),
             "session_id":getattr(args,"session_id",None),"recovery_attempts":args.recovery_attempts,"master_seed":args.seed,
             "next_episode":self.episode()+1,"cargo_mass":args.cargo_mass,"mission_distance":args.distance,"source_checkpoint_sha256":self.source_hash,
-            "profile_sha256":fixed["profile_sha256"],"asset_sha256":fixed["asset_sha256"],"code_sha256":fixed["code"],"code_drift":provenance_drift(),
+            "profile_sha256":fixed["profile_sha256"],"asset_sha256":fixed["asset_sha256"],"code_sha256":fixed["code"],"code_drift":provenance_drift(args) if goal_task(args) else provenance_drift(),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "training_window":self.snapshot_window(completed),"frozen_at":stamp(),"frozen_by":"pipeline"})
         try:os.chmod(path,stat.S_IREAD)
@@ -1612,7 +1693,7 @@ class Trainer:
         if not checkpoint.is_file() or digest(checkpoint)!=cert.get("checkpoint_sha256"):return "certified checkpoint missing or changed"
         if not isinstance(cert.get("stage_updates"),int) or cert["stage_updates"]>self.completed:return "certified count is ahead of this run"
         schema=saved_schema(checkpoint)  # a certificate of the legacy 49-input layout does not promote a perceptive policy
-        if schema is not None and schema!=SCHEMA:return "certified policy has another observation layout than this run's policy"
+        if schema is not None and schema!=schema_for(self.args):return "certified policy has another observation layout than this run's policy"
         return None
 
     def promotion_reason(self,request):
@@ -1681,7 +1762,7 @@ class Trainer:
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "final_checkpoint":checkpoint.name})
         write_json(self.folder/"state.json",{"status":status,"completed_updates":completed,"stop_reason":reason,
-            "schema":SCHEMA,"pipeline":PIPELINE,"level":args.level,"stage":args.level+1,"counter_scope":"stage","recovery_attempts":args.recovery_attempts,
+            **task_fields(args,completed),"schema":schema_for(args),"pipeline":PIPELINE,"level":args.level,"stage":args.level+1,"counter_scope":"stage","recovery_attempts":args.recovery_attempts,
             "user_stopped":kind=="user","stage_change":status=="awaiting_stage_change","evidence_pending":self.queue.summary(),**self.durable_fields(),**extra})
         self.refresh_index()
         return checkpoint,completed
@@ -1689,7 +1770,7 @@ class Trainer:
     def stopped_before_learning(self,status,reason,**fields):
         """No update happened: the source checkpoint stays the latest and the start count the actual count, so recovery needs nothing else."""
         args=self.args;completed=args.start_completed or 0
-        write_json(self.folder/"state.json",{"status":status,"completed_updates":completed,"stop_reason":reason,"schema":SCHEMA,"pipeline":PIPELINE,
+        write_json(self.folder/"state.json",{"status":status,"completed_updates":completed,"stop_reason":reason,**task_fields(args,completed),"schema":schema_for(args),"pipeline":PIPELINE,
             "level":args.level,"stage":args.level+1,"counter_scope":"stage","recovery_attempts":args.recovery_attempts,"stage_change":False,
             "evidence_pending":self.queue.summary(),**self.durable_fields(),**fields})
         return self.checkpoint,completed
@@ -1757,7 +1838,7 @@ def review_gate(report,review,base):
         if passed:
             import torch
             infos=torch.load(checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
-            passed=infos.get("schema") in SCHEMAS and infos.get("completed_updates")==report["completed_updates"] and infos.get("level")==report["level"]
+            passed=infos.get("schema") in SUPPORTED_SCHEMAS and infos.get("completed_updates")==report["completed_updates"] and infos.get("level")==report["level"]
     else:passed=None  # current-stage evidence informs maintain/repair decisions; it can never certify promotion
     return {"passed":passed,"scope":scope,"gate_scope":report.get("gate_scope"),"promotion_eligible_scope":scope==FULL_SWEEP,
         "evidence_verified":verified,"evidence_reason":reason,"checkpoint_intact":checkpoint is not None,"metrics_and_review_pass":metrics_and_review,"assessment":assessment,
@@ -1854,7 +1935,7 @@ def create_execution(args, execution_id):
     write_json(folder/"run-link.json",{"session_id":args.session_id,"logical_run":str(logical),"execution_id":execution_id,
         "source_run":str(args.source_run) if args.source_run else None,"operation":args.mode,"level":args.level,"stage":args.level+1,
         "stage_root":str(logical/f"stage_{args.level+1}")})
-    write_json(logical/"run.json",{"session_id":args.session_id,"active_execution":str(folder),"stage":args.level+1,"updated_at":stamp()})
+    write_json(logical/"run.json",{**task_fields(args,args.start_completed or 0),"session_id":args.session_id,"active_execution":str(folder),"stage":args.level+1,"updated_at":stamp()})
     return folder
 
 def _main():
@@ -1862,6 +1943,7 @@ def _main():
     p.add_argument("mode",choices=("train","evaluate","baseline","review","verify","stop","repair","resume","continue","correct","promote"))
     p.add_argument("--run",type=Path,default=ROOT/"runs/delivery"/time.strftime("%Y%m%d-%H%M%S"))
     p.add_argument("--checkpoint",type=Path)
+    p.add_argument('--task',choices=('delivery',goal_reach.TASK),default=None,help='New training task; saved runs remember it')
     p.add_argument("--gui",action="store_true",help="Display the selected actual GPU batch environment; no CPU policy replay")
     p.add_argument("--seed",type=int,default=20260930)
     p.add_argument("--level",type=int,choices=range(STAGE_COUNT),help="Internal 0..8; user-facing stages are 1..9")
@@ -1887,13 +1969,33 @@ def _main():
         "(zero input columns keep its behaviour; Adam moments padded, the second at its row mean; count, lineage and seeds continue as in a normal continue)")
     p.add_argument("--power-mode",default=os.environ.get("LOADSHIFT_POWER_MODE"),help="고성능모드 or 저소음모드 (configs/power-modes.json): tile workers only; the PPO profile never changes")
     args=p.parse_args();args.run=resolve_path(args.run)
+    task_infos=None
+    if args.mode in ('continue','correct','resume','evaluate','review','promote','verify'):
+        pointer=read_json(execution_path(args.run)/'state.json',{}) or read_json(args.run/'run.json',{})
+        if pointer.get('task') or pointer.get('schema') in SUPPORTED_SCHEMAS:
+            try:args.task=goal_reach.resolve_task(args.task,pointer)
+            except ValueError as exc:p.error(str(exc))
+        source=args.checkpoint or pointer.get('checkpoint')
+        if source and Path(resolve_path(source)).is_file():
+            import torch
+            try:task_infos=torch.load(resolve_path(source),map_location='cpu',weights_only=True).get('infos') or {}
+            except Exception:task_infos=None  # the existing loader reports unreadable policies after task routing
+        elif pointer.get('task')==goal_reach.TASK:task_infos={'task':goal_reach.TASK,'schema':goal_reach.SCHEMA}
+        if task_infos is None and pointer.get('schema') in SUPPORTED_SCHEMAS:task_infos=pointer
+        if args.mode in ('review','promote','verify') and task_infos is None:
+            try:task_infos=read_json(find_evidence(args.run)/'evaluation.json')
+            except ValueError:pass
+    try:select_task(args,task_infos)
+    except ValueError as exc:p.error(str(exc))
+    if goal_task(args) and (args.perception_upgrade or args.mission_upgrade or args.learning_strategy=='phase-bridge-v1' or args.diagnostic_distance is not None):
+        p.error('goal-reach-v1 requires its own 701-input full-mission task; delivery migration/practice options cannot be mixed')
     args.power_mode_record=None
     if args.power_mode:
         global TILE_WORKERS
         from loadshift_q.power_mode import check,resolve
         try:mode=resolve(args.power_mode)
         except ValueError as exc:p.error(str(exc))
-        if args.num_envs and args.num_envs!=mode["num_envs"] and not args.smoke_updates:p.error("A power mode keeps the frozen num_envs")
+        if args.num_envs and args.num_envs!=(8192 if goal_task(args) else mode["num_envs"]) and not args.smoke_updates:p.error("A power mode keeps the frozen num_envs")
         TILE_WORKERS=mode["tile_workers"];args.power_mode_record=check(mode)
         print(json.dumps({"power_mode":args.power_mode_record},ensure_ascii=False),flush=True)
         if not args.power_mode_record["os_mode_matches"]:
@@ -1915,7 +2017,7 @@ def _main():
     # `evaluate` writes beside its checkpoint, or creates --run itself when the result is diagnostic: no empty default folder.
     if args.mode in ("train","baseline"):args.run.mkdir(parents=True,exist_ok=True)
     elif args.mode!="evaluate" and not args.run.is_dir():p.error(f"--run does not exist: {args.run}")
-    profile=provenance()["profile"]  # hashed once here, at process start, and reused by every record and rebuild
+    profile=task_profile(args)["profile"]  # hashed once here, at process start, and reused by every record and rebuild
     if args.learning_rate is not None and args.learning_rate!=profile["learning_rate"]:p.error("Learning rate is frozen in configs/gui_learning.json")
     args.learning_rate=profile["learning_rate"]
     if args.num_envs is not None and (not args.smoke_updates or args.num_envs<1):p.error("num-envs override is for positive-count smoke benchmarks only")
@@ -1938,6 +2040,8 @@ def _main():
     requested_level=args.level is not None or args.stage is not None
     if args.stage is not None and args.level is not None and args.stage!=args.level+1:p.error("stage and level disagree")
     args.level=args.stage-1 if args.stage is not None else (args.level or 0)
+    if goal_task(args) and args.mode=='train' and (args.level!=0 or args.checkpoint or args.benchmark_checkpoint):p.error('goal-reach-v1 train starts at stage 1 from the official rough checkpoint')
+    if goal_task(args) and (args.cargo_mass!=8. or not 5.<=args.distance<=8.):p.error('goal-reach-v1 requires nominal 8kg cargo and full 5..8m missions')
     if args.benchmark_checkpoint:
         if args.mode!='train' or args.smoke_updates<=0 or args.checkpoint:p.error('benchmark-checkpoint requires finite train smoke without --checkpoint')
         try:args.run.resolve().relative_to((ROOT/'runs/experiments').resolve())
@@ -1971,8 +2075,8 @@ def _main():
             if report.get("manual_promotion_exam") and not args.manual_promotion_exam:p.error("Manual exam promotion requires explicit --manual-promotion-exam user authorization")
             if gate["passed"] is not True:p.error("Only a complete, reviewed 500-update full sweep (stages 1..current twice, one frozen checkpoint, complete 1280x720 clips) can promote")
             if report["level"]>=STAGE_COUNT-1:p.error("Final implemented terrain stage; further tasks remain locked")
-            curriculum=ROOT/"runs/delivery/curriculum-state.json"
-            if report["level"]>unlocked_level():p.error("Cannot skip a locked stage")
+            curriculum=curriculum_path(args)
+            if report["level"]>task_unlocked(args):p.error("Cannot skip a locked stage")
             freeze=read_json(base.parent/"freeze.json") or {}
             run=resolve_path(freeze.get("run",base.parent.parent))
             newest,continues=newest_same_stage_run(run)
@@ -1989,14 +2093,14 @@ def _main():
                 "live_process":gpu_job_live(),"control_action":control["action"],"human_stop":control["action"]=="stop",
                 "unlock":"pending: committed only when resume starts the next stage from a valid handoff"}));return
         print(json.dumps({"passed":gate["passed"],"scope":gate["scope"],"promotion_eligible_scope":gate["promotion_eligible_scope"]}));return
-    if args.level>0 and args.mode in ("train","continue","correct") and args.level>unlocked_level():
+    if args.level>0 and args.mode in ("train","continue","correct") and args.level>task_unlocked(args):
         if not args.smoke_allow_locked_stage:p.error("This terrain difficulty is locked; promotion evidence is required")
         print("Locked terrain stage allowed for a smoke run only: it stays non-promotable and writes no production state.",flush=True)
     from filelock import FileLock,Timeout
     gpu_lock=FileLock(str(ROOT/"runs/delivery/gpu.lock"))
     try:gpu_lock.acquire(timeout=0)
     except Timeout:p.error("Another delivery GPU run is active; wait for its handoff or a human stop")
-    pretrained=setup()
+    pretrained=setup(goal_reach.TASK) if goal_task(args) else setup()
     if args.mode=="train" and args.checkpoint and digest(args.checkpoint)!=digest(pretrained) and not args.benchmark_checkpoint:
         p.error("train --checkpoint accepts only the official teacher; resume a delivery policy with continue, correct or resume (they keep its stage-local count, lineage and the human-stop gate)")
     if args.mode=="baseline":
@@ -2024,7 +2128,7 @@ def _main():
         if args.manual_promotion_exam:
             if args.scope!=FULL_SWEEP or args.distance!=2.:p.error("Manual promotion exam requires full-sweep and the complete 2m mission")
             args.run.mkdir(parents=True,exist_ok=True);freeze_path=args.run/"freeze.json"
-            freeze={"schema":SCHEMA,"run":str(args.checkpoint.parent.resolve()),"checkpoint_name":args.checkpoint.name,
+            freeze={**task_fields(args,completed),"schema":schema_for(args),"run":str(args.checkpoint.parent.resolve()),"checkpoint_name":args.checkpoint.name,
                 "checkpoint_sha256":digest(args.checkpoint),"completed_updates":completed,"level":args.level,
                 "scopes_due":[FULL_SWEEP],"manual_promotion_exam":True,"requested_by":"user","created_at":stamp()}
             if freeze_path.exists():
@@ -2064,7 +2168,7 @@ def _main():
                     "(an explicit user resume request may retry it with --resume-user-stop)")
         except ValueError as exc:p.error(str(exc))
         if requested_level and args.level!=handoff["to_level"]:p.error("Resume advances exactly one stage; level/stage must match the promotion")
-        if handoff["from_level"]>unlocked_level():p.error("The promoted stage itself is not unlocked")
+        if handoff["from_level"]>task_unlocked(args):p.error("The promoted stage itself is not unlocked")
         lineage=handoff["lineage"]
         args.level=handoff["to_level"];args.checkpoint=resolve_path(handoff["start"]["checkpoint"])
         args.cargo_mass=lineage["cargo_mass"];args.distance=lineage["mission_distance"];args.seed=lineage["master_seed"];args.episode_start=lineage["next_episode"]
@@ -2087,7 +2191,7 @@ def _main():
         create_execution(args,f"stage-{args.level+1}-{time.time_ns()}")
         # Only now, with a valid handoff and its child folder, is the handoff consumed and the next stage unlocked.
         mark_consumed(source,handoff,args.run)
-        curriculum=ROOT/"runs/delivery/curriculum-state.json"
+        curriculum=curriculum_path(args)
         write_json(curriculum,curriculum_committed(read_json(curriculum,{}),handoff,args.run,source/"promotion-request.json"))
     if args.mode in ("continue","correct"):
         state_path=args.run/"state.json"
@@ -2125,7 +2229,9 @@ def _main():
         source_infos=None
         if digest(args.checkpoint)!=digest(pretrained):
             source_infos=torch.load(args.checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
-            if source_infos.get("schema") not in SCHEMAS:p.error("Rollback policy must be the official teacher or current-schema policy")
+            if source_infos.get("schema") not in SUPPORTED_SCHEMAS:p.error("Rollback policy must be the official teacher or current-schema policy")
+            try:goal_reach.resolve_task(args.task,source_infos)
+            except ValueError as exc:p.error(str(exc))
             if source_infos.get("schema")==LEGACY_SCHEMA and not args.perception_upgrade:
                 p.error(f"The policy has the legacy {LEGACY_ACTOR_INPUTS}-input layout ({LEGACY_SCHEMA}); this code trains the {ACTOR_INPUTS}-input layout. "
                     "Pass --perception-upgrade once to migrate it (zero input columns, same outputs, optimizer kept), or continue it with the code that trained it")
