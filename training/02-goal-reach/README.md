@@ -10,11 +10,13 @@
 |---|---|---|---|
 | stage1 | [u0500-v058](stage1/u0500-v058/summary.md) | 0/2 | maintain |
 | stage1 | [u1000-v058](stage1/u1000-v058/summary.md) | 0/2 | maintain |
-| stage1 | [u1500-v058](stage1/u1500-v058/summary.md) | 2/2 | 심사 전 |
-| stage1 | [u2000-v058](stage1/u2000-v058/summary.md) | 2/2 | 심사 전 |
+| stage1 | [u1500-v058](stage1/u1500-v058/summary.md) | 2/2 | superseded |
+| stage1 | [u2000-v058](stage1/u2000-v058/summary.md) | 2/2 | superseded |
+| stage1 | [u2500-v058](stage1/u2500-v058/summary.md) | 2/2 | promote |
 
 ## 학습 버전 (docs/trainlog 번호)
 
 | 버전 | 시각 | 내용 |
 |---|---|---|
 | v058 (체크포인트 있음) | 10-11 02:34 | 목표 도달형 험지 운송 과제(goal-reach-v1)로 학습 교체 |
+| v059 | 10-11 21:50 | goal-reach 2단계 승급: 명령 비계 없이 상자 지형으로 |

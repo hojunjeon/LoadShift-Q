@@ -64,3 +64,15 @@ def test_execution_folders_get_readable_ordered_names(tmp_path):
     assert namespace["execution_name"](runtime, "train", 1, 0) == "01-train-s1-u0000"
     (runtime/"01-train-s1-u0000").mkdir();(runtime/"continue-s1-u37-1791654871635494800").mkdir()
     assert namespace["execution_name"](runtime, "continue", 1, 1312) == "03-continue-s1-u1312"
+
+
+def test_install_refuses_an_incomplete_copy_and_keeps_identical_locked_files(tmp_path):
+    target = tmp_path/"u2000-v058";(target/"data").mkdir(parents=True)
+    (target/"model.pt").write_bytes(b"p");(target/"data/evaluation.json").write_text("{}")
+    empty = tmp_path/"u2000-v058.partial";empty.mkdir();(empty/"model.pt").write_bytes(b"p")
+    with pytest.raises(RuntimeError):tt.install(empty, target)  # a drained staging copy must not delete the evidence
+    assert (target/"data/evaluation.json").is_file()
+    full = tmp_path/"u2000-v058.partial2";(full/"data").mkdir(parents=True)
+    (full/"model.pt").write_bytes(b"p");(full/"data/evaluation.json").write_text('{"new": 1}');(full/"data/layout.json").write_text("{}")
+    tt.install(full, target)
+    assert (target/"data/evaluation.json").read_text() == '{"new": 1}' and (target/"data/layout.json").is_file() and not full.exists()

@@ -1,0 +1,167 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "goal-reach-v1",
+  "evaluation_sha256": "275736a4a3f034fc4d1d02d008d68cbb386f66d39270c3aaa1e71d585cad13fa",
+  "checkpoint_sha256": "12fdc9125ab094c7639c8c9b4f322bb67e40cb59ff18cfc23f362ac3ec6956a1",
+  "completed_updates": 2500,
+  "required_action": "promote",
+  "training_change_allowed": false,
+  "lenient": false,
+  "visual_reviewer": "Claude (claude-opus-5-5) sole manager, desktop Code session",
+  "visual_method": "frame sheets inspected (whole clip, lowering and end sheets of both trials; sampled frames, no continuous playback); HUD cargo position and arrival time; evaluation record",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "pass",
+      "observation": "1단계 5.93m. 출발 직후 목표 쪽으로 방향을 잡고 공중 단계가 있는 트롯으로 달려 2.72초에 원 안에 섰다(평균 약 2.2 m/s). 넘어짐·화물 손실은 없다. 멈출 때 화물이 받침 앞쪽 끝까지 미끄러졌다(x −0.17→+0.16 m). 도착 뒤 하드코딩 도킹 중 몸이 29~36도 기울었다(진단, 운송 판정과 별개).",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 1,
+      "stage": 1,
+      "round": 1,
+      "video": "pass",
+      "observation": "1단계 7.06m. 오른쪽 앞 목표로 비스듬히 달려 2.82초에 원 안에 섰다(평균 약 2.5 m/s). 넘어짐·화물 손실은 없다. 멈출 때 화물이 받침 앞쪽 끝까지 미끄러졌다(x +0.17 m). 도킹 하강은 크게 기울지 않았다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_500",
+      "completed_updates": 500,
+      "numeric_now": [
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1500",
+      "completed_updates": 1500,
+      "numeric_now": [
+        true,
+        true
+      ],
+      "video": null,
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_2000",
+      "completed_updates": 2000,
+      "numeric_now": [
+        true,
+        true
+      ],
+      "video": null,
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_2500",
+      "completed_updates": 2500,
+      "numeric_now": [
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    }
+  ],
+  "promotion_candidates": [
+    "model_2500"
+  ],
+  "needs_visual": [
+    "model_1500",
+    "model_2000"
+  ],
+  "training_health": {
+    "change_update": 0,
+    "success_before": null,
+    "success_after": 0.5245040772158814,
+    "updates_before": 0,
+    "updates_after": 230,
+    "docking_reward_after": null,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": true,
+    "problems": [],
+    "training": {
+      "1": {
+        "episodes": 307404,
+        "success": 305317,
+        "safety": 2083,
+        "success_rate": 0.9932108886026206,
+        "safety_rate": 0.006776099204955043
+      }
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "docking_safety_events": [
+      0,
+      1
+    ],
+    "formal": {
+      "passed": 2,
+      "total": 2,
+      "needed": 2,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}

@@ -100,7 +100,7 @@ def build(source, target, move=False, gzip_windows=False):
         before = sha256(path); size = path.stat().st_size
         dest.parent.mkdir(parents=True, exist_ok=True)
         if dest.suffix == ".gz" and path.suffix == ".json":
-            with open(path, "rb") as src, gzip.open(dest, "wb", compresslevel=6) as dst:shutil.copyfileobj(src, dst, 1 << 22)
+            with open(path, "rb") as src, gzip.GzipFile(dest, "wb", compresslevel=6, mtime=0) as dst:shutil.copyfileobj(src, dst, 1 << 22)
             with gzip.open(dest, "rb") as check:
                 h = hashlib.sha256()
                 for block in iter(lambda: check.read(1 << 22), b""):h.update(block)
@@ -164,7 +164,8 @@ def write_summary(folder, run, stage, name):
     if f["trials"]:
         lines += ["## 정식 미션", "", "| 미션 | 단계 | 거리 | 결과 | 도착 시간 / 제한 | 낙상 | 화물 손실 | 영상 판정 | 영상 |", "|---|---|---|---|---|---|---|---|---|"]
         for i, t in enumerate(f["trials"]):
-            stage_i = t.get("stage") or ((t.get("level") + 1) if isinstance(t.get("level"), int) else (f["calibration"].get(i) or {}).get("stage", "-"))
+            level = t.get("level") if isinstance(t.get("level"), int) else (t.get("scenario") or {}).get("level")
+            stage_i = t.get("stage") or ((level + 1) if isinstance(level, int) else (f["calibration"].get(i) or {}).get("stage", "-"))
             video = f"mission-{i+1}.mp4" if (folder/f"mission-{i+1}.mp4").is_file() else "-"
             vis = f["visual"].get(i, {})
             lines.append(f"| {i+1} | {stage_i} | {_num(t.get('mission_distance'), ' m')} | {outcome(t)} | {_num(t.get('arrival_time_s') or t.get('approach_time_s'), ' s', 1)} / {_num(t.get('time_limit_s') or t.get('approach_deadline_s'), ' s', 1)} "
@@ -186,7 +187,7 @@ def write_indexes(root=None):
     for session, (run, first, title) in RUNS.items():
         folder = root/run
         if not folder.is_dir():continue
-        cps = sorted(p for p in folder.glob("stage*/u*") if p.is_dir())
+        cps = sorted(p for p in folder.glob("stage*/u*") if p.is_dir() and re.fullmatch(r"u\d+(-exam|-interrupt)?-v\d{3}", p.name))
         top.append(f"| [{run}]({run}/README.md) | {title} | {len(cps)} |")
         lines = [f"# {run}", "", title, "", f"원본 세션: `runs/.../{session}` (프로그램 전용).", "", "## 체크포인트", "",
                  "| 단계 | 체크포인트 | 정식 미션 결과 | 결정 |", "|---|---|---|---|"]
@@ -204,6 +205,33 @@ def write_indexes(root=None):
     (root/"README.md").write_text("\n".join(top)+"\n", encoding="utf-8")
 
 
+def install(staging, target):
+    """Move a finished staging copy into place file by file; a file another program holds open stays if its bytes are identical.
+
+    A whole-folder delete-and-replace lost 49 files of u2000 when a viewer held its model.pt open (2026-10-11); this never deletes first."""
+    staging, target = Path(staging), Path(target)
+    # Only a complete copy may replace files: a half-installed staging folder once made a second call delete u2000's evidence (2026-10-11).
+    if not (staging/"data/layout.json").is_file():raise RuntimeError(f"incomplete staging copy {staging}; publish again from the source")
+    if not target.exists():os.replace(staging, target);return
+    fresh = {p.relative_to(staging) for p in staging.rglob("*") if p.is_file()}
+    for rel in sorted(fresh):
+        src, dest = staging/rel, target/rel
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        if dest.is_file() and dest.stat().st_size == src.stat().st_size and sha256(dest) == sha256(src):
+            try:src.unlink()
+            except PermissionError:pass  # an identical copy another program holds open; the leftover staging folder is removed later
+            continue
+        os.replace(src, dest)
+    for old in sorted(p for p in target.rglob("*") if p.is_file()):
+        rel = old.relative_to(target)
+        if rel not in fresh and rel.name != "summary.md":old.unlink()
+    for d in sorted((p for p in staging.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts))+[staging]:
+        try:d.rmdir()
+        except OSError:pass
+    for d in sorted((p for p in target.rglob("*") if p.is_dir()), key=lambda p: -len(p.parts)):
+        if not any(d.iterdir()):d.rmdir()
+
+
 def publish(model_dir, session, extra_windows=(), entries=None):
     """Copy one frozen checkpoint from runs/ into training/ (training windows gzip-compressed); returns the target folder."""
     model_dir = Path(model_dir); run, first, _ = RUNS[session]
@@ -212,18 +240,18 @@ def publish(model_dir, session, extra_windows=(), entries=None):
     name = checkpoint_name(model_dir.name, version(frozen_at(model_dir), first, entries))
     target = TREE/run/f"stage{stage}"/name
     staging = target.with_name(target.name+".partial")
-    if staging.exists():shutil.rmtree(staging)
+    if staging.exists():shutil.rmtree(staging, ignore_errors=True)
+    if staging.exists():staging = target.with_name(target.name+f".partial-{os.getpid()}")
     build(model_dir, staging, move=False)
     for window in extra_windows:
         dest = staging/"data"/"training-windows"/(Path(window).name+".gz")
         dest.parent.mkdir(parents=True, exist_ok=True)
-        with open(window, "rb") as src, gzip.open(dest, "wb", compresslevel=6) as dst:shutil.copyfileobj(src, dst, 1 << 22)
+        with open(window, "rb") as src, gzip.GzipFile(dest, "wb", compresslevel=6, mtime=0) as dst:shutil.copyfileobj(src, dst, 1 << 22)
         layout = json.loads((staging/"data/layout.json").read_text(encoding="utf-8"))
         layout["files"].append({"from": str(window), "to": dest.relative_to(staging).as_posix(), "bytes": Path(window).stat().st_size,
                                 "sha256": sha256(window), "stored": "gzip of the original bytes"})
         (staging/"data/layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1)+"\n", encoding="utf-8")
-    if target.exists():shutil.rmtree(target)
-    os.replace(staging, target)
+    install(staging, target)
     write_summary(target, run, stage, name)
     write_indexes()
     return target

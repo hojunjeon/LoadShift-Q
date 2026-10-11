@@ -1,0 +1,58 @@
+{
+  "event_id": "s1-u2500-397803c801d40bd5",
+  "ready_sha256": "397803c801d40bd59439bb5ba51f56b91ea96a7042703c2180880ce4bf055943",
+  "status": "complete",
+  "decision": "promote",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-11T21:46:04+09:00",
+  "reason": "Goal-reach stage-1 2500: both formal missions arrived (2.72 s and 2.82 s), video and numeric agree, no fall or cargo loss in transport. stage-gate-v2 passed on the exact tail 2250-2499 (307404 missions, success .993, safety .0068). The 1000 turning failure is gone. Open risks carried to stage 2: speed keeps rising (formal mean 2.2-2.5 m/s, flying trot), the cargo slides to the tray front when stopping, and obstacles start at stage 2.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": true,
+    "problems": [],
+    "training": {
+      "1": {
+        "episodes": 307404,
+        "success": 305317,
+        "safety": 2083,
+        "success_rate": 0.9932108886026206,
+        "safety_rate": 0.006776099204955043
+      }
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "docking_safety_events": [
+      0,
+      1
+    ],
+    "formal": {
+      "passed": 2,
+      "total": 2,
+      "needed": 2,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "training_change": "stage 2 starts without the command scaffold (alpha 0, trainlog #059)",
+  "criteria_changed": false,
+  "watch": {
+    "at": "stage 2 u0500",
+    "checks": [
+      "box climb or detour, falls near boxes",
+      "cargo slide and loss",
+      "speed and one-foot share",
+      "goal overshoot"
+    ],
+    "correction_candidates": "if falls or cargo loss rise with speed: a speed limit near the official 1.0 m/s range"
+  }
+}
