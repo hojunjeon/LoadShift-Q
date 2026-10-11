@@ -281,7 +281,7 @@ def test_newton_payload_writes_mass_inertia_both_contact_materials_and_com(monke
         tray_shape_ids=torch.arange(n*5).reshape(n,5),payload_mass=torch.zeros(n),payload_friction=torch.zeros(n),next_impulse=torch.zeros(n),
         base_default_com=torch.zeros(n,1,3),base_body_ids=[0],base_com_offset=torch.zeros(n,3))
     GoalReachEnv._randomize_payload(env,ids)
-    assert 5<=values['mass'].min()<=values['mass'].max()<=11
+    assert 5<=values['mass'].min()<=values['mass'].max()<=25
     torch.testing.assert_close(values['inertia'],values['mass'][:,:,None].expand(-1,-1,9)/8)
     assert .05<=friction.min()<=friction.max()<=.30 and changes
     torch.testing.assert_close(global_mu.reshape(n,5),friction.expand(n,5))
@@ -309,3 +309,10 @@ def test_history_is_oldest_first_and_gait_metrics_count_completed_swings_once():
     assert env.contact_steps.tolist()==[[1.,1.,1.,1.]] and env.swing_count.tolist()==[[1,1,1,1]] and env.low_contact_steps.item()==1.
     assert env.swing_peaks[0,:,0].tolist()==pytest.approx([.2]*4)
     GoalReachEnv._update_metrics(env);assert env.metric_steps.item()==3.
+
+
+def test_formal_cargo_mass_is_seeded_and_spans_the_user_range():
+    masses=[task.formal_cargo_mass(s) for s in range(400)]
+    assert task.CARGO_MASS_RANGE==(5.,25.) and all(5<=m<=25 for m in masses)
+    assert masses==[task.formal_cargo_mass(s) for s in range(400)] and len(set(masses))>300  # same mission, same load; missions differ
+    assert min(masses)<8 and max(masses)>22

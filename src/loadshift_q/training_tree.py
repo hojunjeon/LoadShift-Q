@@ -162,13 +162,13 @@ def write_summary(folder, run, stage, name):
              f"- 심사 결정: **{f['decision']}**", ""]
     if f["reason"]:lines += ["> " + str(f["reason"]), ""]
     if f["trials"]:
-        lines += ["## 정식 미션", "", "| 미션 | 단계 | 거리 | 결과 | 도착 시간 / 제한 | 낙상 | 화물 손실 | 영상 판정 | 영상 |", "|---|---|---|---|---|---|---|---|---|"]
+        lines += ["## 정식 미션", "", "| 미션 | 단계 | 거리 | 화물 | 결과 | 도착 시간 / 제한 | 낙상 | 화물 손실 | 영상 판정 | 영상 |", "|---|---|---|---|---|---|---|---|---|---|"]
         for i, t in enumerate(f["trials"]):
             level = t.get("level") if isinstance(t.get("level"), int) else (t.get("scenario") or {}).get("level")
             stage_i = t.get("stage") or ((level + 1) if isinstance(level, int) else (f["calibration"].get(i) or {}).get("stage", "-"))
             video = f"mission-{i+1}.mp4" if (folder/f"mission-{i+1}.mp4").is_file() else "-"
             vis = f["visual"].get(i, {})
-            lines.append(f"| {i+1} | {stage_i} | {_num(t.get('mission_distance'), ' m')} | {outcome(t)} | {_num(t.get('arrival_time_s') or t.get('approach_time_s'), ' s', 1)} / {_num(t.get('time_limit_s') or t.get('approach_deadline_s'), ' s', 1)} "
+            lines.append(f"| {i+1} | {stage_i} | {_num(t.get('mission_distance'), ' m')} | {_num(t.get('cargo_mass') or ev.get('cargo_mass'), ' kg', 1)} | {outcome(t)} | {_num(t.get('arrival_time_s') or t.get('approach_time_s'), ' s', 1)} / {_num(t.get('time_limit_s') or t.get('approach_deadline_s'), ' s', 1)} "
                          f"| {_num(t.get('fall'))} | {_num(t.get('cargo_loss'))} | {vis.get('verdict', '-')} | {video} |")
         notes = [(i, v.get("observation")) for i, v in sorted(f["visual"].items()) if v.get("observation")]
         if notes:lines += ["", "## 영상 관찰", ""]+[f"- 미션 {i+1}: {o}" for i, o in notes]

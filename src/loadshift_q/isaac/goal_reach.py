@@ -190,7 +190,7 @@ class GoalReachEnv(DeliveryEnv):
         from isaaclab_newton.physics import NewtonManager as SimulationManager
         from newton import ModelFlags
         cargo=self.scene['cargo'];data=self.scene['robot'].data;n=len(ids)
-        mass=torch.empty(n,1,device=self.device).uniform_(5.,11.);cargo.set_masses_index(masses=mass,env_ids=ids)
+        mass=torch.empty(n,1,device=self.device).uniform_(*task.CARGO_MASS_RANGE);cargo.set_masses_index(masses=mass,env_ids=ids)
         inertia=self.cargo_default_inertia[ids]*mass[:,:,None]/self.cfg.cargo_mass
         cargo.set_inertias_index(inertias=inertia,env_ids=ids)
         binding=cargo._root_view.get_attribute('shape_material_mu',SimulationManager.get_model())[:,0]

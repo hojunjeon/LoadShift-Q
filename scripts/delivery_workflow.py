@@ -276,6 +276,8 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         cfg.defer_rough_reset=True
         cfg.restart_finished_worlds=True
     cfg.cargo_mass=0.001 if baseline else args.cargo_mass
+    # A goal-reach formal mission carries a seeded load (5..25 kg, user 2026-10-12); training draws per episode from the nominal-mass build.
+    if goal_task(args) and record_dir is not None and not baseline and not preview:cfg.cargo_mass=goal_reach.formal_cargo_mass(seed)
     cfg.scene.cargo.spawn.mass_props.mass=cfg.cargo_mass
     if baseline:
         cfg.cargo_enabled=False
@@ -1140,7 +1142,8 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         "fall":outcome.get("unsafe_body_contact",False) or max(abs(outcome["roll_deg"]),abs(outcome["pitch_deg"]))>45,
         "cargo_loss":False if baseline else outcome["cargo_lost"],"final_distance":outcome["distance"],
         "max_tilt_deg":max(max(abs(r["roll_deg"]),abs(r["pitch_deg"])) for r in rows),
-        "duration_s":steps*.02,"scenario":scenario,"mission_distance":rows[0].get('mission_distance',local.distance)}
+        "duration_s":steps*.02,"scenario":scenario,"mission_distance":rows[0].get('mission_distance',local.distance),
+        **({"cargo_mass":rows[0].get('cargo_mass')} if goal_task(local) else {})}
     record.update({key:outcome[key] for key in ("docking_required","docking_verified","hold_s","touchdown_speed")})
     record.update({key:outcome.get(key) for key in ("docking_contract","belly_clearance_m","belly_bottom_position")})
     record.update({key:outcome.get(key) for key in ('qualified_stop_s','feet_in_goal','supported_feet_in_goal','settled_feet_in_goal','settled_feet_supported','foot_measurement_valid')})

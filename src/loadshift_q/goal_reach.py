@@ -18,6 +18,18 @@ METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'a
            'steps_per_foot_per_s', 'one_or_no_contact_share', 'median_swing_apex_m')
 
 
+# Cargo mass in kg: training draws it per episode; each formal mission draws it from its seed (user 2026-10-12: max 25 kg, random in exams too; was 5..11 kg, exams 8 kg).
+CARGO_MASS_RANGE = (5., 25.)
+
+
+def formal_cargo_mass(seed):
+    """Seeded cargo mass of one formal mission: the same mission always carries the same load, missions differ."""
+    import hashlib
+    u = int.from_bytes(hashlib.sha256(f"goal-reach-cargo:{int(seed)}".encode()).digest()[:8], "little")/2**64
+    low, high = CARGO_MASS_RANGE
+    return round(low+(high-low)*u, 2)
+
+
 def alpha(completed, evaluation=False, level=0):
     # The design scaffolds only the first stage; stage counts restart at promotion, so later stages would see alpha 1 again (2026-10-11 stage-1 500 review).
     return 0. if evaluation or level>0 else max(0., min(1., (1200-completed)/1000.))
