@@ -1,0 +1,53 @@
+{
+  "event_id": "s1-u1000-8d827730e063c42e",
+  "ready_sha256": "8d827730e063c42ebf912b63822ae7c2a2d9a2c9370ed7d47bf0806e4605bef1",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-11T10:03:06+09:00",
+  "reason": "Goal-reach stage-1 1000 (alpha 0 in the exam, .20 in training): both formal missions failed, video and numeric agree. Without the command the policy now walks to the goal in a clean trot, but it cannot yet turn toward side and rear goals: trial 0 stopped with the goal at its side, trial 1 rolled over in a sideways lunge. Training kept .91-.98 arrival as alpha fell to .2 and sped up, so the goal inputs have taken over translation. Alpha reaches 0 at 1200; turning is then trained only through the goal inputs. No collapse, safety .013 (< .03). No training change.",
+  "corrections": [],
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training: 0 current-stage full missions under an accepted contract, terrain and observation layout < 1000 (excluded: {'command scaffold (alpha > 0)': 71059})",
+      "formal safety failures in trials [1]",
+      "formal current stage 0 < 1 of 2",
+      "formal 0/2 < 2"
+    ],
+    "training": {
+      "excluded_scaffold": 71059
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "formal": {
+      "passed": 0,
+      "total": 2,
+      "needed": 2,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "training_change": null,
+  "criteria_changed": false,
+  "watch": {
+    "at": 1500,
+    "checks": [
+      "alpha-0 training rows 1200-1500: arrival, safety (<= .03), failure goal bearing",
+      "formal: turning toward side and rear goals",
+      "gait: slowest-foot trot frequency <= 2.8 and one-foot tap share; if taps stay above .5 or the swing apex median falls below .05 m, add a swing-clearance term"
+    ],
+    "promotion": "possible at 1500 if the alpha-0 tail 1250-1500 meets stage-gate-v2 and both formal missions pass"
+  }
+}
