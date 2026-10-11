@@ -26,7 +26,7 @@ from loadshift_q.training_gate import (SCHEMA,PIPELINE,STAGE_COUNT,FRAME_SIZE,CU
     combined_latest,run_has_progress,handoff_consumer,mark_consumed,session_name)
 from loadshift_q.training_gate import LEGACY_SCHEMA,SCHEMAS,OBSERVATION_LAYOUT,LEGACY_LAYOUT,ACTOR_INPUTS,LEGACY_ACTOR_INPUTS,expand_policy_inputs
 from loadshift_q.training_gate import SUPPORTED_SCHEMAS
-from loadshift_q import goal_reach
+from loadshift_q import goal_reach, training_tree
 
 PRETRAINED_URL="https://omniverse-content-production.s3-us-west-2.amazonaws.com/Assets/Isaac/5.0/Isaac/IsaacLab/PretrainedCheckpoints/rsl_rl/Isaac-Velocity-Flat-Anymal-C-v0/checkpoint.pt"
 _shared_visualizer=None
@@ -1497,8 +1497,8 @@ class Trainer:
                 "full_sweep_dir":str(stage/f"model_{self.schedule.next(start,FULL_SWEEP)}"/FULL_SWEEP)},
             "state":str(run/"state.json"),"manifest":str(run/"manifest.json"),"evidence_index":str(run/"evidence-index.json"),
             "gui":{"source":"actual GPU batch","selected_env":0,"viewer_status":str(run/"viewer-status.json"),"first_frame":str(run/"gui-preview.png"),"separate_physics":False,"policy_replay":False},
-            "git_archive":str(ROOT/"artifacts/training"/(getattr(args,"session_id",None) or run.name)/f"stage_{args.level+1}"/"model_{N}")+os.sep,
-            "git_archive_relative":f"artifacts/training/{getattr(args,'session_id',None) or run.name}/stage_{args.level+1}/model_{{N}}/",
+            # Published copy for people (2026-10-11): training/<run>/stage<S>/u<NNNN>-v<trainlog>/, written by scripts/training_tree.py publish.
+            "git_archive_relative":f"training/{training_tree.RUNS.get(getattr(args,'session_id',None) or run.name,(run.name,))[0]}/stage{args.level+1}/u<NNNN>-v<trainlog>/",
             "formal_evidence_root":"<logical_run>/stage_<S>/model_<N>/<scope>; all executions share one logical run"}
 
     def write_artifact_paths(self):
@@ -1946,11 +1946,19 @@ def retry_episode(handoff_next,consumer):
     if valid(seen) and seen>chosen:chosen,origin=seen,source
     return chosen,{"episode_start":chosen,"source":origin,"handoff_next_episode":handoff_next,"consumer_next_episode":seen if valid(seen) else None,"consumer":str(consumer)}
 
-def create_execution(args, execution_id):
+def execution_name(runtime, operation, stage, start):
+    """Readable execution folder: <order>-<operation>-s<stage>-u<start>, e.g. 03-continue-s1-u1312 (user request 2026-10-11; was <operation>-s1-u1312-<time_ns>)."""
+    runtime=Path(runtime);order=1+sum(1 for p in runtime.iterdir() if p.is_dir()) if runtime.is_dir() else 1
+    name=f"{order:02d}-{operation}-s{stage}-u{int(start or 0):04d}"
+    while (runtime/name).exists():order+=1;name=f"{order:02d}-{operation}-s{stage}-u{int(start or 0):04d}"
+    return name
+
+def create_execution(args, operation):
     """One logical run owns evidence; restarts add sibling metadata records only."""
     # A fresh train owns the folder it was given: runs/delivery/<time> by default, runs/experiments/<topic> for a smoke or benchmark.
     # Restarts and stage changes stay in their session's logical run.
     logical=resolve_path(args.run) if args.mode=="train" else ROOT/"runs/delivery"/args.session_id
+    execution_id=execution_name(logical/"runtime",operation,args.level+1,args.start_completed if args.mode!="train" else 0)
     folder=logical/"runtime"/execution_id;folder.mkdir(parents=True,exist_ok=False)
     args.run=folder
     write_json(folder/"run-link.json",{"session_id":args.session_id,"logical_run":str(logical),"execution_id":execution_id,
@@ -2209,7 +2217,7 @@ def _main():
         args.start_completed=0;args.recovery_attempts=0;args.stage_entry=stage_entry(handoff)
         args.session_id=session_name(source)
         args.source_run=source
-        create_execution(args,f"stage-{args.level+1}-{time.time_ns()}")
+        create_execution(args,"stage")
         # Only now, with a valid handoff and its child folder, is the handoff consumed and the next stage unlocked.
         mark_consumed(source,handoff,args.run)
         curriculum=curriculum_path(args)
@@ -2268,8 +2276,8 @@ def _main():
                 "added":["goal_relative:4","height_scan:247"],"init":"zero input columns, Adam exp_avg zero, exp_avg_sq row mean of the old columns","progress_cap":"speed_for_level","recorded_at":stamp(),
                 **({"previous":earlier} if earlier else {})}
         if args.mode=="correct":args.rollback=correct_rollback(args.checkpoint,source_infos,args.level,args.start_completed)
-        create_execution(args,f"{args.mode}-s{args.level+1}-u{args.start_completed}-{time.time_ns()}")
-    if args.mode=="train":create_execution(args,f"train-{time.time_ns()}")
+        create_execution(args,args.mode)
+    if args.mode=="train":create_execution(args,"train")
     source=args.checkpoint or pretrained
     checkpoint,completed=train(args,args.run,source,digest(source)==digest(pretrained))
     final=read_json(args.run/"state.json",{}) or {}

@@ -1980,7 +1980,7 @@ def test_artifact_paths_name_every_generation_path_absolutely_and_the_manifest_l
     nxt=paths["next_boundary"];assert (nxt["stage_updates"],nxt["checkpoint"],nxt["full_sweep_dir"])==(2000,str(root/"model_2000.pt"),str(root/"model_2000"/FULL_SWEEP))
     gui=paths["gui"];assert gui["source"]=='actual GPU batch' and gui["policy_replay"] is False and gui["first_frame"]==str(root/"gui-preview.png")
     assert gui["viewer_status"]==str(root/"viewer-status.json") and paths["interrupt_checkpoint"]==str(root/"interrupt_{N}.pt")
-    assert paths["git_archive_relative"]=="artifacts/training/pathrun/stage_1/model_{N}/" and paths["git_archive"].startswith(str(tmp_path/"artifacts"/"training"/"pathrun"))
+    assert paths["git_archive_relative"]=="training/pathrun/stage1/u<NNNN>-v<trainlog>/" and "git_archive" not in paths  # people read training/ (2026-10-11)
     manifest=read_json(run/"manifest.json");assert manifest["artifact_paths"]==str(root/"artifact-paths.json") and manifest["evidence_index"]==str(root/"evidence-index.json")
     assert manifest["live_gui"]["gpu_jobs"]==1 and manifest["live_gui"]["policy_replay"] is False and manifest["retry_episode"] is None
     stage3=SimpleNamespace(folder=run,args=SimpleNamespace(level=2,start_completed=0),schedule=Schedule())  # a full sweep covers stages 1..current twice

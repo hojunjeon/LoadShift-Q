@@ -441,8 +441,9 @@ def same_stage_descendants(run):
         if candidate.is_dir() and candidate!=Path(run).resolve() and run_operation(candidate) in RESTARTS:
             if Path(run).resolve() in lineage_runs(candidate)[1:]:found.append(candidate)
     def created(path):
-        tail=path.name.rsplit("-",1)[-1]
-        return int(tail) if tail.isdigit() else path.stat().st_mtime_ns
+        # Older names end in time_ns; readable names (03-continue-s1-u1312, 2026-10-11) sort by folder creation time.
+        tail=path.name.rsplit("-",1)[-1];stat=path.stat()
+        return int(tail) if tail.isdigit() and len(tail)>12 else getattr(stat,"st_birthtime_ns",stat.st_ctime_ns)
     return sorted(set(found),key=created)
 
 def newest_same_stage_run(run):

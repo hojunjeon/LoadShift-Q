@@ -22,4 +22,4 @@ max 실행은 출력 한도64000·stream-json을 사용한다. 부분/비공개 
 
 검증: 해당 CPU 테스트9건 PASS, PowerShell 구문 검사 PASS, skill-creator skill 검증 PASS. 유한 실제GPU 실험3건×8업데이트와 각 정책/optimizer 로드 보존 PASS, 새 운영 첫 완료 PPO/headless/PID 확인 PASS. 최초 실험 검사기의 state.smoke 키 가정 오류는 manifest.evidence.smoke로 바로잡았다. 원래 거부 기록을 보존하고 완료된 실제 실험을 재검증해 중복 학습을 피했다. 전체 기존 테스트 스위트를 통과했다고 주장하지 않는다.
 
-원본: `runs/experiments/hardware-efficient-20261004/`. 게시: `artifacts/verification/hardware-efficient-20261004/`(원본/게시 바이트 SHA 대조). 실행: `C:\Users\SSAFY\Desktop\Self-PJT\13_LoadShift-Q\runs\delivery\20261001-143859\runtime\continue-s2-u5111-1791085942278407100`. 학생 관절각을 LLM이 직접 라벨링하거나 새 teacher loss/critic를 주입하지 않았다.
+원본: `runs/experiments/hardware-efficient-20261004/`. 게시: `docs/verification/hardware-efficient-20261004/`(원본/게시 바이트 SHA 대조). 실행: `C:\Users\SSAFY\Desktop\Self-PJT\13_LoadShift-Q\runs\delivery\20261001-143859\runtime\continue-s2-u5111-1791085942278407100`. 학생 관절각을 LLM이 직접 라벨링하거나 새 teacher loss/critic를 주입하지 않았다.

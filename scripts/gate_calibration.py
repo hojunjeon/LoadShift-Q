@@ -63,7 +63,7 @@ def stage_logs(model_dir):
     """PPO log folders of this stage in logs/learning/<session_id>/."""
     stage = int(model_dir.parent.name.split("_")[1]); session = model_dir.parents[1]
     logs = ROOT/"logs"/"learning"/session.name
-    return [d for d in logs.glob("*") if d.is_dir() and (f"-s{stage}-u" in d.name or d.name.startswith(f"stage-{stage}-"))]
+    return [d for d in logs.glob("*") if d.is_dir() and (f"-s{stage}-u" in d.name or d.name.startswith(f"stage-{stage}-"))]  # 03-continue-s1-u1312 and older continue-s1-u1312-<ns>
 
 
 def contract_start(model_dir,contract=DOCKING_CONTRACT):

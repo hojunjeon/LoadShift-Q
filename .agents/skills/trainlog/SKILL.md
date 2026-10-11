@@ -5,7 +5,7 @@ description: "Record actual LoadShift-Q training modifications and their reasons
 
 # Trainlog
 
-Resolve the project root with `git rev-parse --show-toplevel`. Read its `AGENTS.md` and current training contract in `docs/BELLY_DOCKING_WORKFLOW.md`.
+Resolve the project root with `git rev-parse --show-toplevel`. Read its `AGENTS.md` and current training contract in `docs/legacy/BELLY_DOCKING_WORKFLOW.md`.
 
 Record only an **applied training change**: policy/model rollback, learning settings, reward, observations, control, physics or assets. Include what changed, why, when/where it was applied, and verification. Startup, stop, heartbeat/status, exam, promotion and publication alone do not trigger an entry; keep those in run logs/JSON. A planned correction belongs in the pending repair request until actually applied. Implementation work still uses devlog.
 

@@ -124,4 +124,4 @@ v4(자연 경사·돌·잔돌·턱)에 경로 위 장애물을 단계별로 더�
 - FastTD3: https://arxiv.org/abs/2505.22642 , Legged SAC: https://arxiv.org/html/2605.24975v1
 - Motion Priors Reimagined: https://arxiv.org/html/2505.16084
 - Isaac Lab navigation env: https://raw.githubusercontent.com/isaac-sim/IsaacLab/main/source/isaaclab_tasks/isaaclab_tasks/manager_based/navigation/config/anymal_c/navigation_env_cfg.py
-- 공식 정책 시험: `artifacts/verification/rough-official-probe-20261011/`
+- 공식 정책 시험: `docs/verification/rough-official-probe-20261011/`
