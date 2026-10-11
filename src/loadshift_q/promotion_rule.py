@@ -6,7 +6,7 @@ Two missions per stage are also too few to prove a policy. This rule measures ca
 formal sweep as the deterministic, filmed check:
 
 1. Training: full 5..8 m missions of the current stage in the last TRAIN_TAIL_UPDATES updates of the frozen policy's own
-   lineage. Success >= TRAIN_SUCCESS_MIN over >= TRAIN_MIN_EPISODES, safety failures (fall, cargo loss) <= TRAIN_SAFETY_MAX.
+   lineage: the rollouts of policies N-250..N-1, selected by each episode's policy count since 2026-10-11 (tail_rows). Success >= TRAIN_SUCCESS_MIN over >= TRAIN_MIN_EPISODES, safety failures (fall, cargo loss) <= TRAIN_SAFETY_MAX.
    Earlier stages are checked the same way when the training batch contains their terrain.
 2. Formal sweep (calibrated per-trial results, video included): no fall or cargo loss, >= 1 of the 2 current-stage
    missions, and >= FORMAL_POOLED_MIN of all missions.
@@ -38,9 +38,11 @@ CACHE = Path(__file__).resolve().parents[2]/"logs"/"operator"/"window-summaries"
 
 
 def _window_rows(path):
-    """Compact rows [stage, full, arrived, safety, docking contract, terrain contract, observation layout, alpha] of one training window, cached by name, size and mtime."""
+    """Compact rows [stage, full, arrived, safety, docking contract, terrain contract, observation layout, alpha, policy count] of one
+    training window, cached by name, size and mtime. The policy count is the completed PPO updates of the policy that ran the episode's
+    rollout (None before 2026-10-11 P0-B)."""
     path = Path(path); stat = path.stat()
-    cache = CACHE/f"a-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "a-": rows with the scaffold alpha (older caches: "l-", "t-")
+    cache = CACHE/f"p-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
     if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
     rows = []
     for x in json.loads(path.read_text(encoding="utf-8")):
@@ -49,7 +51,7 @@ def _window_rows(path):
         goal=x.get('docking_contract')=='goal-reach-v1'
         if goal:safety=safety or bool(x.get('unsafe_body_contact'))
         rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
-                     x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.)])
+                     x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
     CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
     return rows
 
@@ -60,15 +62,20 @@ def formal_safety_failure(trial):
     A belly touchdown faster than docking.TOUCHDOWN_SPEED while lowering is a failed mission, not a fall (4-1000 trial 5: 0.178 m/s,
     tilt 10 deg, cargo kept); the calibrated mission result already counts it as a failure."""
     from loadshift_q.docking import TOUCHDOWN_SPEED
+    # Goal-reach records hold these fields up to the arrival; the scripted docking's own events sit in docking_diagnostic.post_arrival.
     if trial.get('docking_contract')=='goal-reach-v1':return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     if trial.get("cargo_loss") or (trial.get("max_tilt_deg") or 0.) > FALL_TILT_DEG:return True
     return bool(trial.get("fall")) and not (trial.get("touchdown_speed") or 0.) > TOUCHDOWN_SPEED
 
 
 def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
-    """Training windows of the frozen policy's own lineage that overlap (upto-tail, upto], newest first, with the share used."""
+    """Training windows of the frozen policy's own lineage that overlap (upto-tail, upto], newest first, as (path, share, superseded).
+
+    A window episodes-A-B holds the episodes of the rollouts that policies A..B-1 ran. `share` is the old row-count approximation of
+    the part inside the tail, used only for rows without a policy count. `superseded` is the lowest start count of a newer execution in
+    the lineage: rows of policies at or above it were discarded by a restart from an earlier checkpoint (None: nothing newer)."""
     from loadshift_q.run_paths import resolve_path
-    found, run, seen, level = [], Path(resolve_path(execution)), set(), None
+    found, run, seen, level, superseded = [], Path(resolve_path(execution)), set(), None, None
     while run and run.is_dir() and run not in seen:
         seen.add(run)
         manifest = run/"manifest.json"
@@ -79,20 +86,33 @@ def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
         for w in (run/"training-windows").glob("episodes-*-*.json"):
             start, end = (int(v) for v in w.stem.split("-")[1:3])
             if end <= upto and end > upto-tail and end > start:
-                # Records are in time order; keep the tail that falls inside the window of interest.
-                found.append((w, (end-max(start, upto-tail))/(end-start)))
+                found.append((w, (end-max(start, upto-tail))/(end-start), superseded))
+        start = meta.get("start_completed")
+        if isinstance(start, int):superseded = start if superseded is None else min(superseded, start)
         source = meta.get("source_run")
         run = Path(resolve_path(source)) if source else None
     return found
 
 
+def tail_rows(rows, share, superseded, upto, tail=TRAIN_TAIL_UPDATES):
+    """The rows of policies upto-tail..upto-1 (2026-10-11 P0-B), and whether they were selected exactly.
+
+    A window without policy counts (written before P0-B) falls back to the last `share` of its rows: records are in time order, but
+    the number of episodes per update varies with performance, so that cut is only an approximation."""
+    if rows and all(r[8] is not None for r in rows):
+        return [r for r in rows if upto-tail <= r[8] < upto and (superseded is None or r[8] < superseded)], True
+    return rows[int(len(rows)*(1-share)):], False
+
+
 def training_rates(execution, upto, stage, contracts, terrains=None, layouts=None):
-    """Full-mission rates per stage; `terrains` and `layouts` (None: any) limit the rows to those terrain contracts and observation layouts."""
+    """Full-mission rates per stage; `terrains` and `layouts` (None: any) limit the rows to those terrain contracts and observation layouts.
+    `approximate_rows` counts full missions selected by the old row-share cut instead of their policy count."""
     rates = {}
-    for path, share in lineage_windows(execution, upto):
-        rows = _window_rows(path)
-        for row in rows[int(len(rows)*(1-share)):]:
-            s, full, arrived, safety, contract, terrain, layout, alpha = row
+    for path, share, superseded in lineage_windows(execution, upto):
+        rows, exact = tail_rows(_window_rows(path), share, superseded, upto)
+        for row in rows:
+            s, full, arrived, safety, contract, terrain, layout, alpha, _ = row
+            if full and not exact:rates["approximate_rows"] = rates.get("approximate_rows", 0)+1
             if not full:continue
             if alpha > 0.:
                 rates["excluded_scaffold"] = rates.get("excluded_scaffold", 0)+1; continue
@@ -105,7 +125,7 @@ def training_rates(execution, upto, stage, contracts, terrains=None, layouts=Non
             r = rates.setdefault(s, {"episodes": 0, "success": 0, "safety": 0})
             r["episodes"] += 1; r["success"] += arrived; r["safety"] += safety
     for key, r in rates.items():
-        if key in ("excluded_contracts", "excluded_terrains", "excluded_layouts", "excluded_scaffold"):continue
+        if key in ("excluded_contracts", "excluded_terrains", "excluded_layouts", "excluded_scaffold", "approximate_rows"):continue
         r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]
     return rates
 
@@ -155,11 +175,16 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     passed = [t["case"] == "agree_pass" or t.get("action") == "lenient_pass" for t in trials]
     safety = [formal_safety_failure(r) for r in report["trials"]]
     if any(safety):problems.append(f"formal safety failures in trials {[i for i, s in enumerate(safety) if s]}")
+    # Goal-reach: a fall or cargo loss in the scripted docking after an arrival is not the policy's transport result. It is reported here
+    # for the operator, never dropped (2026-10-11 P0-A).
+    post = [((t.get("docking_diagnostic") or {}).get("post_arrival") or {}) for t in report["trials"]]
+    docking_safety = [i for i, p in enumerate(post) if p.get("fall") or p.get("cargo_loss")]
     current_formal = sum(p for p, t in zip(passed, trials) if t["stage"] == stage)
     if current_formal < CURRENT_STAGE_FORMAL_MIN:problems.append(f"formal current stage {current_formal} < {CURRENT_STAGE_FORMAL_MIN} of 2")
     needed = math.ceil(FORMAL_POOLED_MIN*len(trials)-1e-9)
     if sum(passed) < needed:problems.append(f"formal {sum(passed)}/{len(trials)} < {needed}")
     return {"rule": "stage-gate-v2", "passed": not problems, "problems": problems, "training": training, "layouts": sorted(layouts),
+        "docking_safety_events": docking_safety,
         "formal": {"passed": sum(passed), "total": len(trials), "needed": needed, "current_stage_passed": current_formal},
         "thresholds": {"train_tail_updates": TRAIN_TAIL_UPDATES, "train_min_episodes": TRAIN_MIN_EPISODES, "train_success_min": TRAIN_SUCCESS_MIN,
             "train_safety_max": TRAIN_SAFETY_MAX, "earlier_stage_success_min": EARLIER_STAGE_SUCCESS_MIN,

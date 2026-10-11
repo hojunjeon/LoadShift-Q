@@ -1112,24 +1112,28 @@ def test_provenance_is_captured_once_and_later_disk_edits_are_reported_as_drift_
 
 # ---- Native contract on CPU: fixed 1280x720 recording, the window pin, the synchronous rough batch and the goal heights ----------
 
-ROW=dict(dock_phase="approach",arrived=False,cargo_lost=False,roll_deg=1.,pitch_deg=2.,distance=1.5,unsafe_body_contact=False,docking_required=True,
+ROW=dict(time_s=.02,dock_phase="approach",arrived=False,cargo_lost=False,roll_deg=1.,pitch_deg=2.,distance=1.5,unsafe_body_contact=False,docking_required=True,
     docking_verified=False,hold_s=0.,touchdown_speed=0.,cargo_relative=[0.,0.,0.],approach_time_s=3.,approach_deadline_s=8.,speed_verified=None)
 FINAL={**ROW,"dock_phase":"done","arrived":True,"distance":.1,"docking_verified":True,"hold_s":1.02,"touchdown_speed":.04,"approach_time_s":4.2,"speed_verified":True}
 
-def recorded_mission(workflow,monkeypatch,source_size=(1280,720),missing=0,video_frames=4,steps=8,final=FINAL):
-    """Replaces only the simulator, the GL window and the video encoder: run_trial's own recording audit, files and failure handling run for real."""
+def recorded_mission(workflow,monkeypatch,source_size=(1280,720),missing=0,video_frames=4,steps=8,final=FINAL,script=None):
+    """Replaces only the simulator, the GL window and the video encoder: run_trial's own recording audit, files and failure handling run for real.
+    `script` gives the snapshot of each step (the final step still comes from `final`)."""
     import imageio.v2 as iio
     class Mission:
         def __init__(self,local,trial,baseline=False,record_dir=None):
             self.trial=Path(trial);self.history=[];self.steps=0;self.device="cpu"
             self.scenario={"episode":0,"seed":workflow.scenario_seed(local.seed,0,"evaluation"),"level":local.level,"family":"flat","terrain_sha256":"flat-plane"}
-            self.env=SimpleNamespace(camera_mode="overview",stop_requested=False,snapshot=lambda:dict(ROW),_camera=lambda:None)
+            snapshot=lambda:dict(script[self.steps-1] if script else ROW)
+            terms=SimpleNamespace(active_terms=["time_out","base_contact"],get_term=lambda name:torch.tensor([name=="base_contact"]))
+            self.env=SimpleNamespace(camera_mode="overview",stop_requested=False,snapshot=snapshot,_camera=lambda:None,
+                action_manager=SimpleNamespace(action=torch.full((1,12),.5)),termination_manager=terms)
             frames=steps//2;width,height=source_size
             self.audit=workflow.FrameAudit();self.audit.recorders=1;self.audit.window={"framebuffer":[width,height]}
             self.audit.sizes={f"{width}x{height}":frames-missing};self.audit.captured=frames-missing;self.audit.missing=missing
             self.audit.resized=frames-missing if (width,height)!=(1280,720) else 0
             self.cfg=SimpleNamespace(video_recorders=[SimpleNamespace(frame_stride=2,video_length=1200)])
-        def get_observations(self):return {}
+        def get_observations(self):return {"policy":torch.tensor([[float(self.steps),float("nan")]])}  # NaN must survive in policy-io
         def step(self,actions):
             self.steps+=1;done=self.steps==steps
             if done:self.history.append(dict(final))
@@ -1143,7 +1147,7 @@ def recorded_mission(workflow,monkeypatch,source_size=(1280,720),missing=0,video
     def label(video,rows,checkpoint,level,seed):
         target=video.with_name("mission-labeled.mp4");target.write_bytes(b"labeled clip");return target
     monkeypatch.setattr(workflow,"EpisodeEnv",Mission)
-    monkeypatch.setattr(workflow,"runner_for",lambda env,folder=None,learning_rate=0.:SimpleNamespace(get_inference_policy=lambda device:(lambda obs:None)))
+    monkeypatch.setattr(workflow,"runner_for",lambda env,folder=None,learning_rate=0.:SimpleNamespace(get_inference_policy=lambda device:(lambda obs:torch.ones(1,12))))
     monkeypatch.setattr(workflow,"load_policy",lambda runner,path,pretrained=False:None)
     monkeypatch.setattr(workflow,"annotate_video",label)
     monkeypatch.setattr(iio,"get_reader",Reader);monkeypatch.setattr(iio,"imwrite",lambda path,array:Path(path).write_bytes(b"png"))
@@ -1305,9 +1309,10 @@ def test_the_rough_batch_waits_for_every_world_then_rebuilds_once_with_a_fresh_m
     trainer=SimpleNamespace(runner=SimpleNamespace(logger=logger),env=env)
     def step():
         result=env.step(ones.clone());workflow.Trainer.log_step(trainer,result[1],result[2],result[3]);return result
+    env.policy_updates=37  # Trainer.update sets the count of the policy running this rollout (P0-B)
     obs,reward,dones,extras=step()  # world 2 falls at step 1
     assert dones.tolist()==[0,0,1,0] and reward.tolist()==[1,1,1,1]  # the three healthy missions are not cut short; the fallen world is paid once
-    assert [(t["world"],t["seed"]) for t in env.history]==[(2,11)] and env.episode==1
+    assert [(t["world"],t["seed"],t["policy_completed_updates"]) for t in env.history]==[(2,11,37)] and env.episode==1
     assert env.env.rough_waiting.tolist()==[False,False,True,False] and env.rebuilds==[] and env.rebuilt is False
     assert extras["log"]["Delivery/mission_success"]==0.0 and logger.dones[-1]==[0,0,1,0]
     obs,reward,dones,extras=step()
@@ -2207,7 +2212,7 @@ def test_a_retried_zero_update_child_never_replays_the_episodes_its_predecessor_
     assert all(args["stage_entry"]==children[0][1]["stage_entry"] and args["start_completed"]==0 for _,args in children)  # only the episode moves, never the counter
 
 def test_speed_fields_reach_the_trial_metrics_the_hud_and_the_success_verdict(workflow,tmp_path,monkeypatch):
-    local=SimpleNamespace(gui=True,level=0,seed=7,cargo_mass=8.,distance=2.,schedule=Schedule())
+    local=SimpleNamespace(gui=True,level=0,seed=7,cargo_mass=8.,distance=2.,schedule=Schedule());(tmp_path/"x.pt").write_bytes(b"frozen policy")
     def trial(name,final):
         recorded_mission(workflow,monkeypatch,final=final)
         return workflow.run_trial(local,tmp_path/name,tmp_path/"x.pt",False,False,0)
@@ -2218,11 +2223,38 @@ def test_speed_fields_reach_the_trial_metrics_the_hud_and_the_success_verdict(wo
     with pytest.raises(KeyError,match="approach_time_s"):trial("lacking",{k:v for k,v in FINAL.items() if k not in workflow.SPEED_KEYS})  # fails loudly, not as unusable READY evidence
     assert workflow.speed_ok({"arrived":True}) and workflow.speed_ok({"speed_verified":None}) and not workflow.speed_ok({"speed_verified":False})
     lines=workflow.hud_lines(Path("model_500.pt"),0,7,1.5,FINAL)
-    assert len(lines)==4 and lines[3]=="Approach 4.2s of 8.0s allowed | speed verified" and "Stage 1" in lines[0]
+    assert len(lines)==6 and lines[3]=="Approach 4.2s of 8.0s allowed | speed verified" and "Stage 1" in lines[0]  # + stop and foot lines
     assert workflow.approach_line(ROW)=="Approach 3.0s of 8.0s allowed | speed pending"
     assert workflow.approach_line({**FINAL,"speed_verified":False}).endswith("NOT verified")
     assert workflow.approach_line({**ROW,"approach_time_s":None,"speed_verified":False})=="Approach n/a of 8.0s allowed | speed pending"  # still walking: not a verdict
     assert workflow.approach_line({})=="Approach speed: no stage budget reported" and all("\u2014" not in line for line in lines)
+
+
+def test_goal_reach_trial_separates_transport_from_docking_and_keeps_policy_io_of_failures(workflow,tmp_path,monkeypatch):
+    """P0-A and P0-C (2026-10-11): a scripted-docking fall after a valid arrival is recorded apart and does not cancel the delivery;
+    every mission, a failure too, keeps its actual policy inputs, actions and final termination terms; only a pass gets a teacher manifest."""
+    from loadshift_q import goal_reach
+    local=SimpleNamespace(gui=True,level=0,seed=7,cargo_mass=8.,distance=2.,schedule=Schedule(),task=goal_reach.TASK);(tmp_path/"x.pt").write_bytes(b"frozen policy")
+    walk=[{**ROW,"time_s":.02*(i+1),"time_limit_s":24.,"arrival_time_s":None,"speed":.5,"distance":.6} for i in range(8)]
+    arrive={**walk[0],"arrived":True,"arrival_time_s":.08,"time_s":.08,"distance":.2,"speed":.1}
+    dock=[{**arrive,"time_s":.02*(i+5),"unsafe_body_contact":True,"roll_deg":50.} for i in range(4)]
+    script=walk[:3]+[arrive]+dock
+    recorded_mission(workflow,monkeypatch,final=script[-1],script=script)
+    delivered=workflow.run_trial(local,tmp_path/"delivered",tmp_path/"x.pt",False,False,0)
+    assert delivered["success"] and not delivered["fall"] and not delivered["cargo_loss"] and delivered["max_tilt_deg"]<45
+    post=delivered["docking_diagnostic"]["post_arrival"]
+    assert (post["rows"],post["fall"],post["max_tilt_deg"])==(4,True,50.)  # the docking fall stays on record
+    assert read_json(tmp_path/"delivered"/"teacher-trajectory.json")["dataset"]=="policy-io.npz"
+    recorded_mission(workflow,monkeypatch,final=walk[-1],script=walk)
+    failed=workflow.run_trial(local,tmp_path/"failed",tmp_path/"x.pt",False,False,0)
+    assert not failed["success"] and not (tmp_path/"failed"/"teacher-trajectory.json").exists()
+    io=np.load(tmp_path/"failed"/"policy-io.npz");meta=read_json(tmp_path/"failed"/"policy-io.json")
+    assert io["actor_observation"].shape==(8,2) and io["raw_policy_action"].shape==io["applied_normalized_action"].shape==(8,12)
+    assert np.isnan(io["actor_observation"][:,1]).all() and io["actor_observation"][-1,0]==7.  # NaN and the last pre-step input kept
+    assert io["measured_time_s"].tolist()==pytest.approx([r["time_s"] for r in walk])
+    assert meta["samples"]==meta["control_steps"]==8 and meta["numeric_success"] is False and "not teacher data" in meta["purpose"]
+    assert meta["termination"]=={"ended_by_termination":True,"terms":{"time_out":False,"base_contact":True}}
+    assert failed["policy_io"]["sha256"]==workflow.digest(tmp_path/"failed"/"policy-io.npz")
 
 
 def test_absorbing_world_keeps_terminal_joint_target_against_new_policy_actions(workflow):

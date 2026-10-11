@@ -576,6 +576,7 @@ class EpisodeEnv:
     """Native parallel resets on flat ground; fresh collision meshes on rough resets."""
     # ponytail: rough resets rebuild the whole batch (throughput ceiling, UNVERIFIED); native per-world mesh mutation can remove this cost later.
     entered=False  # True while open() holds an entered simulation context that close() still has to exit
+    policy_updates=None  # completed PPO updates of the policy running the current rollout, stamped on its terminals; the trainer sets it (P0-B)
     def __init__(self,args,folder,baseline=False,record_dir=None):
         self.args=args;self.folder=Path(folder);self.baseline=baseline;self.record_dir=record_dir
         self.episode=getattr(args,"episode_start",0);self.history=[];self.control=folder/"control.json"
@@ -776,7 +777,7 @@ class EpisodeEnv:
             return result
         if bool(result[2].any()):
             for terminal in self.env.last_episodes:
-                terminal.update(self.scenario)
+                terminal.update(self.scenario,policy_completed_updates=self.policy_updates)
                 self.history.append(terminal)
             self.episode+=int(result[2].sum())
             if self.env.last_episodes:
@@ -836,7 +837,7 @@ class EpisodeEnv:
         if self.held is None:self.held=obs.clone()
         if bool(fresh.any()):
             for terminal in self.env.last_episodes:
-                terminal.update(self.scenario);self.history.append(terminal)
+                terminal.update(self.scenario,policy_completed_updates=self.policy_updates);self.history.append(terminal)
             if self.env.last_episodes:
                 extras["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
             self.env.last_episodes=[]
@@ -1125,6 +1126,8 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
                 env.env._camera()
                 if bool(result[2][0]): break
         steps=step+1;scenario=env.scenario;audit=env.audit
+        manager=env.env.termination_manager  # the terms of the final step, read before the env closes (P0-C)
+        termination=dict(ended_by_termination=bool(result[2][0]),terms={name:bool(manager.get_term(name)[0]) for name in manager.active_terms})
         recorder=env.cfg.video_recorders[0]
     finally:env.close()
     outcome=rows[-1];seed=scenario["seed"];level=local.level
@@ -1144,7 +1147,11 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     if goal_task(local):
-        record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha','docking_diagnostic')})
+        # Transport fields cover the rows up to the first arrival; the scripted docking after it is diagnostic and kept apart (P0-A).
+        transport,docking=(goal_reach.phase_outcome(part) for part in goal_reach.split_transport(rows))
+        record.update(fall=transport['fall'],cargo_loss=transport['cargo_loss'],max_tilt_deg=transport['max_tilt_deg'])
+        record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha')})
+        record['docking_diagnostic']={**(outcome.get('docking_diagnostic') or {}),'post_arrival':docking}
         record.update(task=goal_reach.TASK,success=goal_reach.numeric_success(record,rows))
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
     from loadshift_q.learning_diagnostics import diagnose_mission
@@ -1154,16 +1161,27 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         write_json(trial/"recording-incomplete.json",recording)
         raise RuntimeError("Recording incomplete (kept as a partial, retried later): "+json.dumps({key:recording[key] for key in
             ("frames_resized","frames_missing","source_sizes","frames_expected","frames_in_video","video_size_ok","window")}))
-    if teacher_obs and record["success"]:
-        data_path=trial/"teacher-trajectory.npz"
+    if teacher_obs:
+        # Every formal mission keeps the policy's actual inputs and actions, failures included, so a failure can be traced to what the
+        # policy saw, what it commanded and what ended the mission (P0-C). Only a numeric pass also gets the teacher manifest below.
+        data_path=trial/"policy-io.npz"
         np.savez_compressed(data_path,actor_observation=np.asarray(teacher_obs,dtype=np.float32),
             raw_policy_action=np.asarray(teacher_actions,dtype=np.float32),applied_normalized_action=np.asarray(teacher_applied,dtype=np.float32),
             measured_time_s=np.asarray([r['time_s'] for r in rows],dtype=np.float64))
+        sha=digest(data_path)
+        phases=[(r['time_s'],r.get('dock_phase')) for i,r in enumerate(rows) if i==0 or r.get('dock_phase')!=rows[i-1].get('dock_phase')]
+        write_json(trial/"policy-io.json",dict(schema=f"actor{teacher_obs[0].shape[0]}-action12-policy-io-v1",checkpoint_sha256=digest(checkpoint),
+            purpose="diagnostic record of every formal mission; not teacher data",samples=len(teacher_obs),control_steps=steps,
+            actor_observation_dim=int(teacher_obs[0].shape[0]),action_dim=int(teacher_actions[0].shape[0]),control_dt=.02,
+            actor_observation_normalization=False,deterministic_policy=True,numeric_success=record["success"],termination=termination,
+            dock_phase_changes=phases,timeseries=series.name,dataset=data_path.name,dataset_sha256=sha))
+        record["policy_io"]={"path":data_path.relative_to(trial.parent).as_posix(),"sha256":sha,"samples":len(teacher_obs),"termination":termination}
+    if teacher_obs and record["success"]:
         write_json(trial/"teacher-trajectory.json",dict(schema=f"actor{teacher_obs[0].shape[0]}-action12-trajectory-v1",checkpoint_sha256=digest(checkpoint),
             samples=len(teacher_obs),actor_observation_dim=int(teacher_obs[0].shape[0]),action_dim=int(teacher_actions[0].shape[0]),
             control_dt=.02,actor_observation_normalization=False,deterministic_policy=True,mission_distance=record["mission_distance"],
-            passed_numeric_contract=record["success"],visual_review="pending",dataset=data_path.name,dataset_sha256=digest(data_path)))
-        record["teacher_trajectory"]={"path":data_path.relative_to(trial.parent).as_posix(),"sha256":digest(data_path),"numeric_success":record["success"]}
+            passed_numeric_contract=record["success"],visual_review="pending",dataset=data_path.name,dataset_sha256=sha))
+        record["teacher_trajectory"]={"path":data_path.relative_to(trial.parent).as_posix(),"sha256":sha,"numeric_success":record["success"]}
     labeled=annotate_video(video,rows,checkpoint,level,seed)
     # Paths are relative to the evidence directory so published copies verify themselves.
     relative=lambda path:path.relative_to(trial.parent).as_posix()
@@ -1362,6 +1380,7 @@ class Trainer:
         import torch
         from rsl_rl.utils import check_nan
         runner=self.runner;start=time.monotonic()
+        self.env.policy_updates=self.completed  # stamped on every episode that ends in this rollout (promotion_rule.tail_rows)
         if goal_task(self.args):
             goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0)
             # A batch rebuilt during the last rollout made its env tensors inside inference mode; in-place writes to them must stay there (2026-10-11, update 37 crash).

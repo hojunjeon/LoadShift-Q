@@ -73,8 +73,8 @@ def stop_analysis(rows, gating=None):
 def trial_numeric(trial, rows):
     """Re-score one recorded mission under the current criteria (strict) and under the user's 25 % leniency."""
     if trial.get('docking_contract')=='goal-reach-v1':
-        from loadshift_q.goal_reach import numeric_success
-        passed=numeric_success(trial,rows);safety=bool(trial.get('fall') or trial.get('cargo_loss') or any(r.get('unsafe_body_contact') or r.get('cargo_lost') for r in rows))
+        from loadshift_q.goal_reach import numeric_success,transport_safety_failure
+        passed=numeric_success(trial,rows);safety=transport_safety_failure(trial,rows)
         reasons=[] if passed else ['fall or cargo loss' if safety else 'no arrival within the goal-reaching deadline']
         return dict(passed=passed,lenient_passed=passed,safety_failure=safety,strict={'passed':passed,'reasons':reasons},lenient={'passed':passed,'reasons':reasons},
                     stop={'qualified':True,'blocking':[],'blocking_sets':[],'would_block':[]})

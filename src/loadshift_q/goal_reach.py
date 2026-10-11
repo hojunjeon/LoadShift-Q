@@ -100,15 +100,42 @@ def resolve_task(requested, infos=None):
     return saved or requested or 'delivery'
 
 
+def _arrival(r, measured):
+    """`r` records a valid arrival; a measured row must also be the arrival step itself, inside the circle and slow."""
+    return bool(r.get('arrived') and isinstance(r.get('arrival_time_s'), (int, float)) and
+                isinstance(r.get('time_limit_s'), (int, float)) and math.isfinite(r['arrival_time_s']) and
+                math.isfinite(r['time_limit_s']) and 0<=r['arrival_time_s']<=r['time_limit_s'] and
+                (not measured or (isinstance(r.get('distance'),(int,float)) and 0<=r['distance']<=RADIUS and
+                                  isinstance(r.get('speed'),(int,float)) and 0<=r['speed']<ARRIVAL_SPEED and
+                                  isinstance(r.get('time_s'),(int,float)) and
+                                  math.isclose(r['time_s'],r['arrival_time_s'],rel_tol=1e-6,abs_tol=1e-5))))
+
+
+def split_transport(rows):
+    """(transport, docking) rows: the transport ends at the first valid arrival step, the scripted docking after it (2026-10-11 P0-A)."""
+    rows = list(rows)
+    for i, r in enumerate(rows):
+        if _arrival(r, True):return rows[:i+1], rows[i+1:]
+    return rows, []
+
+
+def phase_outcome(rows):
+    """Fall (unsafe body contact or tilt > 45 deg), cargo loss and the largest tilt over one phase's rows."""
+    tilt = lambda r:max(abs(r.get('roll_deg') or 0.), abs(r.get('pitch_deg') or 0.))
+    return dict(rows=len(rows), fall=any(r.get('unsafe_body_contact') or tilt(r)>45 for r in rows),
+                cargo_loss=any(r.get('cargo_lost') for r in rows), max_tilt_deg=max((tilt(r) for r in rows), default=None))
+
+
+def transport_safety_failure(trial, rows=()):
+    """A fall or cargo loss up to the arrival. With rows it is measured; without, the trial's transport fields decide."""
+    if rows:
+        outcome = phase_outcome(split_transport(rows)[0])
+        return outcome['fall'] or outcome['cargo_loss']
+    return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>45)
+
+
 def numeric_success(trial, rows=()):
-    """Arrival is gating; post-arrival scripted docking is diagnostic (2026-10-11)."""
-    records = list(rows) or [trial]
-    unsafe = trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>45 or any(r.get('unsafe_body_contact') or r.get('cargo_lost') for r in records)
-    reached = any(r.get('arrived') and isinstance(r.get('arrival_time_s'), (int, float)) and
-                  isinstance(r.get('time_limit_s'), (int, float)) and math.isfinite(r['arrival_time_s']) and
-                  math.isfinite(r['time_limit_s']) and 0<=r['arrival_time_s']<=r['time_limit_s'] and
-                  (not rows or (isinstance(r.get('distance'),(int,float)) and 0<=r['distance']<=RADIUS and
-                                isinstance(r.get('speed'),(int,float)) and 0<=r['speed']<ARRIVAL_SPEED and
-                                isinstance(r.get('time_s'),(int,float)) and
-                                math.isclose(r.get('time_s',math.inf),r['arrival_time_s'],rel_tol=1e-6,abs_tol=1e-5))) for r in records)
-    return bool(reached and not unsafe)
+    """Arrival within the deadline with no fall or cargo loss before it is gating. The scripted docking after the arrival is
+    diagnostic: its events are recorded (docking_diagnostic.post_arrival) and cannot cancel a delivery (2026-10-11 P0-A)."""
+    reached = any(_arrival(r, bool(rows)) for r in (rows or [trial]))
+    return bool(reached and not transport_safety_failure(trial, rows))

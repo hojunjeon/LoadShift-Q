@@ -12,12 +12,36 @@ def record(stage, kind, arrived, contract=V5, tilt=0., cargo=False, terrain=TERR
                 cargo_lost=cargo, docking_contract=contract, terrain_contract=terrain)
 
 
-def lineage(tmp_path, windows, source=None, name="run-b", level=None):
+def lineage(tmp_path, windows, source=None, name="run-b", level=None, start=None):
     run = tmp_path/name; (run/"training-windows").mkdir(parents=True)
-    for (start, end), rows in windows.items():
-        (run/"training-windows"/f"episodes-{start}-{end}.json").write_text(json.dumps(rows))
-    (run/"manifest.json").write_text(json.dumps({"source_run": str(source) if source else None, **({"level": level} if level is not None else {})}))
+    for (first, end), rows in windows.items():
+        (run/"training-windows"/f"episodes-{first}-{end}.json").write_text(json.dumps(rows))
+    (run/"manifest.json").write_text(json.dumps({"source_run": str(source) if source else None, **({"level": level} if level is not None else {}),
+                                                 **({"start_completed": start} if start is not None else {})}))
     return run
+
+
+def stamped(stage, policy, arrived):
+    return {**record(stage, "full-mission", arrived), "policy_completed_updates": policy}
+
+
+def test_the_tail_is_selected_by_policy_count_not_by_a_share_of_rows(tmp_path, monkeypatch):
+    # P0-B (2026-10-11): early policies end many short failed episodes, later ones fewer. A row share cuts at the wrong policy.
+    monkeypatch.setattr(rule, "CACHE", tmp_path/"cache")
+    rows = [stamped(2, p, False) for p in range(250) for _ in range(9)]+[stamped(2, p, True) for p in range(250, 500)]
+    rates = training_rates(lineage(tmp_path, {(0, 500): rows}), 500, 2, {V5})
+    assert rates[2]["episodes"] == 250 and rates[2]["success_rate"] == 1. and "approximate_rows" not in rates
+    unstamped = lineage(tmp_path, {(0, 500): [{k: v for k, v in r.items() if k != "policy_completed_updates"} for r in rows]}, name="old-format")
+    old = training_rates(unstamped, 500, 2, {V5})
+    assert old[2]["episodes"] == old["approximate_rows"] == 1250 and old[2]["success"] == 250  # the old cut, now flagged as approximate
+
+
+def test_a_restart_from_an_earlier_checkpoint_drops_the_discarded_policies(tmp_path, monkeypatch):
+    monkeypatch.setattr(rule, "CACHE", tmp_path/"cache")
+    old = lineage(tmp_path, {(250, 480): [stamped(2, p, False) for p in range(250, 480)]}, name="old")
+    new = lineage(tmp_path, {(450, 500): [stamped(2, p, True) for p in range(450, 500)]}, source=old, name="new", start=450)
+    rates = training_rates(new, 500, 2, {V5})
+    assert rates[2]["episodes"] == 250 and rates[2]["success"] == 50  # old 250..449 + new 450..499; old 450..479 were discarded
 
 
 def sweep(tmp_path, run, results, stages=(1, 2, 1, 2), falls=()):
@@ -66,7 +90,7 @@ def test_the_lineage_stops_at_the_stage_entry_because_counts_restart_per_stage(t
     current = lineage(tmp_path, {(364, 500): [record(4, "full-mission", True)]*1200+[record(1, "full-mission", True)]*300},
                       source=entry, name="s4-now", level=3)
     rates = training_rates(current, 500, 4, {V5})
-    assert set(rates) == {4, 1} and rates[4]["episodes"] == 1200 and rates[1]["episodes"] == 300  # no stage-3 window 267-500
+    assert {k for k in rates if isinstance(k, int)} == {4, 1} and rates[4]["episodes"] == 1200 and rates[1]["episodes"] == 300  # no stage-3 window 267-500
     assert rates[1]["success_rate"] == 1.
 
 

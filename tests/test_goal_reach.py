@@ -1,7 +1,6 @@
 """Goal-reach-v1 CPU contracts; no simulator or workflow mode is launched (2026-10-11)."""
 import copy
 import hashlib
-import importlib.util
 import json
 import math
 from pathlib import Path
@@ -16,6 +15,7 @@ from loadshift_q.goal_terrain import obstacle_parameters, draw_obstacles, rectan
 
 ROOT=Path(__file__).resolve().parents[1]
 OFFICIAL=Path('C:/Users/SSAFY/Desktop/Self-PJT/13_LoadShift-Q/assets/pretrained/anymal-c-rough-official.pt')
+V4_UNTOUCHED_SHA256='0c74ecf625006f05fe54de1f02197e580438a6c95e60eb92012f45060c5ed96c'
 
 
 def test_wall_detour_border_and_bilinear():
@@ -70,12 +70,10 @@ def test_v5_mesh_has_a_real_trench_and_default_v4_matches_the_untouched_export()
     new=surface_heights(meshes[0].vertices,meshes[0].faces,point)
     assert .35<old[0]-new[0]<.45
     assert len(meshes[0].faces)<5000  # no dense whole-tile subdivision for one narrow trench
-    spec=importlib.util.spec_from_file_location('v4_untouched',ROOT.parent/'goal-head/src/loadshift_q/mixed_terrain.py')
-    head=importlib.util.module_from_spec(spec);spec.loader.exec_module(head)
-    def sha(m):
-        m=trimesh.util.concatenate(m)
-        return hashlib.sha256(m.vertices.tobytes()+m.faces.tobytes()).hexdigest()
-    assert CONTRACT=='mixed-natural-initial-v4' and sha(v4)==sha(head.build_scene(*args)[0])
+    # v4 mesh of these arguments from the code before goal-reach (da8512b^, src/loadshift_q/mixed_terrain.py), hashed 2026-10-11.
+    # It replaces a comparison with an external goal-head checkout that no longer exists.
+    m=trimesh.util.concatenate(v4)
+    assert CONTRACT=='mixed-natural-initial-v4' and hashlib.sha256(m.vertices.tobytes()+m.faces.tobytes()).hexdigest()==V4_UNTOUCHED_SHA256
 
 
 def test_scan_order_matches_official_grid_pattern_and_coarse_order():
@@ -176,9 +174,36 @@ def test_goal_contract_numeric_gate_and_calibration_do_not_require_docking(tmp_p
     report=dict(schema=task.SCHEMA,trials=[trial],checkpoint_sha256='x',completed_updates=500)
     visual=dict(reviewer='cpu-test',trials=[dict(trial=0,verdict='pass',observation='arrival, cargo retained')])
     result=calibrate(report,visual,tmp_path);assert result['trials'][0]['case']=='agree_pass' and result['criteria_contract']==task.CONTRACT
-    assert not task.numeric_success({**trial,'fall':True},rows)
+    assert not task.numeric_success({**trial,'fall':True})  # without rows the trial's transport fields decide
     assert not task.numeric_success(trial,[{**rows[0],'arrival_time_s':25.}])
     assert not task.numeric_success(trial,[{**rows[0],'distance':.3}]) and not task.numeric_success(trial,[{**rows[0],'speed':.4}])
+
+
+def test_scripted_docking_after_a_valid_arrival_cannot_cancel_the_delivery_but_stays_on_record(monkeypatch,tmp_path):
+    """P0-A (2026-10-11). The design review reproduced it: arrival, 0 deg, cargo kept, then a 10 N belly touch at HFE 0.8 rad (below
+    HFE_MIN) latched the docking failure and turned the whole mission into a fall."""
+    from loadshift_q.gate_calibration import trial_numeric
+    import loadshift_q.promotion_rule as rule
+    arrive=dict(arrived=True,arrival_time_s=10.,time_limit_s=24.,time_s=10.,distance=.2,speed=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.)
+    walk={**arrive,'arrived':False,'arrival_time_s':None,'time_s':9.98,'distance':.4,'speed':.5}
+    dock={**arrive,'time_s':10.02,'unsafe_body_contact':True}
+    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    transport,docking=task.split_transport([walk,arrive,dock])
+    assert transport==[walk,arrive] and docking==[dock]
+    assert task.phase_outcome(docking)['fall'] and not task.phase_outcome(transport)['fall']
+    assert task.numeric_success(trial,[walk,arrive,dock]) and not trial_numeric(trial,[walk,arrive,dock])['safety_failure']
+    for bad in ({'unsafe_body_contact':True},{'roll_deg':46.},{'cargo_lost':True}):  # the same events before the arrival still fail it
+        rows=[{**walk,**bad},arrive]
+        assert not task.numeric_success(trial,rows) and trial_numeric(trial,rows)['safety_failure']
+    assert not task.numeric_success(trial,[walk,dock])  # no arrival step: everything is transport
+    # Promotion: the docking fall is reported for the operator, not counted as a transport safety failure.
+    (tmp_path/'sweep').mkdir();(tmp_path/'freeze.json').write_text(json.dumps({'run':str(tmp_path)}))
+    monkeypatch.setattr(rule,'training_rates',lambda *a:{1:{'episodes':1200,'success_rate':.9,'safety_rate':.01}})
+    post=dict(fall=False,cargo_loss=False,max_tilt_deg=2.,docking_contract=task.CONTRACT,docking_diagnostic={'post_arrival':task.phase_outcome(docking)})
+    report=dict(schema=task.SCHEMA,level=0,completed_updates=1500,trials=[post,{**post,'docking_diagnostic':{}}])
+    result=rule.evaluate(report,{'trials':[dict(case='agree_pass',stage=1)]*2},tmp_path/'sweep')
+    assert result['passed'] and result['docking_safety_events']==[0]
+    assert rule.formal_safety_failure({**post,'fall':True})  # a transport fall still blocks
 
 
 def test_gate_filters_new_contract_terrain_and_layout(monkeypatch,tmp_path):
