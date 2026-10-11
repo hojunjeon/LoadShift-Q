@@ -14,6 +14,7 @@
 | stage1 | [u2000-v058](stage1/u2000-v058/summary.md) | 2/2 | superseded |
 | stage1 | [u2500-v058](stage1/u2500-v058/summary.md) | 2/2 | promote |
 | stage2 | [u0500-v059](stage2/u0500-v059/summary.md) | 4/4 | maintain |
+| stage2 | [u1000-v059](stage2/u1000-v059/summary.md) | 4/4 | promote |
 
 ## 학습 버전 (docs/trainlog 번호)
 
