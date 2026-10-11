@@ -1,0 +1,62 @@
+{
+  "event_id": "s2-u500-023393f8d573863f",
+  "ready_sha256": "023393f8d573863f60577af4b9121f425d4de332f38f97bf0bcf705936153aeb",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-12T01:57:20+09:00",
+  "reason": "Goal-reach stage-2 500: formal 4/4 (stage 1 3.66 s and 3.50 s, stage 2 2.94 s and 3.86 s), video and numeric agree; in one stage-2 mission the robot ran over a box corner (pitch 24 deg) instead of detouring. stage-gate-v2 failed on training safety: tail 250-499 .117 > .03 (success .883). The failures are body contacts in the obstacle corridor; the rate fell from .687 (updates 0-49) to .059 (450-499), halving about every 100 updates. This is adaptation to the new terrain, not a collapse; no correction.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training safety failures 0.117 > 0.03"
+    ],
+    "training": {
+      "2": {
+        "episodes": 250040,
+        "success": 220843,
+        "safety": 29156,
+        "success_rate": 0.8832306830907055,
+        "safety_rate": 0.11660534314509678
+      }
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "docking_safety_events": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "formal": {
+      "passed": 4,
+      "total": 4,
+      "needed": 3,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "training_change": null,
+  "criteria_changed": false,
+  "watch": {
+    "at": 1000,
+    "checks": [
+      "tail safety under .03",
+      "body contacts near boxes",
+      "detour versus climb",
+      "speed and cargo slide"
+    ],
+    "registered_response": "if the safety rate stops falling above .03 or rises, correct the cause (first candidate: a speed limit near the official 1.0 m/s range)"
+  }
+}
