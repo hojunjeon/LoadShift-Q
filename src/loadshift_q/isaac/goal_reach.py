@@ -71,7 +71,9 @@ def geodesic_progress(env):
 
 
 def arrival_reward(env):
-    return (env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
+    """+100 at the qualified stop, scaled by 0.5 + 0.5 x stance quality at that tick (2026-10-12): a dockable stance earns about 98,
+    the observed 0.3 m stop stance about 62. The stop itself is judged as before."""
+    return (env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()*(.5+.5*env.arrival_quality)/env.step_dt
 
 
 def failure_reward(env):return delivery_failure(env).float()/env.step_dt
@@ -89,12 +91,10 @@ def stance(env):
     0 arrivals in 115 updates with action std 0.5)."""
     return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
 def placement(env):
-    """Feet near the nominal stance (body-frame xy of the default pose) inside the brake radius before the stop qualifies: exp(-(d/0.1 m)^2)
-    of the mean foot offset d. 2026-10-12 dock-ik-check: the policy stopped mid-stride (a front foot 0.02 m ahead of the base, a foot
-    0.5 m to the side); the foot-fixed lowering held for 7 cm, then the stance gave way. The scripted lowering needs a regular stance."""
-    feet,_=env._feet_in_body()
-    offset=torch.linalg.vector_norm(feet[:,:,:2]-env.nominal_feet_xy,dim=-1).mean(-1)
-    return torch.exp(-(offset/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
+    """Feet near the nominal stance (body-frame xy of the default pose) inside the brake radius before the stop qualifies:
+    task.stance_quality of the mean foot offset. 2026-10-12 dock-ik-check: the policy stopped mid-stride and the lowering slid the feet.
+    The kernel was 0.1 m until the stage-3 1213 correction; at the usual 0.3 m offset it gave exp(-9), no signal."""
+    return task.stance_quality(env.stance_offset())*((env.dock.phase==1)&~env.reach_arrived).float()
 
 
 def feet_air_time(env, threshold=.5):
@@ -149,7 +149,8 @@ class GoalReachEnv(DeliveryEnv):
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
         self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12);self.dock_progress=zeros()
         # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
-        self.dock_q=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
+        self.dock_q=zeros(12);self.dock_offset=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
+        self.arrival_quality=zeros()
         names=self.scene['robot'].joint_names;feet=self.scene['robot'].find_bodies('.*FOOT')
         self.leg_joint_ids=torch.tensor([[names.index(f"{n.split('_')[0]}_{j}") for j in ('HAA','HFE','KFE')] for n in feet[1]],device=self.device)
         self.leg_foot_ids=torch.tensor(feet[0],device=self.device)
@@ -210,13 +211,20 @@ class GoalReachEnv(DeliveryEnv):
         # The lowering starts from the targets the policy commanded, not the measured angles: their difference is the PD offset that
         # carries the body. Starting from the measured angles dropped it, and the body sagged at 0.4-0.6 m/s (stage-3 1000, trials 0/3/5).
         term=self.action_manager.get_term('joint_pos');start=data.joint_pos.torch.clone();start[:,term._joint_ids]=term.processed_actions
-        self.dock_start[fresh]=start[fresh];self.dock_progress[fresh]=0.;self.dock_q[fresh]=start[fresh]
+        self.dock_start[fresh]=start[fresh];self.dock_progress[fresh]=0.
+        self.dock_q[fresh]=data.joint_pos.torch[fresh];self.dock_offset[fresh]=(start-data.joint_pos.torch)[fresh]
         if bool(fresh.any()):
             from loadshift_q.docking import BELLY_CLEARANCE_TARGET
             feet_b,up_b=self._feet_in_body()
             self.dock_feet_b[fresh]=feet_b[fresh];self.dock_up_b[fresh]=up_b[fresh]
             self.dock_drop[fresh]=(self.dock_sample['belly_clearance_m']-BELLY_CLEARANCE_TARGET).clamp_min(0.)[fresh]
+            self.arrival_quality[fresh]=task.stance_quality(self.stance_offset())[fresh]
         self._update_metrics()
+
+    def stance_offset(self):
+        """Mean horizontal distance (m) of the four feet from the nominal stance, in the base frame."""
+        feet,_=self._feet_in_body()
+        return torch.linalg.vector_norm(feet[:,:,:2]-self.nominal_feet_xy,dim=-1).mean(-1)
 
     def _feet_in_body(self):
         """Foot positions relative to the base in the base frame (N,4,3) and world up in the base frame (N,3)."""
@@ -244,7 +252,8 @@ class GoalReachEnv(DeliveryEnv):
         moved=self.dock_q.clone()
         for i in range(4):moved[:,self.leg_joint_ids[i]]+=dq[:,i]
         self.dock_q=torch.where(self.reach_arrived[:,None],moved,self.dock_q)
-        return (self.dock_q[:,term._joint_ids]-data.default_joint_pos.torch[:,term._joint_ids])/term.cfg.scale
+        command=self.dock_q+task.lowering_offset(self.dock_offset,(self.episode_length_buf*self.step_dt-self.reach_time).nan_to_num(0.))
+        return (command[:,term._joint_ids]-data.default_joint_pos.torch[:,term._joint_ids])/term.cfg.scale
 
     def _update_metrics(self):
         data=self.scene['robot'].data;active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)

@@ -130,8 +130,12 @@ def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
     assert task.smoothstep(torch.tensor([0.,.25,1.5])).tolist()==pytest.approx([0.,.15625,1.])
     # foot-fixed IK step (2026-10-12): with an identity Jacobian the joints move by feedforward + gain * error, clamped per step
     eye=torch.eye(3).expand(2,4,3,3)
-    dq=task.ik_step(eye,torch.tensor([.1,0.,0.]).expand(2,4,3),torch.tensor([0.,.01,0.]).expand(2,4,3),damping=0.)
-    assert dq[0,0].tolist()==pytest.approx([.1*task.IK_GAIN,.01,0.],abs=1e-6)
+    dq=task.ik_step(eye,torch.tensor([.1,0.,0.]).expand(2,4,3),torch.tensor([0.,.01,0.]).expand(2,4,3),gain=.1,damping=0.)
+    assert dq[0,0].tolist()==pytest.approx([.01,.01,0.],abs=1e-6) and task.IK_GAIN==0.
+    # v5: the stop's PD offset fades from its full value to a gravity-sized clip over IK_OFFSET_BLEND_S
+    offset=torch.tensor([[.4,-.05,-.3]]).expand(3,3)
+    out=task.lowering_offset(offset,torch.tensor([0.,.25,1.]))
+    assert out[0].tolist()==pytest.approx([.4,-.05,-.3]) and out[1].tolist()==pytest.approx([.25,-.05,-.2]) and out[2].tolist()==pytest.approx([.1,-.05,-.1])
     assert task.ik_step(eye,torch.ones(2,4,3),torch.zeros(2,4,3),gain=1.,damping=0.).max()==pytest.approx(task.IK_MAX_STEP)
 
 
@@ -376,9 +380,9 @@ def test_placement_rewards_the_nominal_stance_in_the_brake_radius():
     """Feet on the nominal stance earn 1, a 0.1 m mean offset exp(-1); outside the brake radius or after the stop nothing (2026-10-12)."""
     import types
     from loadshift_q.isaac import goal_reach as env_task
-    nominal=torch.tensor([[.4,.25],[-.4,.25],[.4,-.25],[-.4,-.25]])
-    feet=torch.cat((nominal.expand(3,4,2),torch.full((3,4,1),-.5)),-1).clone();feet[1,:,0]+=.1
-    env=types.SimpleNamespace(_feet_in_body=lambda:(feet,None),nominal_feet_xy=nominal,dock=types.SimpleNamespace(phase=torch.tensor([1,1,0])),
+    env=types.SimpleNamespace(stance_offset=lambda:torch.tensor([0.,.25,0.]),dock=types.SimpleNamespace(phase=torch.tensor([1,1,0])),
                               reach_arrived=torch.tensor([False,False,False]))
     assert env_task.placement(env).tolist()==pytest.approx([1.,math.exp(-1.),0.],rel=1e-5)
+    # the +100 scales with 0.5 + 0.5 x quality: the observed 0.3 m stop stance about 62, a nominal stance 100 (2026-10-12)
+    assert task.STANCE_SCALE==.25 and float(50+50*task.stance_quality(torch.tensor(.3)))==pytest.approx(50+50*math.exp(-1.44),rel=1e-5)
 

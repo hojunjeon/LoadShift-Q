@@ -108,7 +108,21 @@ def critic_warmup(algorithm, completed, new_stage=True):
 # Scripted lowering (2026-10-12): foot-fixed differential IK. Two joint-space folds failed in the GPU diagnostics: interpolating all
 # joints to 3.6 x default (dock-fix-check) and folding HFE/KFE by a fixed delta (dock-fix2-check). On a slope each leg starts from other
 # angles, so equal joint motion lowers the hips unequally: the body rolled about 23 deg, slid 0.13-0.16 m and the feet slipped.
-IK_GAIN=.1        # share of the remaining foot error corrected per 20 ms step (about 0.2 s); it also integrates away the PD sag
+# v5 (stage-3 1200 review): no foot-error feedback. With every foot planted, per-leg integration of the body-frame error made the legs
+# push against each other through the ground; a foot lifted 0.08 m (dock-ik-check trial 3). The joints follow the feed-forward motion.
+IK_GAIN=0.
+# The stop's PD offset (commanded - measured) carries the body. A gravity offset is small (0.04 rad at a loaded knee); at the stop the
+# policy also pushed a leg 0.3-0.5 rad mid-stride. The lowering keeps at most IK_OFFSET_MAX per joint, reached over IK_OFFSET_BLEND_S.
+IK_OFFSET_MAX=.1
+# Stance at the stop (2026-10-12, dock-ik5-check): the policy always stopped with three feet about 0.3 m off the nominal stance (one
+# front foot 0.5 m to the side, two feet under the centre line); lowering from it slid the feet 0.11-0.24 m. Mean foot offset d (m).
+STANCE_SCALE=.25
+
+
+def stance_quality(offset):
+    """exp(-(d/STANCE_SCALE)^2): 1 on the nominal stance, 0.24 at the observed 0.3 m stop stance."""
+    return torch.exp(-(offset/STANCE_SCALE).square())
+IK_OFFSET_BLEND_S=.5
 IK_DAMPING=.01    # damped least squares near a stretched or folded leg
 IK_MAX_STEP=.05   # rad per joint per step
 
@@ -116,6 +130,13 @@ IK_MAX_STEP=.05   # rad per joint per step
 def smoothstep(u):
     u = u.clamp(0., 1.)
     return u*u*(3.-2.*u)
+
+
+def lowering_offset(offset, elapsed):
+    """PD offset of the lowering: the stop's offset blended over IK_OFFSET_BLEND_S into its value clipped to +-IK_OFFSET_MAX."""
+    w = (1.-elapsed/IK_OFFSET_BLEND_S).clamp(0., 1.)[:, None]
+    clipped = offset.clamp(-IK_OFFSET_MAX, IK_OFFSET_MAX)
+    return clipped+(offset-clipped)*w
 
 
 def ik_step(jacobian, error, feedforward, gain=IK_GAIN, damping=IK_DAMPING, max_step=IK_MAX_STEP):

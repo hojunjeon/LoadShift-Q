@@ -1,0 +1,31 @@
+{
+  "event_id": "s3-u1200-ec392f4d327a868e",
+  "ready_sha256": "ec392f4d327a868ebc4214422dbc03c2e704269083eb824136f64f22f1363446",
+  "status": "complete",
+  "decision": "maintain-and-correct",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-12T21:07:31+09:00",
+  "reason": "First 200n sweep (user 2026-10-12). Formal 0/6, video and numeric agree, no fall or cargo loss in the approach. Five missions braked from about 1.5 m/s and stood still (4 feet, 0 m/s) at 0.15-0.42 m from the centre, outside the 0.12 m stop zone. One mission qualified the stop with an irregular stance; the foot-fixed IK lowering failed (drift 0.19 m, tilt 23 deg). Diagnosis of dock-ik-check trial 3: at the stop the policy pushed one leg 0.3-0.5 rad beyond its measured angles (a gravity offset is about 0.04 rad); the lowering kept that push and the per-leg error integration made the legs fight through the ground, so a foot lifted. Training: mission success rises 0.05 (1015-1054) to 0.21 (1163-1200) after the 0.2 s speed average (trainlog #063).",
+  "training_health": {
+    "proposal": {
+      "change_update": 699,
+      "success_before": 0.8759234583521464,
+      "success_after": 0.0,
+      "updates_before": 249,
+      "updates_after": 248,
+      "docking_reward_after": null,
+      "collapsed": true,
+      "stalled": true,
+      "action": "revert_last_criterion_change"
+    },
+    "manager_reading": "the drop is the user's success-definition change; training success is recovering"
+  },
+  "criteria_changed": false,
+  "corrections": [
+    "lowering v5: feed-forward IK from the measured joints, with the stop's PD offset clipped to a gravity-sized 0.1 rad (blended over 0.5 s) and no per-leg error integration"
+  ],
+  "watch": {
+    "stop_short": "standing at 0.15-0.42 m: watch training success and the 1400 sweep before changing rewards (the speed-average fix is 186 updates old)"
+  }
+}
