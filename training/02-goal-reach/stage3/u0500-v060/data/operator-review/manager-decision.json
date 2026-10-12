@@ -1,0 +1,63 @@
+{
+  "event_id": "s3-u500-7149d719af09993d",
+  "ready_sha256": "7149d719af09993dd4b20ed47732878064b4e5eaa920b9889658487eebe527cd",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-12T14:03:31+09:00",
+  "reason": "Goal-reach stage-3 500, first sweep with seeded 5..25 kg cargo: formal 6/6 (cargo 6.4-19.5 kg, 2.9-4.7 s), video and numeric agree; boxes were detoured or passed beside. stage-gate-v2 failed on training safety: tail 250-499 .123 > .03 (success .875). Failures are falls; by mass .096 (5-11 kg), .134 (11-18 kg), .256 (18-25 kg); over time .288 (130-179) to .074 (480-499). The policy is adapting to the heavier range; the change is only 370 updates old; no correction.",
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training safety failures 0.123 > 0.03"
+    ],
+    "training": {
+      "3": {
+        "episodes": 263638,
+        "success": 230574,
+        "safety": 32478,
+        "success_rate": 0.8745856060203764,
+        "safety_rate": 0.12319164915528111
+      }
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "docking_safety_events": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "formal": {
+      "passed": 6,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "training_change": null,
+  "criteria_changed": false,
+  "watch": {
+    "at": 1000,
+    "checks": [
+      "tail safety under .03, overall and in the 18-25 kg bin",
+      "speed by mass",
+      "formal results by mass"
+    ],
+    "registered_response": "if safety stops falling above .03, analyse the heavy-cargo falls (speed, slope, joint torque limits) before a correction; keep the user's 25 kg target"
+  }
+}
