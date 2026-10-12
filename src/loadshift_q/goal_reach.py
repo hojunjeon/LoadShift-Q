@@ -6,9 +6,12 @@ import torch
 from loadshift_q.mission_speed import approach_deadline
 
 TASK = 'goal-reach-v1'
-# Success contract (2026-10-12 user: stop stably, belly down, hold 1 s). The task id stays, so saved runs continue; v1 evidence keeps its own rule.
-CONTRACT = 'goal-reach-v2'
-CONTRACTS = ('goal-reach-v1', CONTRACT)
+# Success contract. v2 (2026-10-12 15:00): supported stop, then the scripted belly hold was gating. v3 (user 2026-10-12 22:00): the model
+# overcomes the terrain and stops at the destination; the belly lowering and hold are a hardcoded script, recorded as a diagnostic.
+# The task id stays, so saved runs continue; v1 and v2 evidence keep their own rules.
+CONTRACT = 'goal-reach-v3'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -17,7 +20,7 @@ CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding
 RADIUS=CRITERIA['gating']['goal_radius_m']
 ARRIVAL_SPEED=CRITERIA['gating']['horizontal_speed_mps_below']
 V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking only a diagnostic
-LOWER_S=CRITERIA['gating']['scripted_lowering_s'];LOWER_WAIT_S=CRITERIA['gating']['lowering_wait_s']
+LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['scripted_docking']['lowering_wait_s']
 # Training only, not a gate (2026-10-12, stage 3 814): a world that entered the goal circle ends DWELL_S later unless the supported stop
 # qualified. Without it, 699..814 worlds trotted in the circle until the deadline: those episodes ran 1400..2000 steps (v1: mean 210).
 DWELL_S=3.
@@ -114,14 +117,6 @@ IK_GAIN=0.
 # The stop's PD offset (commanded - measured) carries the body. A gravity offset is small (0.04 rad at a loaded knee); at the stop the
 # policy also pushed a leg 0.3-0.5 rad mid-stride. The lowering keeps at most IK_OFFSET_MAX per joint, reached over IK_OFFSET_BLEND_S.
 IK_OFFSET_MAX=.1
-# Stance at the stop (2026-10-12, dock-ik5-check): the policy always stopped with three feet about 0.3 m off the nominal stance (one
-# front foot 0.5 m to the side, two feet under the centre line); lowering from it slid the feet 0.11-0.24 m. Mean foot offset d (m).
-STANCE_SCALE=.25
-
-
-def stance_quality(offset):
-    """exp(-(d/STANCE_SCALE)^2): 1 on the nominal stance, 0.24 at the observed 0.3 m stop stance."""
-    return torch.exp(-(offset/STANCE_SCALE).square())
 IK_OFFSET_BLEND_S=.5
 IK_DAMPING=.01    # damped least squares near a stretched or folded leg
 IK_MAX_STEP=.05   # rad per joint per step
@@ -167,7 +162,7 @@ def _arrival(r, measured):
                 isinstance(r.get('time_limit_s'), (int, float)) and math.isfinite(r['arrival_time_s']) and
                 math.isfinite(r['time_limit_s']) and 0<=r['arrival_time_s']<=r['time_limit_s'] and
                 (not measured or (isinstance(r.get('distance'),(int,float)) and 0<=r['distance']<=RADIUS and
-                                  isinstance(r.get('speed'),(int,float)) and 0<=r['speed']<(ARRIVAL_SPEED if r.get('docking_contract')==CONTRACT else V1_ARRIVAL_SPEED) and
+                                  isinstance(r.get('speed'),(int,float)) and 0<=r['speed']<(ARRIVAL_SPEED if r.get('docking_contract') in STOP_CONTRACTS else V1_ARRIVAL_SPEED) and
                                   isinstance(r.get('time_s'),(int,float)) and
                                   math.isclose(r['time_s'],r['arrival_time_s'],rel_tol=1e-6,abs_tol=1e-5))))
 
@@ -204,9 +199,10 @@ def docking_success(trial, rows=()):
 
 
 def numeric_success(trial, rows=()):
-    """Arrival within the deadline with no fall or cargo loss before it is gating. Under goal-reach-v1 the scripted docking was a
-    diagnostic (2026-10-11 P0-A); under goal-reach-v2 the supported stop must also end in the 1 s belly hold (user 2026-10-12)."""
+    """Arrival within the deadline with no fall or cargo loss before it is gating. v1: arrival was a 0.3 m/s pass and the docking a
+    diagnostic. v2: the supported stop also had to end in the scripted 1 s belly hold. v3: the supported stop is the model's success; the
+    scripted belly hold is a diagnostic (user 2026-10-12 22:00)."""
     reached = any(_arrival(r, bool(rows)) for r in (rows or [trial]))
     delivered = bool(reached and not transport_safety_failure(trial, rows))
     contract = trial.get('docking_contract') or (rows[0].get('docking_contract') if rows else None)
-    return delivered and (contract != CONTRACT or docking_success(trial, rows))
+    return delivered and (contract != 'goal-reach-v2' or docking_success(trial, rows))

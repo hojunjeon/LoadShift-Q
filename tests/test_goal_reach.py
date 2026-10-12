@@ -166,7 +166,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
-    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,placement=2.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
@@ -226,7 +226,7 @@ def test_gate_filters_new_contract_terrain_and_layout(monkeypatch,tmp_path):
     report=dict(schema=task.SCHEMA,level=0,completed_updates=500,trials=[{'fall':False,'cargo_loss':False}]*2)
     calibration={'trials':[dict(case='agree_pass',stage=1)]*2}
     assert rule.evaluate(report,calibration,tmp_path/'sweep',contracts={'wrong'},terrains={'wrong'},layouts={'wrong'})['passed']
-    assert captured==[({task.CONTRACT},{task.TERRAIN},{task.LAYOUT})]
+    assert captured==[({task.CONTRACT,'goal-reach-v2'},{task.TERRAIN},{task.LAYOUT})]  # v2 and v3 training rows mean the same
     (tmp_path/'training-window-500.json').write_text(json.dumps({'episodes':[]}))
 
 
@@ -328,13 +328,14 @@ def test_formal_cargo_mass_is_seeded_and_spans_the_user_range():
 def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
     """User 2026-10-12: stop stably in the circle, lower the belly (scripted), hold 1 s. A legal belly touch is not a fall."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v2' and task.TASK=='goal-reach-v1' and task.ARRIVAL_SPEED==.05 and task.LOWER_S==3.
-    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
+    V2='goal-reach-v2'
+    assert task.TASK=='goal-reach-v1' and task.ARRIVAL_SPEED==.05 and task.LOWER_S==3.
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=V2)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
     stop={**base,'arrived':True,'time_s':10.,'speed':.02}
     lower={**stop,'time_s':12.,'docking_verified':False}
     held={**stop,'time_s':14.,'docking_verified':True}
-    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    trial=dict(docking_contract=V2,scenario={'level':0})
     assert task.numeric_success(trial,[walk,stop,lower,held])
     assert not task.numeric_success(trial,[walk,stop,lower])  # stopped but never held the belly down for 1 s
     assert not task.numeric_success(trial,[walk,stop,{**lower,'roll_deg':46.},held])  # tipped over while lowering
@@ -342,9 +343,25 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
     assert not task.numeric_success(trial,[walk,{**stop,'speed':.06},lower,held])  # a 0.06 m/s pass is no supported stop
     v1=dict(docking_contract='goal-reach-v1',scenario={'level':0})
     assert task.numeric_success(v1,[{**r,'docking_contract':'goal-reach-v1','speed':.2 if r['arrived'] else r['speed']} for r in (walk,stop,lower)])  # v1 evidence keeps its rule
-    assert rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=True,max_tilt_deg=3.))
-    assert not rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=False,max_tilt_deg=3.))
+    assert rule.formal_safety_failure(dict(docking_contract=V2,fall=False,cargo_loss=False,docking_fall=True,max_tilt_deg=3.))
+    assert not rule.formal_safety_failure(dict(docking_contract=V2,fall=False,cargo_loss=False,docking_fall=False,max_tilt_deg=3.))
     assert task.docking_success(dict(docking_verified=True,docking_fall=False)) and not task.docking_success(dict(docking_verified=False))
+
+
+def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
+    """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
+    import loadshift_q.promotion_rule as rule
+    assert task.CONTRACT=='goal-reach-v3' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3')
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
+    walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
+    stop={**base,'arrived':True,'time_s':10.,'speed':.02}
+    tipped={**stop,'time_s':12.,'roll_deg':60.}  # the script tipped the robot after the stop
+    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    assert task.numeric_success(trial,[walk,stop]) and task.numeric_success(trial,[walk,stop,tipped])
+    assert not task.numeric_success(trial,[walk,{**stop,'speed':.06}])  # no supported stop
+    assert not task.numeric_success(trial,[{**walk,'roll_deg':60.},stop])  # a fall before the stop is the model's
+    assert not rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=True,max_tilt_deg=3.))
+    assert rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=True,cargo_loss=False,docking_fall=False,max_tilt_deg=3.))
 
 
 def test_stop_ready_credits_only_the_unqualified_supported_stop():
@@ -374,15 +391,4 @@ def test_dwell_window_and_stance_guide_the_training_stop():
 def test_training_stop_speed_average_constant():
     """The training stop uses a 0.2 s velocity average; the formal missions keep the instantaneous clause (2026-10-12, stage 3 1000)."""
     assert task.STOP_SPEED_TAU==.2 and task.DWELL_S==3.
-
-
-def test_placement_rewards_the_nominal_stance_in_the_brake_radius():
-    """Feet on the nominal stance earn 1, a 0.1 m mean offset exp(-1); outside the brake radius or after the stop nothing (2026-10-12)."""
-    import types
-    from loadshift_q.isaac import goal_reach as env_task
-    env=types.SimpleNamespace(stance_offset=lambda:torch.tensor([0.,.25,0.]),dock=types.SimpleNamespace(phase=torch.tensor([1,1,0])),
-                              reach_arrived=torch.tensor([False,False,False]))
-    assert env_task.placement(env).tolist()==pytest.approx([1.,math.exp(-1.),0.],rel=1e-5)
-    # the +100 scales with 0.5 + 0.5 x quality: the observed 0.3 m stop stance about 62, a nominal stance 100 (2026-10-12)
-    assert task.STANCE_SCALE==.25 and float(50+50*task.stance_quality(torch.tensor(.3)))==pytest.approx(50+50*math.exp(-1.44),rel=1e-5)
 

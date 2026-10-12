@@ -1150,8 +1150,8 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     if goal_task(local):
-        # Transport fields cover the rows up to the first arrival (P0-A). Under goal-reach-v2 the scripted belly lowering after it is gating
-        # (2026-10-12): its fall, cargo loss and verified 1 s hold are recorded beside the transport fields.
+        # Transport fields cover the rows up to the first arrival (P0-A). The scripted belly lowering after it (gating under goal-reach-v2,
+        # a diagnostic under v3): its fall, cargo loss and verified 1 s hold are recorded beside the transport fields.
         transport,docking=(goal_reach.phase_outcome(part) for part in goal_reach.split_transport(rows))
         record.update(fall=transport['fall'],cargo_loss=transport['cargo_loss'],max_tilt_deg=transport['max_tilt_deg'])
         record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha')})
@@ -1258,7 +1258,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop, scripted belly lowering and 1 s hold (goal-reach-v2)","gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop at the destination (goal-reach-v3)","scripted belly lowering and 1 s hold, gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,

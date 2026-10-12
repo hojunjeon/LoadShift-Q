@@ -48,7 +48,7 @@ def _window_rows(path):
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2')
+        goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3')
         if goal:safety=safety or bool(x.get('unsafe_body_contact'))
         rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
@@ -63,7 +63,8 @@ def formal_safety_failure(trial):
     tilt 10 deg, cargo kept); the calibrated mission result already counts it as a failure."""
     from loadshift_q.docking import TOUCHDOWN_SPEED
     # Goal-reach records hold these fields up to the arrival; the scripted docking's own events sit in docking_diagnostic.post_arrival.
-    if trial.get('docking_contract')=='goal-reach-v1':return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
+    # goal-reach-v3: the scripted docking is a diagnostic; a fall in it is a script defect, recorded as docking_fall, not the model's.
+    if trial.get('docking_contract') in ('goal-reach-v1','goal-reach-v3'):return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     # goal-reach-v2: a fall during the scripted belly lowering is a real fall now that a legal belly touch is no longer counted as one.
     if trial.get('docking_contract')=='goal-reach-v2':return bool(trial.get('fall') or trial.get('cargo_loss') or trial.get('docking_fall') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     if trial.get("cargo_loss") or (trial.get("max_tilt_deg") or 0.) > FALL_TILT_DEG:return True
@@ -157,7 +158,9 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     stage = report["level"]+1; problems = []
     if report.get('schema')=='delivery701-goal-v1':
         from loadshift_q.goal_reach import CONTRACT as GOAL_CONTRACT
-        contracts={GOAL_CONTRACT};terrains={'mixed-natural-obstacles-v5'};layouts={'goal-reach-701-v1'}  # v2 rows only: a v1 arrival was a 0.3 m/s pass
+        # v2 and v3 training rows mean the same (training ends at the supported stop; the scripted docking never runs in training); a v1
+        # arrival was a 0.3 m/s pass.
+        contracts={GOAL_CONTRACT,'goal-reach-v2'};terrains={'mixed-natural-obstacles-v5'};layouts={'goal-reach-701-v1'}
     else:contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     layouts = layouts or accepted_layouts(report)
     freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))

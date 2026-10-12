@@ -16,6 +16,15 @@
       "gating": {"goal_radius_m": 0.25, "horizontal_speed_mps_below": 0.05, "time_margin_s": 2.0, "time_limit": "approach_deadline + time_margin_s", "supported_stop": "docking.stop_trigger held 0.5 s: base within 0.12 m (STOP_RADIUS), horizontal speed < 0.05 m/s, >= 3 feet in contact, tilt <= 12.5 deg", "scripted_lowering_s": 3.0, "lowering_wait_s": 3.0, "belly_hold": "docking.BatchedDockingState: belly clearance -0.005..0.10 m with the belly inside 0.25 m, >= 3 feet, speed < 0.05 m/s, angular < 0.2 rad/s, tilt <= 12.5 deg, held 1 s; legal belly contact", "no_fall": true, "cargo_kept": true},
       "diagnostics": ["touchdown_speed", "gait"],
       "basis": "User 2026-10-12: stop stably at the destination, put the belly down and hold 1 s; the lowering may be hardcoded; overcoming rough terrain stays the first priority. All thresholds reuse the user-owned or measured legacy clauses (docs/legacy/CRITERIA_BASIS_20261008.md, contract v7)."
+    },
+    "goal-reach-v3": {
+      "contract": "goal-reach-v3",
+      "observation_layout": "goal-reach-701-v1",
+      "terrain_contract": "mixed-natural-obstacles-v5",
+      "gating": {"goal_radius_m": 0.25, "horizontal_speed_mps_below": 0.05, "time_margin_s": 2.0, "time_limit": "approach_deadline + time_margin_s", "supported_stop": "docking.stop_trigger held 0.5 s: base within 0.12 m (STOP_RADIUS), horizontal speed < 0.05 m/s, >= 3 feet in contact, tilt <= 12.5 deg", "no_fall": true, "cargo_kept": true},
+      "scripted_docking": {"lowering_s": 3.0, "lowering_wait_s": 3.0, "belly_hold": "docking.BatchedDockingState: belly clearance -0.005..0.10 m with the belly inside 0.25 m, >= 3 feet, speed < 0.05 m/s, angular < 0.2 rad/s, tilt <= 12.5 deg, held 1 s; legal belly contact", "status": "diagnostic until the scripted lowering works; never gates the model"},
+      "diagnostics": ["scripted belly lowering and 1 s hold", "touchdown_speed", "gait"],
+      "basis": "User 2026-10-12 22:00: the model overcomes the rough terrain and stops at the destination; putting the belly down is hardcoded and separate. The v2 rule made the scripted hold gating and stalled the terrain curriculum (formal 0/6 at stage-3 1000 and 1200)."
     }
   },
   "contract": "belly-near-ground-v7-measured-tilt",
