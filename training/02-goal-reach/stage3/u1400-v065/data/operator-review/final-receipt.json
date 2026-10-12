@@ -1,0 +1,24 @@
+{
+  "event_id": "s3-u1400-c18d3d22112ea1df",
+  "ready_sha256": "c18d3d22112ea1df475894c5656ac2f81a092cc102ede482a4a55deb8bae18fa",
+  "status": "complete",
+  "decision": "maintain",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-12T23:16:11+09:00",
+  "reason": "First goal-reach-v3 sweep (model: overcome the terrain and stop; scripted belly hold diagnostic). Formal 2/6, video and numeric agree. Trials 4 and 5 stopped at 0.06 and 0.03 m (stop stance 0.28-0.29 m off nominal; the scripted lowering failed, diagnostic only). Trials 0, 1, 3 stood still inside the yellow circle at 0.13-0.17 m, outside the 0.12 m stop zone. Trial 2 (stage 3) caught its front on a box edge (pitch -25 deg, 2 feet) and stayed there 30 s, 4.3 m short. stage-gate-v2: training 1150-1400 success .224, safety .044, formal 2/6.",
+  "stage_gate": {
+    "passed": false,
+    "problems": [
+      "training success 0.224 < 0.85",
+      "training safety failures 0.044 > 0.03",
+      "formal 2/6 < 5"
+    ]
+  },
+  "criteria_changed": false,
+  "training_change": null,
+  "open_question_to_user": "The 0.12 m stop zone was grounded on the legacy lowering drift (0.25 - 0.127 m). Under v3 the lowering is a script, not the model's job; the user's destination is the 0.25 m circle. Proposed: the model's stop zone = the circle; asked before changing.",
+  "watch": {
+    "terrain": "trial 2 box-edge high-centering: one mission, not a correction basis; watch training safety and later sweeps"
+  }
+}
