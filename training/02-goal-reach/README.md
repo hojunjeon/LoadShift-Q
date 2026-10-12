@@ -19,6 +19,7 @@
 | stage3 | [u1000-v062](stage3/u1000-v062/summary.md) | 0/6 | maintain-and-correct |
 | stage3 | [u1200-v063](stage3/u1200-v063/summary.md) | 0/6 | maintain-and-correct |
 | stage3 | [u1400-v065](stage3/u1400-v065/summary.md) | 2/6 | maintain |
+| stage3 | [u1600-v065](stage3/u1600-v065/summary.md) | 1/6 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
