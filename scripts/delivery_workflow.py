@@ -1150,11 +1150,13 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     # Formal evidence must carry the speed fields: a snapshot without them fails here, loudly, not as a READY set no gate can accept.
     record.update({key:outcome.get(key) if baseline else outcome[key] for key in SPEED_KEYS})
     if goal_task(local):
-        # Transport fields cover the rows up to the first arrival; the scripted docking after it is diagnostic and kept apart (P0-A).
+        # Transport fields cover the rows up to the first arrival (P0-A). Under goal-reach-v2 the scripted belly lowering after it is gating
+        # (2026-10-12): its fall, cargo loss and verified 1 s hold are recorded beside the transport fields.
         transport,docking=(goal_reach.phase_outcome(part) for part in goal_reach.split_transport(rows))
         record.update(fall=transport['fall'],cargo_loss=transport['cargo_loss'],max_tilt_deg=transport['max_tilt_deg'])
         record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha')})
         record['docking_diagnostic']={**(outcome.get('docking_diagnostic') or {}),'post_arrival':docking}
+        record.update(docking_fall=docking['fall'],docking_cargo_loss=docking['cargo_loss'],docking_verified=any(r.get('docking_verified') for r in rows))
         record.update(task=goal_reach.TASK,success=goal_reach.numeric_success(record,rows))
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
     from loadshift_q.learning_diagnostics import diagnose_mission

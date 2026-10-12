@@ -47,8 +47,11 @@ def privileged(env):
 
 
 def reached(env):
+    """Training ends at the supported stop. An evaluation then lowers the belly (scripted) and ends at the verified 1 s hold or after the wait."""
     env._command()
-    return env.reach_arrived & ((env.episode_length_buf*env.step_dt-env.reach_time)>=3.5 if env.cfg.evaluation else True)
+    if not env.cfg.evaluation:return env.reach_arrived
+    waited=(env.episode_length_buf*env.step_dt-env.reach_time)>=task.LOWER_S+task.LOWER_WAIT_S
+    return env.reach_arrived&((env.dock.phase==4)|waited)
 
 
 def expired(env):
@@ -68,6 +71,11 @@ def failure_reward(env):return delivery_failure(env).float()/env.step_dt
 def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
 def time_cost(env):return (~env.reach_arrived).float()
 def stall_reward(env):return task.stall(env.horizontal_speed,env.geo_distance)*(~env.reach_arrived)
+def stop_ready(env):
+    """Each step inside the brake radius that meets the supported-stop clauses (dock.stopped_s grows) before the 0.5 s stop qualifies.
+    goal-reach-v2 diagnostic 2026-10-12: the stage-3 policy trotted in place in the circle and kept the clauses for 2 steps at most, so the
+    +100 at 0.5 s was out of reach. Weight 10/s: with gamma .99 at 20 ms (about 2 s) repeated partial stops are worth under 20 < 100."""
+    return ((env.dock.stopped_s>0)&(env.dock.phase<2)&~env.reach_arrived).float()
 
 
 def feet_air_time(env, threshold=.5):
@@ -99,7 +107,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,100.),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
@@ -155,15 +163,16 @@ class GoalReachEnv(DeliveryEnv):
         tiles=torch.arange(self.num_envs,device=self.device)%len(self.geodesic_grid.distances) if self.geodesic_grid is not None else None
         self.geo_distance=sample_distances(self.geodesic_grid,data.root_link_pos_w.torch[:,:2],tiles) if tiles is not None else self.distance.clone()
         now=self.episode_length_buf*self.step_dt
-        fresh=task.arrival(self.distance,self.horizontal_speed,now,self.reach_limit)&~self.reach_arrived&(self.episode_length_buf>0)
+        # goal-reach-v2 (2026-10-12): the shared docking state machine qualifies the supported stop (stop_trigger held 0.5 s), then judges the
+        # scripted belly lowering and the 1 s hold with legal belly contact. Before, the arrival was a 0.3 m/s pass and the phase was overwritten.
+        self.dock_sample=self._measure_dock()
+        active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
+        self.dock.update(self.dock_sample,self.step_dt,active)
+        fresh=(self.dock.phase>=2)&~self.reach_arrived&(self.episode_length_buf>0)&(now<=self.reach_limit)
         self.reach_arrived|=fresh;self.reach_time[fresh]=now[fresh];self._reach_tick[fresh]=self.episode_length_buf[fresh]
         self.arrival_steps=torch.where(self.reach_arrived,torch.full_like(self.arrival_steps,50),torch.zeros_like(self.arrival_steps))
         self.approach.time_s=self.reach_time.clone()
         self.dock_start[fresh]=data.joint_pos.torch[fresh]
-        self.dock.phase=torch.where(self.reach_arrived,torch.where(now-self.reach_time<1.5,2,3),0)
-        self.dock_sample=self._measure_dock()
-        active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
-        self.dock.update(self.dock_sample,self.step_dt,active)
         self._update_metrics()
 
     def _update_metrics(self):

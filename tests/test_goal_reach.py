@@ -125,11 +125,12 @@ def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
     p=task.progress(torch.tensor([2.,2.,2.]),torch.tensor([0.,4.,0.]),.02,torch.tensor([False,False,True]))
     assert p.tolist()==pytest.approx([.6,-1.,0.])
     assert task.stall(torch.tensor([0.,.1,0.]),torch.tensor([1.,1.,.5])).tolist()==[1.,0.,0.]
-    assert task.arrival(torch.tensor([.25,.25,.26]),torch.tensor([.29,.3,.1]),torch.tensor([2.,2.,2.]),torch.tensor([3.,3.,3.])).tolist()==[True,False,False]
+    assert task.arrival(torch.tensor([.25,.25,.26]),torch.tensor([.04,.05,.01]),torch.tensor([2.,2.,2.]),torch.tensor([3.,3.,3.])).tolist()==[True,False,False]
     assert task.timeout(torch.tensor([3.,3.]),torch.tensor([3.,3.]),torch.tensor([False,True])).tolist()==[True,False]
     start=torch.ones(3,12);default=torch.ones(3,12)*.5
     target=task.docking_targets(start,default,[4,5],torch.tensor([0.,.75,3.5]))
-    assert torch.equal(target[0],start[0]) and target[1,4]==pytest.approx(1.4) and target[2,4]==pytest.approx(1.8) and target[2,0]==.5
+    # smoothstep over LOWER_S (3 s): a quarter of the time moves 15.6 % of the way, so the body settles instead of dropping (2026-10-12)
+    assert torch.equal(target[0],start[0]) and target[1,4]==pytest.approx(1.+.8*.15625) and target[2,4]==pytest.approx(1.8) and target[2,0]==.5
 
 
 def test_shared_rsl_storage_and_actual_ppo_critic_warmup(monkeypatch):
@@ -159,16 +160,16 @@ def test_reward_configuration_and_no_delivery_rewards():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
-    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
 def test_goal_contract_numeric_gate_and_calibration_do_not_require_docking(tmp_path):
     from loadshift_q.gate_calibration import trial_numeric, calibrate
     from loadshift_q.training_gate import numerical_gate,digest
-    rows=[dict(arrived=True,arrival_time_s=10.,time_limit_s=24.,time_s=10.,distance=.2,speed=.1,unsafe_body_contact=False,cargo_lost=False,docking_verified=False)]
+    rows=[dict(arrived=True,arrival_time_s=10.,time_limit_s=24.,time_s=10.,distance=.2,speed=.1,unsafe_body_contact=False,cargo_lost=False,docking_verified=False,docking_contract='goal-reach-v1')]
     (tmp_path/'video.mp4').write_bytes(b'test-video');(tmp_path/'rows.json').write_text(json.dumps(rows))
-    trial=dict(task=task.TASK,docking_contract=task.CONTRACT,scenario={'level':0},success=True,arrived=True,arrival_time_s=10.,time_limit_s=24.,
+    trial=dict(task=task.TASK,docking_contract='goal-reach-v1',scenario={'level':0},success=True,arrived=True,arrival_time_s=10.,time_limit_s=24.,
         fall=False,cargo_loss=False,video='video.mp4',video_sha256=digest(tmp_path/'video.mp4'),timeseries='rows.json',timeseries_sha256=digest(tmp_path/'rows.json'))
     assert trial_numeric(trial,rows)['passed'] and numerical_gate([trial],tmp_path)
     report=dict(schema=task.SCHEMA,trials=[trial],checkpoint_sha256='x',completed_updates=500)
@@ -184,10 +185,10 @@ def test_scripted_docking_after_a_valid_arrival_cannot_cancel_the_delivery_but_s
     HFE_MIN) latched the docking failure and turned the whole mission into a fall."""
     from loadshift_q.gate_calibration import trial_numeric
     import loadshift_q.promotion_rule as rule
-    arrive=dict(arrived=True,arrival_time_s=10.,time_limit_s=24.,time_s=10.,distance=.2,speed=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.)
+    arrive=dict(arrived=True,arrival_time_s=10.,time_limit_s=24.,time_s=10.,distance=.2,speed=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract='goal-reach-v1')
     walk={**arrive,'arrived':False,'arrival_time_s':None,'time_s':9.98,'distance':.4,'speed':.5}
     dock={**arrive,'time_s':10.02,'unsafe_body_contact':True}
-    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    trial=dict(docking_contract='goal-reach-v1',scenario={'level':0})
     transport,docking=task.split_transport([walk,arrive,dock])
     assert transport==[walk,arrive] and docking==[dock]
     assert task.phase_outcome(docking)['fall'] and not task.phase_outcome(transport)['fall']
@@ -199,7 +200,7 @@ def test_scripted_docking_after_a_valid_arrival_cannot_cancel_the_delivery_but_s
     # Promotion: the docking fall is reported for the operator, not counted as a transport safety failure.
     (tmp_path/'sweep').mkdir();(tmp_path/'freeze.json').write_text(json.dumps({'run':str(tmp_path)}))
     monkeypatch.setattr(rule,'training_rates',lambda *a:{1:{'episodes':1200,'success_rate':.9,'safety_rate':.01}})
-    post=dict(fall=False,cargo_loss=False,max_tilt_deg=2.,docking_contract=task.CONTRACT,docking_diagnostic={'post_arrival':task.phase_outcome(docking)})
+    post=dict(fall=False,cargo_loss=False,max_tilt_deg=2.,docking_contract='goal-reach-v1',docking_diagnostic={'post_arrival':task.phase_outcome(docking)})
     report=dict(schema=task.SCHEMA,level=0,completed_updates=1500,trials=[post,{**post,'docking_diagnostic':{}}])
     result=rule.evaluate(report,{'trials':[dict(case='agree_pass',stage=1)]*2},tmp_path/'sweep')
     assert result['passed'] and result['docking_safety_events']==[0]
@@ -316,3 +317,35 @@ def test_formal_cargo_mass_is_seeded_and_spans_the_user_range():
     assert task.CARGO_MASS_RANGE==(5.,25.) and all(5<=m<=25 for m in masses)
     assert masses==[task.formal_cargo_mass(s) for s in range(400)] and len(set(masses))>300  # same mission, same load; missions differ
     assert min(masses)<8 and max(masses)>22
+
+
+def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
+    """User 2026-10-12: stop stably in the circle, lower the belly (scripted), hold 1 s. A legal belly touch is not a fall."""
+    import loadshift_q.promotion_rule as rule
+    assert task.CONTRACT=='goal-reach-v2' and task.TASK=='goal-reach-v1' and task.ARRIVAL_SPEED==.05 and task.LOWER_S==3.
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
+    walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
+    stop={**base,'arrived':True,'time_s':10.,'speed':.02}
+    lower={**stop,'time_s':12.,'docking_verified':False}
+    held={**stop,'time_s':14.,'docking_verified':True}
+    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    assert task.numeric_success(trial,[walk,stop,lower,held])
+    assert not task.numeric_success(trial,[walk,stop,lower])  # stopped but never held the belly down for 1 s
+    assert not task.numeric_success(trial,[walk,stop,{**lower,'roll_deg':46.},held])  # tipped over while lowering
+    assert not task.numeric_success(trial,[walk,stop,{**lower,'cargo_lost':True},held])
+    assert not task.numeric_success(trial,[walk,{**stop,'speed':.06},lower,held])  # a 0.06 m/s pass is no supported stop
+    v1=dict(docking_contract='goal-reach-v1',scenario={'level':0})
+    assert task.numeric_success(v1,[{**r,'docking_contract':'goal-reach-v1','speed':.2 if r['arrived'] else r['speed']} for r in (walk,stop,lower)])  # v1 evidence keeps its rule
+    assert rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=True,max_tilt_deg=3.))
+    assert not rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=False,max_tilt_deg=3.))
+    assert task.docking_success(dict(docking_verified=True,docking_fall=False)) and not task.docking_success(dict(docking_verified=False))
+
+
+def test_stop_ready_credits_only_the_unqualified_supported_stop():
+    """Dense credit for the supported-stop clauses before the 0.5 s stop qualifies; none after the arrival (2026-10-12)."""
+    import types
+    from loadshift_q.isaac import goal_reach as env_task
+    env=types.SimpleNamespace(dock=types.SimpleNamespace(stopped_s=torch.tensor([.1,0.,.3,.2]),phase=torch.tensor([1,1,2,1])),
+                              reach_arrived=torch.tensor([False,False,True,True]))
+    assert env_task.stop_ready(env).tolist()==[1.,0.,0.,0.]
+

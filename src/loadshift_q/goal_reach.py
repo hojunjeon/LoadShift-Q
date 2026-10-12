@@ -5,7 +5,10 @@ from pathlib import Path
 import torch
 from loadshift_q.mission_speed import approach_deadline
 
-TASK = CONTRACT = 'goal-reach-v1'
+TASK = 'goal-reach-v1'
+# Success contract (2026-10-12 user: stop stably, belly down, hold 1 s). The task id stays, so saved runs continue; v1 evidence keeps its own rule.
+CONTRACT = 'goal-reach-v2'
+CONTRACTS = ('goal-reach-v1', CONTRACT)
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -13,6 +16,8 @@ INPUTS, PRIVILEGED = 701, 17
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
 RADIUS=CRITERIA['gating']['goal_radius_m']
 ARRIVAL_SPEED=CRITERIA['gating']['horizontal_speed_mps_below']
+V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking only a diagnostic
+LOWER_S=CRITERIA['gating']['scripted_lowering_s'];LOWER_WAIT_S=CRITERIA['gating']['lowering_wait_s']
 TIME_MARGIN=CRITERIA['gating']['time_margin_s']
 METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'arrival_time_s',
            'steps_per_foot_per_s', 'one_or_no_contact_share', 'median_swing_apex_m')
@@ -94,9 +99,10 @@ def critic_warmup(algorithm, completed, new_stage=True):
 
 
 def docking_targets(start, default, fold_ids, elapsed):
+    """Fold from the stopped pose to the belly-down pose over LOWER_S with a smoothstep, so the body settles instead of dropping (2026-10-12; was linear over 1.5 s)."""
     target = default.clone();target[:, fold_ids] *= 3.6
-    fraction = (elapsed/1.5).clamp(0., 1.)[:, None]
-    return start+(target-start)*fraction
+    u = (elapsed/LOWER_S).clamp(0., 1.)[:, None]
+    return start+(target-start)*(u*u*(3.-2.*u))
 
 
 def task_of(infos):
@@ -118,7 +124,7 @@ def _arrival(r, measured):
                 isinstance(r.get('time_limit_s'), (int, float)) and math.isfinite(r['arrival_time_s']) and
                 math.isfinite(r['time_limit_s']) and 0<=r['arrival_time_s']<=r['time_limit_s'] and
                 (not measured or (isinstance(r.get('distance'),(int,float)) and 0<=r['distance']<=RADIUS and
-                                  isinstance(r.get('speed'),(int,float)) and 0<=r['speed']<ARRIVAL_SPEED and
+                                  isinstance(r.get('speed'),(int,float)) and 0<=r['speed']<(ARRIVAL_SPEED if r.get('docking_contract')==CONTRACT else V1_ARRIVAL_SPEED) and
                                   isinstance(r.get('time_s'),(int,float)) and
                                   math.isclose(r['time_s'],r['arrival_time_s'],rel_tol=1e-6,abs_tol=1e-5))))
 
@@ -146,8 +152,18 @@ def transport_safety_failure(trial, rows=()):
     return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>45)
 
 
+def docking_success(trial, rows=()):
+    """goal-reach-v2: after the supported stop the scripted lowering reaches the belly hold (docking_verified) with no fall and the cargo kept."""
+    if rows:
+        docking = split_transport(rows)[1];out = phase_outcome(docking)
+        return bool(docking) and any(r.get('docking_verified') for r in docking) and not out['fall'] and not out['cargo_loss']
+    return bool(trial.get('docking_verified')) and not trial.get('docking_fall') and not trial.get('cargo_loss')
+
+
 def numeric_success(trial, rows=()):
-    """Arrival within the deadline with no fall or cargo loss before it is gating. The scripted docking after the arrival is
-    diagnostic: its events are recorded (docking_diagnostic.post_arrival) and cannot cancel a delivery (2026-10-11 P0-A)."""
+    """Arrival within the deadline with no fall or cargo loss before it is gating. Under goal-reach-v1 the scripted docking was a
+    diagnostic (2026-10-11 P0-A); under goal-reach-v2 the supported stop must also end in the 1 s belly hold (user 2026-10-12)."""
     reached = any(_arrival(r, bool(rows)) for r in (rows or [trial]))
-    return bool(reached and not transport_safety_failure(trial, rows))
+    delivered = bool(reached and not transport_safety_failure(trial, rows))
+    contract = trial.get('docking_contract') or (rows[0].get('docking_contract') if rows else None)
+    return delivered and (contract != CONTRACT or docking_success(trial, rows))

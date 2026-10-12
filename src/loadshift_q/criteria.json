@@ -8,6 +8,14 @@
       "gating": {"goal_radius_m": 0.25, "horizontal_speed_mps_below": 0.3, "time_margin_s": 2.0, "time_limit": "approach_deadline + time_margin_s", "no_fall": true, "cargo_kept": true},
       "diagnostics": ["scripted_docking", "belly_clearance", "tilt", "gait"],
       "basis": "Manager design GOAL_REACH_DESIGN_20261011.md and implementer task, 2026-10-11"
+    },
+    "goal-reach-v2": {
+      "contract": "goal-reach-v2",
+      "observation_layout": "goal-reach-701-v1",
+      "terrain_contract": "mixed-natural-obstacles-v5",
+      "gating": {"goal_radius_m": 0.25, "horizontal_speed_mps_below": 0.05, "time_margin_s": 2.0, "time_limit": "approach_deadline + time_margin_s", "supported_stop": "docking.stop_trigger held 0.5 s: base within 0.12 m (STOP_RADIUS), horizontal speed < 0.05 m/s, >= 3 feet in contact, tilt <= 12.5 deg", "scripted_lowering_s": 3.0, "lowering_wait_s": 3.0, "belly_hold": "docking.BatchedDockingState: belly clearance -0.005..0.10 m with the belly inside 0.25 m, >= 3 feet, speed < 0.05 m/s, angular < 0.2 rad/s, tilt <= 12.5 deg, held 1 s; legal belly contact", "no_fall": true, "cargo_kept": true},
+      "diagnostics": ["touchdown_speed", "gait"],
+      "basis": "User 2026-10-12: stop stably at the destination, put the belly down and hold 1 s; the lowering may be hardcoded; overcoming rough terrain stays the first priority. All thresholds reuse the user-owned or measured legacy clauses (docs/legacy/CRITERIA_BASIS_20261008.md, contract v7)."
     }
   },
   "contract": "belly-near-ground-v7-measured-tilt",
