@@ -160,7 +160,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
-    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
@@ -348,4 +348,19 @@ def test_stop_ready_credits_only_the_unqualified_supported_stop():
     env=types.SimpleNamespace(dock=types.SimpleNamespace(stopped_s=torch.tensor([.1,0.,.3,.2]),phase=torch.tensor([1,1,2,1])),
                               reach_arrived=torch.tensor([False,False,True,True]))
     assert env_task.stop_ready(env).tolist()==[1.,0.,0.,0.]
+
+
+def test_dwell_window_and_stance_guide_the_training_stop():
+    """Training ends DWELL_S after the circle entry without a qualified stop; the stance term ranks a stance above a trot (2026-10-12)."""
+    import types
+    from loadshift_q.isaac import goal_reach as env_task
+    env=types.SimpleNamespace(_command=lambda:None,cfg=types.SimpleNamespace(evaluation=False),step_dt=.02,
+                              episode_length_buf=torch.tensor([400,400,400,400]),circle_time=torch.tensor([4.,5.5,float('nan'),4.]),
+                              reach_arrived=torch.tensor([False,False,False,True]))
+    assert task.DWELL_S==3. and env_task.dwelled(env).tolist()==[True,False,False,False]
+    env.cfg.evaluation=True;assert not env_task.dwelled(env).any()
+    env=types.SimpleNamespace(dock_sample={'feet_supported':torch.tensor([2,4,4,4])},horizontal_speed=torch.tensor([.13,.02,.02,.02]),
+                              dock=types.SimpleNamespace(phase=torch.tensor([1,1,0,1])),reach_arrived=torch.tensor([False,False,False,True]))
+    trot,stand,outside,done=env_task.stance(env).tolist()
+    assert trot==pytest.approx(.5*math.exp(-1.69),rel=1e-4) and stand==pytest.approx(math.exp(-.04),rel=1e-4) and outside==0. and done==0.
 

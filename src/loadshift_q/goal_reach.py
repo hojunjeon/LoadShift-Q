@@ -18,6 +18,9 @@ RADIUS=CRITERIA['gating']['goal_radius_m']
 ARRIVAL_SPEED=CRITERIA['gating']['horizontal_speed_mps_below']
 V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking only a diagnostic
 LOWER_S=CRITERIA['gating']['scripted_lowering_s'];LOWER_WAIT_S=CRITERIA['gating']['lowering_wait_s']
+# Training only, not a gate (2026-10-12, stage 3 814): a world that entered the goal circle ends DWELL_S later unless the supported stop
+# qualified. Without it, 699..814 worlds trotted in the circle until the deadline: those episodes ran 1400..2000 steps (v1: mean 210).
+DWELL_S=3.
 TIME_MARGIN=CRITERIA['gating']['time_margin_s']
 METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'arrival_time_s',
            'steps_per_foot_per_s', 'one_or_no_contact_share', 'median_swing_apex_m')

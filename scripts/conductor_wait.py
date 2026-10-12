@@ -9,7 +9,7 @@ Blocks until one condition needs the conductor, prints one JSON line (also appen
   STATUS         the active state.json status is not training/starting
   STALLED        completed_updates unchanged for STALL_MIN minutes
   VRAM-HIGH      GPU memory >= VRAM_LIMIT MiB for VRAM_HOLD seconds
-Usage: python scripts/conductor_wait.py [stall minutes, default 45]
+Usage: python scripts/conductor_wait.py [stall minutes, default 45] [VRAM limit MiB, default 7600]
 """
 import ctypes
 import json
@@ -25,7 +25,8 @@ EVENTS = DELIVERY/"review-events"
 LOG = ROOT/"logs"/"operator"/"conductor-wait.log"
 POLL_S = 20
 STALL_MIN = float(sys.argv[1]) if len(sys.argv) > 1 else 45.
-VRAM_LIMIT, VRAM_HOLD = 7600, 120
+VRAM_LIMIT = int(sys.argv[2]) if len(sys.argv) > 2 else 7600  # raise it when another GPU app of the user holds memory
+VRAM_HOLD = 120
 
 
 def emit(record):
@@ -71,7 +72,7 @@ active = read(DELIVERY/"active-run.json");run = Path(active.get("run", ""));pid 
 state_path = run/"state.json"
 known_events, known_ready = set(events()), ready_files()
 last_count, last_change, high_since = read(state_path).get("completed_updates"), time.time(), None
-emit({"armed": datetime.now().isoformat(timespec="seconds"), "pid": pid, "run": str(run), "known_events": len(known_events), "known_ready": len(known_ready), "stall_min": STALL_MIN})
+emit({"armed": datetime.now().isoformat(timespec="seconds"), "pid": pid, "run": str(run), "known_events": len(known_events), "known_ready": len(known_ready), "stall_min": STALL_MIN, "vram_limit_mib": VRAM_LIMIT})
 while True:
     time.sleep(POLL_S)
     for name, record in events().items():

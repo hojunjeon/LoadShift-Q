@@ -59,6 +59,13 @@ def expired(env):
     return task.timeout(env.episode_length_buf*env.step_dt,env.reach_limit,env.reach_arrived)
 
 
+def dwelled(env):
+    """Training only: DWELL_S after the first entry into the goal circle without a qualified stop the episode ends (terminal, no bonus)."""
+    env._command()
+    if env.cfg.evaluation:return torch.zeros_like(env.reach_arrived)
+    return ~env.reach_arrived&((env.episode_length_buf*env.step_dt-env.circle_time)>=task.DWELL_S)
+
+
 def geodesic_progress(env):
     return task.progress(env.previous_geo,env.geo_distance,env.step_dt,env.reach_arrived)
 
@@ -76,6 +83,11 @@ def stop_ready(env):
     goal-reach-v2 diagnostic 2026-10-12: the stage-3 policy trotted in place in the circle and kept the clauses for 2 steps at most, so the
     +100 at 0.5 s was out of reach. Weight 10/s: with gamma .99 at 20 ms (about 2 s) repeated partial stops are worth under 20 < 100."""
     return ((env.dock.stopped_s>0)&(env.dock.phase<2)&~env.reach_arrived).float()
+def stance(env):
+    """Smooth guidance to the supported stop inside the brake radius: share of feet in contact times exp(-(speed/0.1 m/s)^2). A trot in
+    place (2 feet, 0.13 m/s) earns about 0.09, a stance (4 feet, 0.02 m/s) about 0.96 (2026-10-12, stage 3 814: stop_ready alone stayed at
+    0 arrivals in 115 updates with action std 0.5)."""
+    return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
 
 
 def feet_air_time(env, threshold=.5):
@@ -107,7 +119,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,100.),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
@@ -116,6 +128,7 @@ class GoalReachCfg(DeliveryCfg):
         self.rewards.undesired_contacts=RewardTermCfg(func=mdp.undesired_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
         self.terminations.time_out=TerminationTermCfg(func=expired,time_out=True)
+        self.terminations.dwell=TerminationTermCfg(func=dwelled)
 
 
 class GoalReachEnv(DeliveryEnv):
@@ -124,6 +137,7 @@ class GoalReachEnv(DeliveryEnv):
         zeros=lambda *s:torch.zeros(self.num_envs,*s,device=self.device)
         self.geodesic_grid=None;self.geo_distance=zeros();self.previous_geo=zeros();self.geo_start=zeros()
         self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
+        self.circle_time=torch.full_like(self.distance,float('nan'))
         self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
         self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12)
@@ -163,6 +177,8 @@ class GoalReachEnv(DeliveryEnv):
         tiles=torch.arange(self.num_envs,device=self.device)%len(self.geodesic_grid.distances) if self.geodesic_grid is not None else None
         self.geo_distance=sample_distances(self.geodesic_grid,data.root_link_pos_w.torch[:,:2],tiles) if tiles is not None else self.distance.clone()
         now=self.episode_length_buf*self.step_dt
+        entered=(self.distance<=task.RADIUS)&torch.isnan(self.circle_time)&(self.episode_length_buf>0)
+        self.circle_time[entered]=now[entered]
         # goal-reach-v2 (2026-10-12): the shared docking state machine qualifies the supported stop (stop_trigger held 0.5 s), then judges the
         # scripted belly lowering and the 1 s hold with legal belly contact. Before, the arrival was a 0.3 m/s pass and the phase was overwritten.
         self.dock_sample=self._measure_dock()
@@ -221,7 +237,7 @@ class GoalReachEnv(DeliveryEnv):
         super()._reset_idx(ids)
         if not hasattr(self,'reach_arrived') or (self.cfg.evaluation and bool((self.episode_length_buf[ids]>0).any())):return
         ids=ids[self.episode_length_buf[ids]==0]
-        self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1
+        self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan')
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
