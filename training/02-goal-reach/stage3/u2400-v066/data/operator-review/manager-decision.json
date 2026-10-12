@@ -1,0 +1,24 @@
+{
+  "event_id": "s3-u2400-2a9fbf3320088466",
+  "ready_sha256": "2a9fbf3320088466c40099c1dbb782f0acea8a28300238d703f0a3ea20239f4d",
+  "status": "complete",
+  "decision": "maintain-and-correct",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-13T07:24:46+09:00",
+  "reason": "First goal-reach-v4 sweep, reviewed on the decoded videos and the timeseries. Formal 4/6. Stage-1/2 missions 0,1,3,4 stopped inside the circle (0.11-0.25 m) but braked at 2.6-3.5 m/s^2 and slid the cargo 0.09-0.25 m to the tray's front corner: not a stable stop. Both stage-3 missions carried 22-24 kg and met a box on the route: trial 5 tried to climb it at 1.6 m/s and fell (pitch 23.5, roll -15.7 deg, body contact at 1.9 s); trial 2 pressed its front against the box side and stood still 30 s, 4.3 m short. stage-gate-v2: training (v4 rows 2370-2400, 18144 missions) success .918, safety .033 (falls .019, body contacts .013, cargo .001; 18-25 kg .053); formal fall in trial 5; current stage 0/2; formal 4/6.",
+  "stage_gate": {
+    "passed": false,
+    "problems": [
+      "training safety failures 0.033 > 0.03",
+      "formal safety failures in trials [5]",
+      "formal current stage 0 < 1 of 2",
+      "formal 4/6 < 5"
+    ]
+  },
+  "criteria_changed": false,
+  "corrections": [
+    "stable stop: penalty on speed above the cargo-safe braking curve sqrt(2 x 0.78 x d) within 2 m of the goal (tray friction 0.08)",
+    "safety: failure penalty -100 -> -200 (legacy delivery value) against heavy-cargo falls"
+  ]
+}

@@ -166,7 +166,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
-    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
@@ -408,4 +408,12 @@ def test_v4_stop_zone_is_the_destination_circle_and_legacy_keeps_its_zone():
                 angular_speed=torch.zeros(2),previous_linear_speed=torch.zeros(2))
     state.update(sample,.02,torch.ones(2,dtype=torch.bool))
     assert state.phase.tolist()==[1,0]  # 0.2 m is inside the circle (brake), 0.3 m is not
+
+
+def test_braking_curve_follows_the_cargo_friction():
+    """Stable stop (2026-10-13): no penalty on the braking curve sqrt(2 x 0.78 x d), the excess above it, nothing beyond 2 m."""
+    assert task.BRAKE_DECEL==pytest.approx(.7848)
+    speed=torch.tensor([.89,1.39,3.,.5]);distance=torch.tensor([.5,.5,2.5,.0])
+    out=task.brake_excess(speed,distance).tolist()
+    assert out[0]==pytest.approx(0.,abs=.01) and out[1]==pytest.approx(1.39-math.sqrt(2*.7848*.5),abs=1e-4) and out[2]==0. and out[3]==pytest.approx(.5)
 

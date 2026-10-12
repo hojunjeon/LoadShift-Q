@@ -23,6 +23,7 @@
 | stage3 | [u1800-v065](stage3/u1800-v065/summary.md) | 2/6 | maintain |
 | stage3 | [u2000-v065](stage3/u2000-v065/summary.md) | 2/6 | maintain |
 | stage3 | [u2200-v065](stage3/u2200-v065/summary.md) | 3/6 | maintain |
+| stage3 | [u2400-v066](stage3/u2400-v066/summary.md) | 4/6 | maintain-and-correct |
 
 ## 학습 버전 (docs/trainlog 번호)
 
@@ -36,3 +37,4 @@
 | v063 (체크포인트 있음) | 10-12 19:25 | goal-reach-v2: 학습 정지 판정 0.2초 평균 속도, 표준 발 위치 보상, 발 고정 IK 하강 |
 | v064 | 10-12 21:45 | 정지 자세 품질: 정지 보너스 비례, 발 위치 보상 폭 0.25 m, 하강 v5 |
 | v065 (체크포인트 있음) | 10-12 22:15 | 역할 분담: 모델은 험지 극복과 정지, 배 대기는 하드코딩(계약 goal-reach-v3) |
+| v066 (체크포인트 있음) | 10-13 06:50 | 계약 goal-reach-v4: 모델의 정지 구간을 목적지 원(0.25 m)으로 |

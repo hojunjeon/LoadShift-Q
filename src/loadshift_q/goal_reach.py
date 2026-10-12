@@ -20,6 +20,16 @@ INPUTS, PRIVILEGED = 701, 17
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
 RADIUS=CRITERIA['gating']['goal_radius_m']
 STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the destination circle
+# Stable stop (2026-10-13): brake no harder than the cargo tolerates. The formal tray friction is 0.08, so a deceleration above
+# 0.08 x 9.81 = 0.78 m/s^2 slides the cargo; 29 formal stops at stage-3 1400-2200 braked at 4.2 m/s^2 (median) and slid it 0.20 m.
+BRAKE_DECEL=.08*9.81
+BRAKE_ZONE_M=2.  # the braking curve applies within 2 m of the goal (v_max(2 m) = 1.77 m/s), so the terrain run is untouched
+
+
+def brake_excess(speed, distance):
+    """Horizontal speed (m/s) above the braking curve sqrt(2 a d) to the goal centre, inside BRAKE_ZONE_M; 0 elsewhere."""
+    limit = (2.*BRAKE_DECEL*distance.clamp_min(0.)).sqrt()
+    return (speed-limit).clamp_min(0.)*(distance<BRAKE_ZONE_M)
 ARRIVAL_SPEED=CRITERIA['gating']['horizontal_speed_mps_below']
 V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking only a diagnostic
 LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['scripted_docking']['lowering_wait_s']

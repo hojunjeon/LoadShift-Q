@@ -78,6 +78,10 @@ def failure_reward(env):return delivery_failure(env).float()/env.step_dt
 def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
 def time_cost(env):return (~env.reach_arrived).float()
 def stall_reward(env):return task.stall(env.horizontal_speed,env.geo_distance)*(~env.reach_arrived)
+def braking(env):
+    """Speed above the cargo-safe braking curve near the goal (task.brake_excess), per second; the weight is -5 (2026-10-13 stable stop).
+    The measured 1.39 m/s at 0.5 m is 0.5 m/s over the 0.89 m/s curve: -2.5/s, more than the -1/s time cost of braking gently."""
+    return task.brake_excess(env.horizontal_speed,env.distance)*(~env.reach_arrived)
 def stop_ready(env):
     """Each step inside the brake radius that meets the supported-stop clauses (dock.stopped_s grows) before the 0.5 s stop qualifies.
     goal-reach-v2 diagnostic 2026-10-12: the stage-3 policy trotted in place in the circle and kept the clauses for 2 steps at most, so the
@@ -119,7 +123,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,100.),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
