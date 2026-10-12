@@ -417,3 +417,17 @@ def test_braking_curve_follows_the_cargo_friction():
     out=task.brake_excess(speed,distance).tolist()
     assert out[0]==pytest.approx(0.,abs=.01) and out[1]==pytest.approx(1.39-math.sqrt(2*.7848*.5),abs=1e-4) and out[2]==0. and out[3]==pytest.approx(.5)
 
+
+def test_formal_missions_record_after_a_fall_trigger():
+    """Training ends at the trigger; a formal mission runs FALL_RECORD_S more so the video gate sees what followed (2026-10-13)."""
+    import types
+    from loadshift_q.isaac import goal_reach as env_task
+    assert task.FALL_RECORD_S==5.
+    env=types.SimpleNamespace(cfg=types.SimpleNamespace(evaluation=False),step_dt=.02,episode_length_buf=torch.tensor([100,100]),fall_time=torch.full((2,),float('nan')))
+    hit=torch.tensor([True,False])
+    assert env_task._recorded_end(env,hit,'fall_time').tolist()==[True,False]
+    env.cfg.evaluation=True
+    assert env_task._recorded_end(env,hit,'fall_time').tolist()==[False,False] and env.fall_time[0]==2.
+    env.episode_length_buf=torch.tensor([349,349]);assert env_task._recorded_end(env,torch.tensor([False,False]),'fall_time').tolist()==[False,False]
+    env.episode_length_buf=torch.tensor([350,350]);assert env_task._recorded_end(env,torch.tensor([False,False]),'fall_time').tolist()==[True,False]
+

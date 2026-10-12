@@ -36,6 +36,9 @@ LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['script
 # Training only, not a gate (2026-10-12, stage 3 814): a world that entered the goal circle ends DWELL_S later unless the supported stop
 # qualified. Without it, 699..814 worlds trotted in the circle until the deadline: those episodes ran 1400..2000 steps (v1: mean 210).
 DWELL_S=3.
+# Formal missions only (user 2026-10-13): after the fall or cargo-loss trigger the episode keeps running and recording this long.
+# 2400 trial 5 ended at the first body contact (1.9 s), so the video could not show whether the robot fell or climbed the box.
+FALL_RECORD_S=5.
 # Training only (2026-10-12, stage 3 1000): the supported stop is judged on the horizontal velocity averaged over STOP_SPEED_TAU. The
 # deterministic policy stood at 0.001 m/s in the formal sweep, but with action std 0.5 no training world ever kept the instantaneous
 # speed under 0.05 m/s for 0.5 s (0 stops in 699..1000). Formal missions keep the instantaneous clause.

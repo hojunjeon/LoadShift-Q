@@ -9,7 +9,7 @@ from loadshift_q import goal_reach as task
 from loadshift_q.geodesic import GeodesicGrid, sample_distances
 from loadshift_q.height_map import sample_heights
 from loadshift_q.mission_speed import goal_velocity
-from loadshift_q.isaac.delivery import DeliveryCfg, DeliveryEnv, goal_relative, cargo_lost, cargo_motion, delivery_failure
+from loadshift_q.isaac.delivery import DeliveryCfg, DeliveryEnv, goal_relative, cargo_lost, cargo_motion, delivery_failure, unsafe_contact
 
 
 def height_scan(env, coarse=False):
@@ -57,6 +57,22 @@ def reached(env):
 def expired(env):
     env._command()
     return task.timeout(env.episode_length_buf*env.step_dt,env.reach_limit,env.reach_arrived)
+
+
+def _recorded_end(env, triggered, name):
+    """Training ends at the trigger. A formal mission ends FALL_RECORD_S after the first trigger, so the clip shows what followed."""
+    if not env.cfg.evaluation:return triggered
+    first=getattr(env,name);now=env.episode_length_buf*env.step_dt
+    first=torch.where(triggered&torch.isnan(first),now,first);setattr(env,name,first)
+    return (now-first)>=task.FALL_RECORD_S
+
+
+def fall_end(env):
+    return _recorded_end(env,unsafe_contact(env),'fall_time')
+
+
+def cargo_end(env):
+    return _recorded_end(env,cargo_lost(env),'cargo_lost_time')
 
 
 def dwelled(env):
@@ -133,6 +149,8 @@ class GoalReachCfg(DeliveryCfg):
         self.terminations.arrived=TerminationTermCfg(func=reached)
         self.terminations.time_out=TerminationTermCfg(func=expired,time_out=True)
         self.terminations.dwell=TerminationTermCfg(func=dwelled)
+        self.terminations.base_contact=TerminationTermCfg(func=fall_end)
+        self.terminations.cargo_lost=TerminationTermCfg(func=cargo_end)
 
 
 class GoalReachEnv(DeliveryEnv):
@@ -142,6 +160,7 @@ class GoalReachEnv(DeliveryEnv):
         self.geodesic_grid=None;self.geo_distance=zeros();self.previous_geo=zeros();self.geo_start=zeros()
         self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
         self.circle_time=torch.full_like(self.distance,float('nan'));self.velocity_avg=zeros(2)
+        self.fall_time=torch.full_like(self.distance,float('nan'));self.cargo_lost_time=self.fall_time.clone()
         self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
         self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12);self.dock_progress=zeros()
@@ -300,6 +319,7 @@ class GoalReachEnv(DeliveryEnv):
         if not hasattr(self,'reach_arrived') or (self.cfg.evaluation and bool((self.episode_length_buf[ids]>0).any())):return
         ids=ids[self.episode_length_buf[ids]==0]
         self.stop_stance_offset[ids]=float('nan');self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan');self.velocity_avg[ids]=0
+        self.fall_time[ids]=float('nan');self.cargo_lost_time[ids]=float('nan')
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
