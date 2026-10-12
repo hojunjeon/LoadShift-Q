@@ -25,7 +25,8 @@ def enqueue(base):
     base.relative_to(DELIVERY)
     report=read_json(base/'evaluation.json') or {}
     count=report.get('completed_updates',0)
-    if report.get('smoke') or report.get('evidence_scope')!='full-sweep' or count<=0 or count%500:return None
+    from loadshift_q.training_gate import SWEEP_INTERVAL
+    if report.get('smoke') or report.get('evidence_scope')!='full-sweep' or count<=0 or count%SWEEP_INTERVAL:return None
     valid,reason=verify_frozen_evidence(base,report)
     if not valid:raise ValueError(reason)
     ready_sha=digest(base/'READY.json')

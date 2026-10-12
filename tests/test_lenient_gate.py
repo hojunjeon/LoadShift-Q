@@ -90,8 +90,8 @@ def corner_report(folder, distances=(5.44, 6.3), short_start=None):
     from loadshift_q.training_gate import FULL_SWEEP, SCHEMA
     folder.mkdir(parents=True, exist_ok=True)
     sha = lambda path:hashlib.sha256(path.read_bytes()).hexdigest()
-    checkpoint = folder/"model_500.pt"
-    torch.save({"infos": {"schema": SCHEMA, "completed_updates": 500, "level": 0}}, checkpoint)
+    checkpoint = folder/"model_400.pt"  # a 200n boundary since 2026-10-12
+    torch.save({"infos": {"schema": SCHEMA, "completed_updates": 400, "level": 0}}, checkpoint)
     trials = []
     for index, distance in enumerate(distances):
         series = mission()
@@ -109,7 +109,7 @@ def corner_report(folder, distances=(5.44, 6.3), short_start=None):
             "docking_verified": "done" in phases, "docking_required": True, "docking_contract": DOCKING_CONTRACT, "success": "done" in phases,
             "recording": {"complete": True}, "video": f"trial-{index}/video.mp4", "video_sha256": sha(trial/"video.mp4"),
             "timeseries": f"trial-{index}/timeseries.json", "timeseries_sha256": sha(trial/"timeseries.json")})
-    report = {"schema": SCHEMA, "evidence_scope": FULL_SWEEP, "gate_scope": FULL_SWEEP, "freeze_sha256": "f"*64, "completed_updates": 500,
+    report = {"schema": SCHEMA, "evidence_scope": FULL_SWEEP, "gate_scope": FULL_SWEEP, "freeze_sha256": "f"*64, "completed_updates": 400,
         "level": 0, "mission_distance": 8., "mission_contract": "corner-5to8-v1", "checkpoint": str(checkpoint), "checkpoint_name": checkpoint.name,
         "checkpoint_sha256": sha(checkpoint), "trials": trials}
     report["evaluation_sha256"] = hashlib.sha256(json.dumps(report, sort_keys=True).encode()).hexdigest()

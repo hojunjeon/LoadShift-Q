@@ -10,7 +10,7 @@ import threading
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'src'))
-from loadshift_q.training_gate import read_json, write_json, digest, stamp, verify_frozen_evidence
+from loadshift_q.training_gate import SWEEP_INTERVAL, read_json, write_json, digest, stamp, verify_frozen_evidence
 from loadshift_q.run_paths import resolve_path
 
 
@@ -86,8 +86,8 @@ def notify(event_path, probe=False, phase='result'):
     elif phase in ('ready', 'session'):
         if (event.get('kind') != 'ready-review' or not isinstance(event.get('ready_sha256'), str) or
                 len(event['ready_sha256']) != 64 or not isinstance(event.get('completed_updates'), int) or
-                event['completed_updates'] <= 0 or event['completed_updates'] % 500):
-            raise ValueError('Not an exact READY 500n event')
+                event['completed_updates'] <= 0 or event['completed_updates'] % SWEEP_INTERVAL):
+            raise ValueError('Not an exact READY boundary event')
         base = resolve_path(event['evidence'])
         base.relative_to(ROOT / 'runs/delivery')
         valid, reason = verify_frozen_evidence(base, read_json(base / 'evaluation.json'))
@@ -131,8 +131,8 @@ def notify(event_path, probe=False, phase='result'):
                 (receipt.get('status') and not str(receipt['status']).startswith(('complete', 'processed')))):
             raise ValueError('No exact completed manager receipt; notification is not a review')
         if key == 'ready_sha256':
-            if event['completed_updates'] <= 0 or event['completed_updates'] % 500:
-                raise ValueError('Not a completed 500n boundary')
+            if event['completed_updates'] <= 0 or event['completed_updates'] % SWEEP_INTERVAL:
+                raise ValueError('Not a completed boundary')
             if digest(resolve_path(event['evidence']) / 'READY.json') != event[key]:
                 raise ValueError('READY changed')
         identity = digest(receipt_path)

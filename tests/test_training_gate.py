@@ -7,7 +7,7 @@ import shutil
 import stat
 import pytest
 from loadshift_q.mission_speed import approach_deadline
-from loadshift_q.training_gate import (SCHEMA,PIPELINE,CURRENT_STAGE,FULL_SWEEP,Schedule,EvidenceJob,EvidenceQueue,next_boundary,combined_gate,digest,
+from loadshift_q.training_gate import (BOUNDARY_INTERVAL as B,SCHEMA,PIPELINE,CURRENT_STAGE,FULL_SWEEP,Schedule,EvidenceJob,EvidenceQueue,next_boundary,combined_gate,digest,
     scenario_seed,promotion_gate,needs_correction,exam_schedule,mission_schedule,gate_scope,evidence_seeds,convert_legacy_flat,training_signal,
     recovery_metadata,stage_counter,write_control,read_json,write_json,write_ready,verify_ready,verify_frozen_evidence,scan_evidence,drain_evidence,
     retry_delay,descends,stage_handoff,stage_entry,effective_status,human_stop,unfinished,crash_recovery,stamp_user_stop,same_stage_descendants,
@@ -16,7 +16,8 @@ from loadshift_q.training_gate import (SCHEMA,PIPELINE,CURRENT_STAGE,FULL_SWEEP,
 from loadshift_q.docking import DockingState,BRAKE_RADIUS
 
 def test_boundaries_are_absolute():
-    assert [next_boundary(i) for i in (0,49,499,500,501,999,1000)]==[500,500,500,1000,1000,1000,1500]
+    assert B==200  # user 2026-10-12: 500n -> 200n
+    assert [next_boundary(i) for i in (0,49,B-1,B,B+1,2*B-1,2*B)]==[B,B,B,2*B,2*B,2*B,3*B]
     with pytest.raises(ValueError):next_boundary(-1)
     assert scenario_seed(42,7,"train")==scenario_seed(42,7,"train")
     assert len({scenario_seed(42,i,s) for i in range(100) for s in ("train","evaluation")})==200
@@ -37,7 +38,7 @@ def test_failures_request_repair_without_stopping_and_recovery_has_no_retry_limi
     infos=dict(schema=SCHEMA,completed_updates=320,level=0,recovery_attempts=27,
         cargo_mass=8.,mission_distance=2.,next_episode=16,master_seed=42)
     recovered=recovery_metadata(state,infos)
-    assert recovered["start_completed"]==320 and next_boundary(recovered["start_completed"])==500
+    assert recovered["start_completed"]==320 and next_boundary(recovered["start_completed"])==B*(320//B+1)
     assert recovered["recovery_attempts"]==28 and recovered["episode_start"]==16 and recovered["seed"]==42
     with pytest.raises(ValueError):recovery_metadata({**state,"completed_updates":500},infos)
     with pytest.raises(ValueError):recovery_metadata({**state,"user_stopped":True},infos)
@@ -113,7 +114,7 @@ def test_only_a_500_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_pa
     assert [(r,level+1) for r,level in exam_schedule(4)]==[(0,i) for i in range(1,6)]+[(1,i) for i in range(1,6)]
     assert check()
     for count in (499,9999,10001):report["completed_updates"]=count;assert not check()
-    for count in (500,5000,10500):report["completed_updates"]=count;assert check()
+    for count in (B,25*B,51*B):report["completed_updates"]=count;assert check()
     report["completed_updates"]=20000;assert check()  # every later sweep boundary stays eligible
     report["completed_updates"]=10000
     # A perfect 500n current-stage report with a passing review still cannot certify promotion.
@@ -139,15 +140,15 @@ def test_only_a_500_full_sweep_of_one_frozen_policy_can_certify_promotion(tmp_pa
     trials[-1]["hold_s"]=1.02;trials[-1]["seed"]=trials[0]["seed"];assert not check()
 
 
-def test_evidence_boundaries_never_end_training_and_sweep_every_500():
+def test_evidence_boundaries_never_end_training_and_sweep_every_boundary():
     schedule=Schedule()
     due={n:schedule.scopes(n) for n in range(0,30001)}
-    assert due[0]==() and due[499]==() and due[500]==(FULL_SWEEP,) and due[10500]==(FULL_SWEEP,)
+    assert due[0]==() and due[B-1]==() and due[B]==(FULL_SWEEP,) and due[10000+B]==(FULL_SWEEP,)
     assert due[10000]==due[20000]==due[30000]==(FULL_SWEEP,)
-    assert [n for n,scopes in due.items() if scopes]==list(range(500,30001,500))
-    assert [n for n,scopes in due.items() if FULL_SWEEP in scopes]==list(range(500,30001,500))
-    assert [schedule.next(n) for n in (0,499,500,10000)]==[500,500,1000,10500]
-    assert [schedule.next(n,FULL_SWEEP) for n in (0,9999,10000)]==[500,10000,10500]
+    assert [n for n,scopes in due.items() if scopes]==list(range(B,30001,B))
+    assert [n for n,scopes in due.items() if FULL_SWEEP in scopes]==list(range(B,30001,B))
+    assert [schedule.next(n) for n in (0,B-1,B,10000)]==[B,B,2*B,10000+B]
+    assert [schedule.next(n,FULL_SWEEP) for n in (0,9999,10000)]==[B,10000,10000+B]
     assert Schedule(2,4,smoke=True).scopes(4)==(CURRENT_STAGE,FULL_SWEEP)
     for interval,sweep in ((0,500),(500,750),(1000,500)):
         with pytest.raises(ValueError):Schedule(interval,sweep)
@@ -160,7 +161,7 @@ def test_500_evidence_is_all_stage_twice_with_fresh_seeds():
     with pytest.raises(ValueError):mission_schedule("elsewhere",1)
     schedule=Schedule()
     assert gate_scope(schedule,CURRENT_STAGE,500)=="diagnostic" and gate_scope(schedule,FULL_SWEEP,10000)==FULL_SWEEP
-    assert gate_scope(schedule,FULL_SWEEP,500)==FULL_SWEEP and gate_scope(schedule,CURRENT_STAGE,501)=="diagnostic"
+    assert gate_scope(schedule,FULL_SWEEP,B)==FULL_SWEEP and gate_scope(schedule,CURRENT_STAGE,B+1)=="diagnostic"
     assert gate_scope(schedule,FULL_SWEEP,10000,frozen=False)=="diagnostic"
     assert gate_scope(Schedule(2,4,smoke=True),FULL_SWEEP,4)=="smoke-diagnostic"
     assert gate_scope(schedule,CURRENT_STAGE,500,baseline=True)=="baseline-gait"

@@ -23,7 +23,8 @@ ACTOR_INPUTS = 300
 LEGACY_ACTOR_INPUTS = 49
 PIPELINE = "continuous-stage-v1"
 STAGE_COUNT = 9
-BOUNDARY_INTERVAL = 500
+# Stage-local update count of each frozen full sweep. User 2026-10-12: 500n -> 200n (from goal-reach stage 3, 1161).
+BOUNDARY_INTERVAL = 200
 SWEEP_INTERVAL = BOUNDARY_INTERVAL
 CURRENT_STAGE = "current-stage"
 FULL_SWEEP = "full-sweep"

@@ -125,7 +125,7 @@ def lenient_gate(report, review, base, strict, tolerance=TOLERANCE):
     if report.get("schema") not in SCHEMAS or report.get("baseline") or report.get("smoke") or report.get("manual_promotion_exam"):problems.append("not a production sweep")  # legacy-schema sweeps stay reviewable
     if report.get("evidence_scope") != FULL_SWEEP or report.get("gate_scope") != FULL_SWEEP or not report.get("freeze_sha256"):problems.append("not a 500n full sweep")
     count, level = report.get("completed_updates"), report.get("level")
-    if not isinstance(count, int) or isinstance(count, bool) or count <= 0 or count % SWEEP_INTERVAL:problems.append("count is not a 500 boundary")
+    if not isinstance(count, int) or isinstance(count, bool) or count <= 0 or count % SWEEP_INTERVAL:problems.append(f"count is not a {SWEEP_INTERVAL} boundary")
     if not isinstance(level, int) or isinstance(level, bool) or level < 0:
         problems.append("invalid level"); level = -1
     trials = report.get("trials") or []

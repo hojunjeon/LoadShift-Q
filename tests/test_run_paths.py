@@ -81,17 +81,17 @@ def test_trainer_freezes_checkpoint_inside_shared_boundary(tmp_path,monkeypatch)
     trainer.folder=owner;trainer.args=SimpleNamespace(level=0,session_id=root.name,recovery_attempts=0,seed=7,cargo_mass=8.,distance=2.)
     trainer.schedule=Schedule();trainer.source_hash="source"
     trainer.infos=lambda n:dict(completed_updates=n,level=0)
-    trainer.save_checkpoint=lambda path,infos:torch.save(dict(iter=500,infos=infos),path)
+    trainer.save_checkpoint=lambda path,infos:torch.save(dict(iter=400,infos=infos),path)
     trainer.episode=lambda:5;trainer.snapshot_window=lambda n:{}
     trainer.set_durable=lambda *args:None;trainer.publish_state=lambda:None
     monkeypatch.setattr(workflow,"provenance",lambda:dict(profile_sha256="P",asset_sha256="A",code={}))
     monkeypatch.setattr(workflow,"provenance_drift",lambda:{})
-    path,freeze=trainer.freeze(500)
-    assert path==root/"stage_1/model_500/model_500.pt"
+    path,freeze=trainer.freeze(400)  # a 200n boundary since 2026-10-12
+    assert path==root/"stage_1/model_400/model_400.pt"
     assert freeze==path.parent/"freeze.json"
     record=read_json(freeze)
     assert record["run"]==str(owner) and record["checkpoint_path"]==str(path)
     assert record["scopes_due"]==[FULL_SWEEP]
     assert run_paths.checkpoint_file(freeze,record)==path
     assert pending_evidence([owner],0)[0][2]==path
-    assert not (owner/"model_500.pt").exists()
+    assert not (owner/"model_400.pt").exists()
