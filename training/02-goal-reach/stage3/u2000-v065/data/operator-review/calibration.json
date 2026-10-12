@@ -1,0 +1,343 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "goal-reach-v3",
+  "evaluation_sha256": "624fe8a1d4f9eea5b58a9c7800705c5a3e2cb0780ecd74a1bc12353b6fd351b7",
+  "checkpoint_sha256": "b181079150d2e6e4dd535e9941545cb8fc2e95b1b30b81f1b1a4ecde69ff5f22",
+  "completed_updates": 2000,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "Claude (claude-opus-5-5) sole manager, desktop Code session",
+  "visual_method": "frame sheets with the 50 Hz timeseries; contract goal-reach-v3",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "1단계, 화물 22.2 kg. 원 근처에서 제동해 중심 0.15 m(노란 원 안)에서 발 4개로 끝까지 섰다. 넘어짐 없음, 화물 보존.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "정지 위치 0.15 m가 정지 구간 0.12 m 밖이라 지지 정지가 확정되지 않았다."
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "fail",
+      "observation": "2단계, 화물 24.3 kg. 원 근처에서 제동해 중심 0.26 m(노란 원 밖)에서 발 4개로 끝까지 섰다. 넘어짐 없음, 화물 보존.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "정지 위치 0.26 m가 정지 구간 0.12 m 밖이라 지지 정지가 확정되지 않았다."
+    },
+    {
+      "trial": 2,
+      "stage": 3,
+      "round": 0,
+      "video": "pass",
+      "observation": "3단계, 화물 13.4 kg. 4.56초에 중심 0.07 m에서 지지 정지했다. 하드코딩 하강은 몸이 0.20 m 밀리고 기울기 42도까지 기울어 진단상 실패했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 3,
+      "stage": 1,
+      "round": 1,
+      "video": "fail",
+      "observation": "1단계, 화물 5.4 kg. 원 근처에서 제동해 중심 0.22 m(노란 원 안)에서 발 4개로 끝까지 섰다. 넘어짐 없음, 화물 보존.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "정지 위치 0.22 m가 정지 구간 0.12 m 밖이라 지지 정지가 확정되지 않았다."
+    },
+    {
+      "trial": 4,
+      "stage": 2,
+      "round": 1,
+      "video": "fail",
+      "observation": "2단계, 화물 10.7 kg. 원 근처에서 제동해 중심 0.25 m(노란 원 안)에서 발 4개로 끝까지 섰다. 넘어짐 없음, 화물 보존.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "정지 위치 0.25 m가 정지 구간 0.12 m 밖이라 지지 정지가 확정되지 않았다."
+    },
+    {
+      "trial": 5,
+      "stage": 3,
+      "round": 1,
+      "video": "pass",
+      "observation": "3단계, 화물 8.3 kg. 6.02초에 중심 0.05 m에서 지지 정지했다. 하드코딩 하강은 진단상 실패했다.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_500",
+      "completed_updates": 500,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1200",
+      "completed_updates": 1200,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1400",
+      "completed_updates": 1400,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        true
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1600",
+      "completed_updates": 1600,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        true
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1800",
+      "completed_updates": 1800,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2000",
+      "completed_updates": 2000,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        false,
+        false,
+        true
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [
+    "model_500"
+  ],
+  "needs_visual": [],
+  "training_health": {
+    "change_update": 1336,
+    "success_before": 0.17836363799870014,
+    "success_after": 0.2882645965643948,
+    "updates_before": 249,
+    "updates_after": 248,
+    "docking_reward_after": null,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": false,
+    "problems": [
+      "training success 0.475 < 0.85",
+      "formal 2/6 < 5"
+    ],
+    "training": {
+      "3": {
+        "episodes": 147890,
+        "success": 70271,
+        "safety": 4211,
+        "success_rate": 0.4751572114409358,
+        "safety_rate": 0.02847386571100142
+      }
+    },
+    "layouts": [
+      "goal-reach-701-v1"
+    ],
+    "docking_safety_events": [
+      2,
+      5
+    ],
+    "formal": {
+      "passed": 2,
+      "total": 6,
+      "needed": 5,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}
