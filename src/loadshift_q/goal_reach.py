@@ -9,15 +9,17 @@ TASK = 'goal-reach-v1'
 # Success contract. v2 (2026-10-12 15:00): supported stop, then the scripted belly hold was gating. v3 (user 2026-10-12 22:00): the model
 # overcomes the terrain and stops at the destination; the belly lowering and hold are a hardcoded script, recorded as a diagnostic.
 # The task id stays, so saved runs continue; v1 and v2 evidence keep their own rules.
-CONTRACT = 'goal-reach-v3'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+# v4 (same day, user: "the model stops at the destination"): the model's stop zone is the 0.25 m destination circle; 0.12 m was a docking value.
+CONTRACT = 'goal-reach-v4'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
 INPUTS, PRIVILEGED = 701, 17
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
 RADIUS=CRITERIA['gating']['goal_radius_m']
+STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the destination circle
 ARRIVAL_SPEED=CRITERIA['gating']['horizontal_speed_mps_below']
 V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking only a diagnostic
 LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['scripted_docking']['lowering_wait_s']

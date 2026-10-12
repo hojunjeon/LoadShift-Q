@@ -33,7 +33,7 @@ CRITERIA_PATH = Path(__file__).with_name("criteria.json")
 # Every supported-stop clause that can be measured. criteria.json decides which ones gate the stop; the rest are diagnostics.
 # Each clause takes one sample view (floats or tensors) with tilt and the foot metrics merged in.
 STOP_CLAUSES = {
-    "distance_in_brake_radius": lambda s: s["distance"] < STOP_RADIUS,
+    "distance_in_brake_radius": lambda s: s["distance"] < s.get("stop_radius", STOP_RADIUS),  # goal-reach-v4 passes the 0.25 m circle
     "horizontal_speed": lambda s: s["speed"] < .05,
     "tilt": lambda s: s["tilt"] <= TILT_DEG,
     "three_feet_contact": lambda s: s["feet_supported"] >= 3,
@@ -196,7 +196,7 @@ class BatchedDockingState:
         import torch
         stable=(s['speed']<.05)&(s['tilt']<=TILT_DEG)
         approach=self.phase<2
-        phase=torch.where(approach,torch.where(s['distance']<STOP_RADIUS,1,0),self.phase)
+        phase=torch.where(approach,torch.where(s['distance']<s.get('stop_radius',STOP_RADIUS),1,0),self.phase)
         stopped=torch.where(approach&(phase==1)&stop_trigger(s),self.stopped_s+dt,0.)
         qualified=torch.where(approach&(stopped>=.5),stopped,self.qualified_stop_s)
         phase=torch.where(approach&(stopped>=.5),2,phase)

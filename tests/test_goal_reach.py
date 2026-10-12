@@ -226,7 +226,7 @@ def test_gate_filters_new_contract_terrain_and_layout(monkeypatch,tmp_path):
     report=dict(schema=task.SCHEMA,level=0,completed_updates=500,trials=[{'fall':False,'cargo_loss':False}]*2)
     calibration={'trials':[dict(case='agree_pass',stage=1)]*2}
     assert rule.evaluate(report,calibration,tmp_path/'sweep',contracts={'wrong'},terrains={'wrong'},layouts={'wrong'})['passed']
-    assert captured==[({task.CONTRACT,'goal-reach-v2'},{task.TERRAIN},{task.LAYOUT})]  # v2 and v3 training rows mean the same
+    assert captured==[({task.CONTRACT},{task.TERRAIN},{task.LAYOUT})]  # v4 rows only (v2/v3 training stopped inside 0.12 m)
     (tmp_path/'training-window-500.json').write_text(json.dumps({'episodes':[]}))
 
 
@@ -351,7 +351,8 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v3' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3')
+    assert task.CONTRACT=='goal-reach-v4' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4')
+    assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
     stop={**base,'arrived':True,'time_s':10.,'speed':.02}
@@ -391,4 +392,20 @@ def test_dwell_window_and_stance_guide_the_training_stop():
 def test_training_stop_speed_average_constant():
     """The training stop uses a 0.2 s velocity average; the formal missions keep the instantaneous clause (2026-10-12, stage 3 1000)."""
     assert task.STOP_SPEED_TAU==.2 and task.DWELL_S==3.
+
+
+def test_v4_stop_zone_is_the_destination_circle_and_legacy_keeps_its_zone():
+    """User 2026-10-12: the model stops at the destination (0.25 m circle); the legacy 0.12 m clause applies without a stop radius."""
+    from loadshift_q import docking
+    view=dict(distance=.2,speed=.01,tilt=2.,feet_supported=4)
+    assert not docking.STOP_CLAUSES['distance_in_brake_radius'](view)
+    assert docking.STOP_CLAUSES['distance_in_brake_radius']({**view,'stop_radius':task.STOP_RADIUS})
+    state=docking.BatchedDockingState(2,'cpu')
+    sample=dict(distance=torch.tensor([.2,.3]),speed=torch.tensor([.01,.01]),tilt=torch.tensor([2.,2.]),feet_supported=torch.tensor([4,4]),
+                stop_radius=task.STOP_RADIUS,belly_force_n=torch.zeros(2),recent_point=torch.full((2,3),float('nan')),goal=torch.zeros(2,3),
+                min_hfe_abs=torch.zeros(2),min_kfe_abs=torch.zeros(2),recent=torch.zeros(2,dtype=torch.bool),point=torch.zeros(2,3),
+                cargo_lost=torch.zeros(2,dtype=torch.bool),body_contact=torch.zeros(2,dtype=torch.bool),linear_speed=torch.tensor([.01,.01]),
+                angular_speed=torch.zeros(2),previous_linear_speed=torch.zeros(2))
+    state.update(sample,.02,torch.ones(2,dtype=torch.bool))
+    assert state.phase.tolist()==[1,0]  # 0.2 m is inside the circle (brake), 0.3 m is not
 

@@ -195,7 +195,8 @@ class GoalReachEnv(DeliveryEnv):
         active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
         velocity=data.root_lin_vel_w.torch[:,:2]
         self.velocity_avg=torch.where(active[:,None],self.velocity_avg+(velocity-self.velocity_avg)*(self.step_dt/task.STOP_SPEED_TAU),self.velocity_avg)
-        judged=self.dock_sample if self.cfg.evaluation else {**self.dock_sample,'speed':torch.linalg.vector_norm(self.velocity_avg,dim=-1)}
+        judged={**self.dock_sample,'stop_radius':task.STOP_RADIUS}  # v4: the destination circle, not the 0.12 m docking zone
+        if not self.cfg.evaluation:judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)
         self.dock.update(judged,self.step_dt,active)
         fresh=(self.dock.phase>=2)&~self.reach_arrived&(self.episode_length_buf>0)&(now<=self.reach_limit)
         self.reach_arrived|=fresh;self.reach_time[fresh]=now[fresh];self._reach_tick[fresh]=self.episode_length_buf[fresh]
