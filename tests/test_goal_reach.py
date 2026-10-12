@@ -127,10 +127,12 @@ def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
     assert task.stall(torch.tensor([0.,.1,0.]),torch.tensor([1.,1.,.5])).tolist()==[1.,0.,0.]
     assert task.arrival(torch.tensor([.25,.25,.26]),torch.tensor([.04,.05,.01]),torch.tensor([2.,2.,2.]),torch.tensor([3.,3.,3.])).tolist()==[True,False,False]
     assert task.timeout(torch.tensor([3.,3.]),torch.tensor([3.,3.]),torch.tensor([False,True])).tolist()==[True,False]
-    start=torch.ones(3,12);default=torch.ones(3,12)*.5
-    target=task.docking_targets(start,default,[4,5],torch.tensor([0.,.75,3.5]))
-    # smoothstep over LOWER_S (3 s): a quarter of the time moves 15.6 % of the way, so the body settles instead of dropping (2026-10-12)
-    assert torch.equal(target[0],start[0]) and target[1,4]==pytest.approx(1.+.8*.15625) and target[2,4]==pytest.approx(1.8) and target[2,0]==.5
+    assert task.smoothstep(torch.tensor([0.,.25,1.5])).tolist()==pytest.approx([0.,.15625,1.])
+    # foot-fixed IK step (2026-10-12): with an identity Jacobian the joints move by feedforward + gain * error, clamped per step
+    eye=torch.eye(3).expand(2,4,3,3)
+    dq=task.ik_step(eye,torch.tensor([.1,0.,0.]).expand(2,4,3),torch.tensor([0.,.01,0.]).expand(2,4,3),damping=0.)
+    assert dq[0,0].tolist()==pytest.approx([.1*task.IK_GAIN,.01,0.],abs=1e-6)
+    assert task.ik_step(eye,torch.ones(2,4,3),torch.zeros(2,4,3),gain=1.,damping=0.).max()==pytest.approx(task.IK_MAX_STEP)
 
 
 def test_shared_rsl_storage_and_actual_ppo_critic_warmup(monkeypatch):
@@ -160,7 +162,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
-    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,placement=2.,failure=-100.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
@@ -363,4 +365,20 @@ def test_dwell_window_and_stance_guide_the_training_stop():
                               dock=types.SimpleNamespace(phase=torch.tensor([1,1,0,1])),reach_arrived=torch.tensor([False,False,False,True]))
     trot,stand,outside,done=env_task.stance(env).tolist()
     assert trot==pytest.approx(.5*math.exp(-1.69),rel=1e-4) and stand==pytest.approx(math.exp(-.04),rel=1e-4) and outside==0. and done==0.
+
+
+def test_training_stop_speed_average_constant():
+    """The training stop uses a 0.2 s velocity average; the formal missions keep the instantaneous clause (2026-10-12, stage 3 1000)."""
+    assert task.STOP_SPEED_TAU==.2 and task.DWELL_S==3.
+
+
+def test_placement_rewards_the_nominal_stance_in_the_brake_radius():
+    """Feet on the nominal stance earn 1, a 0.1 m mean offset exp(-1); outside the brake radius or after the stop nothing (2026-10-12)."""
+    import types
+    from loadshift_q.isaac import goal_reach as env_task
+    nominal=torch.tensor([[.4,.25],[-.4,.25],[.4,-.25],[-.4,-.25]])
+    feet=torch.cat((nominal.expand(3,4,2),torch.full((3,4,1),-.5)),-1).clone();feet[1,:,0]+=.1
+    env=types.SimpleNamespace(_feet_in_body=lambda:(feet,None),nominal_feet_xy=nominal,dock=types.SimpleNamespace(phase=torch.tensor([1,1,0])),
+                              reach_arrived=torch.tensor([False,False,False]))
+    assert env_task.placement(env).tolist()==pytest.approx([1.,math.exp(-1.),0.],rel=1e-5)
 

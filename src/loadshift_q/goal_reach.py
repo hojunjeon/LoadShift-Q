@@ -21,6 +21,10 @@ LOWER_S=CRITERIA['gating']['scripted_lowering_s'];LOWER_WAIT_S=CRITERIA['gating'
 # Training only, not a gate (2026-10-12, stage 3 814): a world that entered the goal circle ends DWELL_S later unless the supported stop
 # qualified. Without it, 699..814 worlds trotted in the circle until the deadline: those episodes ran 1400..2000 steps (v1: mean 210).
 DWELL_S=3.
+# Training only (2026-10-12, stage 3 1000): the supported stop is judged on the horizontal velocity averaged over STOP_SPEED_TAU. The
+# deterministic policy stood at 0.001 m/s in the formal sweep, but with action std 0.5 no training world ever kept the instantaneous
+# speed under 0.05 m/s for 0.5 s (0 stops in 699..1000). Formal missions keep the instantaneous clause.
+STOP_SPEED_TAU=.2
 TIME_MARGIN=CRITERIA['gating']['time_margin_s']
 METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'arrival_time_s',
            'steps_per_foot_per_s', 'one_or_no_contact_share', 'median_swing_apex_m')
@@ -101,11 +105,26 @@ def critic_warmup(algorithm, completed, new_stage=True):
     return warm
 
 
-def docking_targets(start, default, fold_ids, elapsed):
-    """Fold from the stopped pose to the belly-down pose over LOWER_S with a smoothstep, so the body settles instead of dropping (2026-10-12; was linear over 1.5 s)."""
-    target = default.clone();target[:, fold_ids] *= 3.6
-    u = (elapsed/LOWER_S).clamp(0., 1.)[:, None]
-    return start+(target-start)*(u*u*(3.-2.*u))
+# Scripted lowering (2026-10-12): foot-fixed differential IK. Two joint-space folds failed in the GPU diagnostics: interpolating all
+# joints to 3.6 x default (dock-fix-check) and folding HFE/KFE by a fixed delta (dock-fix2-check). On a slope each leg starts from other
+# angles, so equal joint motion lowers the hips unequally: the body rolled about 23 deg, slid 0.13-0.16 m and the feet slipped.
+IK_GAIN=.1        # share of the remaining foot error corrected per 20 ms step (about 0.2 s); it also integrates away the PD sag
+IK_DAMPING=.01    # damped least squares near a stretched or folded leg
+IK_MAX_STEP=.05   # rad per joint per step
+
+
+def smoothstep(u):
+    u = u.clamp(0., 1.)
+    return u*u*(3.-2.*u)
+
+
+def ik_step(jacobian, error, feedforward, gain=IK_GAIN, damping=IK_DAMPING, max_step=IK_MAX_STEP):
+    """Joint changes (..., 3) of one leg step: damped least squares of J dq = feedforward + gain * error, all in the body frame."""
+    rhs = (feedforward+gain*error).unsqueeze(-1)
+    jt = jacobian.transpose(-1, -2)
+    eye = torch.eye(jacobian.shape[-2], dtype=jacobian.dtype, device=jacobian.device)
+    dq = (jt@torch.linalg.solve(jacobian@jt+damping**2*eye, rhs)).squeeze(-1)
+    return dq.clamp(-max_step, max_step)
 
 
 def task_of(infos):

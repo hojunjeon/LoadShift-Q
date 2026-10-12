@@ -1058,7 +1058,7 @@ def hud_lines(checkpoint,level,seed,t,state):
         return [f"{Path(checkpoint).name} | Stage {level+1} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
             f"Remaining {state['remaining_time_s']:.2f}s | geodesic {state['geodesic_distance_m']:.2f}m | alpha {state['alpha']:.3f}",
             f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ {state['cargo_relative']}",
-            f"Arrival {state.get('arrival_time_s')} | docking: diagnostics only"]
+            f"Arrival {state.get('arrival_time_s')} | {state.get('dock_phase','approach')} | belly hold {'verified' if state.get('docking_verified') else 'not yet'}"]
     return [f"{Path(checkpoint).name} | Stage {level+1} | {state.get('dock_phase','gait')} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
         "GREEN = commanded velocity   BLUE = actual velocity   YELLOW = destination",
         f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state),
@@ -1258,7 +1258,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","scripted docking and gait: diagnostics only"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop, scripted belly lowering and 1 s hold (goal-reach-v2)","gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,

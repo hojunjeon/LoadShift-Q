@@ -88,6 +88,13 @@ def stance(env):
     place (2 feet, 0.13 m/s) earns about 0.09, a stance (4 feet, 0.02 m/s) about 0.96 (2026-10-12, stage 3 814: stop_ready alone stayed at
     0 arrivals in 115 updates with action std 0.5)."""
     return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
+def placement(env):
+    """Feet near the nominal stance (body-frame xy of the default pose) inside the brake radius before the stop qualifies: exp(-(d/0.1 m)^2)
+    of the mean foot offset d. 2026-10-12 dock-ik-check: the policy stopped mid-stride (a front foot 0.02 m ahead of the base, a foot
+    0.5 m to the side); the foot-fixed lowering held for 7 cm, then the stance gave way. The scripted lowering needs a regular stance."""
+    feet,_=env._feet_in_body()
+    offset=torch.linalg.vector_norm(feet[:,:,:2]-env.nominal_feet_xy,dim=-1).mean(-1)
+    return torch.exp(-(offset/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
 
 
 def feet_air_time(env, threshold=.5):
@@ -119,7 +126,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,100.),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('placement',placement,2.),('failure',failure_reward,-100.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
@@ -137,10 +144,19 @@ class GoalReachEnv(DeliveryEnv):
         zeros=lambda *s:torch.zeros(self.num_envs,*s,device=self.device)
         self.geodesic_grid=None;self.geo_distance=zeros();self.previous_geo=zeros();self.geo_start=zeros()
         self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
-        self.circle_time=torch.full_like(self.distance,float('nan'))
+        self.circle_time=torch.full_like(self.distance,float('nan'));self.velocity_avg=zeros(2)
         self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
-        self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12)
+        self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12);self.dock_progress=zeros()
+        # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
+        self.dock_q=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
+        names=self.scene['robot'].joint_names;feet=self.scene['robot'].find_bodies('.*FOOT')
+        self.leg_joint_ids=torch.tensor([[names.index(f"{n.split('_')[0]}_{j}") for j in ('HAA','HFE','KFE')] for n in feet[1]],device=self.device)
+        self.leg_foot_ids=torch.tensor(feet[0],device=self.device)
+        # Nominal stance: the spawned default pose, mirrored to one value per axis and signed by the leg name (LF, LH, RF, RH).
+        signs=torch.tensor([[1. if n[1]=='F' else -1.,1. if n[0]=='L' else -1.] for n in feet[1]],device=self.device)
+        self.nominal_feet_xy=self._feet_in_body()[0][:,:,:2].abs().mean((0,1)).expand(4,2)*signs
+        print({'nominal_feet_xy':[[round(v,3) for v in r] for r in self.nominal_feet_xy.tolist()],'feet':list(feet[1])},flush=True)
         self.path_length=zeros();self.last_xy=zeros(2);self.contact_steps=zeros(4);self.low_contact_steps=zeros();self.metric_steps=zeros()
         # shortcut: 512 completed swings per foot; enlarge if swing_metric_overflow is reported.
         self.last_contacts=zeros(4).bool();self.swing_apex=zeros(4);self.swing_count=zeros(4).long();self.swing_peaks=zeros(4,512)
@@ -183,13 +199,52 @@ class GoalReachEnv(DeliveryEnv):
         # scripted belly lowering and the 1 s hold with legal belly contact. Before, the arrival was a 0.3 m/s pass and the phase was overwritten.
         self.dock_sample=self._measure_dock()
         active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
-        self.dock.update(self.dock_sample,self.step_dt,active)
+        velocity=data.root_lin_vel_w.torch[:,:2]
+        self.velocity_avg=torch.where(active[:,None],self.velocity_avg+(velocity-self.velocity_avg)*(self.step_dt/task.STOP_SPEED_TAU),self.velocity_avg)
+        judged=self.dock_sample if self.cfg.evaluation else {**self.dock_sample,'speed':torch.linalg.vector_norm(self.velocity_avg,dim=-1)}
+        self.dock.update(judged,self.step_dt,active)
         fresh=(self.dock.phase>=2)&~self.reach_arrived&(self.episode_length_buf>0)&(now<=self.reach_limit)
         self.reach_arrived|=fresh;self.reach_time[fresh]=now[fresh];self._reach_tick[fresh]=self.episode_length_buf[fresh]
         self.arrival_steps=torch.where(self.reach_arrived,torch.full_like(self.arrival_steps,50),torch.zeros_like(self.arrival_steps))
         self.approach.time_s=self.reach_time.clone()
-        self.dock_start[fresh]=data.joint_pos.torch[fresh]
+        # The lowering starts from the targets the policy commanded, not the measured angles: their difference is the PD offset that
+        # carries the body. Starting from the measured angles dropped it, and the body sagged at 0.4-0.6 m/s (stage-3 1000, trials 0/3/5).
+        term=self.action_manager.get_term('joint_pos');start=data.joint_pos.torch.clone();start[:,term._joint_ids]=term.processed_actions
+        self.dock_start[fresh]=start[fresh];self.dock_progress[fresh]=0.;self.dock_q[fresh]=start[fresh]
+        if bool(fresh.any()):
+            from loadshift_q.docking import BELLY_CLEARANCE_TARGET
+            feet_b,up_b=self._feet_in_body()
+            self.dock_feet_b[fresh]=feet_b[fresh];self.dock_up_b[fresh]=up_b[fresh]
+            self.dock_drop[fresh]=(self.dock_sample['belly_clearance_m']-BELLY_CLEARANCE_TARGET).clamp_min(0.)[fresh]
         self._update_metrics()
+
+    def _feet_in_body(self):
+        """Foot positions relative to the base in the base frame (N,4,3) and world up in the base frame (N,3)."""
+        data=self.scene['robot'].data;rot=math_utils.matrix_from_quat(data.root_link_quat_w.torch).transpose(-1,-2)
+        rel=data.body_link_pos_w.torch[:,self.leg_foot_ids]-data.root_link_pos_w.torch[:,None]
+        return (rot[:,None]@rel.unsqueeze(-1)).squeeze(-1),rot[:,:,2]
+
+    def _lowering_action(self):
+        """Foot-fixed lowering: the feet keep their body-frame positions from the stop shifted by world up x descent, so the body goes
+        straight down with the stop attitude until the belly clearance target (docking.BELLY_CLEARANCE_TARGET), then holds."""
+        from loadshift_q.docking import BELLY_CLEARANCE_TARGET
+        data=self.scene['robot'].data;term=self.action_manager.get_term('joint_pos')
+        before=task.smoothstep(self.dock_progress)
+        lowering=self.reach_arrived&(self.dock_sample['belly_clearance_m']>BELLY_CLEARANCE_TARGET)
+        self.dock_progress=torch.where(lowering,(self.dock_progress+self.step_dt/task.LOWER_S).clamp(max=1.),self.dock_progress)
+        after=task.smoothstep(self.dock_progress)
+        lift=self.dock_up_b[:,None]*self.dock_drop[:,None,None]
+        desired=self.dock_feet_b+lift*after[:,None,None];feedforward=lift*(after-before)[:,None,None]
+        actual,_=self._feet_in_body()
+        rot=math_utils.matrix_from_quat(data.root_link_quat_w.torch).transpose(-1,-2)
+        jac=data.body_link_jacobian_w.torch[:,self.leg_foot_ids,0:3,:]
+        cols=6+self.leg_joint_ids
+        legs=torch.stack([jac[:,i][:,:,cols[i]] for i in range(4)],1)
+        dq=task.ik_step(rot[:,None]@legs,desired-actual,feedforward)
+        moved=self.dock_q.clone()
+        for i in range(4):moved[:,self.leg_joint_ids[i]]+=dq[:,i]
+        self.dock_q=torch.where(self.reach_arrived[:,None],moved,self.dock_q)
+        return (self.dock_q[:,term._joint_ids]-data.default_joint_pos.torch[:,term._joint_ids])/term.cfg.scale
 
     def _update_metrics(self):
         data=self.scene['robot'].data;active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
@@ -237,7 +292,7 @@ class GoalReachEnv(DeliveryEnv):
         super()._reset_idx(ids)
         if not hasattr(self,'reach_arrived') or (self.cfg.evaluation and bool((self.episode_length_buf[ids]>0).any())):return
         ids=ids[self.episode_length_buf[ids]==0]
-        self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan')
+        self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan');self.velocity_avg[ids]=0
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
@@ -249,10 +304,7 @@ class GoalReachEnv(DeliveryEnv):
         self._telemetry_policy_command=self.command_manager.get_term('base_velocity').vel_command_b.clone()
         self._telemetry_previous_distance=self.distance.clone();self._telemetry_previous_phase=self.dock.phase.clone();self._telemetry_command_valid.fill_(True)
         if self.cfg.evaluation and bool(self.reach_arrived.any()):
-            term=self.action_manager.get_term('joint_pos');data=self.scene['robot'].data
-            target=task.docking_targets(self.dock_start,data.default_joint_pos.torch,self.fold_ids,self.episode_length_buf*self.step_dt-self.reach_time)
-            scripted=(target[:,term._joint_ids]-data.default_joint_pos.torch[:,term._joint_ids])/term.cfg.scale
-            action=torch.where(self.reach_arrived[:,None],scripted,action)
+            action=torch.where(self.reach_arrived[:,None],self._lowering_action(),action)
         elif not self.cfg.evaluation:
             ids=((self.episode_length_buf*self.step_dt>=self.next_impulse)&~self.rough_waiting).nonzero().flatten()
             if len(ids):

@@ -16,6 +16,7 @@
 | stage2 | [u0500-v059](stage2/u0500-v059/summary.md) | 4/4 | maintain |
 | stage2 | [u1000-v059](stage2/u1000-v059/summary.md) | 4/4 | promote |
 | stage3 | [u0500-v060](stage3/u0500-v060/summary.md) | 6/6 | maintain |
+| stage3 | [u1000-v062](stage3/u1000-v062/summary.md) | 0/6 | maintain-and-correct |
 
 ## 학습 버전 (docs/trainlog 번호)
 
@@ -24,3 +25,5 @@
 | v058 (체크포인트 있음) | 10-11 02:34 | 목표 도달형 험지 운송 과제(goal-reach-v1)로 학습 교체 |
 | v060 (체크포인트 있음) | 10-11 07:10 | 화물 질량 5~25 kg, 정식 심사도 무작위 질량 |
 | v059 (체크포인트 있음) | 10-11 21:50 | goal-reach 2단계 승급: 명령 비계 없이 상자 지형으로 |
+| v061 | 10-12 15:40 | 성공 계약 goal-reach-v2: 확실한 정지, 하드코딩 하강, 배 대고 1초 유지 |
+| v062 (체크포인트 있음) | 10-12 16:25 | goal-reach-v2 학습 교정: 원 안 체류 3초 제한, 부드러운 정지 자세 보상 |

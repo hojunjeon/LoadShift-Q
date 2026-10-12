@@ -1,0 +1,34 @@
+{
+  "event_id": "s3-u1000-adc0e86abaf4ba3b",
+  "ready_sha256": "adc0e86abaf4ba3b46c72d67a87fc9cb7e1888035265e6585347ab4f109e8a78",
+  "status": "complete",
+  "decision": "maintain-and-correct",
+  "review_mode": "claude-solo",
+  "reviewer": "Claude (claude-opus-5-5) desktop Code session",
+  "at": "2026-10-12T18:05:55+09:00",
+  "reason": "First formal sweep under goal-reach-v2 (user 2026-10-12: stable stop, scripted belly lowering, 1 s hold). Formal 0/6, video and numeric agree. Trials 0, 3, 5 qualified the supported stop (deterministic policy, 4 feet) but the scripted lowering failed: within 0.16 s of its start the body speed rose from 0.03 to 0.4-0.6 m/s, then tipping (trial 0) or trunk contact (trial 3 front contact at pitch -13.8 deg, trial 5 drop with 8947 N). Cause: docking_targets starts from the measured joint angles, which drops the PD offset that carried the body weight. Trials 1, 2, 4 stood still (4 feet, 0.001 m/s) inside the 0.25 m circle at 0.14-0.16 m, outside the 0.12 m stop zone, so no lowering. Training: 0 qualified stops from 699 to 1000 although the deterministic policy stands; action std 0.5 breaks the instantaneous 0.05 m/s clause (hypothesis 1 confirmed by this sweep).",
+  "training_health": {
+    "proposal": {
+      "change_update": 699,
+      "success_before": 0.8759234583521464,
+      "success_after": 0.0,
+      "updates_before": 249,
+      "updates_after": 248,
+      "docking_reward_after": null,
+      "collapsed": true,
+      "stalled": true,
+      "action": "revert_last_criterion_change"
+    },
+    "reason": "training success collapsed after the current criteria contract started",
+    "manager_reading": "success 0.876 -> 0 is the user's success-definition change (v1 pass -> v2 stop + belly hold), not a collapse of the walking policy; falls stayed about the same. Not reverted; the causes are corrected."
+  },
+  "criteria_changed": false,
+  "corrections": [
+    "scripted lowering starts from the last commanded joint targets (trainlog #063)",
+    "training stop judged on a 0.2 s velocity average under exploration noise (trainlog #063)"
+  ],
+  "watch": {
+    "next": "diagnostic of model_1000 with the corrected lowering: lowering without a drop, the belly hold, drift during the lowering",
+    "stop_zone": "0.12 m = 0.25 - legacy max lowering drift 0.127 m; re-measure the drift of the new scripted lowering before any change"
+  }
+}
