@@ -22,6 +22,7 @@
 | stage3 | [u1600-v065](stage3/u1600-v065/summary.md) | 1/6 | maintain |
 | stage3 | [u1800-v065](stage3/u1800-v065/summary.md) | 2/6 | maintain |
 | stage3 | [u2000-v065](stage3/u2000-v065/summary.md) | 2/6 | maintain |
+| stage3 | [u2200-v065](stage3/u2200-v065/summary.md) | 3/6 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
