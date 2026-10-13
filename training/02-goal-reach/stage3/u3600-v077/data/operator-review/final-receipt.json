@@ -1,0 +1,45 @@
+{
+  "event_id": "s3-u3600-a9ad431e0dcb051b",
+  "ready_sha256": "a9ad431e0dcb051bb75e8f5dfa3dd56ceb75b5e07af1d122e5c3c5d9cbe0d29e",
+  "contract": "goal-reach-v8",
+  "decision": "maintain",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-14",
+  "reason": "정식 5/6(3단계 1/2, 넘어짐·화물 손실 0)로 롤백(3243 정책)이 3200 수준을 회복했다. 그러나 하드코딩 하강은 도착 5건 모두 비정상(다리 퍼짐 4, 미션 3 하강 중 옆으로 넘어짐), 배 유지 0/5라 승급하지 않는다(실제 전달 실패, 지휘자 프레임 직접 확인). 학습 정책 교정은 하지 않는다: 롤백 뒤 34 업데이트뿐이고 안전·성공은 v8 수준이다. 별도로 고칠 것: (1) promotion_rule.lineage_windows가 롤백을 반영하지 않아 버린 v10 계보 기록 14,600건이 승급 통계에 섞인다(실제 계보 성공 0.8305, 안전 0.0324). (2) 하강 방식은 사용자 결정 대기(정책이 하강까지 학습하는 안 제안).",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "maintain",
+      "summary": "정식 5/6, 정지 거리 0.083~0.268 m, 정지 발 편차 중앙 0.275 m, 승급 통계 오염(롤백 미반영), 하강 넘어짐 1/5·배 유지 0/5, 감속 3.4~5.0 m/s², 화물 5/6 받침 끝까지, 정리 0/5, 미션 5 원 밖 0.268 m 26 s"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "visual_trials": "operator-review/visual-trials.json",
+      "recommendation": "promote (학습 통계 충족 조건부)",
+      "summary": "영상 5/6, 하강 끝 5/5 비정상(퍼짐, 개구리형), 미션 3 하강 중 전복, 원 가장자리 정지 1건, 정리 중 발 이동 0"
+    },
+    "conductor_frames": "operator-review/conductor-frames/end-all.jpg",
+    "routing": {
+      "qh-numeric": " 106 \"model\":\"claude-opus-5-5\"",
+      "qh-video": " 132 \"model\":\"claude-opus-5-5\""
+    }
+  },
+  "stage_gate": {
+    "passed": false,
+    "formal": "5/6",
+    "training": "실제 계보 성공 0.8305 (<0.85), 안전 0.0324",
+    "delivery": "belly hold 0/5, scripted fall 1/5"
+  },
+  "disagreements": "영상은 조건부 승급, 수치는 유지. 지휘자: 실제 전달 실패로 유지.",
+  "watch": [
+    "롤백 뒤 성공·안전(3601~3605 치우침 제외)",
+    "하강 방식 결정",
+    "정지 감속과 화물 미끄러짐"
+  ],
+  "next": [
+    "lineage_windows 롤백 반영 수정",
+    "하강 방식: 사용자 결정 대기",
+    "안정 정지(감속 한계) 교정 검토"
+  ]
+}
