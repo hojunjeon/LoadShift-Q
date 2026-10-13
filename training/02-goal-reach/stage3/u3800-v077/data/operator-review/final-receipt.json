@@ -1,0 +1,47 @@
+{
+  "event_id": "s3-u3800-2f523fdcd85547f2",
+  "ready_sha256": "2f523fdcd85547f2421c5f4446e832d6501d0be0ae37e838ce3d9b48e4e87ab7",
+  "contract": "goal-reach-v8",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-14",
+  "reason": "두 게이트 모두 수정 권고, 정식 3/6(3단계 2/2, 넘어짐·화물 손실 0). 실패 3건 모두 원 근처(0.255·0.392·0.485 m)에 서서 24~27 s 재출발 없음: 4회 심사 연속(3200 1, 3400 2, 3600 1, 3800 3). 2800 진단에서 근거리 목표 입력 둔감(0.3→0.24 m에 행동 0.02σ, 입력 /8 m)이 지지됐고 3400에 등록한 다음 교정이 근거리 목표 입력(701→704)이다. v8의 연속 정지 벌점·근거리 보상은 이 정지를 없애지 못했다. 결정: v11 근거리 목표 입력 추가(새 열 0 초기화). 정정: (1) 학습 지표 출렁임의 주원인은 지형 배치(3600~3664 2단계 지도, 3665~ 3단계 지도)이며 롤백 판단은 일부만 맞았다(정책 표류는 실재: 정지 발 편차 0.232→0.281 m, 안전 +0.007). (2) '화물이 받침에서 미끄러지지 않는다'는 지휘자가 세운 목표로, 받침 마찰 0.08에서는 보통 걸음에서도 운송 구간 41~93%에서 화물이 벽에 닿아 달성 불가하다. 대목적이 무게중심이 움직이는 짐이므로 안정 정지는 화물 받침 이탈 없음·급제동 정도·넘어짐 없음으로 판단한다. 하강은 도착 3/3 퍼짐(지휘자 프레임 확인), 사용자 결정 대기.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "correct",
+      "summary": "정식 3/6, 학습 0.811/0.043(치우침 제외 0.818/0.031), 원 근처 정지 시간 초과 3건, 감속 4.7~5.9 m/s², 화물 6건 벽 접촉(보통 걸음에서도 41~93%), 추세 원인 (a) 지형 배치 주원인 (b) 정책 표류 실재 (c) 재구성 치우침, 하강 퍼짐 3/3"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "visual_trials": "operator-review/visual-trials.json",
+      "recommendation": "correct",
+      "summary": "영상 3/6, 원 근처 정지 3건 25 s 이상, 감속 때 화물 6건 앞벽까지, 몸 숙임 없음, 하강 퍼짐 3/3"
+    },
+    "conductor_frames": "operator-review/conductor-frames/end-all.jpg",
+    "routing": {
+      "qh-numeric": " 77 \"model\":\"claude-opus-5-5\"",
+      "qh-video": " 124 \"model\":\"claude-opus-5-5\""
+    }
+  },
+  "stage_gate": {
+    "passed": false,
+    "formal": "3/6",
+    "training": "0.811/0.043",
+    "delivery": "belly hold 0/3"
+  },
+  "disagreements": "없음.",
+  "correction": {
+    "v11_near_goal_observation": "actor·critic에 몸 기준 목표 x, y (1 m 척도, ±1 클립)와 min(거리, 1 m) 3개 추가(701→704), 새 열 0 초기화, 관측 구조 이름 변경. CPU 구현·테스트 뒤 재시작."
+  },
+  "watch": [
+    "원 근처 정지 시간 초과",
+    "결정적 정지 거리",
+    "안전 실패(18~25 kg 0.049)",
+    "하강 방식 결정"
+  ],
+  "falsification": [
+    "v11 뒤 1000 업데이트 안의 정식 2회에서 원 근처 정지 시간 초과가 남으면 결정적 평가와 학습 잡음의 차이(행동 std)를 다룬다."
+  ]
+}

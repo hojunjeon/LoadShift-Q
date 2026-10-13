@@ -30,6 +30,7 @@
 | stage3 | [u3200-v073](stage3/u3200-v073/summary.md) | 5/6 | maintain |
 | stage3 | [u3400-v074](stage3/u3400-v074/summary.md) | 3/6 | correct |
 | stage3 | [u3600-v077](stage3/u3600-v077/summary.md) | 5/6 | maintain |
+| stage3 | [u3800-v077](stage3/u3800-v077/summary.md) | 3/6 | correct |
 
 ## 학습 버전 (docs/trainlog 번호)
 
