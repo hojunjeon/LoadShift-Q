@@ -88,7 +88,14 @@ STOP_STANCE_FLOOR=.12
 # the supported stop plus the verified belly hold (numeric_success, as v2 required it).
 LEARNED_DOCKING=True
 DOCK_TIME_S=6.
-DOCK_BONUS=200.
+DOCK_BONUS=300.  # v12b (3992): 200 -> 300, the delivery is the largest reward
+# v12b (conductor, 3992; user: "check for entrenched thinking, judge the rewards against the main goal"). After 28 updates of v12 no world
+# docked, 64 % of the episodes ended by dock_timeout and the docking shaping summed to -1.35 per episode while the stop bonus paid +1.04: the
+# intermediate stop was still the largest sure reward and not delivering after it cost nothing. The stop bonus falls to STOP_BONUS_V12 (x the
+# v7 quality), and both ways of not delivering inside the circle (dwell without a stop, dock_timeout after it) pay -UNDELIVERED_PENALTY, so
+# delivered (+20 + 300) > stopped only (+20 - 50) > never stopped in the circle (-50) > fall (-200).
+STOP_BONUS_V12=20.
+UNDELIVERED_PENALTY=50.
 DOCK_PROGRESS_WEIGHT=8.
 APPROACH_CROUCH_WEIGHT=4.
 

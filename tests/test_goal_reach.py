@@ -168,8 +168,8 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=100.,docking=8.,docked=200.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
-    assert weights['arrival']==task.ARRIVAL_BONUS==100. and weights['docked']==task.DOCK_BONUS==200.  # settled is an addition, not a share of the stop bonus
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=8.,docked=300.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
     assert not cfg.bridge_practice and cfg.full_missions_only
@@ -870,7 +870,7 @@ def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_1
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     cfg=GoalReachCfg()
     assert cfg.settle_offset==task.SETTLE_OFFSET_REF==.12  # an env nobody configured judges as v5 did (a formal mission of an older checkpoint)
-    assert cfg.rewards.arrival.weight==100. and cfg.rewards.docked.weight==200. and cfg.rewards.docking.weight==8. and getattr(cfg.rewards,'settled',None) is None
+    assert cfg.rewards.arrival.weight==20. and cfg.rewards.docked.weight==300. and cfg.rewards.undelivered.weight==-50. and cfg.rewards.docking.weight==8. and getattr(cfg.rewards,'settled',None) is None
     assert cfg.rewards.time.weight==-1. and cfg.rewards.failure.weight==-200. and cfg.rewards.braking.weight==-5. and cfg.rewards.stance.weight==5.  # untouched by v6
 
 
@@ -986,7 +986,7 @@ def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_befo
 # ---- goal-reach-v12: the model docks itself (user 2026-10-14) -------------------------------------------------------------------------------------
 def test_v12_learned_docking_terminations_rewards_and_success_rule():
     from loadshift_q.isaac import goal_reach as env_task
-    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT)==(6.,200.,8.)
+    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT,task.STOP_BONUS_V12,task.UNDELIVERED_PENALTY)==(6.,300.,8.,20.,50.)
     dock=NS(phase=torch.tensor([1,2,4,4,3]),failed=torch.tensor([False,False,False,True,False]))
     env=NS(_command=lambda:None,dock=dock,reach_arrived=torch.tensor([False,True,True,True,True]),reach_time=torch.tensor([float("nan"),2.,2.,2.,2.]),
            episode_length_buf=torch.tensor([300,300,300,300,450]),step_dt=.02,_telemetry_previous_phase=torch.tensor([1,2,3,4,3]),cfg=NS(evaluation=False))
@@ -997,3 +997,14 @@ def test_v12_learned_docking_terminations_rewards_and_success_rule():
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,speed=0.,arrived=True,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.)
     assert task.numeric_success({**base,"docking_contract":"goal-reach-v8"})  # v3-v8: the stop alone
     assert not task.numeric_success({**base,"docking_contract":"goal-reach-v12"})  # v12: the verified belly hold is part of the delivery
+
+
+def test_v12b_reward_order_delivery_first_then_stop_then_no_stop():
+    """3992: delivered (+20 + 300) > stopped only (+20 - 50) > never stopped in the circle (-50) > fall (-200), per episode before shaping."""
+    stop,dock,miss,fall=task.STOP_BONUS_V12,task.DOCK_BONUS,-task.UNDELIVERED_PENALTY,-200.
+    assert stop+dock>stop+miss>miss>fall
+    from loadshift_q.isaac import goal_reach as env_task
+    env=NS(_command=lambda:None,cfg=NS(evaluation=False,cargo_enabled=True),step_dt=.02,episode_length_buf=torch.tensor([400,400,400]),circle_time=torch.tensor([4.,float("nan"),float("nan")]),
+           reach_arrived=torch.tensor([False,True,False]),reach_time=torch.tensor([float("nan"),1.,float("nan")]),dock=NS(phase=torch.tensor([1,2,0]),failed=torch.zeros(3,dtype=torch.bool)),
+           distance=torch.zeros(3),termination_manager=NS(get_term=lambda name:torch.zeros(3,dtype=torch.bool)),cargo_relative=torch.tensor([[0.,0.,.34]]*3))
+    assert env_task.undelivered_reward(env).tolist()==pytest.approx([50.,50.,0.])  # dwell, dock_timeout, still walking; / dt

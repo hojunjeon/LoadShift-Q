@@ -159,6 +159,9 @@ def settle_pose(env):
 
 def failure_reward(env):return delivery_failure(env).float()/env.step_dt
 def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
+def undelivered_reward(env):
+    """goal-reach-v12b: one-off when the episode ends in the circle without a delivery (dwell, or dock_timeout after the stop); weight -50."""
+    return ((dwelled(env)|dock_timeout(env))&~delivery_failure(env)).float()/env.step_dt if task.LEARNED_DOCKING else torch.zeros_like(env.distance)
 def time_cost(env):
     """-1/s until the supported stop and also through the settle phase, so the policy tidies quickly (v5)."""
     return torch.ones_like(env.distance) if task.LEARNED_DOCKING else ((~env.reach_arrived)|settling(env)).float()
@@ -221,7 +224,7 @@ class GoalReachCfg(DeliveryCfg):
         super().__post_init__()
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
-        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
