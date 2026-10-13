@@ -1045,6 +1045,13 @@ def load_policy(runner,path,pretrained=False,upgrade=False):
     schema=(saved.get("infos") or {}).get("schema")
     if width==goal_reach.INPUTS or schema==goal_reach.SCHEMA:
         if width!=goal_reach.INPUTS or schema!=goal_reach.SCHEMA:raise ValueError('Cannot mix delivery and goal-reach-v1 policies')
+        if saved["actor_state_dict"]["mlp.0.weight"].shape[1]==goal_reach.INPUTS_701:
+            # 2026-10-14: a 701-input goal-reach policy gets the three near-goal inputs as zero columns (same actions and values), optimizer kept
+            saved=goal_reach.expand_near_goal(saved)
+            runner.alg.load(saved,None,True)
+            runner.current_learning_iteration=saved["iter"]
+            print(json.dumps({"near_goal_upgrade":{"checkpoint":str(path),"from_inputs":goal_reach.INPUTS_701,"to_inputs":goal_reach.INPUTS}}),flush=True)
+            return saved
         runner.load(str(path),map_location=runner.device)
         return saved
     if schema not in SCHEMAS:raise ValueError("Delivery checkpoint schema mismatch")

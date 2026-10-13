@@ -107,6 +107,14 @@ def arrival_reward(env):
     return fresh*task.arrival_quality(env.distance,env.stance_now)/env.step_dt
 
 
+def near_goal_obs(env):
+    """Three near-goal inputs at a 1 m scale (task.near_goal_inputs): the goal in the base yaw frame and its horizontal distance."""
+    if not hasattr(env,'goal'):return torch.zeros(env.num_envs,task.NEAR_INPUTS,device=env.device)
+    data=env.scene['robot'].data;delta=env.goal-data.root_link_pos_w.torch
+    local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
+    return task.near_goal_inputs(local[:,:2],torch.linalg.vector_norm(delta[:,:2],dim=-1))
+
+
 def settling(env):
     """The settle phase: from the supported-stop step through the step that ends it (goal-reach-v5)."""
     return env.settle.in_phase(env.reach_arrived,env.episode_length_buf)
@@ -173,13 +181,14 @@ class GoalReachCfg(DeliveryCfg):
 
     def sync_perception(self):
         policy=self.observations.policy
-        for name in ('height_scan','goal_relative','remaining_time','coarse_scan','history'):policy.__dict__.pop(name,None)
+        for name in ('height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal'):policy.__dict__.pop(name,None)
         policy.dock_phase=None
         policy.height_scan=ObservationTermCfg(func=height_scan)
         policy.goal_relative=ObservationTermCfg(func=goal_relative)
         policy.remaining_time=ObservationTermCfg(func=remaining_time)
         policy.coarse_scan=ObservationTermCfg(func=height_scan,params={'coarse':True})
         policy.history=ObservationTermCfg(func=history)
+        policy.near_goal=ObservationTermCfg(func=near_goal_obs)  # 2026-10-14: goal-reach-704-v2, after the 701 inputs
         self.observations.privileged=ObservationGroupCfg(concatenate_terms=True,enable_corruption=False)
         self.observations.privileged.payload=ObservationTermCfg(func=privileged)
 

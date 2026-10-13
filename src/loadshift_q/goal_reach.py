@@ -19,9 +19,17 @@ CONTRACT = 'goal-reach-v8'  # v9 and v10 were withdrawn (3445, 3522): the traini
 CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT, 'goal-reach-v9', 'goal-reach-v10')
 STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT, 'goal-reach-v9', 'goal-reach-v10')  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
-LAYOUT = 'goal-reach-701-v1'
+LAYOUT = 'goal-reach-704-v2'
+# 2026-10-14 (3rd-stage 3800 review): three near-goal inputs at a 1 m scale (body-yaw x, y clipped to +-1 m, distance clipped to 1 m) follow the
+# 701 inputs. The goal inputs over 8 m left 0.3 m and 0.2 m 0.0125 apart: the policy acted the same just outside and just inside the 0.25 m
+# circle (0.02 sigma, 2800 diagnosis), and formal missions stood still at 0.25-0.49 m until the timeout in four reviews running (3200-3800).
+# A 701-input checkpoint (LAYOUT_701) loads through expand_near_goal: zero columns, the same actions and values.
+LAYOUT_701 = 'goal-reach-701-v1'
+NEAR_INPUTS = 3
+NEAR_INPUT_SCALE_M = 1.
 TERRAIN = 'mixed-natural-obstacles-v5'
-INPUTS, PRIVILEGED = 701, 17
+INPUTS_701, NEAR_INPUTS_AT = 701, 701
+INPUTS, PRIVILEGED = 704, 17
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
 RADIUS=CRITERIA['gating']['goal_radius_m']
 STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the destination circle (formal missions)
@@ -156,10 +164,43 @@ def scan_offsets(device='cpu', coarse=False):
     return torch.stack((gx.flatten(), gy.flatten()), -1)
 
 
-def observations(official, fine, goal, remaining, coarse, history):
-    terms = (official, fine, goal, remaining, coarse, history.flatten(1))
-    if [t.shape[1] for t in terms] != [48, 187, 4, 1, 221, 240]:raise ValueError('goal-reach observation order/dimensions mismatch')
+def observations(official, fine, goal, remaining, coarse, history, near):
+    terms = (official, fine, goal, remaining, coarse, history.flatten(1), near)
+    if [t.shape[1] for t in terms] != [48, 187, 4, 1, 221, 240, NEAR_INPUTS]:raise ValueError('goal-reach observation order/dimensions mismatch')
     return torch.cat(terms, -1)
+
+
+def near_goal_inputs(local_xy, distance):
+    """The three near-goal inputs (goal-reach-704-v2): body-yaw x and y of the goal over NEAR_INPUT_SCALE_M clipped to +-1, distance over it clipped to 0..1."""
+    return torch.cat(((local_xy/NEAR_INPUT_SCALE_M).clamp(-1., 1.), (distance[:, None]/NEAR_INPUT_SCALE_M).clamp(0., 1.)), -1)
+
+
+def expand_near_goal(saved):
+    """A 701-input goal-reach checkpoint widened to INPUTS with the same actions and values: the actor's first weight gets NEAR_INPUTS zero columns at
+    its end, the critic's (actor inputs, then PRIVILEGED) gets them at NEAR_INPUTS_AT, before the privileged inputs. Adam: exp_avg zero, exp_avg_sq the
+    row mean of the old columns (as training_gate.expand_policy_inputs). Raises ValueError on any other layout; `saved` is not modified."""
+    import copy
+    kinds = ('actor_state_dict', 'critic_state_dict', 'optimizer_state_dict')
+    if not isinstance(saved, dict) or not all(isinstance(saved.get(k), dict) for k in kinds):raise ValueError('Not an RSL-RL 5 checkpoint')
+    actor, critic = saved['actor_state_dict']['mlp.0.weight'], saved['critic_state_dict']['mlp.0.weight']
+    if actor.shape[1] != INPUTS_701 or critic.shape[1] != INPUTS_701+PRIVILEGED:raise ValueError(f'Expected {INPUTS_701}/{INPUTS_701+PRIVILEGED} inputs, got {actor.shape[1]}/{critic.shape[1]}')
+    order = [('actor_state_dict', k) for k in saved['actor_state_dict']]+[('critic_state_dict', k) for k in saved['critic_state_dict']]
+    state = saved['optimizer_state_dict'].get('state', {})
+    def insert(tensor, at, fill):
+        return torch.cat((tensor[:, :at], fill(tensor).expand(tensor.shape[0], NEAR_INPUTS) if fill else tensor.new_zeros(tensor.shape[0], NEAR_INPUTS), tensor[:, at:]), 1)
+    row_mean = lambda tensor:tensor.mean(1, keepdim=True)
+    expanded = copy.deepcopy(saved)
+    for kind, at in (('actor_state_dict', INPUTS_701), ('critic_state_dict', NEAR_INPUTS_AT)):
+        expanded[kind]['mlp.0.weight'] = insert(expanded[kind]['mlp.0.weight'], at, None)
+        index = order.index((kind, 'mlp.0.weight'))
+        if index in state:
+            moments = expanded['optimizer_state_dict']['state'][index]
+            if tuple(moments['exp_avg'].shape) != tuple(saved[kind]['mlp.0.weight'].shape):raise ValueError(f'Optimizer state {index} does not match {kind}')
+            moments['exp_avg'] = insert(moments['exp_avg'], at, None);moments['exp_avg_sq'] = insert(moments['exp_avg_sq'], at, row_mean)
+    infos = dict(expanded.get('infos') or {})
+    infos['observation_layout'] = LAYOUT;infos['near_goal_upgrade'] = {'from': LAYOUT_701, 'to': LAYOUT, 'added': NEAR_INPUTS}
+    expanded['infos'] = infos
+    return expanded
 
 
 def progress(previous, current, dt, arrived):
