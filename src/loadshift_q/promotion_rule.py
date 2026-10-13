@@ -48,7 +48,7 @@ def _window_rows(path):
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4')
+        goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5')
         if goal:safety=safety or bool(x.get('unsafe_body_contact'))
         rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
@@ -64,7 +64,7 @@ def formal_safety_failure(trial):
     from loadshift_q.docking import TOUCHDOWN_SPEED
     # Goal-reach records hold these fields up to the arrival; the scripted docking's own events sit in docking_diagnostic.post_arrival.
     # goal-reach-v3: the scripted docking is a diagnostic; a fall in it is a script defect, recorded as docking_fall, not the model's.
-    if trial.get('docking_contract') in ('goal-reach-v1','goal-reach-v3','goal-reach-v4'):return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
+    if trial.get('docking_contract') in ('goal-reach-v1','goal-reach-v3','goal-reach-v4','goal-reach-v5'):return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     # goal-reach-v2: a fall during the scripted belly lowering is a real fall now that a legal belly touch is no longer counted as one.
     if trial.get('docking_contract')=='goal-reach-v2':return bool(trial.get('fall') or trial.get('cargo_loss') or trial.get('docking_fall') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     if trial.get("cargo_loss") or (trial.get("max_tilt_deg") or 0.) > FALL_TILT_DEG:return True
@@ -158,7 +158,8 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     stage = report["level"]+1; problems = []
     if report.get('schema')=='delivery701-goal-v1':
         from loadshift_q.goal_reach import CONTRACT as GOAL_CONTRACT
-        # v4 rows only: v2 and v3 training stopped inside 0.12 m, v4 inside the 0.25 m circle; a v1 arrival was a 0.3 m/s pass.
+        # v5 rows only: v2 and v3 training stopped inside 0.12 m, v4 inside the 0.25 m circle but ended at the stop; v5 adds the settle phase
+        # (the policy tidies its stance after the stop); a v1 arrival was a 0.3 m/s pass.
         contracts={GOAL_CONTRACT};terrains={'mixed-natural-obstacles-v5'};layouts={'goal-reach-701-v1'}
     else:contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     layouts = layouts or accepted_layouts(report)
@@ -184,12 +185,16 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     # for the operator, never dropped (2026-10-11 P0-A).
     post = [((t.get("docking_diagnostic") or {}).get("post_arrival") or {}) for t in report["trials"]]
     docking_safety = [i for i, p in enumerate(post) if p.get("fall") or p.get("cargo_loss")]
+    # goal-reach-v5: the settle phase is the policy's own control after the stop. A fall or cargo loss in it is not part of the v4-style success rule
+    # (the training rows count it as a safety failure), but it is reported here too, never dropped.
+    settle = [((t.get("docking_diagnostic") or {}).get("settle") or {}) for t in report["trials"]]
+    settle_safety = [i for i, p in enumerate(settle) if p.get("fall") or p.get("cargo_loss")]
     current_formal = sum(p for p, t in zip(passed, trials) if t["stage"] == stage)
     if current_formal < CURRENT_STAGE_FORMAL_MIN:problems.append(f"formal current stage {current_formal} < {CURRENT_STAGE_FORMAL_MIN} of 2")
     needed = math.ceil(FORMAL_POOLED_MIN*len(trials)-1e-9)
     if sum(passed) < needed:problems.append(f"formal {sum(passed)}/{len(trials)} < {needed}")
     return {"rule": "stage-gate-v2", "passed": not problems, "problems": problems, "training": training, "layouts": sorted(layouts),
-        "docking_safety_events": docking_safety,
+        "docking_safety_events": docking_safety, "settle_safety_events": settle_safety,
         "formal": {"passed": sum(passed), "total": len(trials), "needed": needed, "current_stage_passed": current_formal},
         "thresholds": {"train_tail_updates": TRAIN_TAIL_UPDATES, "train_min_episodes": TRAIN_MIN_EPISODES, "train_success_min": TRAIN_SUCCESS_MIN,
             "train_safety_max": TRAIN_SAFETY_MAX, "earlier_stage_success_min": EARLIER_STAGE_SUCCESS_MIN,

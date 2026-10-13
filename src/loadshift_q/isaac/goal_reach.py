@@ -47,11 +47,25 @@ def privileged(env):
 
 
 def reached(env):
-    """Training ends at the supported stop. An evaluation then lowers the belly (scripted) and ends at the verified 1 s hold or after the wait."""
+    """Training ends when the settle phase ends: the stance settled, or task.SETTLE_S after the supported stop (the terms `settled` and
+    `settle_timeout` say which). An evaluation runs the same settle phase with the deterministic policy, then lowers the belly (scripted)
+    and ends at the verified 1 s hold or after the wait counted from the start of the lowering."""
     env._command()
-    if not env.cfg.evaluation:return env.reach_arrived
-    waited=(env.episode_length_buf*env.step_dt-env.reach_time)>=task.LOWER_S+task.LOWER_WAIT_S
-    return env.reach_arrived&((env.dock.phase==4)|waited)
+    if not env.cfg.evaluation:return env.reach_arrived&env.settle.over
+    waited=env.settle.lowering_steps(env.episode_length_buf)>=round((task.LOWER_S+task.LOWER_WAIT_S)/env.step_dt)
+    return env.settle.started&((env.dock.phase==4)|waited)
+
+
+def settled_end(env):
+    """Training only, a subset of `arrived`: the settle phase ended with the stance settled."""
+    env._command()
+    return torch.zeros_like(env.reach_arrived) if env.cfg.evaluation else env.settle.settled
+
+
+def settle_timeout_end(env):
+    """Training only, a subset of `arrived`: task.SETTLE_S passed after the supported stop without a settled stance. No bonus, no failure."""
+    env._command()
+    return torch.zeros_like(env.reach_arrived) if env.cfg.evaluation else env.settle.over&~env.settle.settled
 
 
 def expired(env):
@@ -87,12 +101,31 @@ def geodesic_progress(env):
 
 
 def arrival_reward(env):
+    """One-off at the step that confirms the supported stop; weight 50 (v5: half of the former +100, the other half is settled_reward)."""
     return (env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
+
+
+def settling(env):
+    """The settle phase: from the supported-stop step through the step that ends it (goal-reach-v5)."""
+    return env.settle.in_phase(env.reach_arrived,env.episode_length_buf)
+
+
+def settled_reward(env):
+    """One-off at the step the stance is settled (task.SETTLE_OFFSET, task.SETTLE_HOLD_S); weight task.SETTLED_BONUS = 50."""
+    return (env.settle.settled & (env.settle.settled_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
+
+
+def settle_pose(env):
+    """Per second while settling, weight 5: exp(-(mean foot offset from the nominal stance / 0.25 m)^2). The nominal stance pays 5/s, the
+    0.12 m target 4.0/s and the 0.24..0.30 m mid-stride pose of the 3rd-stage 1000..2600 stops 1.2..2.0/s."""
+    return settling(env).float()*task.settle_pose(env.stance_now)
 
 
 def failure_reward(env):return delivery_failure(env).float()/env.step_dt
 def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
-def time_cost(env):return (~env.reach_arrived).float()
+def time_cost(env):
+    """-1/s until the supported stop and also through the settle phase, so the policy tidies quickly (v5)."""
+    return ((~env.reach_arrived)|settling(env)).float()
 def stall_reward(env):return task.stall(env.horizontal_speed,env.geo_distance)*(~env.reach_arrived)
 def braking(env):
     """Speed above the cargo-safe braking curve near the goal (task.brake_excess), per second; the weight is -5 (2026-10-13 stable stop).
@@ -138,7 +171,7 @@ class GoalReachCfg(DeliveryCfg):
         super().__post_init__()
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
-        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,100.),
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,50.),('settled',settled_reward,task.SETTLED_BONUS),('settle_pose',settle_pose,5.),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
@@ -147,6 +180,8 @@ class GoalReachCfg(DeliveryCfg):
         self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
         self.rewards.undesired_contacts=RewardTermCfg(func=mdp.undesired_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
+        self.terminations.settled=TerminationTermCfg(func=settled_end)
+        self.terminations.settle_timeout=TerminationTermCfg(func=settle_timeout_end)
         self.terminations.time_out=TerminationTermCfg(func=expired,time_out=True)
         self.terminations.dwell=TerminationTermCfg(func=dwelled)
         self.terminations.base_contact=TerminationTermCfg(func=fall_end)
@@ -167,6 +202,10 @@ class GoalReachEnv(DeliveryEnv):
         # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
         self.dock_q=zeros(12);self.dock_offset=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
         self.stop_stance_offset=torch.full_like(self.distance,float('nan'))
+        # Settle phase (goal-reach-v5): the policy keeps control after the supported stop. stance_now = mean foot offset from the nominal stance,
+        # settle_stance_offset = that offset at the step the phase ended, scripted_step = the step just taken applied the scripted lowering.
+        self.settle=task.SettleState(self.num_envs,self.device,self.step_dt);self.stance_now=zeros();self.scripted_step=zeros().bool()
+        self.settle_stance_offset=torch.full_like(self.distance,float('nan'))
         names=self.scene['robot'].joint_names;feet=self.scene['robot'].find_bodies('.*FOOT')
         self.leg_joint_ids=torch.tensor([[names.index(f"{n.split('_')[0]}_{j}") for j in ('HAA','HFE','KFE')] for n in feet[1]],device=self.device)
         self.leg_foot_ids=torch.tensor(feet[0],device=self.device)
@@ -225,18 +264,31 @@ class GoalReachEnv(DeliveryEnv):
         self.reach_arrived|=fresh;self.reach_time[fresh]=now[fresh];self._reach_tick[fresh]=self.episode_length_buf[fresh]
         self.arrival_steps=torch.where(self.reach_arrived,torch.full_like(self.arrival_steps,50),torch.zeros_like(self.arrival_steps))
         self.approach.time_s=self.reach_time.clone()
-        # The lowering starts from the targets the policy commanded, not the measured angles: their difference is the PD offset that
-        # carries the body. Starting from the measured angles dropped it, and the body sagged at 0.4-0.6 m/s (stage-3 1000, trials 0/3/5).
-        term=self.action_manager.get_term('joint_pos');start=data.joint_pos.torch.clone();start[:,term._joint_ids]=term.processed_actions
-        self.dock_start[fresh]=start[fresh];self.dock_progress[fresh]=0.
-        self.dock_q[fresh]=data.joint_pos.torch[fresh];self.dock_offset[fresh]=(start-data.joint_pos.torch)[fresh]
-        if bool(fresh.any()):
+        self.stance_now=self.stance_offset()
+        if bool(fresh.any()):self.stop_stance_offset[fresh]=self.stance_now[fresh]
+        over=self._settle_step(judged,active)
+        # An evaluation lowers the belly (scripted) once the settle phase has ended, from the pose the policy settled into (v5; v4 started it at
+        # the supported stop). The lowering starts from the targets the policy commanded, not the measured angles: their difference is the PD
+        # offset that carries the body. Starting from the measured angles dropped it, and the body sagged at 0.4-0.6 m/s (stage-3 1000, trials 0/3/5).
+        if self.cfg.evaluation and bool(over.any()):
             from loadshift_q.docking import BELLY_CLEARANCE_TARGET
+            term=self.action_manager.get_term('joint_pos');start=data.joint_pos.torch.clone();start[:,term._joint_ids]=term.processed_actions
+            self.dock_start[over]=start[over];self.dock_progress[over]=0.
+            self.dock_q[over]=data.joint_pos.torch[over];self.dock_offset[over]=(start-data.joint_pos.torch)[over]
             feet_b,up_b=self._feet_in_body()
-            self.dock_feet_b[fresh]=feet_b[fresh];self.dock_up_b[fresh]=up_b[fresh]
-            self.dock_drop[fresh]=(self.dock_sample['belly_clearance_m']-BELLY_CLEARANCE_TARGET).clamp_min(0.)[fresh]
-            self.stop_stance_offset[fresh]=self.stance_offset()[fresh]
+            self.dock_feet_b[over]=feet_b[over];self.dock_up_b[over]=up_b[over]
+            self.dock_drop[over]=(self.dock_sample['belly_clearance_m']-BELLY_CLEARANCE_TARGET).clamp_min(0.)[over]
         self._update_metrics()
+
+    def _settle_step(self,judged,active):
+        """The settle phase of this state refresh (goal-reach-v5). Settled = the supported-stop clauses, judged as the stop is (`judged`: the
+        0.2 s average speed in training, the instantaneous one in a formal mission), and a mean foot offset from the nominal stance of at
+        most task.SETTLE_OFFSET, held task.SETTLE_HOLD_S within task.SETTLE_S of the stop. Returns the worlds whose phase ended in this call."""
+        from loadshift_q.docking import stop_trigger
+        ready=task.settle_ready(stop_trigger(judged),self.stance_now)
+        _,over=self.settle.update(self.reach_arrived,self._reach_tick,ready,self.episode_length_buf,active,begin=self.cfg.evaluation)
+        self.settle_stance_offset=torch.where(over,self.stance_now,self.settle_stance_offset)
+        return over
 
     def stance_offset(self):
         """Mean horizontal distance (m) of the four feet from the nominal stance, in the base frame."""
@@ -250,12 +302,13 @@ class GoalReachEnv(DeliveryEnv):
         return (rot[:,None]@rel.unsqueeze(-1)).squeeze(-1),rot[:,:,2]
 
     def _lowering_action(self):
-        """Foot-fixed lowering: the feet keep their body-frame positions from the stop shifted by world up x descent, so the body goes
-        straight down with the stop attitude until the belly clearance target (docking.BELLY_CLEARANCE_TARGET), then holds."""
+        """Foot-fixed lowering: the feet keep their body-frame positions from the start of the lowering (the end of the settle phase, v5)
+        shifted by world up x descent, so the body goes straight down with that attitude until the belly clearance target
+        (docking.BELLY_CLEARANCE_TARGET), then holds."""
         from loadshift_q.docking import BELLY_CLEARANCE_TARGET
         data=self.scene['robot'].data;term=self.action_manager.get_term('joint_pos')
         before=task.smoothstep(self.dock_progress)
-        lowering=self.reach_arrived&(self.dock_sample['belly_clearance_m']>BELLY_CLEARANCE_TARGET)
+        lowering=self.settle.started&(self.dock_sample['belly_clearance_m']>BELLY_CLEARANCE_TARGET)
         self.dock_progress=torch.where(lowering,(self.dock_progress+self.step_dt/task.LOWER_S).clamp(max=1.),self.dock_progress)
         after=task.smoothstep(self.dock_progress)
         lift=self.dock_up_b[:,None]*self.dock_drop[:,None,None]
@@ -268,8 +321,8 @@ class GoalReachEnv(DeliveryEnv):
         dq=task.ik_step(rot[:,None]@legs,desired-actual,feedforward)
         moved=self.dock_q.clone()
         for i in range(4):moved[:,self.leg_joint_ids[i]]+=dq[:,i]
-        self.dock_q=torch.where(self.reach_arrived[:,None],moved,self.dock_q)
-        command=self.dock_q+task.lowering_offset(self.dock_offset,(self.episode_length_buf*self.step_dt-self.reach_time).nan_to_num(0.))
+        self.dock_q=torch.where(self.settle.started[:,None],moved,self.dock_q)
+        command=self.dock_q+task.lowering_offset(self.dock_offset,self.settle.lowering_steps(self.episode_length_buf).float()*self.step_dt)
         return (command[:,term._joint_ids]-data.default_joint_pos.torch[:,term._joint_ids])/term.cfg.scale
 
     def _update_metrics(self):
@@ -318,7 +371,7 @@ class GoalReachEnv(DeliveryEnv):
         super()._reset_idx(ids)
         if not hasattr(self,'reach_arrived') or (self.cfg.evaluation and bool((self.episode_length_buf[ids]>0).any())):return
         ids=ids[self.episode_length_buf[ids]==0]
-        self.stop_stance_offset[ids]=float('nan');self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan');self.velocity_avg[ids]=0
+        self.stop_stance_offset[ids]=float('nan');self.settle_stance_offset[ids]=float('nan');self.settle.reset(ids);self.scripted_step[ids]=False;self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan');self.velocity_avg[ids]=0
         self.fall_time[ids]=float('nan');self.cargo_lost_time[ids]=float('nan')
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
@@ -330,9 +383,10 @@ class GoalReachEnv(DeliveryEnv):
         self._command();self.previous_geo=self.geo_distance.clone();self.previous_distance=self.distance.clone()
         self._telemetry_policy_command=self.command_manager.get_term('base_velocity').vel_command_b.clone()
         self._telemetry_previous_distance=self.distance.clone();self._telemetry_previous_phase=self.dock.phase.clone();self._telemetry_command_valid.fill_(True)
-        if self.cfg.evaluation and bool(self.reach_arrived.any()):
-            action=torch.where(self.reach_arrived[:,None],self._lowering_action(),action)
-        elif not self.cfg.evaluation:
+        if self.cfg.evaluation:
+            self.scripted_step=self.settle.started.clone()  # the row of this step says whether the scripted lowering drove it
+            if bool(self.scripted_step.any()):action=torch.where(self.scripted_step[:,None],self._lowering_action(),action)
+        else:
             ids=((self.episode_length_buf*self.step_dt>=self.next_impulse)&~self.rough_waiting).nonzero().flatten()
             if len(ids):
                 velocity=self.scene['cargo'].data.root_vel_w.torch[ids].clone();angle=torch.rand(len(ids),device=self.device)*2*math.pi
@@ -346,11 +400,25 @@ class GoalReachEnv(DeliveryEnv):
         result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level)})
         return (self.obs_buf,*result[1:])
 
+    def _settle_snapshot(self,index):
+        """Settle-phase fields of one world's row (goal-reach-v5): the stance offset now, the hold, whether it settled and when (seconds after
+        the supported stop), the offset when the phase ended, and scripted_action (the step that made this row applied the scripted lowering)."""
+        s=self.settle;dt=self.step_dt
+        stance,hold,settled,over,scripted,settled_tick,start_tick,reach_tick,tick,end_offset=torch.stack(
+            [x[index].float() for x in (self.stance_now,s.hold,s.settled,s.over,self.scripted_step,s.settled_tick,s.start_tick,self._reach_tick,
+                                        self.episode_length_buf,self.settle_stance_offset)]).tolist()
+        number=lambda v:round(v,6) if math.isfinite(v) else None
+        since=lambda t:number((t-reach_tick)*dt) if reach_tick>=0 and t>=0 else None
+        return dict(stance_offset_m=number(stance),settle_hold_s=number(hold*dt),settled=bool(settled),settle_over=bool(over),scripted_action=bool(scripted),
+                    settle_s=since(tick),settle_time_s=since(settled_tick) if settled else None,settle_stance_offset_m=number(end_offset),
+                    docking_start_time_s=number(start_tick*dt) if start_tick>=0 else None)
+
     def _reach_snapshot(self,row,index):
         t=float(self.reach_time[index]);limit=float(self.reach_limit[index]);counts=self.swing_count[index].cpu().tolist()
         peaks=self.swing_peaks[index].cpu();values=torch.cat([peaks[f,:min(c,512)] for f,c in enumerate(counts)])
         offset=float(self.stop_stance_offset[index])
         row.update(stop_stance_offset_m=offset if math.isfinite(offset) else None)  # mean foot distance from the nominal stance at the stop (diagnostic)
+        row.update(self._settle_snapshot(index))
         row.update(task=task.TASK,schema=task.SCHEMA,observation_layout=task.LAYOUT,docking_contract=task.CONTRACT,arrived=bool(self.reach_arrived[index]),speed_verified=math.isfinite(t) and t<=limit,
                    approach_time_s=t if math.isfinite(t) else None,approach_deadline_s=limit,time_limit_s=limit,arrival_time_s=t if math.isfinite(t) else None,
                    remaining_time_s=max(0.,limit-float(self.episode_length_buf[index])*self.step_dt),geodesic_distance_m=float(self.geo_distance[index]),
@@ -376,4 +444,6 @@ class GoalReachEnv(DeliveryEnv):
             i=self.gui_env_index
             imgui.text(f"Goal reach | remaining {max(0.,float(self.reach_limit[i])-float(self.episode_length_buf[i])*self.step_dt):.2f}s")
             imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level):.3f}")
+            phase='scripted lowering' if bool(self.scripted_step[i]) else ('settled' if bool(self.settle.settled[i]) else ('settling' if bool(self.reach_arrived[i]) else 'approach'))
+            imgui.text(f"Settle: {phase} | stance offset {float(self.stance_now[i]):.2f}m (target {task.SETTLE_OFFSET:.2f}m)")
             imgui.text('Scripted docking: diagnostic only')

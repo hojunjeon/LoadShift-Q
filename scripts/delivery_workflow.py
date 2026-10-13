@@ -316,7 +316,8 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             start_xy=route['start_xy'];cfg.goal_heading=route['heading'];cfg.mission_distance=route['distance']
             cfg.mission_contract=route['contract'];cfg.mission_layout=route
             from loadshift_q.mission_speed import approach_deadline
-            cfg.episode_length_s=math.ceil(approach_deadline(cfg.level,cfg.mission_distance)+8.)
+            # goal-reach-v5: the policy's settle phase (at most SETTLE_S) runs before the 3 s lowering and the 3 s wait.
+            cfg.episode_length_s=math.ceil(approach_deadline(cfg.level,cfg.mission_distance)+8.+(goal_reach.SETTLE_S if goal_task(args) else 0.))
         from isaaclab import terrains as t
         from isaaclab.utils import configclass
         @configclass
@@ -1052,13 +1053,22 @@ def approach_line(state):
     verdict="pending" if spent is None or verified is None else ("verified" if verified else "NOT verified")  # no supported stop yet: nothing to judge
     return f"Approach {'n/a' if spent is None else f'{spent:.1f}s'} of {deadline:.1f}s allowed | speed {verdict}"
 
+def settle_tag(state):
+    """Settle phase of one goal-reach row (v5) for the clip HUD: the stance offset while the policy tidies, then the scripted lowering."""
+    if 'scripted_action' not in state:return 'n/a'  # a row of goal-reach-v4 or earlier has no settle phase
+    offset=state.get('stance_offset_m')
+    shown='' if offset is None else f" {offset:.2f}m"
+    if state.get('scripted_action'):return 'done' if state.get('settled') else 'timeout'
+    if state.get('settled'):return 'done'
+    return 'active'+shown if state.get('arrived') else '-'
+
 def hud_lines(checkpoint,level,seed,t,state):
     """The rows drawn over every frame of a labeled clip."""
     if state.get('task')==goal_reach.TASK:
         return [f"{Path(checkpoint).name} | Stage {level+1} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
             f"Remaining {state['remaining_time_s']:.2f}s | geodesic {state['geodesic_distance_m']:.2f}m | alpha {state['alpha']:.3f}",
             f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ {state['cargo_relative']}",
-            f"Arrival {state.get('arrival_time_s')} | {state.get('dock_phase','approach')} | belly hold {'verified' if state.get('docking_verified') else 'not yet'}"]
+            f"Arrival {state.get('arrival_time_s')} | {state.get('dock_phase','approach')} | settle {settle_tag(state)} | belly hold {'verified' if state.get('docking_verified') else 'not yet'}"]
     return [f"{Path(checkpoint).name} | Stage {level+1} | {state.get('dock_phase','gait')} | seed {seed} | {t:.2f}s | goal {state['distance']:.2f}m",
         "GREEN = commanded velocity   BLUE = actual velocity   YELLOW = destination",
         f"Roll {state['roll_deg']:.1f} Pitch {state['pitch_deg']:.1f} | Cargo XYZ "+str([round(v,3) for v in state['cargo_relative']]),approach_line(state),
@@ -1152,10 +1162,13 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     if goal_task(local):
         # Transport fields cover the rows up to the first arrival (P0-A). The scripted belly lowering after it (gating under goal-reach-v2,
         # a diagnostic under v3): its fall, cargo loss and verified 1 s hold are recorded beside the transport fields.
-        transport,docking=(goal_reach.phase_outcome(part) for part in goal_reach.split_transport(rows))
+        # goal-reach-v5: between the arrival and the scripted lowering the policy runs the settle phase. Its fall and cargo loss are recorded
+        # apart (settle_*, a diagnostic; the success rule stays v4's), so they are not mistaken for a scripted-lowering fall (docking_fall).
+        transport,settle,docking=(goal_reach.phase_outcome(part) for part in goal_reach.split_phases(rows))
         record.update(fall=transport['fall'],cargo_loss=transport['cargo_loss'],max_tilt_deg=transport['max_tilt_deg'])
         record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha')})
-        record['docking_diagnostic']={**(outcome.get('docking_diagnostic') or {}),'post_arrival':docking}
+        record['docking_diagnostic']={**(outcome.get('docking_diagnostic') or {}),'post_arrival':docking,'settle':settle}
+        record.update(goal_reach.settle_summary(rows))
         record.update(docking_fall=docking['fall'],docking_cargo_loss=docking['cargo_loss'],docking_verified=any(r.get('docking_verified') for r in rows))
         record.update(task=goal_reach.TASK,success=goal_reach.numeric_success(record,rows))
     series=trial/"timeseries.json";write_json(series,rows,sanitize=True)
@@ -1258,7 +1271,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop inside the destination circle (goal-reach-v4)","scripted belly lowering and 1 s hold, gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop inside the destination circle (goal-reach-v5)","settle phase: the policy tidies its stance after the stop (diagnostic)","scripted belly lowering and 1 s hold, gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,

@@ -34,6 +34,16 @@
       "scripted_docking": {"lowering_s": 3.0, "lowering_wait_s": 3.0, "belly_hold": "docking.BatchedDockingState: belly clearance -0.005..0.10 m with the belly inside 0.25 m, >= 3 feet, speed < 0.05 m/s, angular < 0.2 rad/s, tilt <= 12.5 deg, held 1 s; legal belly contact", "status": "diagnostic until the scripted lowering works; never gates the model"},
       "diagnostics": ["scripted belly lowering and 1 s hold", "touchdown_speed", "gait"],
       "basis": "User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination (the 0.25 m circle); the belly is hardcoded. The 0.12 m zone (0.25 - legacy lowering drift 0.127 m, CRITERIA_BASIS_20261008) belongs to the docking, not the model. 1400-2200: 16 of 30 formal missions stood still at 0.12-0.25 m inside the circle."
+    },
+    "goal-reach-v5": {
+      "contract": "goal-reach-v5",
+      "observation_layout": "goal-reach-701-v1",
+      "terrain_contract": "mixed-natural-obstacles-v5",
+      "gating": {"goal_radius_m": 0.25, "horizontal_speed_mps_below": 0.05, "time_margin_s": 2.0, "time_limit": "approach_deadline + time_margin_s", "supported_stop": "docking.stop_trigger held 0.5 s: base inside the 0.25 m destination circle, horizontal speed < 0.05 m/s, >= 3 feet in contact, tilt <= 12.5 deg", "no_fall": true, "cargo_kept": true},
+      "settle": {"max_s": 3.0, "hold_s": 0.5, "stance_offset_m_max": 0.12, "condition": "after the supported stop the policy keeps control; settled = the supported-stop clauses plus the mean foot distance from the nominal stance (goal_reach.GoalReachEnv.stance_offset) <= 0.12 m, held 0.5 s, within 3 s of the stop; speed is the instantaneous speed in the formal missions and the 0.2 s average in training", "status": "diagnostic; never gates the model. The scripted lowering starts after the settle phase (at settled or after 3 s). Training ends at settled (+50) or at 3 s (no bonus, not a failure).", "recorded": ["settled", "settle_time_s", "stop_stance_offset_m", "settle_stance_offset_m", "settle_fall", "settle_cargo_loss"]},
+      "scripted_docking": {"lowering_s": 3.0, "lowering_wait_s": 3.0, "belly_hold": "docking.BatchedDockingState: belly clearance -0.005..0.10 m with the belly inside 0.25 m, >= 3 feet, speed < 0.05 m/s, angular < 0.2 rad/s, tilt <= 12.5 deg, held 1 s; legal belly contact", "status": "diagnostic until the scripted lowering works; never gates the model; starts after the settle phase"},
+      "diagnostics": ["settled and its time", "stance offset at the stop and after the settle phase", "scripted belly lowering and 1 s hold", "touchdown_speed", "gait"],
+      "basis": "Success rule unchanged from v4 (user 2026-10-12 22:00: the model overcomes the terrain and stops in the 0.25 m circle). The evaluation procedure changes: the policy runs a settle phase before the scripted lowering. Conductor 2026-10-13: at 3rd-stage 1000-2600 the formal stops stood in a mid-stride pose, feet 0.24-0.30 m from the nominal stance on average, because training ended at the stop and the policy never experienced what follows. The 0.12 m offset limit is the conductor's training target, not a failure criterion; its distribution is checked at 2800 and 3000 and the value is revised from those measurements."
     }
   },
   "contract": "belly-near-ground-v7-measured-tilt",

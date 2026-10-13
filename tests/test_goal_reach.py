@@ -166,7 +166,11 @@ def test_reward_configuration_and_no_delivery_rewards():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
-    assert weights==dict(geodesic_progress=4.,arrival=100.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    # v5: the +100 of the supported stop is split, 50 at the stop (arrival) and 50 at the settled stance (settled); settle_pose pays the tidy stance per second.
+    assert weights==dict(geodesic_progress=4.,arrival=50.,settled=50.,settle_pose=5.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights['arrival']+weights['settled']==100.  # the sum of the stop bonuses is unchanged
+    terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
+    assert {'arrived','settled','settle_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
@@ -226,7 +230,7 @@ def test_gate_filters_new_contract_terrain_and_layout(monkeypatch,tmp_path):
     report=dict(schema=task.SCHEMA,level=0,completed_updates=500,trials=[{'fall':False,'cargo_loss':False}]*2)
     calibration={'trials':[dict(case='agree_pass',stage=1)]*2}
     assert rule.evaluate(report,calibration,tmp_path/'sweep',contracts={'wrong'},terrains={'wrong'},layouts={'wrong'})['passed']
-    assert captured==[({task.CONTRACT},{task.TERRAIN},{task.LAYOUT})]  # v4 rows only (v2/v3 training stopped inside 0.12 m)
+    assert captured==[({task.CONTRACT},{task.TERRAIN},{task.LAYOUT})]  # v5 rows only (v2/v3 stopped inside 0.12 m, v4 ended at the stop)
     (tmp_path/'training-window-500.json').write_text(json.dumps({'episodes':[]}))
 
 
@@ -351,7 +355,7 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v4' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4')
+    assert task.CONTRACT=='goal-reach-v5' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5')
     assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
@@ -431,3 +435,229 @@ def test_formal_missions_record_after_a_fall_trigger():
     env.episode_length_buf=torch.tensor([349,349]);assert env_task._recorded_end(env,torch.tensor([False,False]),'fall_time').tolist()==[False,False]
     env.episode_length_buf=torch.tensor([350,350]);assert env_task._recorded_end(env,torch.tensor([False,False]),'fall_time').tolist()==[True,False]
 
+
+
+# ---- goal-reach-v5 settle phase (2026-10-13) --------------------------------------------------------------------------------------------
+
+def settle_run(ready,reach_tick=100,begin=False):
+    """Drive one world through the settle phase: the supported stop is confirmed at `reach_tick`; ready[i] is the settled condition i steps later."""
+    state=task.SettleState(1,'cpu',.02);events=[]
+    for i,r in enumerate(ready):
+        events.append(tuple(bool(e) for e in state.update(torch.tensor([True]),torch.tensor([reach_tick]),torch.tensor([r]),
+                                                          torch.tensor([reach_tick+i]),torch.tensor([True]),begin=begin)))
+    return state,events
+
+
+def test_v5_contract_constants_and_criteria_entry():
+    assert task.CONTRACT=='goal-reach-v5' and 'goal-reach-v5' in task.STOP_CONTRACTS
+    assert (task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLE_OFFSET,task.SETTLED_BONUS,task.SETTLE_POSE_SCALE)==(3.,.5,.12,50.,.25)
+    settle=task.CRITERIA['settle']
+    assert (settle['max_s'],settle['hold_s'],settle['stance_offset_m_max'])==(task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLE_OFFSET)
+    assert 'never gates' in settle['status'] and task.CRITERIA['gating']['goal_radius_m']==task.RADIUS==.25
+    assert task.settle_ready(torch.tensor([True,True,False]),torch.tensor([.12,.121,.0])).tolist()==[True,False,False]
+    assert task.settle_pose(torch.tensor([0.,.25])).tolist()==pytest.approx([1.,math.exp(-1.)])
+
+
+def test_settle_phase_settles_after_a_half_second_hold_and_times_out_after_three_seconds():
+    state,events=settle_run([True]*40)
+    assert [i for i,e in enumerate(events) if e[0]]==[24] and [i for i,e in enumerate(events) if e[1]]==[24]  # the stop step counts: 25 steps = 0.5 s
+    assert state.settled.item() and state.over.item() and state.settled_tick.item()==state.end_tick.item()==124
+    state,events=settle_run([True]*10+[False]+[True]*30)  # a break restarts the hold
+    assert [i for i,e in enumerate(events) if e[0]]==[35]
+    state,events=settle_run([False]*200)  # never tidy: ends 150 steps (3 s) after the stop, no bonus, no failure
+    assert [i for i,e in enumerate(events) if e[1]]==[150] and not any(e[0] for e in events) and state.over.item() and not state.settled.item()
+    state,events=settle_run([False]*126+[True]*30)  # the hold completing exactly at the limit still settles
+    assert events[150]==(True,True) and state.settled.item()
+    state,events=settle_run([False]*127+[True]*30)  # one step later the limit came first
+    assert events[150]==(False,True) and not state.settled.item() and not any(e[0] for e in events)
+
+
+def test_settle_state_latches_once_marks_the_phase_and_starts_the_evaluation_lowering():
+    state=task.SettleState(2,'cpu',.02)
+    arrived=torch.tensor([False,True]);reach=torch.tensor([-1,100]);ready=torch.tensor([True,True])
+    call=lambda tick,active=True,begin=False:state.update(arrived,reach,ready,torch.tensor([tick,tick]),torch.tensor([active,active]),begin=begin)
+    assert state.in_phase(arrived,torch.tensor([100,100])).tolist()==[False,True]
+    for tick in range(100,124):assert not call(tick,begin=True)[1].any()
+    settled,over=call(124,begin=True)
+    assert settled.tolist()==over.tolist()==[False,True]
+    again=call(124,active=False,begin=True)  # the same step refreshed again: no new event, nothing advanced
+    assert not again[0].any() and not again[1].any() and state.hold.tolist()==[0,25]
+    assert state.in_phase(arrived,torch.tensor([124,124])).tolist()==[False,True]  # the step that ends the phase is still inside it
+    assert state.in_phase(arrived,torch.tensor([125,125])).tolist()==[False,False]
+    assert state.started.tolist()==[False,True] and state.start_tick.tolist()==[-1,124]
+    assert state.lowering_steps(torch.tensor([130,130])).tolist()==[0,6]
+    state.reset(torch.tensor([1]))
+    assert not (state.settled|state.over|state.started).any() and state.hold.tolist()==[0,0] and state.end_tick.tolist()==state.start_tick.tolist()==[-1,-1]
+    training,_=settle_run([True]*30,begin=False);assert not training.started.any()  # training never starts the scripted lowering
+    fresh=task.SettleState(1,'cpu',.02)
+    fresh.update(torch.tensor([True]),torch.tensor([5]),torch.tensor([True]),torch.tensor([5]),torch.tensor([False]))
+    assert fresh.hold.item()==0  # an inactive refresh does not advance the hold
+
+
+def settle_reward_env(**over):
+    n=4;settle=task.SettleState(n,'cpu',.02)
+    # world 0: before the stop, 1: the stop step, 2: in the settle phase, 3: the step that settled it
+    settle.settled=torch.tensor([False,False,False,True]);settle.over=settle.settled.clone()
+    settle.settled_tick=torch.tensor([-1,-1,-1,124]);settle.end_tick=torch.tensor([-1,-1,-1,124])
+    env=NS(settle=settle,reach_arrived=torch.tensor([False,True,True,True]),episode_length_buf=torch.tensor([100,100,110,124]),
+        _reach_tick=torch.tensor([-1,100,100,100]),step_dt=.02,stance_now=torch.tensor([.3,0.,.12,.05]),
+        termination_manager=NS(get_term=lambda name:torch.zeros(n,dtype=torch.bool)),
+        cargo_relative=torch.tensor([[0.,0.,.34]]*n),cfg=NS(cargo_enabled=True,evaluation=False))
+    for key,value in over.items():setattr(env,key,value)
+    return env
+
+
+def test_v5_rewards_split_the_stop_bonus_and_pay_the_settle_pose_and_time():
+    from loadshift_q.isaac import goal_reach as env_task
+    env=settle_reward_env()
+    assert env_task.arrival_reward(env).tolist()==pytest.approx([0.,50.,0.,0.]) and env_task.settled_reward(env).tolist()==pytest.approx([0.,0.,0.,50.])  # one-off reward / dt; the weights (50) are in the config test
+    assert env_task.settling(env).tolist()==[False,True,True,True]
+    pose=env_task.settle_pose(env).tolist()
+    assert pose[0]==0. and pose[1]==pytest.approx(1.) and pose[2]==pytest.approx(math.exp(-(.12/.25)**2)) and pose[3]==pytest.approx(math.exp(-(.05/.25)**2))
+    assert env_task.time_cost(env).tolist()==[1.,1.,1.,1.]  # -1/s before the stop and through the step that ends the settle phase
+    env.episode_length_buf=torch.tensor([100,100,110,125])
+    assert env_task.time_cost(env).tolist()==[1.,1.,1.,0.] and env_task.settle_pose(env)[3]==0. and env_task.settled_reward(env)[3]==0.
+    env=settle_reward_env(termination_manager=NS(get_term=lambda name:torch.tensor([False,False,False,True])))
+    assert env_task.settled_reward(env)[3]==0.  # a fall in the settle phase pays no bonus (the failure term -200 pays instead)
+
+
+def test_v5_training_terminations_follow_the_settle_phase_and_the_evaluation_waits_for_the_scripted_lowering():
+    from loadshift_q.isaac import goal_reach as env_task
+    settle=task.SettleState(4,'cpu',.02)
+    settle.over=torch.tensor([False,False,True,True]);settle.settled=torch.tensor([False,False,True,False])
+    env=NS(_command=lambda:None,cfg=NS(evaluation=False),settle=settle,reach_arrived=torch.tensor([False,True,True,True]),
+        episode_length_buf=torch.zeros(4,dtype=torch.long),step_dt=.02,dock=NS(phase=torch.tensor([0,2,2,2])))
+    assert env_task.reached(env).tolist()==[False,False,True,True]  # `arrived` ends the training episode when the settle phase ends
+    assert env_task.settled_end(env).tolist()==[False,False,True,False] and env_task.settle_timeout_end(env).tolist()==[False,False,False,True]
+    settle=task.SettleState(5,'cpu',.02)
+    settle.started=torch.tensor([False,False,True,True,True]);settle.start_tick=torch.tensor([-1,-1,100,100,100])
+    settle.over=torch.tensor([False,True,True,True,True]);settle.settled=torch.tensor([False,True,True,True,True])
+    env=NS(_command=lambda:None,cfg=NS(evaluation=True),settle=settle,reach_arrived=torch.tensor([False,True,True,True,True]),
+        episode_length_buf=torch.tensor([400,400,399,400,150]),step_dt=.02,dock=NS(phase=torch.tensor([0,2,2,2,4])))
+    # evaluation: never at the settle phase; after the lowering started, at the verified hold (phase 4) or 3 s + 3 s (300 steps) after its start
+    assert env_task.reached(env).tolist()==[False,False,False,True,True]
+    assert not env_task.settled_end(env).any() and not env_task.settle_timeout_end(env).any()
+
+
+def test_settle_step_judges_the_stop_clauses_and_the_stance_offset():
+    from loadshift_q.isaac.goal_reach import GoalReachEnv
+    n=4
+    env=NS(settle=task.SettleState(n,'cpu',.02),reach_arrived=torch.ones(n,dtype=torch.bool),_reach_tick=torch.zeros(n,dtype=torch.long),
+        cfg=NS(evaluation=False),stance_now=torch.tensor([.10,.13,.10,.10]),settle_stance_offset=torch.full((n,),float('nan')))
+    # world 0 qualifies; 1 has a mid-stride stance (0.13 m); 2 is outside the circle; 3 moves at 0.06 m/s
+    judged=dict(distance=torch.tensor([.2,.2,.3,.2]),speed=torch.tensor([.01,.01,.01,.06]),tilt=torch.full((n,),2.),feet_supported=torch.full((n,),4),stop_radius=task.STOP_RADIUS)
+    ends=[]
+    for step in range(1,40):
+        env.episode_length_buf=torch.full((n,),step)
+        over=GoalReachEnv._settle_step(env,judged,torch.ones(n,dtype=torch.bool))
+        if over.any():ends.append((step,over.tolist()))
+    assert ends==[(25,[True,False,False,False])] and env.settle_stance_offset[0]==pytest.approx(.10) and torch.isnan(env.settle_stance_offset[1:]).all()
+    # fewer than three feet on the ground is no settled stance either
+    env=NS(settle=task.SettleState(1,'cpu',.02),reach_arrived=torch.ones(1,dtype=torch.bool),_reach_tick=torch.zeros(1,dtype=torch.long),
+        cfg=NS(evaluation=False),stance_now=torch.tensor([.05]),settle_stance_offset=torch.full((1,),float('nan')))
+    judged=dict(distance=torch.tensor([.1]),speed=torch.tensor([.0]),tilt=torch.tensor([1.]),feet_supported=torch.tensor([2]),stop_radius=task.STOP_RADIUS)
+    for step in range(1,60):
+        env.episode_length_buf=torch.tensor([step]);assert not GoalReachEnv._settle_step(env,judged,torch.ones(1,dtype=torch.bool)).any()
+
+
+def test_training_episode_runs_the_settle_phase_and_pays_the_stop_bonus_once_in_two_parts():
+    from loadshift_q.isaac import goal_reach as env_task
+    from loadshift_q.isaac.goal_reach import GoalReachEnv
+    def episode(offset):
+        env=settle_reward_env(settle=task.SettleState(1,'cpu',.02),reach_arrived=torch.tensor([True]),_reach_tick=torch.tensor([100]),stance_now=torch.tensor([offset]),
+            settle_stance_offset=torch.full((1,),float('nan')),cfg=NS(cargo_enabled=True,evaluation=False),
+            termination_manager=NS(get_term=lambda name:torch.zeros(1,dtype=torch.bool)),cargo_relative=torch.tensor([[0.,0.,.34]]),
+            _command=lambda:None,dock=NS(phase=torch.tensor([2])))
+        judged=dict(distance=torch.tensor([.1]),speed=torch.tensor([.0]),tilt=torch.tensor([1.]),feet_supported=torch.tensor([4]),stop_radius=task.STOP_RADIUS)
+        total=dict(arrival=0.,settled=0.,pose=0.,time=0.)
+        for tick in range(100,400):
+            env.episode_length_buf=torch.tensor([tick])
+            GoalReachEnv._settle_step(env,judged,torch.ones(1,dtype=torch.bool))
+            total['arrival']+=float(env_task.arrival_reward(env))*50*.02;total['settled']+=float(env_task.settled_reward(env))*50*.02
+            total['pose']+=float(env_task.settle_pose(env))*5*.02;total['time']+=float(env_task.time_cost(env))*-1*.02
+            if bool(env_task.reached(env)):return tick,env.settle.settled.item(),total
+    tick,settled,total=episode(.06)  # tidy at the stop: settled 24 steps after the stop step, 50 + 50 in total
+    assert (tick,settled)==(124,True) and total['arrival']==pytest.approx(50.) and total['settled']==pytest.approx(50.)
+    assert total['pose']==pytest.approx(25*5*.02*math.exp(-(.06/.25)**2)) and total['time']==pytest.approx(-25*.02)
+    tick,settled,total=episode(.30)  # stays mid-stride: ends 3 s after the stop with the first 50 only (not a failure)
+    assert (tick,settled)==(250,False) and total['arrival']==pytest.approx(50.) and total['settled']==0.
+    assert total['time']==pytest.approx(-151*.02) and total['pose']==pytest.approx(151*5*.02*math.exp(-(.30/.25)**2))
+
+
+def test_settle_snapshot_fields_of_a_row():
+    from loadshift_q.isaac.goal_reach import GoalReachEnv
+    settle=task.SettleState(2,'cpu',.02)
+    settle.settled=torch.tensor([False,True]);settle.settled_tick=torch.tensor([-1,124]);settle.over=torch.tensor([False,True]);settle.hold=torch.tensor([3,25])
+    settle.started=torch.tensor([False,True]);settle.start_tick=torch.tensor([-1,125])
+    env=NS(settle=settle,step_dt=.02,stance_now=torch.tensor([.31,.09]),scripted_step=torch.tensor([False,True]),_reach_tick=torch.tensor([-1,100]),
+        episode_length_buf=torch.tensor([50,130]),settle_stance_offset=torch.tensor([float('nan'),.09]))
+    before,after=GoalReachEnv._settle_snapshot(env,0),GoalReachEnv._settle_snapshot(env,1)
+    assert before==dict(stance_offset_m=.31,settle_hold_s=.06,settled=False,settle_over=False,scripted_action=False,settle_s=None,settle_time_s=None,
+                        settle_stance_offset_m=None,docking_start_time_s=None)
+    assert after['settled'] is True and after['scripted_action'] is True and after['settle_over'] is True
+    assert after['settle_time_s']==pytest.approx(.48) and after['settle_s']==pytest.approx(.6) and after['settle_hold_s']==pytest.approx(.5)
+    assert after['settle_stance_offset_m']==pytest.approx(.09) and after['docking_start_time_s']==pytest.approx(2.5)
+
+
+def test_formal_mission_applies_the_scripted_lowering_only_after_the_settle_phase(monkeypatch):
+    """Evaluation: the policy acts through the settle phase; the scripted lowering drives only the worlds whose phase has ended (v5)."""
+    from loadshift_q.isaac import goal_reach as env_task
+    seen={}
+    def fake_step(self,action):
+        seen['action']=action.clone();return {},torch.zeros(2),torch.zeros(2),torch.zeros(2),{}
+    monkeypatch.setattr(env_task.ManagerBasedRLEnv,'step',fake_step)
+    settle=task.SettleState(2,'cpu',.02)
+    env=NS(_command=lambda:None,geo_distance=torch.zeros(2),distance=torch.zeros(2),dock=NS(phase=torch.zeros(2,dtype=torch.long)),
+        command_manager=NS(get_term=lambda n:NS(vel_command_b=torch.zeros(2,3))),_telemetry_command_valid=torch.zeros(2,dtype=torch.bool),
+        cfg=NS(evaluation=True,gui_training=False,level=2),settle=settle,scripted_step=torch.zeros(2,dtype=torch.bool),completed_updates=0,
+        observation_manager=NS(compute=lambda:{}),_lowering_action=lambda:pytest.fail('no world has ended its settle phase'))
+    env_task.GoalReachEnv.step(env,torch.ones(2,12))  # settle phase running (or not started): the policy's action goes through
+    assert seen['action'].eq(1.).all() and not env.scripted_step.any()
+    settle.started=torch.tensor([False,True]);env._lowering_action=lambda:torch.full((2,12),7.)
+    env_task.GoalReachEnv.step(env,torch.ones(2,12))
+    assert seen['action'][0].eq(1.).all() and seen['action'][1].eq(7.).all() and env.scripted_step.tolist()==[False,True]
+
+
+def test_v5_phase_split_keeps_settle_falls_out_of_the_scripted_docking_and_out_of_the_success_rule():
+    import loadshift_q.promotion_rule as rule
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT,
+              scripted_action=False,settled=False)
+    walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
+    stop={**base,'arrived':True,'time_s':10.,'speed':.02}
+    tidy=[{**stop,'time_s':10.+.02*i,'stance_offset_m':.2-.01*i} for i in range(1,4)]
+    settled={**stop,'time_s':10.1,'settled':True,'settle_time_s':.1,'settle_stance_offset_m':.1,'stop_stance_offset_m':.3}
+    lowering=[{**settled,'time_s':10.2+.02*i,'scripted_action':True} for i in range(3)]
+    transport,settle,docking=task.split_phases([walk,stop,*tidy,settled,*lowering])
+    assert transport==[walk,stop] and settle==[*tidy,settled] and docking==lowering
+    summary=task.settle_summary([walk,stop,*tidy,settled,*lowering])
+    assert summary==dict(settled=True,settle_time_s=.1,stop_stance_offset_m=.3,settle_stance_offset_m=.1,settle_rows=4,settle_fall=False,settle_cargo_loss=False)
+    legacy=[{k:v for k,v in r.items() if k!='scripted_action'} for r in (walk,stop,*tidy)]  # goal-reach-v4 rows: no settle phase
+    assert task.split_phases(legacy)[1]==[] and task.split_phases(legacy)[2]==legacy[2:]
+    fell=[{**tidy[0],'unsafe_body_contact':True,'roll_deg':60.}]  # the policy fell while settling: the lowering never started
+    transport,settle,docking=task.split_phases([walk,stop,*fell])
+    assert docking==[] and settle==fell and task.phase_outcome(settle)['fall']
+    assert task.settle_summary([walk,stop,*fell])['settle_fall'] is True and task.settle_summary([walk,stop,*fell])['settled'] is False
+    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    assert task.numeric_success(trial,[walk,stop,*fell])  # the success rule is v4's: only a fall before the stop gates
+    assert not task.numeric_success(trial,[{**walk,'roll_deg':60.},stop,*tidy])
+    assert not rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=False,max_tilt_deg=3.,settle_fall=True))
+
+
+def test_promotion_report_lists_settle_falls_without_gating_on_them(monkeypatch,tmp_path):
+    import loadshift_q.promotion_rule as rule
+    (tmp_path/'sweep').mkdir();(tmp_path/'freeze.json').write_text(json.dumps({'run':str(tmp_path)}))
+    monkeypatch.setattr(rule,'training_rates',lambda *a:{1:{'episodes':1200,'success_rate':.9,'safety_rate':.01}})
+    ok=dict(fall=False,cargo_loss=False,max_tilt_deg=2.,docking_contract=task.CONTRACT,docking_diagnostic={'post_arrival':{},'settle':task.phase_outcome([])})
+    bad={**ok,'docking_diagnostic':{'post_arrival':{},'settle':{'rows':5,'fall':True,'cargo_loss':False}}}
+    result=rule.evaluate(dict(schema=task.SCHEMA,level=0,completed_updates=1500,trials=[ok,bad]),{'trials':[dict(case='agree_pass',stage=1)]*2},tmp_path/'sweep')
+    assert result['passed'] and result['settle_safety_events']==[1] and result['docking_safety_events']==[]
+
+
+def test_clip_hud_names_the_settle_phase(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT/'scripts'));import delivery_workflow as wf
+    row=dict(task=task.TASK,distance=.2,remaining_time_s=10.,geodesic_distance_m=.2,alpha=0.,roll_deg=1.,pitch_deg=2.,cargo_relative=[0,0,.3],arrival_time_s=9.,dock_phase='approach')
+    assert wf.settle_tag({**row,'scripted_action':False,'arrived':False})=='-'
+    assert wf.settle_tag({**row,'scripted_action':False,'arrived':True,'stance_offset_m':.2})=='active 0.20m'
+    assert wf.settle_tag({**row,'scripted_action':False,'arrived':True,'settled':True})=='done'
+    assert wf.settle_tag({**row,'scripted_action':True,'arrived':True,'settled':False})=='timeout' and wf.settle_tag(row)=='n/a'
+    assert 'settle active 0.20m' in wf.hud_lines(Path('model_2800.pt'),2,7,1.5,{**row,'scripted_action':False,'arrived':True,'stance_offset_m':.2})[3]
