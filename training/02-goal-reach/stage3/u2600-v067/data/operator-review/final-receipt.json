@@ -1,0 +1,58 @@
+{
+  "event_id": "s3-u2600-50127f774ea03e1f",
+  "ready_sha256": "50127f774ea03e1f6db978e8d47be7e119687adf467673f00e7cc4cac78ae9d8",
+  "status": "complete",
+  "decision": "correct",
+  "review_mode": "q-harness",
+  "reviewer": "Claude (claude-opus-5-5) conductor; evaluators qh-numeric and qh-video",
+  "at": "2026-10-13T10:11:48+09:00",
+  "qh": {
+    "brief": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_3\\model_2600\\operator-review\\qh-brief.md",
+    "numeric": {
+      "file": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_3\\model_2600\\operator-review\\qh-numeric.json",
+      "recommendation": "maintain"
+    },
+    "video": {
+      "file": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_3\\model_2600\\operator-review\\qh-video.json",
+      "recommendation": "correct"
+    },
+    "routing": {
+      "qh-numeric": "claude-opus-5-5 (127 records)",
+      "qh-video": "claude-opus-5-5 (113 records)"
+    }
+  },
+  "reason": "Both gates agree on every mission: formal 3/6, no fall or cargo loss in the model's part. Missions 1, 2, 5 stood still at 0.26-0.42 m from the centre, outside the 0.25 m circle, for 22-32 s until the deadline. Cause: stall_reward pays -1/s only beyond 0.5 m (goal_reach.stall, no recorded basis), so between 0.25 and 0.5 m standing still costs only the time term. Correction: the stall band starts at the destination circle (RADIUS 0.25 m, user-defined).",
+  "disagreements": [
+    {
+      "topic": "braking",
+      "numeric": "peak deceleration 3.5-3.9 m/s^2, cargo slide 0.14-0.25 m",
+      "video": "about 1 s of deceleration, no abrupt stop seen",
+      "resolution": "no contradiction: video cannot measure deceleration; numeric measurement stands. Braking correction is 186 updates old, judged at 1000 updates."
+    }
+  ],
+  "not_corrected_now": [
+    "braking curve (2414, too early)",
+    "training safety .0304: the measured rule stays; restart bias noted by qh-numeric, not used to pass",
+    "mission 2 rubbed along a thin wall about 10 s before going around: one mission, watch",
+    "scripted docking falls (diagnostic; script work separate)"
+  ],
+  "stage_gate": {
+    "passed": false,
+    "problems": [
+      "training safety failures 0.030 > 0.03",
+      "formal current stage 0 < 1 of 2",
+      "formal 3/6 < 5"
+    ]
+  },
+  "watch": [
+    "stops outside the circle and timeouts after the stall change",
+    "braking deceleration and cargo slide (braking curve at 1000 updates after 2414)",
+    "stage-3 safety, 18-25 kg",
+    "wall and box handling on video",
+    "uneven stance at the stop (one foot lifted or stretched)"
+  ],
+  "falsification": [
+    "if the stall change makes the robot shuffle inside the circle or raises falls near the goal, revert to 0.5 m",
+    "if training success drops below 0.85, review"
+  ]
+}

@@ -1,0 +1,776 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "50127f774ea03e1f6db978e8d47be7e119687adf467673f00e7cc4cac78ae9d8",
+ "evidence": "runs/delivery/goal-reach-20261011/stage_3/model_2600/full-sweep",
+ "integrity": {
+  "ready_sha256_checked": true,
+  "freeze_sha256": "a4df6302d3985602c820e76f48a5078a5b4a56d6fa4306e6b42f4939ca60920d",
+  "checkpoint_sha256": "cb06990e8af8aa14a7e0e52289e1b5bddb696398cb170f67028522fd870cb882",
+  "evaluation_sha256": "1219f08802acfc8e52a985cfa085a8e4e6f888ed9bd252a62473795d8c4ab495",
+  "contract": "goal-reach-v4",
+  "terrain": "mixed-natural-obstacles-v5",
+  "layout": "goal-reach-701-v1",
+  "alpha": 0.0,
+  "stage_order": [
+   1,
+   2,
+   3,
+   1,
+   2,
+   3
+  ],
+  "note": "freeze.json과 model_2600.pt의 파일 SHA, evaluation_sha256(자기 필드를 뺀 sort_keys 해시)을 다시 계산해 READY와 일치함을 확인했다. 단계 순서는 1~3 두 순회다."
+ },
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 19.16,
+   "numeric_pass": true,
+   "failure": null,
+   "evaluation_success": true,
+   "observation": "험지: 몸 접촉·고착 없음, 경로/직선 1.16. 정지: 0.5 m 앞을 1.27 m/s로 들어와 0.72초 만에 원 중심 0.19 m에 섰다. 최대 감속 3.48 m/s²(같은 미션 순항 구간 보행 흔들림 1.92 m/s²). 화물은 받침 위에서 0.14 m 옆으로 밀려 (0.16, 0.10) m에서 멈췄다. 발 4개, 정지 후 기울기 8.6°.",
+   "failure_defect": null,
+   "terrain": {
+    "max_tilt_deg": 21.25,
+    "max_speed_mps": 2.925,
+    "body_contact": null,
+    "stuck_s": 0,
+    "detail": {
+     "max_tilt_at_s": 3.66,
+     "stuck_intervals_s": [],
+     "no_progress_intervals_s": [],
+     "terrain_end_s": 4.24,
+     "geodesic_start_m": 8.188,
+     "path_length_over_straight": 1.158,
+     "mission_distance_m": 7.86,
+     "obstacle_method": "측정 불가: 시계열에 장애물 위치가 없다. 진행·기울기·높이 변화로만 기술한다."
+    },
+    "note": "험지 구간은 목적지 0.5 m 앞 진입 전까지다. stuck_s는 속도 0.05 m/s 미만 1초 이상(0.5 m 밖) 구간 합이다. no_progress는 3초 동안 측지 거리 감소 0.1 m 미만인 구간이다."
+   },
+   "stop": {
+    "distance_m": 0.187,
+    "entry_speed_mps": 1.265,
+    "peak_decel_mps2": 3.475,
+    "cargo_slide_m": 0.14,
+    "stance_offset_m": 0.268,
+    "tilt_after_deg": 8.6,
+    "detail": {
+     "min_distance_m": 0.187,
+     "entry_t_s": 4.24,
+     "stop_start_s": 4.96,
+     "entry_to_stop_s": 0.72,
+     "peak_decel_from_0p5m_mps2": 3.475,
+     "mean_decel_from_0p5m_mps2": 1.757,
+     "cargo_xy_on_tray_entry_m": [
+      0.164,
+      -0.039
+     ],
+     "cargo_xy_on_tray_end_m": [
+      0.162,
+      0.1
+     ],
+     "feet_contact_after_min": 4,
+     "standing_outside_s": null,
+     "time_limit_s": 33.44,
+     "arrival_time_s": 5.440000057220459
+    },
+    "note": "peak_decel_mps2는 목적지 2 m 안부터 정지까지 0.2초 창의 최대 속도 감소율이다. cargo_slide_m은 0.5 m 진입부터 정지 시작 1초 뒤까지 cargo_relative xy의 최대 이동이다. 도착 미션은 이 창에 하강 첫 0.5초가 들어가지만 하강 전 값과 같았다. tilt_after_deg는 정지 시작부터 1초(도착 미션은 하강 시작까지)의 최대 기울기다."
+   },
+   "scripted_docking": {
+    "fall": true,
+    "drift_m": 0.425,
+    "min_clearance_m": 0.077,
+    "detail": {
+     "max_tilt_deg": 41.75,
+     "final_distance_m": 0.585,
+     "verified": false,
+     "cargo_loss": false,
+     "first_unsafe_s": 11.460000038146973
+    },
+    "note": "진단 전용, 판정에 넣지 않는다. 넘어짐은 마지막 행에서만 unsafe로 켜졌다. 그 전 행은 몸 접촉 힘 290~540 N, 발 1~2개, 기울기 22~32°였다."
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 14.99,
+   "numeric_pass": false,
+   "failure": "시간 초과: 원 중심 최소 0.298 m에서 22.3초 정지, 제한 26.1초",
+   "evaluation_success": false,
+   "observation": "험지: 몸 접촉·고착 없음, 2.9초에 0.5 m 앞 도달. 정지: 1.49 m/s로 들어와 0.9초 만에 원 중심 0.33 m에 섰다. 이후 22.3초 동안 발 4개·기울기 3.9°·속도 0.000 m/s로 서서 0.298 m까지만 다가갔다. 원(0.25 m) 밖이라 지지 정지가 성립하지 않았다. 최대 감속 3.76 m/s², 화물 0.15 m 밀림.",
+   "failure_defect": "원 밖(0.30 m) 정지 후 다시 출발하지 않음. 차단 조항은 거리 하나(속도·발·기울기는 충족).",
+   "terrain": {
+    "max_tilt_deg": 18.43,
+    "max_speed_mps": 2.476,
+    "body_contact": null,
+    "stuck_s": 0,
+    "detail": {
+     "max_tilt_at_s": 1.16,
+     "stuck_intervals_s": [],
+     "no_progress_intervals_s": [],
+     "terrain_end_s": 2.92,
+     "geodesic_start_m": 5.418,
+     "path_length_over_straight": 1.076,
+     "mission_distance_m": 5.074,
+     "obstacle_method": "측정 불가: 시계열에 장애물 위치가 없다. 진행·기울기·높이 변화로만 기술한다."
+    },
+    "note": "험지 구간은 목적지 0.5 m 앞 진입 전까지다. stuck_s는 속도 0.05 m/s 미만 1초 이상(0.5 m 밖) 구간 합이다. no_progress는 3초 동안 측지 거리 감소 0.1 m 미만인 구간이다."
+   },
+   "stop": {
+    "distance_m": 0.326,
+    "entry_speed_mps": 1.486,
+    "peak_decel_mps2": 3.756,
+    "cargo_slide_m": 0.154,
+    "stance_offset_m": null,
+    "tilt_after_deg": 4.37,
+    "detail": {
+     "min_distance_m": 0.298,
+     "entry_t_s": 2.92,
+     "stop_start_s": 3.8200000000000003,
+     "entry_to_stop_s": 0.9,
+     "peak_decel_from_0p5m_mps2": 3.756,
+     "mean_decel_from_0p5m_mps2": 1.652,
+     "cargo_xy_on_tray_entry_m": [
+      0.16,
+      -0.054
+     ],
+     "cargo_xy_on_tray_end_m": [
+      0.17,
+      0.1
+     ],
+     "feet_contact_after_min": 4,
+     "standing_outside_s": 22.3,
+     "time_limit_s": 26.1,
+     "arrival_time_s": null
+    },
+    "note": "peak_decel_mps2는 목적지 2 m 안부터 정지까지 0.2초 창의 최대 속도 감소율이다. cargo_slide_m은 0.5 m 진입부터 정지 시작 1초 뒤까지 cargo_relative xy의 최대 이동이다. 도착 미션은 이 창에 하강 첫 0.5초가 들어가지만 하강 전 값과 같았다. tilt_after_deg는 정지 시작부터 1초(도착 미션은 하강 시작까지)의 최대 기울기다.",
+    "stance_offset_m_note": "측정 불가: stop_stance_offset_m은 지지 정지 성립 순간에만 기록된다. 이 미션은 정지가 성립하지 않았다."
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "note": "측정 불가: 지지 정지가 성립하지 않아 하드코딩 하강이 실행되지 않았다."
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 12.76,
+   "numeric_pass": false,
+   "failure": "시간 초과: 원 중심 최소 0.398 m에서 26.4초 정지, 제한 40.9초",
+   "evaluation_success": false,
+   "observation": "험지: 2.8~12.2초 동안 목적지 2.0~2.1 m 앞에서 9.4초 진행이 멈췄다(속도 0.02~0.36 m/s, 1초 이상 완전 정지는 없음). 이때 기울기가 최대 29.4°(8.5초)였다. 그 뒤 몸 높이가 0.45 m에서 0.79 m로 오르며 통과했다(오르기로 추정, 장애물 위치는 시계열에 없음). 몸 접촉 없음, 경로/직선 1.37. 정지: 0.90 m/s로 0.5 m 앞에 들어와 0.44초 만에 0.42 m에 섰다. 이후 26.4초 동안 발 4개·기울기 3.0°로 서서 0.398 m까지만 다가갔다. 화물 0.25 m 밀림.",
+   "failure_defect": "원 밖(0.40 m) 정지 후 다시 출발하지 않음. 험지 구간 9.4초 정체. 차단 조항은 거리 하나.",
+   "terrain": {
+    "max_tilt_deg": 29.44,
+    "max_speed_mps": 2.724,
+    "body_contact": null,
+    "stuck_s": 0,
+    "detail": {
+     "max_tilt_at_s": 8.540000000000001,
+     "stuck_intervals_s": [],
+     "no_progress_intervals_s": [
+      [
+       2.78,
+       12.22
+      ],
+      [
+       13.94,
+       17.02
+      ]
+     ],
+     "terrain_end_s": 14.040000000000001,
+     "geodesic_start_m": 7.515,
+     "path_length_over_straight": 1.374,
+     "mission_distance_m": 7.063,
+     "obstacle_method": "측정 불가: 시계열에 장애물 위치가 없다. 진행·기울기·높이 변화로만 기술한다."
+    },
+    "note": "험지 구간은 목적지 0.5 m 앞 진입 전까지다. stuck_s는 속도 0.05 m/s 미만 1초 이상(0.5 m 밖) 구간 합이다. no_progress는 3초 동안 측지 거리 감소 0.1 m 미만인 구간이다."
+   },
+   "stop": {
+    "distance_m": 0.419,
+    "entry_speed_mps": 0.897,
+    "peak_decel_mps2": 3.485,
+    "cargo_slide_m": 0.254,
+    "stance_offset_m": null,
+    "tilt_after_deg": 4.03,
+    "detail": {
+     "min_distance_m": 0.398,
+     "entry_t_s": 14.040000000000001,
+     "stop_start_s": 14.48,
+     "entry_to_stop_s": 0.44,
+     "peak_decel_from_0p5m_mps2": 3.156,
+     "mean_decel_from_0p5m_mps2": 2.039,
+     "cargo_xy_on_tray_entry_m": [
+      -0.027,
+      -0.067
+     ],
+     "cargo_xy_on_tray_end_m": [
+      0.17,
+      0.086
+     ],
+     "feet_contact_after_min": 4,
+     "standing_outside_s": 26.38,
+     "time_limit_s": 40.85,
+     "arrival_time_s": null
+    },
+    "note": "peak_decel_mps2는 목적지 2 m 안부터 정지까지 0.2초 창의 최대 속도 감소율이다. cargo_slide_m은 0.5 m 진입부터 정지 시작 1초 뒤까지 cargo_relative xy의 최대 이동이다. 도착 미션은 이 창에 하강 첫 0.5초가 들어가지만 하강 전 값과 같았다. tilt_after_deg는 정지 시작부터 1초(도착 미션은 하강 시작까지)의 최대 기울기다.",
+    "stance_offset_m_note": "측정 불가: stop_stance_offset_m은 지지 정지 성립 순간에만 기록된다. 이 미션은 정지가 성립하지 않았다."
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "note": "측정 불가: 지지 정지가 성립하지 않아 하드코딩 하강이 실행되지 않았다."
+   }
+  },
+  {
+   "trial": 3,
+   "stage": 1,
+   "cargo_kg": 17.25,
+   "numeric_pass": true,
+   "failure": null,
+   "evaluation_success": true,
+   "observation": "험지: 몸 접촉·고착 없음, 경로/직선 1.13. 정지: 1.07 m/s로 들어와 0.76초 만에 원 중심 0.19 m에 섰다. 최대 감속 3.86 m/s²(순항 1.49). 화물 0.17 m 밀려 (0.17, 0.10) m에서 멈췄다. 발 4개, 정지 후 기울기 7.1°.",
+   "failure_defect": null,
+   "terrain": {
+    "max_tilt_deg": 19.71,
+    "max_speed_mps": 2.644,
+    "body_contact": null,
+    "stuck_s": 0,
+    "detail": {
+     "max_tilt_at_s": 1.28,
+     "stuck_intervals_s": [],
+     "no_progress_intervals_s": [],
+     "terrain_end_s": 3.56,
+     "geodesic_start_m": 5.441,
+     "path_length_over_straight": 1.134,
+     "mission_distance_m": 5.373,
+     "obstacle_method": "측정 불가: 시계열에 장애물 위치가 없다. 진행·기울기·높이 변화로만 기술한다."
+    },
+    "note": "험지 구간은 목적지 0.5 m 앞 진입 전까지다. stuck_s는 속도 0.05 m/s 미만 1초 이상(0.5 m 밖) 구간 합이다. no_progress는 3초 동안 측지 거리 감소 0.1 m 미만인 구간이다."
+   },
+   "stop": {
+    "distance_m": 0.19,
+    "entry_speed_mps": 1.072,
+    "peak_decel_mps2": 3.859,
+    "cargo_slide_m": 0.167,
+    "stance_offset_m": 0.26,
+    "tilt_after_deg": 7.05,
+    "detail": {
+     "min_distance_m": 0.19,
+     "entry_t_s": 3.56,
+     "stop_start_s": 4.32,
+     "entry_to_stop_s": 0.76,
+     "peak_decel_from_0p5m_mps2": 3.799,
+     "mean_decel_from_0p5m_mps2": 1.411,
+     "cargo_xy_on_tray_entry_m": [
+      0.17,
+      -0.067
+     ],
+     "cargo_xy_on_tray_end_m": [
+      0.17,
+      0.1
+     ],
+     "feet_contact_after_min": 4,
+     "standing_outside_s": null,
+     "time_limit_s": 23.49,
+     "arrival_time_s": 4.799999713897705
+    },
+    "note": "peak_decel_mps2는 목적지 2 m 안부터 정지까지 0.2초 창의 최대 속도 감소율이다. cargo_slide_m은 0.5 m 진입부터 정지 시작 1초 뒤까지 cargo_relative xy의 최대 이동이다. 도착 미션은 이 창에 하강 첫 0.5초가 들어가지만 하강 전 값과 같았다. tilt_after_deg는 정지 시작부터 1초(도착 미션은 하강 시작까지)의 최대 기울기다."
+   },
+   "scripted_docking": {
+    "fall": true,
+    "drift_m": 0.354,
+    "min_clearance_m": 0.06,
+    "detail": {
+     "max_tilt_deg": 22.69,
+     "final_distance_m": 0.513,
+     "verified": false,
+     "cargo_loss": false,
+     "first_unsafe_s": 10.800000190734863
+    },
+    "note": "진단 전용, 판정에 넣지 않는다. 넘어짐은 마지막 행에서만 unsafe로 켜졌다. 그 전 행은 몸 접촉 힘 290~540 N, 발 1~2개, 기울기 22~32°였다."
+   }
+  },
+  {
+   "trial": 4,
+   "stage": 2,
+   "cargo_kg": 19.16,
+   "numeric_pass": true,
+   "failure": null,
+   "evaluation_success": true,
+   "observation": "험지: 몸 접촉·고착 없음, 19.16 kg으로 2단계 통과, 경로/직선 1.15. 정지: 1.31 m/s로 들어와 0.70초 만에 원 중심 0.08 m에 섰다. 최대 감속 3.73 m/s²(순항 2.04). 화물 0.20 m 밀려 (0.17, 0.10) m에서 멈췄다. 발 4개, 정지 후 기울기 8.3°.",
+   "failure_defect": null,
+   "terrain": {
+    "max_tilt_deg": 16.49,
+    "max_speed_mps": 2.827,
+    "body_contact": null,
+    "stuck_s": 0,
+    "detail": {
+     "max_tilt_at_s": 3.3000000000000003,
+     "stuck_intervals_s": [],
+     "no_progress_intervals_s": [],
+     "terrain_end_s": 3.64,
+     "geodesic_start_m": 6.214,
+     "path_length_over_straight": 1.148,
+     "mission_distance_m": 5.873,
+     "obstacle_method": "측정 불가: 시계열에 장애물 위치가 없다. 진행·기울기·높이 변화로만 기술한다."
+    },
+    "note": "험지 구간은 목적지 0.5 m 앞 진입 전까지다. stuck_s는 속도 0.05 m/s 미만 1초 이상(0.5 m 밖) 구간 합이다. no_progress는 3초 동안 측지 거리 감소 0.1 m 미만인 구간이다."
+   },
+   "stop": {
+    "distance_m": 0.079,
+    "entry_speed_mps": 1.305,
+    "peak_decel_mps2": 3.728,
+    "cargo_slide_m": 0.195,
+    "stance_offset_m": 0.274,
+    "tilt_after_deg": 8.25,
+    "detail": {
+     "min_distance_m": 0.079,
+     "entry_t_s": 3.64,
+     "stop_start_s": 4.34,
+     "entry_to_stop_s": 0.7,
+     "peak_decel_from_0p5m_mps2": 3.728,
+     "mean_decel_from_0p5m_mps2": 1.864,
+     "cargo_xy_on_tray_entry_m": [
+      0.17,
+      -0.095
+     ],
+     "cargo_xy_on_tray_end_m": [
+      0.17,
+      0.1
+     ],
+     "feet_contact_after_min": 4,
+     "standing_outside_s": null,
+     "time_limit_s": 29.89,
+     "arrival_time_s": 4.819999694824219
+    },
+    "note": "peak_decel_mps2는 목적지 2 m 안부터 정지까지 0.2초 창의 최대 속도 감소율이다. cargo_slide_m은 0.5 m 진입부터 정지 시작 1초 뒤까지 cargo_relative xy의 최대 이동이다. 도착 미션은 이 창에 하강 첫 0.5초가 들어가지만 하강 전 값과 같았다. tilt_after_deg는 정지 시작부터 1초(도착 미션은 하강 시작까지)의 최대 기울기다."
+   },
+   "scripted_docking": {
+    "fall": true,
+    "drift_m": 0.348,
+    "min_clearance_m": 0.075,
+    "detail": {
+     "max_tilt_deg": 27.41,
+     "final_distance_m": 0.428,
+     "verified": false,
+     "cargo_loss": false,
+     "first_unsafe_s": 10.819999694824219
+    },
+    "note": "진단 전용, 판정에 넣지 않는다. 넘어짐은 마지막 행에서만 unsafe로 켜졌다. 그 전 행은 몸 접촉 힘 290~540 N, 발 1~2개, 기울기 22~32°였다."
+   }
+  },
+  {
+   "trial": 5,
+   "stage": 3,
+   "cargo_kg": 12.56,
+   "numeric_pass": false,
+   "failure": "시간 초과: 원 중심 최소 0.261 m에서 32.3초 정지, 제한 36.9초",
+   "evaluation_success": false,
+   "observation": "험지: 몸 접촉·고착 없음, 3.5초에 0.5 m 앞 도달, 경로/직선 1.07. 정지: 0.95 m/s로 들어와 1.1초 만에 0.29 m에 섰다. 이후 32.3초 동안 발 4개·기울기 6.0°·속도 0.000 m/s로 서서 본체 0.261 m, 배 0.254 m까지만 다가갔다. 원 경계 밖 0.4~1.1 cm다. 최대 감속 3.74 m/s², 화물 0.25 m 밀림.",
+   "failure_defect": "원 밖(0.26 m, 배 0.254 m) 정지 후 다시 출발하지 않음. 차단 조항은 거리 하나.",
+   "terrain": {
+    "max_tilt_deg": 19.9,
+    "max_speed_mps": 2.545,
+    "body_contact": null,
+    "stuck_s": 0,
+    "detail": {
+     "max_tilt_at_s": 1.16,
+     "stuck_intervals_s": [],
+     "no_progress_intervals_s": [],
+     "terrain_end_s": 3.52,
+     "geodesic_start_m": 6.44,
+     "path_length_over_straight": 1.071,
+     "mission_distance_m": 6.346,
+     "obstacle_method": "측정 불가: 시계열에 장애물 위치가 없다. 진행·기울기·높이 변화로만 기술한다."
+    },
+    "note": "험지 구간은 목적지 0.5 m 앞 진입 전까지다. stuck_s는 속도 0.05 m/s 미만 1초 이상(0.5 m 밖) 구간 합이다. no_progress는 3초 동안 측지 거리 감소 0.1 m 미만인 구간이다."
+   },
+   "stop": {
+    "distance_m": 0.287,
+    "entry_speed_mps": 0.946,
+    "peak_decel_mps2": 3.735,
+    "cargo_slide_m": 0.245,
+    "stance_offset_m": null,
+    "tilt_after_deg": 6.5,
+    "detail": {
+     "min_distance_m": 0.261,
+     "entry_t_s": 3.52,
+     "stop_start_s": 4.62,
+     "entry_to_stop_s": 1.1,
+     "peak_decel_from_0p5m_mps2": 2.627,
+     "mean_decel_from_0p5m_mps2": 0.86,
+     "cargo_xy_on_tray_entry_m": [
+      0.003,
+      -0.079
+     ],
+     "cargo_xy_on_tray_end_m": [
+      0.17,
+      0.1
+     ],
+     "feet_contact_after_min": 4,
+     "standing_outside_s": 32.3,
+     "time_limit_s": 36.9,
+     "arrival_time_s": null
+    },
+    "note": "peak_decel_mps2는 목적지 2 m 안부터 정지까지 0.2초 창의 최대 속도 감소율이다. cargo_slide_m은 0.5 m 진입부터 정지 시작 1초 뒤까지 cargo_relative xy의 최대 이동이다. 도착 미션은 이 창에 하강 첫 0.5초가 들어가지만 하강 전 값과 같았다. tilt_after_deg는 정지 시작부터 1초(도착 미션은 하강 시작까지)의 최대 기울기다.",
+    "stance_offset_m_note": "측정 불가: stop_stance_offset_m은 지지 정지 성립 순간에만 기록된다. 이 미션은 정지가 성립하지 않았다."
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "note": "측정 불가: 지지 정지가 성립하지 않아 하드코딩 하강이 실행되지 않았다."
+   }
+  }
+ ],
+ "stop_comparison_2400_2600": {
+  "note": "2400 증거에 같은 계산(같은 정의)을 적용한 값이다.",
+  "m2400": [
+   {
+    "trial": 0,
+    "cargo_kg": 18.62,
+    "distance_m": 0.207,
+    "entry_speed_mps": 0.953,
+    "peak_decel_mps2": 3.015,
+    "cargo_slide_m": 0.245,
+    "stance_offset_m": 0.277,
+    "tilt_after_deg": 8.63
+   },
+   {
+    "trial": 1,
+    "cargo_kg": 24.05,
+    "distance_m": 0.248,
+    "entry_speed_mps": 0.965,
+    "peak_decel_mps2": 2.551,
+    "cargo_slide_m": 0.17,
+    "stance_offset_m": 0.303,
+    "tilt_after_deg": 11.46
+   },
+   {
+    "trial": 3,
+    "cargo_kg": 20.47,
+    "distance_m": 0.192,
+    "entry_speed_mps": 1.088,
+    "peak_decel_mps2": 2.844,
+    "cargo_slide_m": 0.187,
+    "stance_offset_m": 0.305,
+    "tilt_after_deg": 9.89
+   },
+   {
+    "trial": 4,
+    "cargo_kg": 5.25,
+    "distance_m": 0.113,
+    "entry_speed_mps": 1.426,
+    "peak_decel_mps2": 3.49,
+    "cargo_slide_m": 0.086,
+    "stance_offset_m": 0.285,
+    "tilt_after_deg": 11.93
+   }
+  ],
+  "m2600": [
+   {
+    "trial": 0,
+    "cargo_kg": 19.16,
+    "distance_m": 0.187,
+    "entry_speed_mps": 1.265,
+    "peak_decel_mps2": 3.475,
+    "cargo_slide_m": 0.14,
+    "stance_offset_m": 0.268,
+    "tilt_after_deg": 8.6
+   },
+   {
+    "trial": 1,
+    "cargo_kg": 14.99,
+    "distance_m": 0.326,
+    "entry_speed_mps": 1.486,
+    "peak_decel_mps2": 3.756,
+    "cargo_slide_m": 0.154,
+    "stance_offset_m": null,
+    "tilt_after_deg": 4.37
+   },
+   {
+    "trial": 2,
+    "cargo_kg": 12.76,
+    "distance_m": 0.419,
+    "entry_speed_mps": 0.897,
+    "peak_decel_mps2": 3.485,
+    "cargo_slide_m": 0.254,
+    "stance_offset_m": null,
+    "tilt_after_deg": 4.03
+   },
+   {
+    "trial": 3,
+    "cargo_kg": 17.25,
+    "distance_m": 0.19,
+    "entry_speed_mps": 1.072,
+    "peak_decel_mps2": 3.859,
+    "cargo_slide_m": 0.167,
+    "stance_offset_m": 0.26,
+    "tilt_after_deg": 7.05
+   },
+   {
+    "trial": 4,
+    "cargo_kg": 19.16,
+    "distance_m": 0.079,
+    "entry_speed_mps": 1.305,
+    "peak_decel_mps2": 3.728,
+    "cargo_slide_m": 0.195,
+    "stance_offset_m": 0.274,
+    "tilt_after_deg": 8.25
+   },
+   {
+    "trial": 5,
+    "cargo_kg": 12.56,
+    "distance_m": 0.287,
+    "entry_speed_mps": 0.946,
+    "peak_decel_mps2": 3.735,
+    "cargo_slide_m": 0.245,
+    "stance_offset_m": null,
+    "tilt_after_deg": 6.5
+   }
+  ],
+  "summary": "최대 감속: 2400 2.55~3.49, 2600 3.48~3.86 m/s²로 나아지지 않았다. 순항 보행 흔들림은 2600에서 1.2~2.0 m/s²다. 0.78 m/s² 근처에 오지 않았다. 화물 이동: 2400 0.09~0.25 m, 2600 0.14~0.25 m로 같은 수준이다. 0.5 m 진입 속도: 2400 0.95~1.43, 2600 0.90~1.49 m/s. 2600의 2 m 지점 속도는 2.0~2.4 m/s이고, 제동 곡선 초과 최대 0.65~0.84 m/s가 약 1초 이어졌다(2400 0.32~0.83 m/s). 정지 후 기울기: 2400 8.6~11.9도, 2600 4.0~8.6도로 나아졌다. 정지 자세 편차: 2400 0.28~0.31 m, 2600 0.26~0.27 m. 정지 위치: 2400은 4건 모두 원 안(0.11~0.25 m), 2600은 원 안 3건(0.08~0.19 m)과 원 밖 3건(0.26~0.42 m)."
+ },
+ "training": {
+  "window": "runtime/15-continue-s3-u2370, 16-continue-s3-u2414, 17-continue-s3-u2545의 training-windows. 동결 정책 계보의 마지막 250 업데이트(정책 2350~2599). 계약 goal-reach-v4, 지형 v5, 관측 goal-reach-701-v1만 센다(정책 2370 이후). v3 기록 13,620건은 제외했다. 2545~2599는 1단계 지형만 학습했다(38,821건). 따라서 3단계 통계는 정책 2370~2544 기록과 2599의 13건이다.",
+  "success": 0.9167,
+  "safety": 0.0304,
+  "episodes": {
+   "stage3": 106480,
+   "stage1": 38821,
+   "stage2": 7696
+  },
+  "earlier_stages": {
+   "stage1": {
+    "episodes": 38821,
+    "success": 0.9744,
+    "safety": 0.0041
+   },
+   "stage2": {
+    "episodes": 7696,
+    "success": 0.9592,
+    "safety": 0.0125
+   },
+   "note": "두 단계 모두 300건 이상, 성공률 0.80 이상으로 조건을 충족한다."
+  },
+  "safety_by_kind": {
+   "tilt_over_45deg": {
+    "count": 1807,
+    "rate": 0.017
+   },
+   "body_contact": {
+    "count": 1350,
+    "rate": 0.0127,
+    "median_tilt_deg": 21.4
+   },
+   "cargo_loss": {
+    "count": 85,
+    "rate": 0.0008
+   },
+   "note": "3단계 기록. 상호 배타 분류다(화물 손실, 기울기 45도 초과, 몸 접촉 순서로 하나만 센다)."
+  },
+  "safety_by_mass": {
+   "5-11": {
+    "episodes": 32645,
+    "success": 0.9276,
+    "safety": 0.018,
+    "tilt45": 278,
+    "body_contact": 272,
+    "cargo_loss": 39,
+    "timeout": 0.0059
+   },
+   "11-18": {
+    "episodes": 37400,
+    "success": 0.9331,
+    "safety": 0.0247,
+    "tilt45": 514,
+    "body_contact": 395,
+    "cargo_loss": 13,
+    "timeout": 0.0057
+   },
+   "18-25": {
+    "episodes": 36435,
+    "success": 0.8901,
+    "safety": 0.0475,
+    "tilt45": 1015,
+    "body_contact": 683,
+    "cargo_loss": 33,
+    "timeout": 0.0073
+   }
+  },
+  "before_after_2414": {
+   "pre_2370_2413": {
+    "stage3": {
+     "episodes": 18144,
+     "success": 0.918,
+     "safety": 0.033,
+     "kinds": {
+      "tilt45": 338,
+      "body_contact": 242,
+      "cargo_loss": 18
+     },
+     "safety_by_mass": {
+      "5-11": 0.0179,
+      "11-18": 0.0269,
+      "18-25": 0.0527
+     },
+     "timeout": 0.0,
+     "dwell_fail": 0.0491
+    },
+    "stage2": {
+     "episodes": 7696,
+     "success": 0.9592,
+     "safety": 0.0125
+    }
+   },
+   "post_2414_2599": {
+    "stage3": {
+     "episodes": 88336,
+     "success": 0.9164,
+     "safety": 0.0299,
+     "kinds": {
+      "tilt45": 1469,
+      "body_contact": 1108,
+      "cargo_loss": 67
+     },
+     "safety_by_mass": {
+      "5-11": 0.0181,
+      "11-18": 0.0242,
+      "18-25": 0.0464
+     },
+     "timeout": 0.0076,
+     "timeout_within_0p5m": 205,
+     "timeout_end_distance_median_m": 2.58,
+     "dwell_fail": 0.046
+    },
+    "stage1": {
+     "episodes": 38821,
+     "success": 0.9744,
+     "safety": 0.0041,
+     "timeout": 0.0105,
+     "timeout_within_0p5m": 394,
+     "timeout_end_distance_median_m": 0.317
+    }
+   },
+   "steady_state": {
+    "pre_stage3": {
+     "episodes": 11094,
+     "success": 0.9219,
+     "safety": 0.0257
+    },
+    "post_stage3": {
+     "episodes": 72567,
+     "success": 0.9214,
+     "safety": 0.0259
+    },
+    "tail_stage3": {
+     "episodes": 83661,
+     "success": 0.9215,
+     "safety": 0.0259
+    },
+    "tail_stage3_safety_by_mass": {
+     "5-11": 0.0154,
+     "11-18": 0.0209,
+     "18-25": 0.0402
+    },
+    "note": "재시작과 지형 교체(2370, 2400, 2414, 2487, 2545, 2599) 뒤 첫 15 업데이트의 기록을 뺀 값이다. 진단 값이며 승급 규칙의 공식 값이 아니다."
+   },
+   "per_25_updates_stage3": [
+    [
+     "2370-2374",
+     109,
+     0.0,
+     1.0
+    ],
+    [
+     "2375-2399",
+     18035,
+     0.924,
+     0.0271
+    ],
+    [
+     "2414-2424",
+     5489,
+     0.938,
+     0.0397
+    ],
+    [
+     "2425-2449",
+     18207,
+     0.86,
+     0.025
+    ],
+    [
+     "2450-2474",
+     18485,
+     0.926,
+     0.0233
+    ],
+    [
+     "2475-2499",
+     14050,
+     0.935,
+     0.0387
+    ],
+    [
+     "2500-2524",
+     17614,
+     0.943,
+     0.0315
+    ],
+    [
+     "2525-2544",
+     14478,
+     0.918,
+     0.0296
+    ]
+   ],
+   "per_25_columns": [
+    "정책 범위",
+    "건수",
+    "성공률",
+    "안전 실패율"
+   ],
+   "note": "dwell_fail은 원 안에 들어간 뒤 3초 안에 지지 정지를 못 해 끝난 학습 전용 종료다. 교정 전 시간 초과 0건은 비교 근거가 아니다. 교정 전 창(44 업데이트)은 재시작 직후라 19초를 넘는 에피소드가 하나도 기록되지 않았다(최대 19.1초, 제한 약 30~40초)."
+  },
+  "trend": "v3 계약(0.12 m) 시기 3단계 학습 성공률: 1400 .224, 1600 .291, 1800 .361, 2000 .475, 2200 .479(계약이 달라 직접 비교 불가). v4: 2400 성공 .918, 안전 .033(18,144건), 2600 성공 .917, 안전 .0304(106,480건). 정상 상태 안전 실패는 교정 전 .0257, 교정 후 .0259로 변화가 없다. 18~25 kg 안전 실패는 .053에서 .046(정상 상태 .040)이 됐고 여전히 가장 높다. 정식 통과: 1400 2/6, 1600 1/6, 1800 2/6, 2000 2/6, 2200 3/6, 2400 4/6, 2600 3/6."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "학습 3단계 안전 실패율 0.0304 > 0.03 (106,480건, promotion_rule.training_rates). 정상 상태 값은 0.0259다(issues 1).",
+   "정식 현재 단계(3단계) 통과 0/2 < 1 (미션 2와 5 모두 원 밖 정지로 시간 초과).",
+   "정식 전체 통과 3/6 < 5."
+  ],
+  "satisfied": [
+   "학습 3단계 성공률 0.917 >= 0.85, 1000건 이상",
+   "1단계 0.974(38,821건), 2단계 0.959(7,696건) >= 0.80",
+   "정식 넘어짐과 화물 손실 0건(운송 구간)",
+   "무결성: READY, freeze, SHA, 두 순회 일치"
+  ],
+  "formal": {
+   "passed": 3,
+   "total": 6,
+   "needed": 5,
+   "current_stage_passed": 0
+  }
+ },
+ "issues": [
+  "1. 학습 안전 실패율 측정 치우침(추정): 재시작과 지형 교체 직후 첫 약 5 업데이트에는 3초 안에 끝난 넘어짐만 기록된다(정책 2371~2375 140건 전부, 2415~2419 151건 전부, 2487~2491 177건 중 174건, 2599 13건 전부가 안전 실패). 구간 끝에서 진행 중인 에피소드는 기록되지 않는다(대부분 성공 예정). 첫 15 업데이트를 뺀 정상 상태 값은 0.0259로 기준 0.03 아래다. 공식 값 0.0304(초과 0.0004)는 이 치우침에 좌우된다. 승급 규칙의 계산법 변경은 지휘자가 결정한다. 이 보고는 공식 값으로 판정했다.",
+  "2. 원 밖 정지(이번 주 실패): 정식 3건이 원 중심 0.26~0.42 m에서 발 4개, 기울기 3~6도, 속도 0.000 m/s로 22~32초 서 있다가 시간 초과로 끝났다. 정지 뒤 다시 출발하지 않았다. 차단 조항은 거리 하나다. 근거는 사용자 정의(본체와 배가 반경 0.25 m 원 안)라 기준은 유효하다. 미션 5는 본체 0.261 m, 배 0.254 m로 원 밖 0.4~1.1 cm다. 학습에서도 1단계(정책 2575~2599) 시간 초과 2.3%의 대부분이 0.5 m 안(중앙 0.317 m)이다. v3 시기(1400~2200)에도 0.13~0.30 m의 짧은 정지가 반복됐다. 정지 위치의 정밀도 문제가 이어지고 있다.",
+  "3. 원 밖 정지의 원인 가설(추정, 미검증): (a) stall 벌점(-1/s)은 측지 거리 0.5 m 밖에서만, stance 보상은 원 안(brake 단계)에서만 준다. 0.25~0.5 m에서 서 있으면 시간 비용 -1/s만 받는다. (b) 결정적 정책은 정지 뒤 다시 출발하지 않는다. 학습의 확률적 행동은 잡음으로 원에 들어갈 수 있다. (c) 목표 입력이 거리/8 m 단위라 1 cm가 입력 0.00125다. 원 밖 정지는 제동 곡선 교정(2414) 뒤 정식에 처음 나타났다. 그러나 교정 전 학습 창으로는 비교할 수 없다.",
+  "4. 제동 곡선 효과 미확인: 2600은 교정 뒤 186 업데이트다(효과 판단 기준 1000 미만). 최대 감속 3.5~3.9 m/s²로 2400(같은 계산 2.6~3.5)보다 낮아지지 않았다. 화물은 0.14~0.25 m 밀려 대부분 받침 위 같은 좌표 (0.17, 0.10) m에서 멈췄다(받침 모서리로 추정). 0.5 m 진입 시점에 이미 x=0.16~0.17 m(앞쪽)에 있는 미션이 4건이다.",
+  "5. 낙상 -200의 반증 조건: 학습 시간 초과를 교정 전후로 비교할 수 없다(교정 전 창에는 19초를 넘는 에피소드가 없다). 정식 시간 초과는 2400의 1건에서 2600의 3건으로 늘었다. 그러나 종류가 험지 고착에서 원 밖 정지로 바뀌었다. 2600 험지 구간 고착(0.5 m 밖에서 1초 이상 정지)은 0건이다. 이 증거에는 -200 되돌림 근거가 없다.",
+  "6. 무거운 화물: 2600의 3단계 미션 화물은 12.56 kg과 12.76 kg이다. 18 kg 이상 3단계 정식 표본이 없다. 학습 3단계 18~25 kg 안전 실패는 0.048(정상 상태 0.040)로 가장 높다. 18 kg 이상 정식 2건(19.16 kg, 1단계와 2단계)은 통과했다.",
+  "7. 하드코딩 하강(진단): 도착 3건 모두 넘어짐 판정이다. 하강 뒤 기울기 22.7~41.7도, 발 1~2개, 몸 접촉 힘 290~540 N, 밀림 0.35~0.43 m, 최종 거리 0.43~0.59 m(원 밖)다. unsafe 플래그는 마지막 행에서만 켜진다(종료 기록 경로 차이로 추정). 이 판정은 도착 6초 뒤 reached 종료와 같은 스텝이다. 그래서 FALL_RECORD_S 5초 추가 녹화가 실행되지 않았다(지속 시간 = 도착 + 6.02초). 영상 게이트가 참고해야 한다.",
+  "8. 학습 창 구성: 2545~2599의 55 업데이트는 1단계 지형만 학습했다. 현재 단계 통계에는 최신 정책 2545~2599의 3단계 능력이 들어 있지 않다.",
+  "9. 험지 방법(우회 또는 오르기)은 수치로 확정할 수 없다. 시계열에 장애물 위치가 없다. 미션 2의 9.4초 정체(기울기 최대 29.4도, 그 뒤 몸 높이 0.34 m 상승)만 오르기로 추정한다."
+ ],
+ "recommendation": "maintain",
+ "reason": "승급 조건 3개가 미충족이다: 공식 학습 안전 실패율 0.0304 > 0.03, 현재 단계 정식 0/2, 정식 3/6. 안전 악화는 없다(정식 넘어짐과 화물 손실 0건, 학습 정상 상태 안전 실패 0.0257에서 0.0259). 학습 붕괴도 없다(3단계 성공 0.917). 제동 곡선과 -200 교정은 적용 뒤 186 업데이트로 기준 1000 미만이다. 같은 정지 문제에 새 보상 교정을 겹치지 않는다(AGENTS.md 자율 문제 해결 8항). 지휘자는 원 밖 정지(issues 2, 3)와 학습 통계 치우침(issues 1)을 검토해야 한다. 두 문제는 보상이 아닌 측정 또는 정지 정밀도 문제일 수 있다."
+}
