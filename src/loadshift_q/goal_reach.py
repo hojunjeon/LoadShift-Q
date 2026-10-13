@@ -12,16 +12,23 @@ TASK = 'goal-reach-v1'
 # v4 (same day, user: "the model stops at the destination"): the model's stop zone is the 0.25 m destination circle; 0.12 m was a docking value.
 # v5 (2026-10-13, 3rd-stage 1000..2600 review): the policy keeps control after the supported stop and tidies its stance (the settle phase);
 # the scripted lowering starts after it. The success rule is v4's; the settle result is a diagnostic.
-CONTRACT = 'goal-reach-v5'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+# v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
+# stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
+# target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
+CONTRACT = 'goal-reach-v6'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
 INPUTS, PRIVILEGED = 701, 17
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
 RADIUS=CRITERIA['gating']['goal_radius_m']
-STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the destination circle
+STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the destination circle (formal missions)
+# Training only (goal-reach-v6, 2026-10-13, 3rd-stage 2800): the supported stop, the stance reward, the arrival and the settle start are judged
+# inside this radius. Training stops were spread over the whole 0.25 m circle (median 0.125 m, p95 0.238 m), so the deterministic policy stood at its
+# edge and 6 of 6 formal stops sat at 0.242 m or more. The formal radius and the success rule stay 0.25 m.
+TRAIN_STOP_RADIUS=.15
 # Stable stop (2026-10-13): brake no harder than the cargo tolerates. The formal tray friction is 0.08, so a deceleration above
 # 0.08 x 9.81 = 0.78 m/s^2 slides the cargo; 29 formal stops at stage-3 1400-2200 braked at 4.2 m/s^2 (median) and slid it 0.20 m.
 BRAKE_DECEL=.08*9.81
@@ -32,6 +39,13 @@ def brake_excess(speed, distance):
     """Horizontal speed (m/s) above the braking curve sqrt(2 a d) to the goal centre, inside BRAKE_ZONE_M; 0 elsewhere."""
     limit = (2.*BRAKE_DECEL*distance.clamp_min(0.)).sqrt()
     return (speed-limit).clamp_min(0.)*(distance<BRAKE_ZONE_M)
+
+
+def stop_radius(evaluation):
+    """Radius of the supported stop: the 0.25 m destination circle in a formal mission, TRAIN_STOP_RADIUS in training."""
+    return STOP_RADIUS if evaluation else TRAIN_STOP_RADIUS
+
+
 ARRIVAL_SPEED=CRITERIA['gating']['horizontal_speed_mps_below']
 V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking only a diagnostic
 LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['scripted_docking']['lowering_wait_s']
@@ -48,13 +62,23 @@ STOP_SPEED_TAU=.2
 # Settle phase (goal-reach-v5, 2026-10-13). A training episode used to end at the step that confirmed the supported stop (+100), so the policy
 # never lived through what follows a stop: the 3rd-stage 1000..2600 formal stops stood in a mid-stride pose (feet 0.24..0.30 m from the
 # nominal stance on average). Now the policy keeps control for at most SETTLE_S after the stop and is paid for tidying its stance.
-# Settled = the supported-stop clauses (inside the circle, < 0.05 m/s, >= 3 feet, tilt <= 12.5 deg) plus a mean foot offset <= SETTLE_OFFSET
-# for SETTLE_HOLD_S. The +100 of the stop splits into 50 at the stop and SETTLED_BONUS at the settled stance. Training only; the formal
-# missions record the same measures as a diagnostic and run the scripted lowering after the settle phase.
+# Settled = the supported-stop clauses (inside the stop radius, < 0.05 m/s, >= 3 feet, tilt <= 12.5 deg) plus a mean foot offset <= the settle
+# target for SETTLE_HOLD_S. v5 split the +100 of the stop into 50 and 50; v6 pays ARRIVAL_BONUS at the stop and SETTLED_BONUS on top of it.
+# Training only; the formal missions record the same measures as a diagnostic and run the scripted lowering after the settle phase.
 SETTLE_S=3.
 SETTLE_HOLD_S=.5
-SETTLE_OFFSET=.12
+# goal-reach-v6: the settle target is a curriculum (SettleCurriculum). v5's fixed 0.12 m never paid: 3rd-stage 2636..2800 had 0 settled of
+# 64,036 stops and the closest stop was 0.164 m, so there was no reward signal to climb. The target starts at SETTLE_OFFSET_START and falls by
+# SETTLE_OFFSET_STEP whenever the last SETTLE_WINDOW updates completed at least SETTLE_RATE_MIN of their settle phases; it never rises.
+# SETTLE_OFFSET_REF is the v5 target: the curriculum floor, and the reference every formal mission and training row records beside the target.
+SETTLE_OFFSET_REF=.12
+SETTLE_OFFSET_FLOOR=SETTLE_OFFSET_REF
+SETTLE_OFFSET_START=.24
+SETTLE_OFFSET_STEP=.02
+SETTLE_WINDOW=20
+SETTLE_RATE_MIN=.5
 SETTLED_BONUS=50.
+ARRIVAL_BONUS=100.  # the supported-stop bonus (v5: 50)
 SETTLE_POSE_SCALE=.25
 TIME_MARGIN=CRITERIA['gating']['time_margin_s']
 METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'arrival_time_s',
@@ -112,9 +136,10 @@ def timeout(elapsed, deadline, arrived):
     return (elapsed>=deadline)&~arrived
 
 
-def settle_ready(stop_ok, offset):
-    """One step of the settled condition: the supported-stop clauses hold and the mean foot offset from the nominal stance is small."""
-    return stop_ok & (offset<=SETTLE_OFFSET)
+def settle_ready(stop_ok, offset, target):
+    """One step of the settled condition: the supported-stop clauses hold and the mean foot offset from the nominal stance is at most `target`
+    (the curriculum value, or SETTLE_OFFSET_REF for the reference diagnostic)."""
+    return stop_ok & (offset<=target)
 
 
 def settle_pose(offset):
@@ -133,17 +158,26 @@ class SettleState:
         self.hold = torch.zeros(count, dtype=torch.long, device=device)
         self.settled, self.over, self.started = flags(), flags(), flags()
         self.settled_tick, self.end_tick, self.start_tick = ticks(), ticks(), ticks()
+        # The same hold at SETTLE_OFFSET_REF (goal-reach-v6, a diagnostic): whether the 0.12 m target was reached inside the phase. It never ends it.
+        self.ref_hold = torch.zeros(count, dtype=torch.long, device=device)
+        self.ref_settled, self.ref_tick = flags(), ticks()
 
     def reset(self, ids):
-        for name in ('hold', 'settled', 'over', 'started'):getattr(self, name)[ids] = 0
-        for name in ('settled_tick', 'end_tick', 'start_tick'):getattr(self, name)[ids] = -1
+        for name in ('hold', 'settled', 'over', 'started', 'ref_hold', 'ref_settled'):getattr(self, name)[ids] = 0
+        for name in ('settled_tick', 'end_tick', 'start_tick', 'ref_tick'):getattr(self, name)[ids] = -1
 
-    def update(self, arrived, reach_tick, ready, tick, active, begin=False):
-        """Advance one control step. arrived: the supported stop is confirmed; reach_tick: its step; ready: settle_ready now; tick: the
-        episode step; begin: evaluation, where the end of the settle phase starts the scripted lowering (started, start_tick).
+    def update(self, arrived, reach_tick, ready, tick, active, begin=False, ready_ref=None):
+        """Advance one control step. arrived: the supported stop is confirmed; reach_tick: its step; ready: settle_ready now at the settle target;
+        tick: the episode step; begin: evaluation, where the end of the settle phase starts the scripted lowering (started, start_tick);
+        ready_ref: settle_ready now at SETTLE_OFFSET_REF, counted like `ready` but only recorded (ref_settled, ref_tick).
         Returns (settled_now, over_now): the worlds this call settled, and those whose settle phase this call ended (settled or timed out)."""
         counting = arrived & ~self.over
         self.hold = torch.where(active, torch.where(counting & ready, self.hold+1, torch.zeros_like(self.hold)), self.hold)
+        if ready_ref is not None:
+            self.ref_hold = torch.where(active, torch.where(counting & ready_ref, self.ref_hold+1, torch.zeros_like(self.ref_hold)), self.ref_hold)
+            ref_now = counting & (self.ref_hold>=self.hold_steps) & ~self.ref_settled
+            self.ref_settled = self.ref_settled | ref_now
+            self.ref_tick = torch.where(ref_now, tick, self.ref_tick)
         settled_now = counting & (self.hold>=self.hold_steps)
         self.settled = self.settled | settled_now
         self.settled_tick = torch.where(settled_now, tick, self.settled_tick)
@@ -162,6 +196,47 @@ class SettleState:
     def lowering_steps(self, tick):
         """Control steps since the scripted lowering started (0 before it)."""
         return torch.where(self.started, tick-self.start_tick, torch.zeros_like(tick))
+
+
+class SettleCurriculum:
+    """The settle target the training episodes are judged on (goal-reach-v6): SETTLE_OFFSET_START, lowered by SETTLE_OFFSET_STEP whenever the last
+    SETTLE_WINDOW completed updates settled at least SETTLE_RATE_MIN of the settle phases they ended (settled / (settled + timed out)), down
+    to SETTLE_OFFSET_FLOOR and never up. After a step the window starts empty, so the next decision comes SETTLE_WINDOW updates later. The value
+    and the window are saved in every checkpoint (infos['settle_curriculum']) and survive a restart, a correction and a stage change."""
+    def __init__(self, offset=SETTLE_OFFSET_START, window=()):
+        offset = round(float(offset), 4)
+        if not SETTLE_OFFSET_FLOOR-1e-9<=offset<=SETTLE_OFFSET_START+1e-9:raise ValueError(f'Settle target {offset} is outside {SETTLE_OFFSET_FLOOR}..{SETTLE_OFFSET_START}')
+        self.offset = offset
+        self.window = [(int(settled), int(timeout)) for settled, timeout in window][-SETTLE_WINDOW:]
+        self.last_rate = None  # the window's pooled rate right after the last record(), before a step clears the window (for the log)
+
+    @classmethod
+    def from_infos(cls, infos):
+        """The curriculum a checkpoint saved; a checkpoint without one (v5 and earlier, or the official start) begins at SETTLE_OFFSET_START."""
+        saved = (infos or {}).get('settle_curriculum')
+        return cls(saved['offset'], saved.get('window', ())) if isinstance(saved, dict) else cls()
+
+    def state(self):
+        return {'offset': self.offset, 'window': [list(entry) for entry in self.window]}
+
+    @property
+    def rate(self):
+        """Settle completion rate over the window; None while no stop has ended its settle phase in it."""
+        settled = sum(s for s, _ in self.window);total = settled+sum(t for _, t in self.window)
+        return settled/total if total else None
+
+    def record(self, settled, timeout):
+        """Add one completed update (training episodes that ended settled / at the settle time limit). True when this update lowered the target."""
+        self.window.append((int(settled), int(timeout)));del self.window[:-SETTLE_WINDOW]
+        rate = self.last_rate = self.rate
+        if len(self.window)<SETTLE_WINDOW or self.offset<=SETTLE_OFFSET_FLOOR+1e-9 or rate is None or rate<SETTLE_RATE_MIN:return False
+        self.offset = max(SETTLE_OFFSET_FLOOR, round(self.offset-SETTLE_OFFSET_STEP, 4));self.window = []
+        return True
+
+
+def curriculum_offset(infos):
+    """The settle target of a formal mission: the checkpoint's curriculum value. A checkpoint without one was trained to SETTLE_OFFSET_REF (v5)."""
+    return SettleCurriculum.from_infos(infos).offset if isinstance((infos or {}).get('settle_curriculum'), dict) else SETTLE_OFFSET_REF
 
 
 def expand_rough(saved):
@@ -274,12 +349,15 @@ def split_phases(rows):
 
 
 def settle_summary(rows):
-    """Settle-phase diagnostics of one formal mission (goal-reach-v5; never gating): whether the stance settled, how long that took, the mean
-    foot offset from the nominal stance at the stop and when the phase ended, and the phase's own fall and cargo loss (the model's, because the
-    policy controls it, but not part of the v5 success rule, which stays v4's)."""
+    """Settle-phase diagnostics of one formal mission (never gating): whether the stance settled at the checkpoint's curriculum target
+    (settle_target_m), how long that took, the mean foot offset from the nominal stance at the stop and when the phase ended, the same result at
+    the 0.12 m reference (settled_ref, settle_ref_time_s, settle_ref_target_m; goal-reach-v6), the stop radius used, and the phase's own fall and cargo
+    loss (the model's, because the policy controls it, but not part of the success rule, which stays v4's)."""
     settle = phase_outcome(split_phases(rows)[1]);last = rows[-1] if rows else {}
     return dict(settled=bool(last.get('settled')), settle_time_s=last.get('settle_time_s'), stop_stance_offset_m=last.get('stop_stance_offset_m'),
-                settle_stance_offset_m=last.get('settle_stance_offset_m'), settle_rows=settle['rows'], settle_fall=settle['fall'], settle_cargo_loss=settle['cargo_loss'])
+                settle_stance_offset_m=last.get('settle_stance_offset_m'), settle_rows=settle['rows'], settle_fall=settle['fall'], settle_cargo_loss=settle['cargo_loss'],
+                settle_target_m=last.get('settle_target_m'), settled_ref=bool(last.get('settled_ref')), settle_ref_time_s=last.get('settle_ref_time_s'),
+                settle_ref_target_m=last.get('settle_ref_target_m'), stop_radius_m=last.get('stop_radius_m'))
 
 
 def transport_safety_failure(trial, rows=()):
@@ -301,8 +379,8 @@ def docking_success(trial, rows=()):
 def numeric_success(trial, rows=()):
     """Arrival within the deadline with no fall or cargo loss before it is gating. v1: arrival was a 0.3 m/s pass and the docking a
     diagnostic. v2: the supported stop also had to end in the scripted 1 s belly hold. v3: the supported stop is the model's success; the
-    scripted belly hold is a diagnostic (user 2026-10-12 22:00). v4 and v5 judge as v3 does; v5 only adds the settle phase between the stop
-    and the scripted lowering, recorded as a diagnostic (settle_summary)."""
+    scripted belly hold is a diagnostic (user 2026-10-12 22:00). v4, v5 and v6 judge as v3 does; v5 only adds the settle phase between the stop
+    and the scripted lowering, recorded as a diagnostic (settle_summary); v6 changes training (stop radius, settle curriculum, arrival bonus), not this rule."""
     reached = any(_arrival(r, bool(rows)) for r in (rows or [trial]))
     delivered = bool(reached and not transport_safety_failure(trial, rows))
     contract = trial.get('docking_contract') or (rows[0].get('docking_contract') if rows else None)

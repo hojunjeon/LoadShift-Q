@@ -101,7 +101,7 @@ def geodesic_progress(env):
 
 
 def arrival_reward(env):
-    """One-off at the step that confirms the supported stop; weight 50 (v5: half of the former +100, the other half is settled_reward)."""
+    """One-off at the step that confirms the supported stop; weight task.ARRIVAL_BONUS = 100 (v6; v5 paid 50 and split the other 50 off to settled_reward)."""
     return (env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
 
 
@@ -111,13 +111,14 @@ def settling(env):
 
 
 def settled_reward(env):
-    """One-off at the step the stance is settled (task.SETTLE_OFFSET, task.SETTLE_HOLD_S); weight task.SETTLED_BONUS = 50."""
+    """One-off at the step the stance is settled (the curriculum target env.settle_offset held task.SETTLE_HOLD_S); weight task.SETTLED_BONUS = 50, on top of the arrival bonus."""
     return (env.settle.settled & (env.settle.settled_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
 
 
 def settle_pose(env):
     """Per second while settling, weight 5: exp(-(mean foot offset from the nominal stance / 0.25 m)^2). The nominal stance pays 5/s, the
-    0.12 m target 4.0/s and the 0.24..0.30 m mid-stride pose of the 3rd-stage 1000..2600 stops 1.2..2.0/s."""
+    0.12 m floor of the target 4.0/s and the 0.24..0.30 m mid-stride pose of the 3rd-stage 1000..2600 stops 1.2..2.0/s. The formula does not follow the
+    curriculum target (goal-reach-v6)."""
     return settling(env).float()*task.settle_pose(env.stance_now)
 
 
@@ -149,11 +150,15 @@ def feet_air_time(env, threshold=.5):
     return ((sensor.data.last_air_time.torch[:,ids]-threshold)*contact).sum(-1)*(env.distance>.25)
 
 
+SETTLE_REFERENCE=task.SETTLE_OFFSET_REF  # the class body below names a field `task`, so the module is not reachable there
+
+
 @configclass
 class GoalReachCfg(DeliveryCfg):
     task: str = task.TASK
     bridge_practice: bool = False
     full_missions_only: bool = True
+    settle_offset: float = SETTLE_REFERENCE  # the settle target of this env (goal-reach-v6): the curriculum value in training, the checkpoint's in a formal mission
 
     def sync_perception(self):
         policy=self.observations.policy
@@ -171,7 +176,7 @@ class GoalReachCfg(DeliveryCfg):
         super().__post_init__()
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
-        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,50.),('settled',settled_reward,task.SETTLED_BONUS),('settle_pose',settle_pose,5.),
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.ARRIVAL_BONUS),('settled',settled_reward,task.SETTLED_BONUS),('settle_pose',settle_pose,5.),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
@@ -192,6 +197,9 @@ class GoalReachEnv(DeliveryEnv):
     def __init__(self,cfg,**kwargs):
         super().__init__(cfg,**kwargs)
         zeros=lambda *s:torch.zeros(self.num_envs,*s,device=self.device)
+        # goal-reach-v6: the settle target (a curriculum in training, the checkpoint's value in a formal mission) and the supported-stop radius
+        # (task.TRAIN_STOP_RADIUS in training, the 0.25 m destination circle in a formal mission). The trainer updates settle_offset between updates.
+        self.settle_offset=float(cfg.settle_offset);self.stop_radius=task.stop_radius(cfg.evaluation)
         self.geodesic_grid=None;self.geo_distance=zeros();self.previous_geo=zeros();self.geo_start=zeros()
         self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
         self.circle_time=torch.full_like(self.distance,float('nan'));self.velocity_avg=zeros(2)
@@ -257,8 +265,7 @@ class GoalReachEnv(DeliveryEnv):
         active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
         velocity=data.root_lin_vel_w.torch[:,:2]
         self.velocity_avg=torch.where(active[:,None],self.velocity_avg+(velocity-self.velocity_avg)*(self.step_dt/task.STOP_SPEED_TAU),self.velocity_avg)
-        judged={**self.dock_sample,'stop_radius':task.STOP_RADIUS}  # v4: the destination circle, not the 0.12 m docking zone
-        if not self.cfg.evaluation:judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)
+        judged=self._judged_sample()
         self.dock.update(judged,self.step_dt,active)
         fresh=(self.dock.phase>=2)&~self.reach_arrived&(self.episode_length_buf>0)&(now<=self.reach_limit)
         self.reach_arrived|=fresh;self.reach_time[fresh]=now[fresh];self._reach_tick[fresh]=self.episode_length_buf[fresh]
@@ -280,13 +287,24 @@ class GoalReachEnv(DeliveryEnv):
             self.dock_drop[over]=(self.dock_sample['belly_clearance_m']-BELLY_CLEARANCE_TARGET).clamp_min(0.)[over]
         self._update_metrics()
 
+    def _judged_sample(self):
+        """The measurement the supported stop and the settle phase are judged on. v4: the destination circle, not the 0.12 m docking zone. Training
+        (goal-reach-v6): the stop radius is task.TRAIN_STOP_RADIUS and the speed is the 0.2 s average; a formal mission keeps the 0.25 m circle and
+        the instantaneous speed."""
+        judged={**self.dock_sample,'stop_radius':self.stop_radius}
+        if not self.cfg.evaluation:judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)
+        return judged
+
     def _settle_step(self,judged,active):
         """The settle phase of this state refresh (goal-reach-v5). Settled = the supported-stop clauses, judged as the stop is (`judged`: the
-        0.2 s average speed in training, the instantaneous one in a formal mission), and a mean foot offset from the nominal stance of at
-        most task.SETTLE_OFFSET, held task.SETTLE_HOLD_S within task.SETTLE_S of the stop. Returns the worlds whose phase ended in this call."""
+        0.2 s average speed and the training stop radius in training, the instantaneous speed and the 0.25 m circle in a formal mission), and a
+        mean foot offset from the nominal stance of at most the settle target (self.settle_offset, goal-reach-v6 curriculum), held
+        task.SETTLE_HOLD_S within task.SETTLE_S of the stop. The same hold at task.SETTLE_OFFSET_REF is tracked beside it as a diagnostic.
+        Returns the worlds whose phase ended in this call."""
         from loadshift_q.docking import stop_trigger
-        ready=task.settle_ready(stop_trigger(judged),self.stance_now)
-        _,over=self.settle.update(self.reach_arrived,self._reach_tick,ready,self.episode_length_buf,active,begin=self.cfg.evaluation)
+        stop=stop_trigger(judged)
+        ready=task.settle_ready(stop,self.stance_now,self.settle_offset);ready_ref=task.settle_ready(stop,self.stance_now,task.SETTLE_OFFSET_REF)
+        _,over=self.settle.update(self.reach_arrived,self._reach_tick,ready,self.episode_length_buf,active,begin=self.cfg.evaluation,ready_ref=ready_ref)
         self.settle_stance_offset=torch.where(over,self.stance_now,self.settle_stance_offset)
         return over
 
@@ -397,21 +415,25 @@ class GoalReachEnv(DeliveryEnv):
         result=ManagerBasedRLEnv.step(self,action)
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()
-        result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level)})
+        result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level),'Curriculum/settle_offset':self.settle_offset})
         return (self.obs_buf,*result[1:])
 
     def _settle_snapshot(self,index):
         """Settle-phase fields of one world's row (goal-reach-v5): the stance offset now, the hold, whether it settled and when (seconds after
-        the supported stop), the offset when the phase ended, and scripted_action (the step that made this row applied the scripted lowering)."""
+        the supported stop), the offset when the phase ended, and scripted_action (the step that made this row applied the scripted lowering).
+        goal-reach-v6 adds the settle target this env judged (settle_target_m), the supported-stop radius it used (stop_radius_m) and the same
+        result at the 0.12 m reference (settled_ref, settle_ref_time_s, settle_ref_target_m)."""
         s=self.settle;dt=self.step_dt
-        stance,hold,settled,over,scripted,settled_tick,start_tick,reach_tick,tick,end_offset=torch.stack(
+        stance,hold,settled,over,scripted,settled_tick,start_tick,reach_tick,tick,end_offset,ref_settled,ref_tick=torch.stack(
             [x[index].float() for x in (self.stance_now,s.hold,s.settled,s.over,self.scripted_step,s.settled_tick,s.start_tick,self._reach_tick,
-                                        self.episode_length_buf,self.settle_stance_offset)]).tolist()
+                                        self.episode_length_buf,self.settle_stance_offset,s.ref_settled,s.ref_tick)]).tolist()
         number=lambda v:round(v,6) if math.isfinite(v) else None
         since=lambda t:number((t-reach_tick)*dt) if reach_tick>=0 and t>=0 else None
         return dict(stance_offset_m=number(stance),settle_hold_s=number(hold*dt),settled=bool(settled),settle_over=bool(over),scripted_action=bool(scripted),
                     settle_s=since(tick),settle_time_s=since(settled_tick) if settled else None,settle_stance_offset_m=number(end_offset),
-                    docking_start_time_s=number(start_tick*dt) if start_tick>=0 else None)
+                    docking_start_time_s=number(start_tick*dt) if start_tick>=0 else None,
+                    settle_target_m=number(self.settle_offset),stop_radius_m=number(self.stop_radius),
+                    settled_ref=bool(ref_settled),settle_ref_time_s=since(ref_tick) if ref_settled else None,settle_ref_target_m=task.SETTLE_OFFSET_REF)
 
     def _reach_snapshot(self,row,index):
         t=float(self.reach_time[index]);limit=float(self.reach_limit[index]);counts=self.swing_count[index].cpu().tolist()
@@ -445,5 +467,5 @@ class GoalReachEnv(DeliveryEnv):
             imgui.text(f"Goal reach | remaining {max(0.,float(self.reach_limit[i])-float(self.episode_length_buf[i])*self.step_dt):.2f}s")
             imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level):.3f}")
             phase='scripted lowering' if bool(self.scripted_step[i]) else ('settled' if bool(self.settle.settled[i]) else ('settling' if bool(self.reach_arrived[i]) else 'approach'))
-            imgui.text(f"Settle: {phase} | stance offset {float(self.stance_now[i]):.2f}m (target {task.SETTLE_OFFSET:.2f}m)")
+            imgui.text(f"Settle: {phase} | stance offset {float(self.stance_now[i]):.2f}m (target {self.settle_offset:.2f}m, stop radius {self.stop_radius:.2f}m)")
             imgui.text('Scripted docking: diagnostic only')

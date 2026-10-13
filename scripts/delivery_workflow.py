@@ -256,6 +256,9 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if goal_task(args) and not baseline:
         from loadshift_q.isaac.goal_reach import GoalReachCfg
         cfg=GoalReachCfg()
+        # goal-reach-v6: the settle target of this world. A training batch gets the curriculum value (the trainer keeps args.settle_offset current, so a
+        # rebuilt batch follows it); a formal mission gets the checkpoint's value (evaluate); anything else keeps the v5 reference.
+        if getattr(args,'settle_offset',None) is not None:cfg.settle_offset=float(args.settle_offset)
     else:cfg=DeliveryCfg()
     cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)
     # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It
@@ -316,7 +319,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             start_xy=route['start_xy'];cfg.goal_heading=route['heading'];cfg.mission_distance=route['distance']
             cfg.mission_contract=route['contract'];cfg.mission_layout=route
             from loadshift_q.mission_speed import approach_deadline
-            # goal-reach-v5: the policy's settle phase (at most SETTLE_S) runs before the 3 s lowering and the 3 s wait.
+            # goal-reach-v5/v6: the policy's settle phase (at most SETTLE_S) runs before the 3 s lowering and the 3 s wait.
             cfg.episode_length_s=math.ceil(approach_deadline(cfg.level,cfg.mission_distance)+8.+(goal_reach.SETTLE_S if goal_task(args) else 0.))
         from isaaclab import terrains as t
         from isaaclab.utils import configclass
@@ -584,6 +587,7 @@ class EpisodeEnv:
         self.args=args;self.folder=Path(folder);self.baseline=baseline;self.record_dir=record_dir
         self.episode=getattr(args,"episode_start",0);self.history=[];self.control=folder/"control.json"
         self.last_camera="overview";self.completed_updates=0;self.is_open=False;self.audit=None
+        self.settle_counts=[0,0]  # training episodes that ended their settle phase since the trainer last drained them: [settled, timed out]
         self.deferred=False;self.held=None;self.fresh=None;self.rebuilt=False;self.window_report=None;self.glass=None
         self.env=None;self.wrapped=None;self.context=None
         self.pacer=GpuPacer(provenance()["runtime_mode"])
@@ -745,6 +749,15 @@ class EpisodeEnv:
             self.glass=f"skipped: {type(exc).__name__}: {exc}"
             print(f"Glass visual {self.glass}",file=sys.stderr,flush=True)
 
+    def count_settle(self,terminal):
+        """goal-reach-v6 curriculum input: a training episode that ended its settle phase counts once, as settled or as timed out (a fall during the phase is neither)."""
+        if terminal.get("settle_over"):self.settle_counts[0 if terminal.get("settled") else 1]+=1
+
+    def drain_settle_counts(self):
+        """(settled, timed out) training episodes since the last call. The trainer reads them once per completed update."""
+        counts=tuple(self.settle_counts);self.settle_counts=[0,0]
+        return counts
+
     @property
     def unwrapped(self): return self.env
     @property
@@ -781,7 +794,7 @@ class EpisodeEnv:
         if bool(result[2].any()):
             for terminal in self.env.last_episodes:
                 terminal.update(self.scenario,policy_completed_updates=self.policy_updates)
-                self.history.append(terminal)
+                self.history.append(terminal);self.count_settle(terminal)
             self.episode+=int(result[2].sum())
             if self.env.last_episodes:
                 result[3]["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
@@ -840,7 +853,7 @@ class EpisodeEnv:
         if self.held is None:self.held=obs.clone()
         if bool(fresh.any()):
             for terminal in self.env.last_episodes:
-                terminal.update(self.scenario,policy_completed_updates=self.policy_updates);self.history.append(terminal)
+                terminal.update(self.scenario,policy_completed_updates=self.policy_updates);self.history.append(terminal);self.count_settle(terminal)
             if self.env.last_episodes:
                 extras["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
             self.env.last_episodes=[]
@@ -1234,6 +1247,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
     checkpoint=resolve_path(checkpoint);folder=resolve_path(folder);schedule=getattr(args,"schedule",None) or Schedule()
     infos=torch.load(checkpoint,map_location="cpu",weights_only=True).get("infos") or {}
     if infos.get('schema')==goal_reach.SCHEMA:select_task(args,infos)
+    settle_offset=goal_reach.curriculum_offset(infos) if goal_task(args) else None  # goal-reach-v6: the settle target of this checkpoint; one without it was trained to 0.12 m
     if completed is None:completed=0 if baseline or pretrained else stage_counter(infos)["stage_updates"]
     # A perceptive checkpoint is exam-ed in the 300-input world, with the grid of the exam terrain exactly as training builds it; a frozen legacy policy
     # and the official teacher keep the 49 (48) inputs they were trained on.
@@ -1254,6 +1268,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
             for index,(round_index,level) in enumerate(missions):
                 if abort is not None and abort():raise KeyboardInterrupt("Stop requested during evidence generation")
                 local=argparse.Namespace(**vars(args));local.seed=seeds[index];local.level=level;local.episode_start=0;local.perception=perception
+                if settle_offset is not None:local.settle_offset=settle_offset
                 local.display_phase=(f"diagnostic {args.distance:g}m, source policy {completed}; not training" if getattr(args,"diagnostic_distance",None) is not None else f"boundary video: {kind} frozen {completed}; rollout paused");local.display_completed=completed
                 trials.append(run_trial(local,partial/f"trial-{index}",checkpoint,pretrained,baseline,round_index,abort))
         finally:release_recording_window()
@@ -1262,6 +1277,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
             "manual_promotion_exam":bool(getattr(args,"manual_promotion_exam",False)),
             "diagnostic_distance_m":getattr(args,"diagnostic_distance",None),
             "checkpoint":str(checkpoint.resolve()),"checkpoint_name":checkpoint.name,"checkpoint_sha256":sha,"freeze_sha256":freeze_sha,
+            **({"settle_offset_m":settle_offset,"settle_offset_ref_m":goal_reach.SETTLE_OFFSET_REF,"stop_radius_m":goal_reach.STOP_RADIUS} if settle_offset is not None else {}),
             "level":args.level,"stage":args.level+1,"baseline":baseline,"trials":trials,"cargo_mass":args.cargo_mass,
             "mission_distance":args.distance,"mission_contract":"corner-5to8-v1" if args.distance>=5. else None,"docking_contract":contract_for(args),
             "master_seed":args.seed,"completed_updates":completed,"counter_scope":"stage",
@@ -1271,7 +1287,7 @@ def evaluate(args,checkpoint,folder,pretrained=False,baseline=False,scope=CURREN
         report["evaluation_sha256"]=hashlib.sha256(json.dumps(report,sort_keys=True).encode()).hexdigest()
         write_json(partial/"evaluation.json",report)
         write_json(partial/"visual-review.json",{"checkpoint_sha256":sha,"evaluation_sha256":report["evaluation_sha256"],"scope":kind,
-            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop inside the destination circle (goal-reach-v5)","settle phase: the policy tidies its stance after the stop (diagnostic)","scripted belly lowering and 1 s hold, gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
+            "verdict":"pending","reviewer":"","evidence":[],"criteria":(["goal arrival within deadline","no fall","cargo retention","supported stop inside the destination circle (goal-reach-v6)","settle phase: the policy tidies its stance after the stop (diagnostic; target = the checkpoint's curriculum value, 0.12 m result beside it)","scripted belly lowering and 1 s hold, gait: diagnostic"] if goal_task(args) else ["goal-directed walking","supported stop before lowering",f"controlled leg folding; measured belly clearance within {BELLY_CLEARANCE_MAX*100:g}cm inside circle","cargo retention","stable near-ground hold for 1s; contact optional"]),
             "required":"Review full success/failure clips and synchronized timeseries; never approve on metrics alone"})
         (partial/"WRITING.json").unlink()
         write_ready(partial,scope=kind,gate_scope=report["gate_scope"],checkpoint_name=checkpoint.name,checkpoint_sha256=sha,freeze_sha256=freeze_sha,
@@ -1299,6 +1315,7 @@ class Trainer:
         self.env=None;self.runner=None;self.obs=None;self.safe_state=None;self.source_hash=None
         self.completed=0;self.window_from=0;self.window_skip=0;self.phase="training"
         self.stage_request=None;self.pid=os.getpid();self.live_version=0;self.viewer=None
+        self.settle_curriculum=goal_reach.SettleCurriculum()  # goal-reach-v6; prepare() takes the checkpoint's saved value
         self.init_durable()  # from args.rollback and the start count, before anything that can fail: an early failed start still records restored vs actual
 
     # -- native setup and per-update work (replaced by fakes in CPU tests) --
@@ -1313,6 +1330,8 @@ class Trainer:
         if getattr(args,"episode_start",None) is None:
             args.episode_start=0 if self.pretrained else saved["infos"].get("next_episode",0)
         self.source_hash=digest(self.checkpoint)
+        if goal_task(args):  # goal-reach-v6: the settle target and its window travel with the weights (continue, correct, rollback, stage change)
+            self.settle_curriculum=goal_reach.SettleCurriculum.from_infos(saved.get("infos"));args.settle_offset=self.settle_curriculum.offset
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
             write_json(ROOT/"runs/delivery/active-run.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
@@ -1403,7 +1422,7 @@ class Trainer:
             goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0)
             # A batch rebuilt during the last rollout made its env tensors inside inference mode; in-place writes to them must stay there (2026-10-11, update 37 crash).
             with torch.inference_mode():
-                self.env.env.completed_updates=self.completed;self.env.env._command()
+                self.env.env.completed_updates=self.completed;self.env.env.settle_offset=self.settle_curriculum.offset;self.env.env._command()
                 self.env.env.obs_buf=self.env.env.observation_manager.compute()
                 self.obs=self.env.get_observations()
         with torch.inference_mode():
@@ -1445,10 +1464,25 @@ class Trainer:
         runner.logger.log(it=completed,start_it=0,total_it=self.schedule.next(completed),collect_time=collected,learn_time=learned,
             loss_dict=loss,learning_rate=runner.alg.learning_rate,action_std=runner.alg.get_policy().output_std,rnd_weight=None)
         env.completed_updates=env.env.completed_updates=completed
+        if goal_task(self.args):self.advance_settle_curriculum(completed)
         self.render_actual_gui("rollout",capture=True)
         print(json.dumps({"completed_updates":completed,"boundary":self.schedule.next(completed),"next_sweep":self.schedule.next(completed,FULL_SWEEP),
             "loss":loss,"collect_s":collected,"learn_s":learned,"transitions_per_s":env.num_envs*runner.cfg["num_steps_per_env"]/(collected+learned),
-            "vram_peak_mib":torch.cuda.max_memory_reserved()/2**20}),flush=True)
+            "vram_peak_mib":torch.cuda.max_memory_reserved()/2**20,
+            **({"settle_offset":self.settle_curriculum.offset} if goal_task(self.args) else {})}),flush=True)
+
+    def advance_settle_curriculum(self,completed):
+        """goal-reach-v6: the update that just completed feeds the settle-target curriculum. The training episodes that ended settled or at the settle time
+        limit in it are counted; when the target falls, the live env and every rebuilt batch (args.settle_offset, read by make_cfg) follow. The rollouts
+        of this update ran on the old target; the next update's run on the new one, and so does every checkpoint saved from here on."""
+        curriculum=self.settle_curriculum;before=curriculum.offset
+        settled,timeout=self.env.drain_settle_counts()
+        lowered=curriculum.record(settled,timeout)
+        self.args.settle_offset=curriculum.offset;self.env.env.settle_offset=curriculum.offset
+        writer=self.runner.logger.writer
+        if writer is not None and curriculum.last_rate is not None:writer.add_scalar("Curriculum/settle_rate",curriculum.last_rate,completed)  # the rate the decision was taken on
+        if lowered:print(json.dumps({"settle_curriculum":{"completed_updates":completed,"from":before,"to":curriculum.offset,"rate":curriculum.last_rate,
+            "window_updates":goal_reach.SETTLE_WINDOW}}),flush=True)
 
     def render_actual_gui(self,phase,capture=False):
         if not self.args.gui or self.env is None:return
@@ -1576,7 +1610,8 @@ class Trainer:
             "boundary":{"interval":self.schedule.interval,"sweep_interval":self.schedule.sweep},"smoke":self.schedule.smoke,
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
-            "profile_change":getattr(args,"profile_change",None)}
+            "profile_change":getattr(args,"profile_change",None),
+            **({"settle_curriculum":self.settle_curriculum.state()} if goal_task(args) else {})}
 
     def init_durable(self,raw_count=None):
         """The latest durable policy file and how many of THIS stage's updates its weights embody. After a rollback that is less than the actual count."""
@@ -1612,7 +1647,8 @@ class Trainer:
         """What recovery needs from state alone: the durable checkpoint and the weights' own count, beside the actual count and lineage."""
         durable=self.durable
         return {"checkpoint":str(Path(durable["path"]).resolve()),"checkpoint_sha256":durable["sha256"],"checkpoint_completed_updates":durable["raw_count"],
-            "restored_policy_count":durable["restored"],"rollback":getattr(self.args,"rollback",None),"next_episode":self.next_episode(),"lineage":self.lineage(),"pid":self.pid}
+            "restored_policy_count":durable["restored"],"rollback":getattr(self.args,"rollback",None),"next_episode":self.next_episode(),"lineage":self.lineage(),"pid":self.pid,
+            **({"settle_offset":self.settle_curriculum.offset} if goal_task(self.args) else {})}
 
     def publish_state(self,status=None,**fields):
         args=self.args
