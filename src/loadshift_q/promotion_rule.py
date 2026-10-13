@@ -48,7 +48,7 @@ def _window_rows(path):
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9')
+        goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10')
         if goal:safety=safety or bool(x.get('unsafe_body_contact'))
         rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
@@ -64,7 +64,7 @@ def formal_safety_failure(trial):
     from loadshift_q.docking import TOUCHDOWN_SPEED
     # Goal-reach records hold these fields up to the arrival; the scripted docking's own events sit in docking_diagnostic.post_arrival.
     # goal-reach-v3: the scripted docking is a diagnostic; a fall in it is a script defect, recorded as docking_fall, not the model's.
-    if trial.get('docking_contract') in ('goal-reach-v1','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9'):return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
+    if trial.get('docking_contract') in ('goal-reach-v1','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10'):return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     # goal-reach-v2: a fall during the scripted belly lowering is a real fall now that a legal belly touch is no longer counted as one.
     if trial.get('docking_contract')=='goal-reach-v2':return bool(trial.get('fall') or trial.get('cargo_loss') or trial.get('docking_fall') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
     if trial.get("cargo_loss") or (trial.get("max_tilt_deg") or 0.) > FALL_TILT_DEG:return True

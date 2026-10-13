@@ -15,9 +15,9 @@ TASK = 'goal-reach-v1'
 # v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
 # stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
 # target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
-CONTRACT = 'goal-reach-v9'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+CONTRACT = 'goal-reach-v10'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -54,7 +54,25 @@ V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking onl
 LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['scripted_docking']['lowering_wait_s']
 # Training only, not a gate (2026-10-12, stage 3 814): a world that entered the goal circle ends DWELL_S later unless the supported stop
 # qualified. Without it, 699..814 worlds trotted in the circle until the deadline: those episodes ran 1400..2000 steps (v1: mean 210).
-DWELL_S=3.
+DWELL_S=5.  # v10: 3 -> 5 s, time to place the feet before the stop qualifies (the stop needs the stance, STOP_STANCE_*)
+# goal-reach-v10 (conductor, 3rd-stage 3445; the user's option "learn to stop in the proper stance"). Training qualifies the supported stop
+# only with the mean foot offset from the nominal stance at most stop_stance_target(completed updates). The settle phase never moved a foot
+# (formal 3000-3400: 0-10 mm): before the stop the policy must stand still, after it the policy had to step, and its inputs cannot tell the two
+# apart (0.16 s of history, no arrival flag), so it stood still. Scripted fixes fell on the GPU (crawl 2/2 and v2 3/3, official policy stand,
+# wider lowering). With the stance in the stop itself one consistent goal remains: arrive, place the feet under the body, stand still.
+# The target starts at STOP_STANCE_START (training stops: median 0.224 m at v8, 0.262 m at v9) and falls by STOP_STANCE_STEP every
+# STOP_STANCE_EVERY completed updates after STOP_STANCE_FROM, down to STOP_STANCE_FLOOR. Formal missions keep the v4 success rule.
+STOP_STANCE_START=.30
+STOP_STANCE_STEP=.02
+STOP_STANCE_EVERY=50
+STOP_STANCE_FROM=3445
+STOP_STANCE_FLOOR=.12
+
+
+def stop_stance_target(completed):
+    """Training stop-stance target (m) after `completed` updates (goal-reach-v10)."""
+    steps = max(0, int(completed)-STOP_STANCE_FROM)//STOP_STANCE_EVERY
+    return max(STOP_STANCE_FLOOR, round(STOP_STANCE_START-STOP_STANCE_STEP*steps, 4))
 # Formal missions only (user 2026-10-13): after the fall or cargo-loss trigger the episode keeps running and recording this long.
 # 2400 trial 5 ended at the first body contact (1.9 s), so the video could not show whether the robot fell or climbed the box.
 FALL_RECORD_S=5.
@@ -170,6 +188,8 @@ def stall(speed, distance):
 # (d < STAND_POSE_ZONE_M, speed < STAND_POSE_SPEED) and through the settle phase, weight -STAND_POSE_WEIGHT. Research: Hoeller et al. 2024
 # ANYmal parkour (-0.5 |q - q_d|_1 within 0.25 m), He et al. 2024 ABS (-10 |q - q_default|_1 near the goal in the last second), Isaac Lab
 # stand_still_joint_deviation_l1.
+# WITHDRAWN at 3rd-stage 3445 (3400 review): the stop pose deviates about 5 rad from q_default, so the cost (-5/s) made slow approaches to the
+# centre costly: timeouts within 0.8 m 2.6x, settled 0.32 -> 0.02, stop foot offset 0.224 -> 0.262 m. The term stays for reading v9 rows only.
 STAND_POSE_WEIGHT=1.
 STAND_POSE_ZONE_M=.5
 STAND_POSE_SPEED=.2

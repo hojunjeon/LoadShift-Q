@@ -1,0 +1,54 @@
+{
+  "event_id": "s3-u3400-34a351fc79828915",
+  "ready_sha256": "34a351fc79828915755cc412c48c1ba65444ba3ff40529bdf08cc4a84b8c98ee",
+  "contract": "goal-reach-v9",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-14",
+  "reason": "두 게이트 모두 수정 권고. 정식 3/6(3200 5/6), 3단계 2/2, 넘어짐·화물 손실 0. v9(stand_pose)는 목적과 반대로 작동했다: 정책의 정지 자세는 Σ|q−q_default| 약 5 rad라 목적지 근처 저속에 약 −5/s가 붙어, 원 근처 시간 초과가 0.0146→0.0380(2.6배), 정식 원 밖 정지 2건(0.271, 0.352 m), 학습 정리 완료 0.319→0.060(마지막 100 업데이트 0.020), 정지 발 편차 0.224→0.262 m. 하강 끝 자세는 지휘자와 영상 평가자가 직접 본 결과 도착 3/3 모두 다리가 퍼진 비정상 자세(배 간격 0.17 m, 발이 표준보다 좌우 0.12~0.16 m 바깥). 결정: v9 철회(학습 규칙 v8로 복귀), 하강 전 발 정렬 스크립트 v2(디딘 다리의 중력 PD 오프셋 유지)를 GPU에서 시험한 뒤 적용한다. 실제 배 유지가 되기 전에는 승급하지 않는다.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "correct",
+      "summary": "정식 3/6, 학습 성공 0.843·안전 0.039(창 156), 정리 완료 0.319→0.060, 원 0.8 m 안 시간 초과 2.6배, 정지 관절 편차 약 5 rad로 stand_pose −5/s, 하강 넘어짐 0/3·배 유지 0/3(배 간격 0.17 m), 몸 접촉 증가의 78%는 원 1.5 m 밖 접근"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "visual_trials": "operator-review/visual-trials.json",
+      "recommendation": "correct",
+      "summary": "영상 3/6, 하강 끝 3/3 비정상(다리 앞뒤·옆으로 퍼짐, 거미형), 원 가장자리 정지 2건 21~26 s, 상자 앞 고착 1건, 정리 중 발 이동 없음"
+    },
+    "conductor_frames": "operator-review/conductor-frames/end-all.jpg (지휘자 직접 확인: 도착 5건 하강 끝 다리 퍼짐)",
+    "routing": {
+      "qh-numeric": {
+        "ordered": "opus",
+        "observed": "claude-opus-5-5 x124"
+      },
+      "qh-video": {
+        "ordered": "opus",
+        "observed": "claude-opus-5-5 x118"
+      }
+    }
+  },
+  "stage_gate": {
+    "passed": false,
+    "formal": "3/6, current stage 2/2",
+    "training": "v9 window 156 (<250): success 0.843, safety 0.039",
+    "delivery": "belly hold 0/3"
+  },
+  "disagreements": "없음.",
+  "correction": {
+    "revert_v9": "stand_pose 제거, 학습 규칙 v8 복귀",
+    "docking_v2": "하강 전 정적 기기 발 정렬(LF, RH, RF, LH), 몸 이동 0.5 s·발 옮기기 0.6 s·멈춤 0.2 s, 디딘 다리 PD 오프셋 유지, 표준 5 cm 안 발은 들지 않음, 그 뒤 기존 발 고정 하강. GPU 6미션 시험 통과 뒤 적용."
+  },
+  "watch": [
+    "하강 끝 자세(지휘자 프레임 확인)",
+    "배 유지 성공",
+    "원 밖 정지·시간 초과",
+    "몸 접촉 0.03 이하"
+  ],
+  "falsification": [
+    "발 정렬 v2가 GPU 시험에서 넘어지면 하강 스크립트를 재설계하거나 정지 확정에 자세 조건(A안)을 검토한다."
+  ]
+}

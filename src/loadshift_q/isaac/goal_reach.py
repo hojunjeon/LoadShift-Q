@@ -152,7 +152,8 @@ def stance(env):
     """Smooth guidance to the supported stop inside the brake radius: share of feet in contact times exp(-(speed/0.1 m/s)^2). A trot in
     place (2 feet, 0.13 m/s) earns about 0.09, a stance (4 feet, 0.02 m/s) about 0.96 (2026-10-12, stage 3 814: stop_ready alone stayed at
     0 arrivals in 115 updates with action std 0.5)."""
-    return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
+    tidy=torch.ones_like(env.reach_arrived) if env.cfg.evaluation else env.stance_now<=task.stop_stance_target(env.completed_updates)  # v10: still only pays in the stance
+    return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived&tidy).float()
 
 
 def feet_air_time(env, threshold=.5):
@@ -188,7 +189,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.ARRIVAL_BONUS),('settled',settled_reward,task.SETTLED_BONUS),('settle_pose',settle_pose,5.),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stand_pose',stand_pose,-task.STAND_POSE_WEIGHT),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
@@ -275,6 +276,7 @@ class GoalReachEnv(DeliveryEnv):
         self.dock_sample=self._measure_dock()
         active=(self._metric_tick!=self.episode_length_buf)&(self.episode_length_buf>0)
         velocity=data.root_lin_vel_w.torch[:,:2]
+        self.stance_now=self.stance_offset()  # v10: the training stop needs it, so it is measured before the stop is judged
         self.velocity_avg=torch.where(active[:,None],self.velocity_avg+(velocity-self.velocity_avg)*(self.step_dt/task.STOP_SPEED_TAU),self.velocity_avg)
         judged=self._judged_sample()
         self.dock.update(judged,self.step_dt,active)
@@ -303,7 +305,11 @@ class GoalReachEnv(DeliveryEnv):
         (goal-reach-v6, v7 = 0.25 m again): the stop radius is task.TRAIN_STOP_RADIUS and the speed is the 0.2 s average; a formal mission keeps the 0.25 m circle and
         the instantaneous speed."""
         judged={**self.dock_sample,'stop_radius':self.stop_radius}
-        if not self.cfg.evaluation:judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)
+        if not self.cfg.evaluation:
+            judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)
+            # goal-reach-v10: a training stop qualifies only in the stance (the speed clause fails while the feet are spread)
+            tidy=self.stance_now<=task.stop_stance_target(getattr(self,'completed_updates',0))
+            judged['speed']=torch.where(tidy,judged['speed'],torch.full_like(judged['speed'],float('inf')))
         return judged
 
     def _settle_step(self,judged,active):
