@@ -15,9 +15,9 @@ TASK = 'goal-reach-v1'
 # v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
 # stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
 # target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
-CONTRACT = 'goal-reach-v7'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+CONTRACT = 'goal-reach-v8'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -145,8 +145,25 @@ def progress(previous, current, dt, arrived):
     return torch.nan_to_num((previous-current)/dt, nan=0., posinf=.6, neginf=-1.).clamp(-1., .6)*(~arrived)
 
 
+# goal-reach-v8 (conductor, 3rd-stage 3000; research: Hoeller et al. 2024 ANYmal parkour "don't wait", Rudin et al. 2022, Isaac Lab navigation).
+# Up to v7 the stall cost stopped at 0.5 m and the stop rewards started at 0.25 m, so standing still at 0.25..0.5 m cost only the -1/s time
+# cost: formal 2600 and 2800 stood there 20..32 s until the timeout (6 of 12 missions). v8 closes the gap with two continuous terms:
+# stall = (speed < STALL_SPEED) x (1 - exp(-(d/STALL_SCALE)^2)): about 1 beyond 0.3 m, 0.36 at 0.1 m, 0 at the centre, and
+# near_goal = 1 - tanh(d/NEAR_SCALE) within NEAR_ZONE_M (weight 3/s): 3 at the centre, 1.25 at 0.2 m, 0.71 at 0.3 m, 0.27 at 0.5 m.
+STALL_SPEED=.1
+STALL_SCALE=.15
+NEAR_SCALE=.3
+NEAR_ZONE_M=1.5
+
+
 def stall(speed, distance):
-    return ((speed<.1)&(distance>.5)).float()
+    """Standing still away from the goal centre (goal-reach-v8): speed < STALL_SPEED times 1 - exp(-(d/STALL_SCALE)^2). v1..v7: d > 0.5 m only."""
+    return (speed<STALL_SPEED).float()*(1.-(-(distance/STALL_SCALE).square()).exp())
+
+
+def near_goal(distance):
+    """Continuous pull to the goal centre (goal-reach-v8): 1 - tanh(d/NEAR_SCALE) inside NEAR_ZONE_M, 0 beyond."""
+    return (1.-(distance/NEAR_SCALE).tanh())*(distance<NEAR_ZONE_M)
 
 
 def arrival(distance, speed, elapsed, deadline):

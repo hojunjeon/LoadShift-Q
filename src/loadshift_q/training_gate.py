@@ -582,7 +582,7 @@ def numerical_gate(trials, base=None):
         for t in trials:
             video=_resolve(base,t.get("video"))
             if not video or not video.is_file(): return False
-            if t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7'):
+            if t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8'):
                 from loadshift_q.goal_reach import numeric_success
                 series=_resolve(base,t.get('timeseries'))
                 if not series or not series.is_file() or digest(series)!=t.get('timeseries_sha256') or digest(video)!=t.get('video_sha256'):return False
@@ -765,7 +765,7 @@ def expand_policy_inputs(saved, old_dim=LEGACY_ACTOR_INPUTS, new_dim=ACTOR_INPUT
     return expanded
 
 def approach_on_time(t):
-    if t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7'):
+    if t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8'):
         from loadshift_q.goal_reach import numeric_success
         return numeric_success(t)
     """One trial stopped within the shared deadline of its own stage. Absent or non-numeric fields (evidence from before the speed contract) fail closed."""
@@ -789,6 +789,6 @@ def promotion_gate(report,review,base=None):
     if report.get('mission_contract')=='corner-5to8-v1' and not all(5.<=t.get('mission_distance',0.)<=8. and t.get('scenario',{}).get('mission_contract')=='corner-5to8-v1' for t in trials):return False
     if [(t.get("round"),t.get("scenario",{}).get("level")) for t in trials]!=exam_schedule(level):return False
     return (len({t["seed"] for t in trials})==len(trials)
-        and all(t.get("docking_required") or t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7') for t in trials)
+        and all(t.get("docking_required") or t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8') for t in trials)
         and all(t["scenario"].get("seed")==t["seed"] for t in trials)
         and all((t.get("recording") or {}).get("complete") is True for t in trials))

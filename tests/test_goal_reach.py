@@ -124,7 +124,7 @@ def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
     assert task.alpha(0,level=1)==task.alpha(700,level=8)==0.  # promotion restarts the stage count; the scaffold must not return
     p=task.progress(torch.tensor([2.,2.,2.]),torch.tensor([0.,4.,0.]),.02,torch.tensor([False,False,True]))
     assert p.tolist()==pytest.approx([.6,-1.,0.])
-    assert task.stall(torch.tensor([0.,.1,0.]),torch.tensor([1.,1.,.5])).tolist()==[1.,0.,0.]
+    assert task.stall(torch.tensor([0.,.1,0.,0.,0.]),torch.tensor([1.,1.,.5,.1,0.])).tolist()==pytest.approx([1.,0.,1.,1-math.exp(-(.1/.15)**2),0.],abs=1e-4)  # v8: continuous, no 0.5 m gap
     assert task.arrival(torch.tensor([.25,.25,.26]),torch.tensor([.04,.05,.01]),torch.tensor([2.,2.,2.]),torch.tensor([3.,3.,3.])).tolist()==[True,False,False]
     assert task.timeout(torch.tensor([3.,3.]),torch.tensor([3.,3.]),torch.tensor([False,True])).tolist()==[True,False]
     assert task.smoothstep(torch.tensor([0.,.25,1.5])).tolist()==pytest.approx([0.,.15625,1.])
@@ -167,7 +167,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=100.,settled=50.,settle_pose=5.,time=-1.,stall=-1.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,settled=50.,settle_pose=5.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.ARRIVAL_BONUS==100. and weights['settled']==task.SETTLED_BONUS==50.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','settled','settle_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -355,7 +355,7 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v7' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7')
+    assert task.CONTRACT=='goal-reach-v8' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8')
     assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
@@ -449,7 +449,7 @@ def settle_run(ready,reach_tick=100,begin=False):
 
 
 def test_v6_contract_constants_and_criteria_entry():
-    assert task.CONTRACT=='goal-reach-v7' and 'goal-reach-v6' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
+    assert task.CONTRACT=='goal-reach-v8' and 'goal-reach-v6' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
     assert (task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLED_BONUS,task.ARRIVAL_BONUS,task.SETTLE_POSE_SCALE)==(3.,.5,50.,100.,.25)
     assert (task.SETTLE_OFFSET_START,task.SETTLE_OFFSET_FLOOR,task.SETTLE_OFFSET_REF,task.SETTLE_OFFSET_STEP,task.SETTLE_WINDOW,task.SETTLE_RATE_MIN)==(.24,.12,.12,.02,20,.5)
     settle=task.CRITERIA['settle']
@@ -890,7 +890,7 @@ def test_v6_gate_counts_only_v6_training_rows_and_formal_safety_follows_the_v4_r
 # ---- goal-reach-v7: graded stop bonus (2026-10-13, 3rd-stage 2960, conductor) ------------------------------------------------------------------
 def test_v7_arrival_quality_rewards_centring_and_stance():
     q=lambda d,s:float(task.arrival_quality(torch.tensor(d),torch.tensor(s)))
-    assert task.CONTRACT=='goal-reach-v7' and 'goal-reach-v6' in task.CONTRACTS and 'goal-reach-v6' in task.STOP_CONTRACTS
+    assert 'goal-reach-v7' in task.CONTRACTS and 'goal-reach-v7' in task.STOP_CONTRACTS
     assert q(0.,0.)==pytest.approx(1.4) and q(10.,10.)==pytest.approx(.6)
     assert q(.25,.28)==pytest.approx(.6+.4*(math.exp(-(.25/.2)**2)+math.exp(-(.28/.2)**2)))
     assert q(.15,.28)>q(.25,.28) and q(.25,.18)>q(.25,.28)  # inward and a tidier stance both pay
@@ -898,3 +898,16 @@ def test_v7_arrival_quality_rewards_centring_and_stance():
     assert q(.1,float('nan'))==pytest.approx(.6+.4*math.exp(-(.1/.2)**2))  # no stance measure: no stance credit
     t7=task.CRITERIA['training']
     assert (t7['stop_radius_m'],t7['arrival_quality']['base'],t7['arrival_quality']['gain'],t7['arrival_quality']['scale_m'])==(task.TRAIN_STOP_RADIUS,task.ARRIVAL_QUALITY_BASE,task.ARRIVAL_QUALITY_GAIN,task.ARRIVAL_QUALITY_SCALE)
+
+
+# ---- goal-reach-v8: no reward gap between 0.25 and 0.5 m (2026-10-13, 3rd-stage 3000, conductor) -----------------------------------------------
+def test_v8_near_goal_and_stall_close_the_gap_around_the_circle():
+    near=lambda d:float(task.near_goal(torch.tensor(d)));stall=lambda v,d:float(task.stall(torch.tensor(v),torch.tensor(d)))
+    assert near(0.)==pytest.approx(1.) and near(.3)==pytest.approx(1-math.tanh(1.)) and near(1.6)==0.
+    assert near(.1)>near(.2)>near(.3)>near(.5)>0.
+    # standing still at 0.3 m used to cost only the time (v7); now it nets about -1.3/s against +0.7/s still at 0.1 m before the stop bonus
+    still=lambda d:3*near(d)-stall(0.,d)-1.
+    assert still(.3)<-1. and still(.1)>.5 and stall(.2,.3)==0.
+    from loadshift_q.isaac.goal_reach import GoalReachCfg
+    cfg=GoalReachCfg();assert cfg.rewards.near_goal.weight==3. and cfg.rewards.stall.weight==-1.
+    t8=task.CRITERIA["training"];assert (t8["near_goal"]["weight"],t8["near_goal"]["scale_m"],t8["stall"]["scale_m"])==(3.,task.NEAR_SCALE,task.STALL_SCALE)
