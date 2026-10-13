@@ -15,9 +15,9 @@ TASK = 'goal-reach-v1'
 # v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
 # stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
 # target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
-CONTRACT = 'goal-reach-v8'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+CONTRACT = 'goal-reach-v9'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -159,6 +159,20 @@ NEAR_ZONE_M=1.5
 def stall(speed, distance):
     """Standing still away from the goal centre (goal-reach-v8): speed < STALL_SPEED times 1 - exp(-(d/STALL_SCALE)^2). v1..v7: d > 0.5 m only."""
     return (speed<STALL_SPEED).float()*(1.-(-(distance/STALL_SCALE).square()).exp())
+
+
+# goal-reach-v9 (conductor, 3rd-stage 3243; user on 3200 trial 2: "is this the hardcoded sitting pose?"). The scripted lowering keeps the feet
+# where the policy stopped, so a mid-stride stop (a foot up to 0.8 m forward, mean foot offset 0.21-0.28 m) laid the legs out flat; the settle
+# phase never moved a foot (formal 3000/3200: 0-6 mm). Scripted fixes failed on the GPU (runs/experiments/dock-*-20261013): an open-loop crawl
+# to the nominal stance sagged and fell (2 of 2), the official rough policy at zero command kept trotting and fell with 22.6 kg, and a wider
+# lowering fell 2 of 2. From a near-nominal stance the same lowering folded the legs under a level body (tilt < 7 deg). So the policy itself
+# learns to stand in the nominal pose near the goal: stand_pose = sum |q - q_default| (rad) per second while slow near the goal before the stop
+# (d < STAND_POSE_ZONE_M, speed < STAND_POSE_SPEED) and through the settle phase, weight -STAND_POSE_WEIGHT. Research: Hoeller et al. 2024
+# ANYmal parkour (-0.5 |q - q_d|_1 within 0.25 m), He et al. 2024 ABS (-10 |q - q_default|_1 near the goal in the last second), Isaac Lab
+# stand_still_joint_deviation_l1.
+STAND_POSE_WEIGHT=1.
+STAND_POSE_ZONE_M=.5
+STAND_POSE_SPEED=.2
 
 
 def near_goal(distance):

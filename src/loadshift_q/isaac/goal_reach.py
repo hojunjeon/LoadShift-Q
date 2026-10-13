@@ -130,6 +130,12 @@ def time_cost(env):
     """-1/s until the supported stop and also through the settle phase, so the policy tidies quickly (v5)."""
     return ((~env.reach_arrived)|settling(env)).float()
 def stall_reward(env):return task.stall(env.horizontal_speed,env.geo_distance)*(~env.reach_arrived)
+def stand_pose(env):
+    """goal-reach-v9: sum |q - q_default| (rad) per second, while slow near the goal before the stop and through the settle phase; weight -1."""
+    data=env.scene['robot'].data;ids=env.action_manager.get_term('joint_pos')._joint_ids
+    deviation=(data.joint_pos.torch[:,ids]-data.default_joint_pos.torch[:,ids]).abs().sum(-1)
+    near=(~env.reach_arrived)&(env.distance<task.STAND_POSE_ZONE_M)&(env.horizontal_speed<task.STAND_POSE_SPEED)
+    return deviation*(near|settling(env)).float()
 def near_goal_reward(env):
     """goal-reach-v8: per second, 1 - tanh(d/0.3) within 1.5 m of the goal, until the stop and through the settle phase; weight 3."""
     return task.near_goal(env.distance)*((~env.reach_arrived)|settling(env)).float()
@@ -182,7 +188,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.ARRIVAL_BONUS),('settled',settled_reward,task.SETTLED_BONUS),('settle_pose',settle_pose,5.),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stand_pose',stand_pose,-task.STAND_POSE_WEIGHT),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):

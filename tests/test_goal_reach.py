@@ -167,7 +167,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=100.,settled=50.,settle_pose=5.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=100.,settled=50.,settle_pose=5.,time=-1.,stall=-1.,near_goal=3.,stand_pose=-1.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.ARRIVAL_BONUS==100. and weights['settled']==task.SETTLED_BONUS==50.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','settled','settle_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -355,7 +355,7 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v8' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8')
+    assert task.CONTRACT=='goal-reach-v9' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9')
     assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
@@ -449,7 +449,7 @@ def settle_run(ready,reach_tick=100,begin=False):
 
 
 def test_v6_contract_constants_and_criteria_entry():
-    assert task.CONTRACT=='goal-reach-v8' and 'goal-reach-v6' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
+    assert task.CONTRACT=='goal-reach-v9' and 'goal-reach-v6' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
     assert (task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLED_BONUS,task.ARRIVAL_BONUS,task.SETTLE_POSE_SCALE)==(3.,.5,50.,100.,.25)
     assert (task.SETTLE_OFFSET_START,task.SETTLE_OFFSET_FLOOR,task.SETTLE_OFFSET_REF,task.SETTLE_OFFSET_STEP,task.SETTLE_WINDOW,task.SETTLE_RATE_MIN)==(.24,.12,.12,.02,20,.5)
     settle=task.CRITERIA['settle']
@@ -911,3 +911,19 @@ def test_v8_near_goal_and_stall_close_the_gap_around_the_circle():
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     cfg=GoalReachCfg();assert cfg.rewards.near_goal.weight==3. and cfg.rewards.stall.weight==-1.
     t8=task.CRITERIA["training"];assert (t8["near_goal"]["weight"],t8["near_goal"]["scale_m"],t8["stall"]["scale_m"])==(3.,task.NEAR_SCALE,task.STALL_SCALE)
+
+
+# ---- goal-reach-v9: the nominal joint pose near the goal (2026-10-13, 3rd-stage 3243, conductor) -----------------------------------------------
+def test_v9_stand_pose_is_gated_to_slow_near_goal_and_the_settle_phase():
+    from loadshift_q.isaac import goal_reach as env_task
+    n=5;default=torch.zeros(n,12);q=torch.full((n,12),.1)
+    data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default))
+    settle=task.SettleState(n,"cpu",.02)
+    env=NS(scene={"robot":NS(data=data)},action_manager=NS(get_term=lambda name:NS(_joint_ids=list(range(12)))),settle=settle,
+        reach_arrived=torch.tensor([False,False,False,True,True]),episode_length_buf=torch.tensor([10,10,10,110,500]),_reach_tick=torch.tensor([-1,-1,-1,100,100]),
+        distance=torch.tensor([.3,.3,.8,.1,.1]),horizontal_speed=torch.tensor([.1,.5,.1,0.,0.]),step_dt=.02)
+    settle.over=torch.tensor([False,False,False,False,True]);settle.end_tick=torch.tensor([-1,-1,-1,-1,300])
+    # slow near the goal pays; fast near the goal, slow far away and after the settle phase do not; in the settle phase it pays
+    assert env_task.stand_pose(env).tolist()==pytest.approx([1.2,0.,0.,1.2,0.])
+    from loadshift_q.isaac.goal_reach import GoalReachCfg
+    assert GoalReachCfg().rewards.stand_pose.weight==-task.STAND_POSE_WEIGHT==-1.
