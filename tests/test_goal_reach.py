@@ -168,10 +168,10 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=100.,settled=50.,settle_pose=5.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
-    assert weights['arrival']==task.ARRIVAL_BONUS==100. and weights['settled']==task.SETTLED_BONUS==50.  # settled is an addition, not a share of the stop bonus
+    assert weights==dict(geodesic_progress=4.,arrival=100.,docking=8.,docked=200.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights['arrival']==task.ARRIVAL_BONUS==100. and weights['docked']==task.DOCK_BONUS==200.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
-    assert {'arrived','settled','settle_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
+    assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
     assert not cfg.bridge_practice and cfg.full_missions_only
 
 
@@ -356,18 +356,18 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v8' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10')  # v9, v10 withdrawn
+    assert task.CONTRACT=='goal-reach-v12' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12')  # v9, v10 withdrawn
     assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
-    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract='goal-reach-v8')
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
     stop={**base,'arrived':True,'time_s':10.,'speed':.02}
     tipped={**stop,'time_s':12.,'roll_deg':60.}  # the script tipped the robot after the stop
-    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    trial=dict(docking_contract='goal-reach-v8',scenario={'level':0})
     assert task.numeric_success(trial,[walk,stop]) and task.numeric_success(trial,[walk,stop,tipped])
     assert not task.numeric_success(trial,[walk,{**stop,'speed':.06}])  # no supported stop
     assert not task.numeric_success(trial,[{**walk,'roll_deg':60.},stop])  # a fall before the stop is the model's
-    assert not rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=True,max_tilt_deg=3.))
-    assert rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=True,cargo_loss=False,docking_fall=False,max_tilt_deg=3.))
+    assert not rule.formal_safety_failure(dict(docking_contract='goal-reach-v8',fall=False,cargo_loss=False,docking_fall=True,max_tilt_deg=3.))
+    assert rule.formal_safety_failure(dict(docking_contract='goal-reach-v8',fall=True,cargo_loss=False,docking_fall=False,max_tilt_deg=3.))
 
 
 def test_stop_ready_credits_only_the_unqualified_supported_stop():
@@ -451,7 +451,7 @@ def settle_run(ready,reach_tick=100,begin=False):
 
 
 def test_v6_contract_constants_and_criteria_entry():
-    assert task.CONTRACT=='goal-reach-v8' and 'goal-reach-v10' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
+    assert task.CONTRACT=='goal-reach-v12' and 'goal-reach-v10' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
     assert (task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLED_BONUS,task.ARRIVAL_BONUS,task.SETTLE_POSE_SCALE)==(3.,.5,50.,100.,.25)
     assert (task.SETTLE_OFFSET_START,task.SETTLE_OFFSET_FLOOR,task.SETTLE_OFFSET_REF,task.SETTLE_OFFSET_STEP,task.SETTLE_WINDOW,task.SETTLE_RATE_MIN)==(.24,.12,.12,.02,20,.5)
     settle=task.CRITERIA['settle']
@@ -513,7 +513,8 @@ def settle_reward_env(**over):
     return env
 
 
-def test_v5_rewards_split_the_stop_bonus_and_pay_the_settle_pose_and_time():
+def test_v5_rewards_split_the_stop_bonus_and_pay_the_settle_pose_and_time(monkeypatch):
+    monkeypatch.setattr(task,"LEARNED_DOCKING",False)  # v12 docks with the policy; this tests the v5-v10 settle and scripted path
     from loadshift_q.isaac import goal_reach as env_task
     env=settle_reward_env()
     assert env_task.arrival_reward(env).tolist()==pytest.approx([0.,70.,0.,0.])  # v7: x arrival_quality (centre, nominal stance) = 1.4
@@ -528,7 +529,8 @@ def test_v5_rewards_split_the_stop_bonus_and_pay_the_settle_pose_and_time():
     assert env_task.settled_reward(env)[3]==0.  # a fall in the settle phase pays no bonus (the failure term -200 pays instead)
 
 
-def test_v5_training_terminations_follow_the_settle_phase_and_the_evaluation_waits_for_the_scripted_lowering():
+def test_v5_training_terminations_follow_the_settle_phase_and_the_evaluation_waits_for_the_scripted_lowering(monkeypatch):
+    monkeypatch.setattr(task,"LEARNED_DOCKING",False)  # v12 docks with the policy; this tests the v5-v10 settle and scripted path
     from loadshift_q.isaac import goal_reach as env_task
     settle=task.SettleState(4,'cpu',.02)
     settle.over=torch.tensor([False,False,True,True]);settle.settled=torch.tensor([False,False,True,False])
@@ -567,7 +569,8 @@ def test_settle_step_judges_the_stop_clauses_and_the_stance_offset():
         env.episode_length_buf=torch.tensor([step]);assert not GoalReachEnv._settle_step(env,judged,torch.ones(1,dtype=torch.bool)).any()
 
 
-def test_training_episode_runs_the_settle_phase_and_pays_the_stop_and_settled_bonuses_once_each():
+def test_training_episode_runs_the_settle_phase_and_pays_the_stop_and_settled_bonuses_once_each(monkeypatch):
+    monkeypatch.setattr(task,"LEARNED_DOCKING",False)  # v12 docks with the policy; this tests the v5-v10 settle and scripted path
     from loadshift_q.isaac import goal_reach as env_task
     from loadshift_q.isaac.goal_reach import GoalReachEnv
     def episode(offset):
@@ -610,6 +613,7 @@ def test_settle_snapshot_fields_of_a_row():
 
 
 def test_formal_mission_applies_the_scripted_lowering_only_after_the_settle_phase(monkeypatch):
+    monkeypatch.setattr(task,"LEARNED_DOCKING",False)  # the v5-v10 scripted path
     """Evaluation: the policy acts through the settle phase; the scripted lowering drives only the worlds whose phase has ended (v5)."""
     from loadshift_q.isaac import goal_reach as env_task
     seen={}
@@ -630,7 +634,7 @@ def test_formal_mission_applies_the_scripted_lowering_only_after_the_settle_phas
 
 def test_v5_phase_split_keeps_settle_falls_out_of_the_scripted_docking_and_out_of_the_success_rule():
     import loadshift_q.promotion_rule as rule
-    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT,
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract='goal-reach-v8',
               scripted_action=False,settled=False)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
     stop={**base,'arrived':True,'time_s':10.,'speed':.02}
@@ -649,10 +653,10 @@ def test_v5_phase_split_keeps_settle_falls_out_of_the_scripted_docking_and_out_o
     transport,settle,docking=task.split_phases([walk,stop,*fell])
     assert docking==[] and settle==fell and task.phase_outcome(settle)['fall']
     assert task.settle_summary([walk,stop,*fell])['settle_fall'] is True and task.settle_summary([walk,stop,*fell])['settled'] is False
-    trial=dict(docking_contract=task.CONTRACT,scenario={'level':0})
+    trial=dict(docking_contract='goal-reach-v8',scenario={'level':0})
     assert task.numeric_success(trial,[walk,stop,*fell])  # the success rule is v4's: only a fall before the stop gates
     assert not task.numeric_success(trial,[{**walk,'roll_deg':60.},stop,*tidy])
-    assert not rule.formal_safety_failure(dict(docking_contract=task.CONTRACT,fall=False,cargo_loss=False,docking_fall=False,max_tilt_deg=3.,settle_fall=True))
+    assert not rule.formal_safety_failure(dict(docking_contract='goal-reach-v8',fall=False,cargo_loss=False,docking_fall=False,max_tilt_deg=3.,settle_fall=True))
 
 
 def test_promotion_report_lists_settle_falls_without_gating_on_them(monkeypatch,tmp_path):
@@ -866,7 +870,7 @@ def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_1
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     cfg=GoalReachCfg()
     assert cfg.settle_offset==task.SETTLE_OFFSET_REF==.12  # an env nobody configured judges as v5 did (a formal mission of an older checkpoint)
-    assert cfg.rewards.arrival.weight==100. and cfg.rewards.settled.weight==50. and cfg.rewards.settle_pose.weight==5.
+    assert cfg.rewards.arrival.weight==100. and cfg.rewards.docked.weight==200. and cfg.rewards.docking.weight==8. and getattr(cfg.rewards,'settled',None) is None
     assert cfg.rewards.time.weight==-1. and cfg.rewards.failure.weight==-200. and cfg.rewards.braking.weight==-5. and cfg.rewards.stance.weight==5.  # untouched by v6
 
 
@@ -977,3 +981,19 @@ def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_befo
     w=new["critic_state_dict"]["mlp.0.weight"];assert torch.count_nonzero(w[:,701:704])==0 and torch.equal(w[:,704:],c["mlp.0.weight"][:,701:])
     i=len(a);m=new["optimizer_state_dict"]["state"][i]["exp_avg_sq"];assert m.shape==(64,721) and torch.allclose(m[:,701],state[i]["exp_avg_sq"].mean(1))
     assert new["infos"]["observation_layout"]==task.LAYOUT=="goal-reach-704-v2" and saved["actor_state_dict"]["mlp.0.weight"].shape==(64,701)
+
+
+# ---- goal-reach-v12: the model docks itself (user 2026-10-14) -------------------------------------------------------------------------------------
+def test_v12_learned_docking_terminations_rewards_and_success_rule():
+    from loadshift_q.isaac import goal_reach as env_task
+    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT)==(6.,200.,8.)
+    dock=NS(phase=torch.tensor([1,2,4,4,3]),failed=torch.tensor([False,False,False,True,False]))
+    env=NS(_command=lambda:None,dock=dock,reach_arrived=torch.tensor([False,True,True,True,True]),reach_time=torch.tensor([float("nan"),2.,2.,2.,2.]),
+           episode_length_buf=torch.tensor([300,300,300,300,450]),step_dt=.02,_telemetry_previous_phase=torch.tensor([1,2,3,4,3]),cfg=NS(evaluation=False))
+    assert env_task.reached(env).tolist()==[False,False,True,False,False]  # only the verified hold, never a failed one
+    assert env_task.dock_timeout(env).tolist()==[False,False,False,False,True]  # 9 s - 2 s >= 6 s and still not held
+    assert env_task.docked_reward(env).tolist()==pytest.approx([0.,0.,50.,0.,0.])  # one-off at the hold, / dt
+    env.cfg=NS(evaluation=True);assert env_task.reached(env).tolist()==[False,False,True,False,False]  # formal missions end the same way
+    base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,speed=0.,arrived=True,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.)
+    assert task.numeric_success({**base,"docking_contract":"goal-reach-v8"})  # v3-v8: the stop alone
+    assert not task.numeric_success({**base,"docking_contract":"goal-reach-v12"})  # v12: the verified belly hold is part of the delivery

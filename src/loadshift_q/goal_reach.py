@@ -15,9 +15,9 @@ TASK = 'goal-reach-v1'
 # v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
 # stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
 # target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
-CONTRACT = 'goal-reach-v8'  # v9 and v10 were withdrawn (3445, 3522): the training rules are v8's again
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT, 'goal-reach-v9', 'goal-reach-v10')
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT, 'goal-reach-v9', 'goal-reach-v10')  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+CONTRACT = 'goal-reach-v12'  # v12 (2026-10-14, user: the model learns everything, the docking too); v9 and v10 were withdrawn
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', 'goal-reach-v10', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', 'goal-reach-v10', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-704-v2'
 # 2026-10-14 (3rd-stage 3800 review): three near-goal inputs at a 1 m scale (body-yaw x, y clipped to +-1 m, distance clipped to 1 m) follow the
@@ -78,6 +78,19 @@ STOP_STANCE_STEP=.02
 STOP_STANCE_EVERY=50
 STOP_STANCE_FROM=3445
 STOP_STANCE_FLOOR=.12
+
+
+# goal-reach-v12 (user 2026-10-14: "the model learns everything; the main goal first, then the detailed motions"). The scripted lowering is
+# gone: its foot-fixed descent from the policy's mid-stride stop laid the legs out flat or fell in every formal mission of 3200-3800 (belly
+# hold 0 of 20). The policy keeps control after the supported stop and lowers itself: the legacy delivery task's learned docking (dock
+# potential = fold pose + belly height, model_8500 held 4 of 4) pays DOCK_PROGRESS_WEIGHT, the verified 1 s belly hold (docking phase 4)
+# pays DOCK_BONUS and ends the episode, and DOCK_TIME_S after the stop without it the episode ends with neither. The formal success is
+# the supported stop plus the verified belly hold (numeric_success, as v2 required it).
+LEARNED_DOCKING=True
+DOCK_TIME_S=6.
+DOCK_BONUS=200.
+DOCK_PROGRESS_WEIGHT=8.
+APPROACH_CROUCH_WEIGHT=4.
 
 
 def stop_stance_target(completed):
@@ -500,4 +513,4 @@ def numeric_success(trial, rows=()):
     reached = any(_arrival(r, bool(rows)) for r in (rows or [trial]))
     delivered = bool(reached and not transport_safety_failure(trial, rows))
     contract = trial.get('docking_contract') or (rows[0].get('docking_contract') if rows else None)
-    return delivered and (contract != 'goal-reach-v2' or docking_success(trial, rows))
+    return delivered and (contract not in ('goal-reach-v2', 'goal-reach-v12') or docking_success(trial, rows))

@@ -51,9 +51,34 @@ def reached(env):
     `settle_timeout` say which). An evaluation runs the same settle phase with the deterministic policy, then lowers the belly (scripted)
     and ends at the verified 1 s hold or after the wait counted from the start of the lowering."""
     env._command()
+    if task.LEARNED_DOCKING:return (env.dock.phase==4)&~env.dock.failed  # v12: the model's own verified 1 s belly hold, training and formal alike
     if not env.cfg.evaluation:return env.reach_arrived&env.settle.over
     waited=env.settle.lowering_steps(env.episode_length_buf)>=round((task.LOWER_S+task.LOWER_WAIT_S)/env.step_dt)
     return env.settle.started&((env.dock.phase==4)|waited)
+
+
+def dock_timeout(env):
+    """goal-reach-v12: task.DOCK_TIME_S after the supported stop without the verified belly hold the episode ends (no bonus, not a failure)."""
+    env._command()
+    return env.reach_arrived&(env.dock.phase<4)&((env.episode_length_buf*env.step_dt-env.reach_time)>=task.DOCK_TIME_S)
+
+
+def docking_reward(env):
+    """goal-reach-v12: the legacy learned-docking shaping (isaac.delivery.docking_progress: fold-pose and belly-height potential, tilt, feet and
+    fast-drop deficits) from the supported stop on; weight task.DOCK_PROGRESS_WEIGHT."""
+    from loadshift_q.isaac.delivery import docking_progress
+    return docking_progress(env)
+
+
+def docked_reward(env):
+    """goal-reach-v12: one-off at the step the 1 s belly hold is verified; weight task.DOCK_BONUS."""
+    return ((env.dock.phase==4)&(env._telemetry_previous_phase<4)&~env.dock.failed).float()/env.step_dt
+
+
+def crouch_away(env):
+    """goal-reach-v12: whole-body crouching away from the goal (isaac.delivery.approach_crouch); weight -task.APPROACH_CROUCH_WEIGHT."""
+    from loadshift_q.isaac.delivery import approach_crouch
+    return approach_crouch(env)
 
 
 def settled_end(env):
@@ -136,7 +161,7 @@ def failure_reward(env):return delivery_failure(env).float()/env.step_dt
 def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
 def time_cost(env):
     """-1/s until the supported stop and also through the settle phase, so the policy tidies quickly (v5)."""
-    return ((~env.reach_arrived)|settling(env)).float()
+    return torch.ones_like(env.distance) if task.LEARNED_DOCKING else ((~env.reach_arrived)|settling(env)).float()
 def stall_reward(env):return task.stall(env.horizontal_speed,env.geo_distance)*(~env.reach_arrived)
 def stand_pose(env):
     """goal-reach-v9: sum |q - q_default| (rad) per second, while slow near the goal before the stop and through the settle phase; weight -1."""
@@ -146,7 +171,7 @@ def stand_pose(env):
     return deviation*(near|settling(env)).float()
 def near_goal_reward(env):
     """goal-reach-v8: per second, 1 - tanh(d/0.3) within 1.5 m of the goal, until the stop and through the settle phase; weight 3."""
-    return task.near_goal(env.distance)*((~env.reach_arrived)|settling(env)).float()
+    return task.near_goal(env.distance)*(torch.ones_like(env.reach_arrived) if task.LEARNED_DOCKING else ((~env.reach_arrived)|settling(env))).float()
 def braking(env):
     """Speed above the cargo-safe braking curve near the goal (task.brake_excess), per second; the weight is -5 (2026-10-13 stable stop).
     The measured 1.39 m/s at 0.5 m is 0.5 m/s over the 0.89 m/s curve: -2.5/s, more than the -1/s time cost of braking gently."""
@@ -196,7 +221,7 @@ class GoalReachCfg(DeliveryCfg):
         super().__post_init__()
         self.bridge_practice=False;self.scene.num_envs=8192
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
-        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.ARRIVAL_BONUS),('settled',settled_reward,task.SETTLED_BONUS),('settle_pose',settle_pose,5.),
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
@@ -205,8 +230,7 @@ class GoalReachCfg(DeliveryCfg):
         self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
         self.rewards.undesired_contacts=RewardTermCfg(func=mdp.undesired_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
-        self.terminations.settled=TerminationTermCfg(func=settled_end)
-        self.terminations.settle_timeout=TerminationTermCfg(func=settle_timeout_end)
+        self.terminations.dock_timeout=TerminationTermCfg(func=dock_timeout)  # v12: the settle phase and the scripted lowering are gone
         self.terminations.time_out=TerminationTermCfg(func=expired,time_out=True)
         self.terminations.dwell=TerminationTermCfg(func=dwelled)
         self.terminations.base_contact=TerminationTermCfg(func=fall_end)
@@ -425,7 +449,8 @@ class GoalReachEnv(DeliveryEnv):
         self._telemetry_previous_distance=self.distance.clone();self._telemetry_previous_phase=self.dock.phase.clone();self._telemetry_command_valid.fill_(True)
         if self.cfg.evaluation:
             self.scripted_step=self.settle.started.clone()  # the row of this step says whether the scripted lowering drove it
-            if bool(self.scripted_step.any()):action=torch.where(self.scripted_step[:,None],self._lowering_action(),action)
+            if task.LEARNED_DOCKING:self.scripted_step=torch.zeros_like(self.scripted_step)  # v12: the policy docks itself
+            elif bool(self.scripted_step.any()):action=torch.where(self.scripted_step[:,None],self._lowering_action(),action)
         else:
             ids=((self.episode_length_buf*self.step_dt>=self.next_impulse)&~self.rough_waiting).nonzero().flatten()
             if len(ids):
@@ -434,6 +459,10 @@ class GoalReachEnv(DeliveryEnv):
                 velocity[:,0]+=delta*angle.cos();velocity[:,1]+=delta*angle.sin()
                 self.scene['cargo'].write_root_velocity_to_sim_index(root_velocity=velocity,env_ids=ids)
                 self.next_impulse[ids]=self.episode_length_buf[ids]*self.step_dt+torch.empty(len(ids),device=self.device).uniform_(3.,6.)
+        if task.LEARNED_DOCKING:  # v12: as the legacy learned docking (DeliveryEnv.step): the potential before the step, folding at most 1.5 rad/s
+            from loadshift_q.isaac.delivery import dock_potential,limit_lower_folding
+            self.previous_dock_potential=dock_potential(self)
+            action=limit_lower_folding(action,self.action_manager.action,self.dock.phase,self.lower_fold_direction,self.cfg.actions.joint_pos.scale,self.step_dt)
         result=ManagerBasedRLEnv.step(self,action)
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()
