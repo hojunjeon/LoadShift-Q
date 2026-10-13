@@ -942,3 +942,17 @@ def test_v10_stop_stance_target_schedule_and_the_judged_sample():
     assert stop_trigger(GoalReachEnv._judged_sample(env)).tolist()==[True,True]  # v10 withdrawn: the stance no longer gates the training stop
     env.cfg=NS(evaluation=True)
     assert stop_trigger(GoalReachEnv._judged_sample(env)).tolist()==[True,True]  # formal missions keep the v4 rule
+
+
+def test_lineage_windows_drop_the_policies_a_rollback_discarded(tmp_path):
+    """2026-10-14: correct --checkpoint keeps the completed count, so the discarded policies sit below the newer start (3600 review)."""
+    import loadshift_q.promotion_rule as rule
+    old,mid,new=tmp_path/"22",tmp_path/"25",tmp_path/"26"
+    for run,meta,window in ((old,{"level":2,"start_completed":3035},"episodes-3035-3243"),(mid,{"level":2,"start_completed":3445,"source_run":str(old)},"episodes-3445-3566"),
+                            (new,{"level":2,"start_completed":3566,"source_run":str(mid),"rollback":{"restored_policy_count":3242,"actual_count":3566}},"episodes-3566-3600")):
+        (run/"training-windows").mkdir(parents=True);(run/"manifest.json").write_text(json.dumps(meta));(run/"training-windows"/f"{window}.json").write_text("[]")
+    windows={w.stem:sup for w,_,sup in rule.lineage_windows(new,3600,tail=600)}
+    assert windows["episodes-3566-3600"] is None and windows["episodes-3445-3566"]=={"below":3566,"discarded":[(3242,3566)]}
+    row=lambda c:[None]*8+[c]
+    rows,exact=rule.tail_rows([row(3240),row(3300),row(3570)],1.,windows["episodes-3445-3566"],3600,tail=600)
+    assert exact and [r[8] for r in rows]==[3240]  # 3300 was trained by a discarded policy; 3570 belongs to the newer run

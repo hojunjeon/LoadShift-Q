@@ -76,9 +76,12 @@ def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
 
     A window episodes-A-B holds the episodes of the rollouts that policies A..B-1 ran. `share` is the old row-count approximation of
     the part inside the tail, used only for rows without a policy count. `superseded` is the lowest start count of a newer execution in
-    the lineage: rows of policies at or above it were discarded by a restart from an earlier checkpoint (None: nothing newer)."""
+    the lineage: rows of policies at or above it were discarded by a restart from an earlier checkpoint (None: nothing newer).
+    2026-10-14 (3rd-stage 3600 review): a `correct --checkpoint` rollback keeps the completed count, so the discarded policies sit below the
+    newer start. A manifest's `rollback` (restored_policy_count R, actual_count A) discards the older runs' rows of policies R < c < A;
+    `superseded` is then {'below': start, 'discarded': [(R, A), ...]}."""
     from loadshift_q.run_paths import resolve_path
-    found, run, seen, level, superseded = [], Path(resolve_path(execution)), set(), None, None
+    found, run, seen, level, superseded, discarded = [], Path(resolve_path(execution)), set(), None, None, []
     while run and run.is_dir() and run not in seen:
         seen.add(run)
         manifest = run/"manifest.json"
@@ -89,9 +92,12 @@ def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
         for w in (run/"training-windows").glob("episodes-*-*.json"):
             start, end = (int(v) for v in w.stem.split("-")[1:3])
             if end <= upto and end > upto-tail and end > start:
-                found.append((w, (end-max(start, upto-tail))/(end-start), superseded))
+                found.append((w, (end-max(start, upto-tail))/(end-start), {'below': superseded, 'discarded': list(discarded)} if discarded else superseded))
         start = meta.get("start_completed")
         if isinstance(start, int):superseded = start if superseded is None else min(superseded, start)
+        rollback = meta.get("rollback")
+        if isinstance(rollback, dict) and isinstance(rollback.get("restored_policy_count"), int) and isinstance(rollback.get("actual_count"), int):
+            discarded.append((rollback["restored_policy_count"], rollback["actual_count"]))
         source = meta.get("source_run")
         run = Path(resolve_path(source)) if source else None
     return found
@@ -102,8 +108,9 @@ def tail_rows(rows, share, superseded, upto, tail=TRAIN_TAIL_UPDATES):
 
     A window without policy counts (written before P0-B) falls back to the last `share` of its rows: records are in time order, but
     the number of episodes per update varies with performance, so that cut is only an approximation."""
+    below, discarded = (superseded.get('below'), superseded.get('discarded', ())) if isinstance(superseded, dict) else (superseded, ())
     if rows and all(r[8] is not None for r in rows):
-        return [r for r in rows if upto-tail <= r[8] < upto and (superseded is None or r[8] < superseded)], True
+        return [r for r in rows if upto-tail <= r[8] < upto and (below is None or r[8] < below) and not any(lo < r[8] < hi for lo, hi in discarded)], True
     return rows[int(len(rows)*(1-share)):], False
 
 
