@@ -15,9 +15,9 @@ TASK = 'goal-reach-v1'
 # v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
 # stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
 # target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
-CONTRACT = 'goal-reach-v10'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+CONTRACT = 'goal-reach-v8'  # v9 and v10 were withdrawn (3445, 3522): the training rules are v8's again
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT, 'goal-reach-v9', 'goal-reach-v10')
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', CONTRACT, 'goal-reach-v9', 'goal-reach-v10')  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -54,7 +54,7 @@ V1_ARRIVAL_SPEED=.3  # goal-reach-v1 evidence: arrival at < 0.3 m/s, docking onl
 LOWER_S=CRITERIA['scripted_docking']['lowering_s'];LOWER_WAIT_S=CRITERIA['scripted_docking']['lowering_wait_s']
 # Training only, not a gate (2026-10-12, stage 3 814): a world that entered the goal circle ends DWELL_S later unless the supported stop
 # qualified. Without it, 699..814 worlds trotted in the circle until the deadline: those episodes ran 1400..2000 steps (v1: mean 210).
-DWELL_S=5.  # v10: 3 -> 5 s, time to place the feet before the stop qualifies (the stop needs the stance, STOP_STANCE_*)
+DWELL_S=3.  # v10 had 5 s (withdrawn)
 # goal-reach-v10 (conductor, 3rd-stage 3445; the user's option "learn to stop in the proper stance"). Training qualifies the supported stop
 # only with the mean foot offset from the nominal stance at most stop_stance_target(completed updates). The settle phase never moved a foot
 # (formal 3000-3400: 0-10 mm): before the stop the policy must stand still, after it the policy had to step, and its inputs cannot tell the two
@@ -62,6 +62,9 @@ DWELL_S=5.  # v10: 3 -> 5 s, time to place the feet before the stop qualifies (t
 # wider lowering). With the stance in the stop itself one consistent goal remains: arrive, place the feet under the body, stand still.
 # The target starts at STOP_STANCE_START (training stops: median 0.224 m at v8, 0.262 m at v9) and falls by STOP_STANCE_STEP every
 # STOP_STANCE_EVERY completed updates after STOP_STANCE_FROM, down to STOP_STANCE_FLOOR. Formal missions keep the v4 success rule.
+# WITHDRAWN at 3rd-stage 3522: with the stance required for the stop, training success fell 0.85 -> 0.57-0.63, dwell 0.08 -> 0.24 and body
+# contact rose to 0.050-0.055 (the loaded policy's own stance is about 5 rad from q_default; forcing the nominal one destabilised it).
+# The schedule stays for reading v10 rows only.
 STOP_STANCE_START=.30
 STOP_STANCE_STEP=.02
 STOP_STANCE_EVERY=50

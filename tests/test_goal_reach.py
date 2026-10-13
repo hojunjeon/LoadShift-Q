@@ -355,7 +355,7 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v10' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10')
+    assert task.CONTRACT=='goal-reach-v8' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10')  # v9, v10 withdrawn
     assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
@@ -383,21 +383,20 @@ def test_dwell_window_and_stance_guide_the_training_stop():
     import types
     from loadshift_q.isaac import goal_reach as env_task
     env=types.SimpleNamespace(_command=lambda:None,cfg=types.SimpleNamespace(evaluation=False),step_dt=.02,
-                              episode_length_buf=torch.tensor([400,400,400,400]),circle_time=torch.tensor([2.5,5.5,float('nan'),2.5]),  # v10: DWELL_S 5 s
+                              episode_length_buf=torch.tensor([400,400,400,400]),circle_time=torch.tensor([4.,5.5,float('nan'),4.]),
                               reach_arrived=torch.tensor([False,False,False,True]))
-    assert task.DWELL_S==5. and env_task.dwelled(env).tolist()==[True,False,False,False]
+    assert task.DWELL_S==3. and env_task.dwelled(env).tolist()==[True,False,False,False]
     env.cfg.evaluation=True;assert not env_task.dwelled(env).any()
     env=types.SimpleNamespace(dock_sample={'feet_supported':torch.tensor([2,4,4,4])},horizontal_speed=torch.tensor([.13,.02,.02,.02]),
                               dock=types.SimpleNamespace(phase=torch.tensor([1,1,0,1])),reach_arrived=torch.tensor([False,False,False,True]),
                               cfg=types.SimpleNamespace(evaluation=False),stance_now=torch.full((4,),.1),completed_updates=0)
     trot,stand,outside,done=env_task.stance(env).tolist()
-    spread=types.SimpleNamespace(**{**vars(env),'stance_now':torch.full((4,),.4)});assert not env_task.stance(spread).any()  # v10: no pay in a spread stance
     assert trot==pytest.approx(.5*math.exp(-1.69),rel=1e-4) and stand==pytest.approx(math.exp(-.04),rel=1e-4) and outside==0. and done==0.
 
 
 def test_training_stop_speed_average_constant():
     """The training stop uses a 0.2 s velocity average; the formal missions keep the instantaneous clause (2026-10-12, stage 3 1000)."""
-    assert task.STOP_SPEED_TAU==.2 and task.DWELL_S==5.  # v10: 3 -> 5 s
+    assert task.STOP_SPEED_TAU==.2 and task.DWELL_S==3.
 
 
 def test_v4_stop_zone_is_the_destination_circle_and_legacy_keeps_its_zone():
@@ -451,7 +450,7 @@ def settle_run(ready,reach_tick=100,begin=False):
 
 
 def test_v6_contract_constants_and_criteria_entry():
-    assert task.CONTRACT=='goal-reach-v10' and 'goal-reach-v9' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
+    assert task.CONTRACT=='goal-reach-v8' and 'goal-reach-v10' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
     assert (task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLED_BONUS,task.ARRIVAL_BONUS,task.SETTLE_POSE_SCALE)==(3.,.5,50.,100.,.25)
     assert (task.SETTLE_OFFSET_START,task.SETTLE_OFFSET_FLOOR,task.SETTLE_OFFSET_REF,task.SETTLE_OFFSET_STEP,task.SETTLE_WINDOW,task.SETTLE_RATE_MIN)==(.24,.12,.12,.02,20,.5)
     settle=task.CRITERIA['settle']
@@ -935,11 +934,11 @@ def test_v9_stand_pose_is_gated_to_slow_near_goal_and_the_settle_phase():
 def test_v10_stop_stance_target_schedule_and_the_judged_sample():
     assert task.stop_stance_target(0)==task.stop_stance_target(3445)==.30 and task.stop_stance_target(3494)==.30
     assert task.stop_stance_target(3495)==pytest.approx(.28) and task.stop_stance_target(3895)==pytest.approx(.12) and task.stop_stance_target(9999)==.12
-    assert task.DWELL_S==5.
+    assert task.DWELL_S==3.  # v10 withdrawn
     from loadshift_q.docking import stop_trigger
     from loadshift_q.isaac.goal_reach import GoalReachEnv
     sample=dict(distance=torch.tensor([.10,.10]),speed=torch.full((2,),.01),tilt=torch.full((2,),2.),feet_supported=torch.full((2,),4))
     env=NS(dock_sample=sample,stop_radius=.25,cfg=NS(evaluation=False),velocity_avg=torch.full((2,2),.005),stance_now=torch.tensor([.20,.35]),completed_updates=3445)
-    assert stop_trigger(GoalReachEnv._judged_sample(env)).tolist()==[True,False]  # still in the circle, but the spread stance does not qualify
+    assert stop_trigger(GoalReachEnv._judged_sample(env)).tolist()==[True,True]  # v10 withdrawn: the stance no longer gates the training stop
     env.cfg=NS(evaluation=True)
     assert stop_trigger(GoalReachEnv._judged_sample(env)).tolist()==[True,True]  # formal missions keep the v4 rule

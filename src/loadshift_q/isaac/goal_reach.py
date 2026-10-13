@@ -152,8 +152,7 @@ def stance(env):
     """Smooth guidance to the supported stop inside the brake radius: share of feet in contact times exp(-(speed/0.1 m/s)^2). A trot in
     place (2 feet, 0.13 m/s) earns about 0.09, a stance (4 feet, 0.02 m/s) about 0.96 (2026-10-12, stage 3 814: stop_ready alone stayed at
     0 arrivals in 115 updates with action std 0.5)."""
-    tidy=torch.ones_like(env.reach_arrived) if env.cfg.evaluation else env.stance_now<=task.stop_stance_target(env.completed_updates)  # v10: still only pays in the stance
-    return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived&tidy).float()
+    return (env.dock_sample['feet_supported'].float()/4)*torch.exp(-(env.horizontal_speed/.1).square())*((env.dock.phase==1)&~env.reach_arrived).float()
 
 
 def feet_air_time(env, threshold=.5):
@@ -307,9 +306,6 @@ class GoalReachEnv(DeliveryEnv):
         judged={**self.dock_sample,'stop_radius':self.stop_radius}
         if not self.cfg.evaluation:
             judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)
-            # goal-reach-v10: a training stop qualifies only in the stance (the speed clause fails while the feet are spread)
-            tidy=self.stance_now<=task.stop_stance_target(getattr(self,'completed_updates',0))
-            judged['speed']=torch.where(tidy,judged['speed'],torch.full_like(judged['speed'],float('inf')))
         return judged
 
     def _settle_step(self,judged,active):
