@@ -15,9 +15,9 @@ TASK = 'goal-reach-v1'
 # v6 (2026-10-13, 3rd-stage 2800 review): v5's fixed 0.12 m settle target never paid (0 settled of 64,036 stops) and the deterministic policy
 # stood at the edge of the 0.25 m training stop radius. Training now judges the stop inside 0.15 m (the formal radius stays 0.25 m), the settle
 # target is an automatic curriculum (0.24 m down to 0.12 m) and the arrival bonus is 100 again (settled +50 stays). The success rule is v4's.
-CONTRACT = 'goal-reach-v6'
-CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', CONTRACT)
-STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
+CONTRACT = 'goal-reach-v7'
+CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', CONTRACT)
+STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
 LAYOUT = 'goal-reach-701-v1'
 TERRAIN = 'mixed-natural-obstacles-v5'
@@ -28,7 +28,10 @@ STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the 
 # Training only (goal-reach-v6, 2026-10-13, 3rd-stage 2800): the supported stop, the stance reward, the arrival and the settle start are judged
 # inside this radius. Training stops were spread over the whole 0.25 m circle (median 0.125 m, p95 0.238 m), so the deterministic policy stood at its
 # edge and 6 of 6 formal stops sat at 0.242 m or more. The formal radius and the success rule stay 0.25 m.
-TRAIN_STOP_RADIUS=.15
+# goal-reach-v7 (2026-10-13, 3rd-stage 2960) withdraws the 0.15 m: the dwell timer still started at the 0.25 m circle, so 40-49 % of the training
+# episodes ended by dwell and the training success fell from 0.90 to 0.41-0.59 in 2850..2960. The edge stop is addressed by the graded arrival
+# bonus (arrival_quality) instead: training and formal missions judge the stop inside the same 0.25 m circle again.
+TRAIN_STOP_RADIUS=RADIUS
 # Stable stop (2026-10-13): brake no harder than the cargo tolerates. The formal tray friction is 0.08, so a deceleration above
 # 0.08 x 9.81 = 0.78 m/s^2 slides the cargo; 29 formal stops at stage-3 1400-2200 braked at 4.2 m/s^2 (median) and slid it 0.20 m.
 BRAKE_DECEL=.08*9.81
@@ -78,7 +81,25 @@ SETTLE_OFFSET_STEP=.02
 SETTLE_WINDOW=20
 SETTLE_RATE_MIN=.5
 SETTLED_BONUS=50.
-ARRIVAL_BONUS=100.  # the supported-stop bonus (v5: 50)
+ARRIVAL_BONUS=100.  # the supported-stop bonus (v5: 50); v7 scales it by arrival_quality (0.6..1.4)
+# goal-reach-v7 (conductor, 3rd-stage 2960): the stop bonus pays for where and how the robot stops. A flat bonus anywhere inside the circle let the
+# deterministic policy stop at its edge (formal 2800: 6 of 6 stops at 0.242 m or more, 3 timeouts at 0.265-0.316 m) in a mid-stride pose (feet
+# 0.27-0.30 m from the nominal stance), and the scripted lowering then fell 10 of 10 times. quality = 0.6 + 0.4 exp(-(d/0.2)^2) + 0.4 exp(-(s/0.2)^2)
+# with d = base distance to the centre and s = mean foot offset from the nominal stance at the stop: edge + mid-stride about 0.70 (70), the
+# training median (0.125 m, 0.27 m) about 0.94, centre + nominal stance 1.4 (140). Moving the stop 0.10 m inward or the feet 0.10 m closer
+# to the nominal stance is worth +8 to +14 at the current poses, the size of the 0.5 s stop rewards (stop_ready + stance).
+ARRIVAL_QUALITY_BASE=.6
+ARRIVAL_QUALITY_GAIN=.4
+ARRIVAL_QUALITY_SCALE=.2
+
+
+def arrival_quality(distance, stance_offset):
+    """Multiplier of the stop bonus (goal-reach-v7): ARRIVAL_QUALITY_BASE plus ARRIVAL_QUALITY_GAIN for the centring and for the stance, each
+    exp(-(x / ARRIVAL_QUALITY_SCALE)^2). A missing stance (nan) counts as no stance credit."""
+    import torch
+    centre = torch.exp(-(distance/ARRIVAL_QUALITY_SCALE).square())
+    stance = torch.nan_to_num(torch.exp(-(stance_offset/ARRIVAL_QUALITY_SCALE).square()), nan=0.)
+    return ARRIVAL_QUALITY_BASE+ARRIVAL_QUALITY_GAIN*(centre+stance)
 SETTLE_POSE_SCALE=.25
 TIME_MARGIN=CRITERIA['gating']['time_margin_s']
 METRICS = ('geodesic_start_m', 'geodesic_end_m', 'path_length_over_straight', 'arrival_time_s',

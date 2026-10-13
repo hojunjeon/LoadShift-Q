@@ -101,8 +101,10 @@ def geodesic_progress(env):
 
 
 def arrival_reward(env):
-    """One-off at the step that confirms the supported stop; weight task.ARRIVAL_BONUS = 100 (v6; v5 paid 50 and split the other 50 off to settled_reward)."""
-    return (env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()/env.step_dt
+    """One-off at the step that confirms the supported stop; weight task.ARRIVAL_BONUS = 100 (v6; v5 paid 50 and split the other 50 off to settled_reward),
+    times task.arrival_quality of the stop: its distance to the centre and its stance offset (goal-reach-v7, 0.6..1.4)."""
+    fresh=(env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()
+    return fresh*task.arrival_quality(env.distance,env.stance_now)/env.step_dt
 
 
 def settling(env):
@@ -289,7 +291,7 @@ class GoalReachEnv(DeliveryEnv):
 
     def _judged_sample(self):
         """The measurement the supported stop and the settle phase are judged on. v4: the destination circle, not the 0.12 m docking zone. Training
-        (goal-reach-v6): the stop radius is task.TRAIN_STOP_RADIUS and the speed is the 0.2 s average; a formal mission keeps the 0.25 m circle and
+        (goal-reach-v6, v7 = 0.25 m again): the stop radius is task.TRAIN_STOP_RADIUS and the speed is the 0.2 s average; a formal mission keeps the 0.25 m circle and
         the instantaneous speed."""
         judged={**self.dock_sample,'stop_radius':self.stop_radius}
         if not self.cfg.evaluation:judged['speed']=torch.linalg.vector_norm(self.velocity_avg,dim=-1)

@@ -8,7 +8,7 @@
 grep -o '"model":"[^"]*"' ~/.claude/projects/C--Users-SSAFY-Desktop-Self-PJT-13-LoadShift-Q/<세션ID>/subagents/agent-<id>.jsonl | sort | uniq -c
 ```
 
-- `qh-numeric`, `qh-video`는 `claude-opus-5-5`, `qh-fixer`는 `claude-sonnet-5-5`여야 한다. 에이전트의 자기 보고나 정의 파일은 증거가 아니다.
+- `qh-numeric`, `qh-video`는 `claude-opus-5-5`여야 한다. 에이전트의 자기 보고나 정의 파일은 증거가 아니다.
 - 결과(지시 모델과 실측 모델)를 `manager-decision.json`의 `qh.routing`에 남긴다.
 
 ## 결정 기록

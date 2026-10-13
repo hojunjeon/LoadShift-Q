@@ -355,7 +355,7 @@ def test_v2_success_needs_the_supported_stop_and_the_verified_belly_hold():
 def test_v3_success_is_the_supported_stop_and_the_scripted_hold_is_a_diagnostic():
     """User 2026-10-12 22:00: the model overcomes the terrain and stops at the destination; the belly hold is hardcoded and separate."""
     import loadshift_q.promotion_rule as rule
-    assert task.CONTRACT=='goal-reach-v6' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6')
+    assert task.CONTRACT=='goal-reach-v7' and task.CONTRACTS==('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7')
     assert task.STOP_RADIUS==task.RADIUS==.25  # v4: the model stops anywhere inside the destination circle
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract=task.CONTRACT)
     walk={**base,'arrived':False,'arrival_time_s':None,'time_s':9.98,'speed':.3,'distance':.4}
@@ -449,7 +449,7 @@ def settle_run(ready,reach_tick=100,begin=False):
 
 
 def test_v6_contract_constants_and_criteria_entry():
-    assert task.CONTRACT=='goal-reach-v6' and 'goal-reach-v6' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
+    assert task.CONTRACT=='goal-reach-v7' and 'goal-reach-v6' in task.STOP_CONTRACTS and 'goal-reach-v5' in task.STOP_CONTRACTS
     assert (task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLED_BONUS,task.ARRIVAL_BONUS,task.SETTLE_POSE_SCALE)==(3.,.5,50.,100.,.25)
     assert (task.SETTLE_OFFSET_START,task.SETTLE_OFFSET_FLOOR,task.SETTLE_OFFSET_REF,task.SETTLE_OFFSET_STEP,task.SETTLE_WINDOW,task.SETTLE_RATE_MIN)==(.24,.12,.12,.02,20,.5)
     settle=task.CRITERIA['settle']
@@ -504,7 +504,7 @@ def settle_reward_env(**over):
     settle.settled=torch.tensor([False,False,False,True]);settle.over=settle.settled.clone()
     settle.settled_tick=torch.tensor([-1,-1,-1,124]);settle.end_tick=torch.tensor([-1,-1,-1,124])
     env=NS(settle=settle,reach_arrived=torch.tensor([False,True,True,True]),episode_length_buf=torch.tensor([100,100,110,124]),
-        _reach_tick=torch.tensor([-1,100,100,100]),step_dt=.02,stance_now=torch.tensor([.3,0.,.12,.05]),
+        _reach_tick=torch.tensor([-1,100,100,100]),step_dt=.02,stance_now=torch.tensor([.3,0.,.12,.05]),distance=torch.zeros(n),
         termination_manager=NS(get_term=lambda name:torch.zeros(n,dtype=torch.bool)),
         cargo_relative=torch.tensor([[0.,0.,.34]]*n),cfg=NS(cargo_enabled=True,evaluation=False),settle_offset=task.SETTLE_OFFSET_REF,stop_radius=task.TRAIN_STOP_RADIUS)
     for key,value in over.items():setattr(env,key,value)
@@ -514,7 +514,8 @@ def settle_reward_env(**over):
 def test_v5_rewards_split_the_stop_bonus_and_pay_the_settle_pose_and_time():
     from loadshift_q.isaac import goal_reach as env_task
     env=settle_reward_env()
-    assert env_task.arrival_reward(env).tolist()==pytest.approx([0.,50.,0.,0.]) and env_task.settled_reward(env).tolist()==pytest.approx([0.,0.,0.,50.])  # one-off reward / dt; the weights (50) are in the config test
+    assert env_task.arrival_reward(env).tolist()==pytest.approx([0.,70.,0.,0.])  # v7: x arrival_quality (centre, nominal stance) = 1.4
+    assert env_task.settled_reward(env).tolist()==pytest.approx([0.,0.,0.,50.])  # one-off reward / dt; the weights (50) are in the config test
     assert env_task.settling(env).tolist()==[False,True,True,True]
     pose=env_task.settle_pose(env).tolist()
     assert pose[0]==0. and pose[1]==pytest.approx(1.) and pose[2]==pytest.approx(math.exp(-(.12/.25)**2)) and pose[3]==pytest.approx(math.exp(-(.05/.25)**2))
@@ -568,7 +569,7 @@ def test_training_episode_runs_the_settle_phase_and_pays_the_stop_and_settled_bo
     from loadshift_q.isaac import goal_reach as env_task
     from loadshift_q.isaac.goal_reach import GoalReachEnv
     def episode(offset):
-        env=settle_reward_env(settle=task.SettleState(1,'cpu',.02),reach_arrived=torch.tensor([True]),_reach_tick=torch.tensor([100]),stance_now=torch.tensor([offset]),
+        env=settle_reward_env(settle=task.SettleState(1,'cpu',.02),reach_arrived=torch.tensor([True]),_reach_tick=torch.tensor([100]),stance_now=torch.tensor([offset]),distance=torch.zeros(1),
             settle_stance_offset=torch.full((1,),float('nan')),cfg=NS(cargo_enabled=True,evaluation=False),
             termination_manager=NS(get_term=lambda name:torch.zeros(1,dtype=torch.bool)),cargo_relative=torch.tensor([[0.,0.,.34]]),
             _command=lambda:None,dock=NS(phase=torch.tensor([2])))
@@ -581,10 +582,11 @@ def test_training_episode_runs_the_settle_phase_and_pays_the_stop_and_settled_bo
             total['pose']+=float(env_task.settle_pose(env))*5*.02;total['time']+=float(env_task.time_cost(env))*-1*.02
             if bool(env_task.reached(env)):return tick,env.settle.settled.item(),total
     tick,settled,total=episode(.06)  # tidy at the stop: settled 24 steps after the stop step, 100 for the stop and 50 more for the stance
-    assert (tick,settled)==(124,True) and total['arrival']==pytest.approx(100.) and total['settled']==pytest.approx(50.)
+    assert (tick,settled)==(124,True) and total['settled']==pytest.approx(50.)
+    assert total['arrival']==pytest.approx(100.*float(task.arrival_quality(torch.tensor(0.),torch.tensor(.06))))  # v7: the stop bonus scales with the stop's quality
     assert total['pose']==pytest.approx(25*5*.02*math.exp(-(.06/.25)**2)) and total['time']==pytest.approx(-25*.02)
     tick,settled,total=episode(.30)  # stays mid-stride: ends 3 s after the stop with the stop bonus only (not a failure)
-    assert (tick,settled)==(250,False) and total['arrival']==pytest.approx(100.) and total['settled']==0.
+    assert (tick,settled)==(250,False) and total['arrival']==pytest.approx(100.*float(task.arrival_quality(torch.tensor(0.),torch.tensor(.30)))) and total['settled']==0.
     assert total['time']==pytest.approx(-151*.02) and total['pose']==pytest.approx(151*5*.02*math.exp(-(.30/.25)**2))
 
 
@@ -598,11 +600,11 @@ def test_settle_snapshot_fields_of_a_row():
         episode_length_buf=torch.tensor([50,130]),settle_stance_offset=torch.tensor([float('nan'),.09]),settle_offset=.24,stop_radius=task.TRAIN_STOP_RADIUS)
     before,after=GoalReachEnv._settle_snapshot(env,0),GoalReachEnv._settle_snapshot(env,1)
     assert before==dict(stance_offset_m=.31,settle_hold_s=.06,settled=False,settle_over=False,scripted_action=False,settle_s=None,settle_time_s=None,
-                        settle_stance_offset_m=None,docking_start_time_s=None,settle_target_m=.24,stop_radius_m=.15,settled_ref=False,settle_ref_time_s=None,settle_ref_target_m=.12)
+                        settle_stance_offset_m=None,docking_start_time_s=None,settle_target_m=.24,stop_radius_m=.25,settled_ref=False,settle_ref_time_s=None,settle_ref_target_m=.12)
     assert after['settled'] is True and after['scripted_action'] is True and after['settle_over'] is True
     assert after['settle_time_s']==pytest.approx(.48) and after['settle_s']==pytest.approx(.6) and after['settle_hold_s']==pytest.approx(.5)
     assert after['settle_stance_offset_m']==pytest.approx(.09) and after['docking_start_time_s']==pytest.approx(2.5)
-    assert after['settled_ref'] is True and after['settle_ref_time_s']==pytest.approx(.24) and after['settle_target_m']==.24 and after['stop_radius_m']==.15  # the 0.12 m result sits beside the target's
+    assert after['settled_ref'] is True and after['settle_ref_time_s']==pytest.approx(.24) and after['settle_target_m']==.24 and after['stop_radius_m']==.25  # the 0.12 m result sits beside the target's
 
 
 def test_formal_mission_applies_the_scripted_lowering_only_after_the_settle_phase(monkeypatch):
@@ -681,17 +683,17 @@ def stop_sample(n, distance, stop_radius, speed=.01):
                 angular_speed=torch.zeros(n),previous_linear_speed=torch.zeros(n))
 
 
-def test_v6_training_stop_radius_is_0_15_and_the_formal_radius_stays_the_circle():
+def test_v7_training_stop_radius_is_the_circle_again():
     from loadshift_q import docking
-    assert task.TRAIN_STOP_RADIUS==.15 and task.STOP_RADIUS==task.RADIUS==.25==task.CRITERIA['gating']['goal_radius_m']
-    assert task.stop_radius(False)==.15 and task.stop_radius(True)==.25
-    # the docking state machine takes the radius from the judged sample: a still world at 0.20 m is braking in a formal mission, not in training
-    for radius,expected in ((task.stop_radius(False),[1,0,0]),(task.stop_radius(True),[1,1,0])):
+    assert task.TRAIN_STOP_RADIUS==task.STOP_RADIUS==task.RADIUS==.25==task.CRITERIA['gating']['goal_radius_m']  # v7 withdraws v6's 0.15 m (it broke the dwell timer)
+    assert task.stop_radius(False)==.25 and task.stop_radius(True)==.25
+    # the docking state machine takes the radius from the judged sample (v6 tested 0.15 m here; v7 judges both modes inside the circle)
+    for radius,expected in ((.15,[1,0,0]),(task.stop_radius(False),[1,1,0]),(task.stop_radius(True),[1,1,0])):
         state=docking.BatchedDockingState(3,'cpu')
         state.update(stop_sample(3,[.10,.20,.30],radius),.02,torch.ones(3,dtype=torch.bool))
         assert state.phase.tolist()==expected
     # ... and the supported stop (stop_ready, stance, arrival, settle start) needs the 0.5 s hold inside that radius
-    for radius,expected in ((task.stop_radius(False),[2,0]),(task.stop_radius(True),[2,2])):
+    for radius,expected in ((.15,[2,0]),(task.stop_radius(False),[2,2]),(task.stop_radius(True),[2,2])):
         state=docking.BatchedDockingState(2,'cpu')
         for _ in range(26):state.update(stop_sample(2,[.10,.20],radius),.02,torch.ones(2,dtype=torch.bool))
         assert state.phase.tolist()==expected
@@ -705,9 +707,9 @@ def test_v6_env_builds_the_judged_sample_with_the_radius_and_speed_of_its_mode()
     training=NS(dock_sample=sample,stop_radius=task.stop_radius(False),cfg=NS(evaluation=False),velocity_avg=average)
     formal=NS(dock_sample=sample,stop_radius=task.stop_radius(True),cfg=NS(evaluation=True),velocity_avg=average)
     judged=GoalReachEnv._judged_sample(training)
-    assert judged['stop_radius']==.15 and judged['speed'].tolist()==pytest.approx([.07,.01,.01]) and stop_trigger(judged).tolist()==[False,False,False]
+    assert judged['stop_radius']==.25 and judged['speed'].tolist()==pytest.approx([.07,.01,.01]) and stop_trigger(judged).tolist()==[False,True,False]
     average[0,0]=.01
-    assert stop_trigger(GoalReachEnv._judged_sample(training)).tolist()==[True,False,False]  # inside 0.15 m and slow on average
+    assert stop_trigger(GoalReachEnv._judged_sample(training)).tolist()==[True,True,False]  # inside 0.25 m and slow on average (v7)
     judged=GoalReachEnv._judged_sample(formal)
     assert judged['stop_radius']==.25 and judged['speed'].tolist()==pytest.approx([.01,.01,.01]) and stop_trigger(judged).tolist()==[True,True,False]  # instantaneous speed, the circle
 
@@ -851,7 +853,7 @@ def test_trainer_infos_carry_the_curriculum_for_a_goal_task_and_the_cfg_follows_
     trainer=wf.Trainer(args,tmp_path/'run',tmp_path/'source.pt');trainer.env=NS(episode=10,cfg=None)
     for _ in range(20):trainer.settle_curriculum.record(5,5)
     infos=trainer.infos(2870)
-    assert infos['settle_curriculum']=={'offset':.22,'window':[]} and infos['docking_contract']=='goal-reach-v6'
+    assert infos['settle_curriculum']=={'offset':.22,'window':[]} and infos['docking_contract']==task.CONTRACT
     assert trainer.durable_fields()['settle_offset']==.22
     assert task.SettleCurriculum.from_infos(json.loads(json.dumps(infos))).offset==.22
     legacy=NS(**{**vars(args),'task':'delivery'});other=wf.Trainer(legacy,tmp_path/'other',tmp_path/'source.pt');other.env=NS(episode=1,cfg=None)
@@ -870,16 +872,29 @@ def test_v6_gate_counts_only_v6_training_rows_and_formal_safety_follows_the_v4_r
     import loadshift_q.promotion_rule as rule
     monkeypatch.setattr(rule,'CACHE',tmp_path/'cache')
     base=dict(training_sample_kind='full-mission',arrived=True,speed_verified=True,terrain_contract='mixed-natural-obstacles-v5',observation_layout='goal-reach-701-v1',level=2,roll_deg=0.,pitch_deg=0.)
-    rows=[{**base,'docking_contract':c,'policy_completed_updates':n} for n,c in enumerate(['goal-reach-v5']*30+['goal-reach-v6']*70)]
+    rows=[{**base,'docking_contract':c,'policy_completed_updates':n} for n,c in enumerate(['goal-reach-v6']*30+[task.CONTRACT]*70)]
     run=tmp_path/'run';(run/'training-windows').mkdir(parents=True);(run/'training-windows'/'episodes-0-100.json').write_text(json.dumps(rows));(run/'manifest.json').write_text('{}')
     rates=rule.training_rates(run,100,3,{task.CONTRACT},{'mixed-natural-obstacles-v5'},{'goal-reach-701-v1'})
-    assert rates[3]['episodes']==70 and rates['excluded_contracts']=={'goal-reach-v5':30}  # v5 rows prove nothing about the v6 stop
+    assert rates[3]['episodes']==70 and rates['excluded_contracts']=={'goal-reach-v6':30}  # v6 rows (0.15 m training stop) are not the v7 stop
     seen={}
     monkeypatch.setattr(rule,'training_rates',lambda execution,upto,stage,contracts,terrains,layouts:seen.update(contracts=contracts,terrains=terrains,layouts=layouts) or {3:{'episodes':1200,'success_rate':.9,'safety_rate':.01}})
     (tmp_path/'sweep').mkdir();(tmp_path/'freeze.json').write_text(json.dumps({'run':str(run)}))
     ok=dict(fall=False,cargo_loss=False,max_tilt_deg=2.,docking_contract=task.CONTRACT,docking_diagnostic={'post_arrival':{},'settle':task.phase_outcome([])})
     result=rule.evaluate(dict(schema=task.SCHEMA,level=2,completed_updates=3000,trials=[ok]),{'trials':[dict(case='agree_pass',stage=3)]},tmp_path/'sweep')
-    assert seen['contracts']=={'goal-reach-v6'} and result['passed']
+    assert seen['contracts']=={task.CONTRACT} and result['passed']
     assert not rule.formal_safety_failure(dict(docking_contract='goal-reach-v6',fall=False,cargo_loss=False,max_tilt_deg=3.,docking_fall=True))  # a scripted-lowering fall is not the model's
     assert rule.formal_safety_failure(dict(docking_contract='goal-reach-v6',fall=True,cargo_loss=False,max_tilt_deg=3.))
     assert rule._window_rows(run/'training-windows'/'episodes-0-100.json')[40][2] is True  # a v6 training arrival counts as success like the earlier goal rows
+
+
+# ---- goal-reach-v7: graded stop bonus (2026-10-13, 3rd-stage 2960, conductor) ------------------------------------------------------------------
+def test_v7_arrival_quality_rewards_centring_and_stance():
+    q=lambda d,s:float(task.arrival_quality(torch.tensor(d),torch.tensor(s)))
+    assert task.CONTRACT=='goal-reach-v7' and 'goal-reach-v6' in task.CONTRACTS and 'goal-reach-v6' in task.STOP_CONTRACTS
+    assert q(0.,0.)==pytest.approx(1.4) and q(10.,10.)==pytest.approx(.6)
+    assert q(.25,.28)==pytest.approx(.6+.4*(math.exp(-(.25/.2)**2)+math.exp(-(.28/.2)**2)))
+    assert q(.15,.28)>q(.25,.28) and q(.25,.18)>q(.25,.28)  # inward and a tidier stance both pay
+    assert 100*(q(.15,.27)-q(.25,.27))>8  # a 0.10 m deeper stop is worth more than the stop rewards of 0.5 s at the edge
+    assert q(.1,float('nan'))==pytest.approx(.6+.4*math.exp(-(.1/.2)**2))  # no stance measure: no stance credit
+    t7=task.CRITERIA['training']
+    assert (t7['stop_radius_m'],t7['arrival_quality']['base'],t7['arrival_quality']['gain'],t7['arrival_quality']['scale_m'])==(task.TRAIN_STOP_RADIUS,task.ARRIVAL_QUALITY_BASE,task.ARRIVAL_QUALITY_GAIN,task.ARRIVAL_QUALITY_SCALE)
