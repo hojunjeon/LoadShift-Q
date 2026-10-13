@@ -124,7 +124,9 @@ def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
     assert task.alpha(0,level=1)==task.alpha(700,level=8)==0.  # promotion restarts the stage count; the scaffold must not return
     p=task.progress(torch.tensor([2.,2.,2.]),torch.tensor([0.,4.,0.]),.02,torch.tensor([False,False,True]))
     assert p.tolist()==pytest.approx([.6,-1.,0.])
-    assert task.stall(torch.tensor([0.,.1,0.]),torch.tensor([1.,1.,.5])).tolist()==[1.,0.,0.]
+    assert task.stall(torch.tensor([0.,.1,0.]),torch.tensor([1.,1.,task.RADIUS])).tolist()==[1.,0.,0.]  # a fast mover and the circle edge are not stalls
+    # 2026-10-13 (stage-3 2600): the stall zone is outside the 0.25 m destination circle, not beyond 0.5 m
+    assert task.stall(torch.tensor([0.,0.,0.,.1]),torch.tensor([.3,.2,.5,.3])).tolist()==[1.,0.,1.,0.]
     assert task.arrival(torch.tensor([.25,.25,.26]),torch.tensor([.04,.05,.01]),torch.tensor([2.,2.,2.]),torch.tensor([3.,3.,3.])).tolist()==[True,False,False]
     assert task.timeout(torch.tensor([3.,3.]),torch.tensor([3.,3.]),torch.tensor([False,True])).tolist()==[True,False]
     assert task.smoothstep(torch.tensor([0.,.25,1.5])).tolist()==pytest.approx([0.,.15625,1.])

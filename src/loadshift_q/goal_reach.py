@@ -88,7 +88,9 @@ def progress(previous, current, dt, arrived):
 
 
 def stall(speed, distance):
-    return ((speed<.1)&(distance>.5)).float()
+    # Standing (< 0.1 m/s) outside the destination circle (RADIUS, 0.25 m) is a stall. Before 2026-10-13 the zone began at 0.5 m, a value
+    # with no recorded basis: at stage-3 2600 three formal missions stood 0.26-0.42 m from the goal for 22-32 s and paid only the time cost.
+    return ((speed<.1)&(distance>RADIUS)).float()
 
 
 def arrival(distance, speed, elapsed, deadline):
