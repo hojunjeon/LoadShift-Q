@@ -1,0 +1,55 @@
+{
+  "event_id": "s3-u3200-33e1c2aafa25b205",
+  "ready_sha256": "33e1c2aafa25b205e6e49a26f5b544691227d38afa045e399083bd219994374b",
+  "contract": "goal-reach-v8",
+  "decision": "maintain",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-13",
+  "reason": "두 게이트 모두 유지 권고. 정식 5/6(3단계 2/2, 넘어짐·화물 손실 0)으로 정식 조건(75%)을 처음 충족했다. 원 밖 정지는 2→1건(미션 1: 0.248 m에서 0.48 s 서 있다 0.2501 m로 밀려 0.5 s 확정을 놓치고 32 s 정지). 학습 조건은 미달: v8 164 업데이트(<250) 성공 0.820(<0.85), 안전 0.0327(>0.03), 재시작·지형 재구성 직후 제외 시 0.826·0.0247. 계약을 바꾸면 승급 학습 창(250)이 다시 시작되므로, 남은 문제(정지 직전 감속 3.3~4.5 m/s²와 화물 0.14~0.27 m 밀림, 정리 단계 발 이동 없음, 18~25 kg 안전 0.052)는 승급 때 단계 카운트가 0이 되는 시점에 묶어 교정한다. v8은 165 업데이트만 적용됐고 등록된 반증·롤백 조건에 해당하지 않는다.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "maintain",
+      "summary": "정식 5/6, 학습 성공 0.820·안전 0.0327(창 164), 미션 1 원 경계 0.2501 m 정지 32 s, 0.25 m에서 near_goal(+0.96/s)과 stall(−0.99/s)이 상쇄, dwell 0.090→0.129(끝 위치 중앙 0.248 m, 끝 속도 0.067 m/s), 감속 3.3~4.5 m/s², 화물 0.14~0.27 m, 정리 0/5, 18~25 kg 안전 0.052"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "visual_trials": "operator-review/visual-trials.json",
+      "recommendation": "maintain",
+      "summary": "영상 5/6, 원 밖 정지 1건(미션 1), 정리 중 발 이동 0/5, 정지 전 원 위에서 0.5~1.6 s 제자리 회전·작은 걸음, 급정지 없음, 화물 5건 받침 모서리, 하강 넘어짐 0/5·배 유지 0/5"
+    },
+    "routing": {
+      "qh-numeric": {
+        "ordered": "opus",
+        "observed": "claude-opus-5-5 x54"
+      },
+      "qh-video": {
+        "ordered": "opus",
+        "observed": "claude-opus-5-5 x137"
+      }
+    }
+  },
+  "stage_gate": {
+    "passed": false,
+    "formal": "5/6, current stage 2/2, falls 0, cargo loss 0 (formal part met)",
+    "training": "v8 window 164 updates (<250): success 0.820 (<0.85), safety 0.0327 (>0.03)"
+  },
+  "disagreements": "없음. 미션별 판정(1 실패, 나머지 통과)이 같다.",
+  "watch": [
+    "학습 창 250 충족(약 3285) 뒤 성공률 0.85·안전 0.03",
+    "1·2단계 원 밖 정지와 0.25 m 근처 확정 실패",
+    "dwell 0.129 추세",
+    "18~25 kg 안전 실패",
+    "정리 커리큘럼 목표(현재 0.16 m)"
+  ],
+  "falsification": [
+    "3400 정식에서 원 밖 정지가 남으면 근거리 목표 입력(701→704) 또는 0.25 m 부근 near_goal/stall 상쇄 조정을 적용한다.",
+    "학습 성공률이 0.80 아래로 300 업데이트 머물거나 안전 실패가 0.05를 넘으면 repair 정지한다."
+  ],
+  "plan_at_promotion": [
+    "v9 안정 정지: 화물 수평 이탈 벌점(LocoTouch 비율), 몸 가속 한계 0.78 m/s² 초과 벌점(필터 0.1 s)",
+    "v10 정지 자세: 목적지 근처 기본 관절각 L1 편차 벌점, 품질 보너스를 정리 단계 끝으로(Hoeller 2024, ABS)",
+    "near_goal·stall 경계 상쇄 조정"
+  ]
+}

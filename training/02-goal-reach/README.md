@@ -27,6 +27,7 @@
 | stage3 | [u2600-v067](stage3/u2600-v067/summary.md) | 3/6 | correct |
 | stage3 | [u2800-v070](stage3/u2800-v070/summary.md) | 3/6 | correct |
 | stage3 | [u3000-v072](stage3/u3000-v072/summary.md) | 4/6 | correct |
+| stage3 | [u3200-v073](stage3/u3200-v073/summary.md) | 5/6 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
@@ -47,3 +48,4 @@
 | v070 (체크포인트 있음) | 10-13 11:17 | 정지 뒤 정리 단계(settle)와 계약 goal-reach-v5 |
 | v071 | 10-13 14:50 | 학습 정지 반경 0.15 m, 정리 목표 커리큘럼, 도착 보상 100 복귀(계약 goal-reach-v6) |
 | v072 (체크포인트 있음) | 10-13 15:40 | 학습 정지 반경 0.15 m 철회, 정지 품질 보너스(계약 goal-reach-v7) |
+| v073 (체크포인트 있음) | 10-13 18:00 | 원 주변 보상 공백 제거: 근거리 연속 보상과 연속 정지 벌점(계약 goal-reach-v8) |
