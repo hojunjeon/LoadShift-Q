@@ -1,0 +1,948 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "4492a310a3b672553c5699dc9830ad8181c09c197db67d3f709162a3a2f130fc",
+ "checkpoint_sha256": "aff5da836d3627b57c016f398fa3d962085b5456773b6b92295688cddb0631db",
+ "evaluation_sha256": "95e222a78a92342c7276df6b518adfa93ccf28df4d763efba694d157c0cc8ce3",
+ "evidence": "runs/delivery/goal-reach-20261011/stage_3/model_4200/full-sweep",
+ "integrity": "READY files 137개 SHA 일치, evaluation 자체 해시 일치, 순회 1-2-3-1-2-3, 계약 goal-reach-v12, 관측 goal-reach-704-v2, 지형 v5, alpha 0",
+ "success_rule": "goal_reach.numeric_success: 지지 정지 + 도킹 단계 4(배 유지 1 s) + 넘어짐, 화물 손실 없음",
+ "not_viewed": "영상(.mp4), 프레임(.png, .jpg), visual-* 파일은 열지 않았다.",
+ "summary": {
+  "numeric_pass": "0/6",
+  "stop": "5/6",
+  "fold": "0/5",
+  "belly_hold": "0/5",
+  "fall": 0,
+  "cargo_loss": 0,
+  "body_contact": 0
+ },
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 17.53,
+   "mission_distance_m": 6.87,
+   "terrain_profile": "요철 흙길",
+   "numeric_pass": false,
+   "verdict": {
+    "stop": true,
+    "fold": false,
+    "belly_hold": false,
+    "safety": "넘어짐 0, 화물 손실 0, 몸 접촉 0"
+   },
+   "failure_stage": "정지 후 접지 않음",
+   "failure": "정지 후 접지 않음: 지지 정지(6.10 s, 0.108 m) 뒤 6 s 동안 관절 변화 최대 0.011 rad, 배 간격 0.271→0.273 m, 접힘 0, dock_timeout",
+   "termination": [
+    "dock_timeout"
+   ],
+   "arrival_time_s": 6.099999904632568,
+   "time_limit_s": 29.47,
+   "duration_s": 12.12,
+   "geodesic_start_m": 7.39,
+   "path_over_straight": 1.167,
+   "terrain": {
+    "max_tilt_deg": 16.0,
+    "max_speed_mps": 3.01,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "note": "운송 구간(정지 확인까지, 미션 1은 전체). 정지·고착 = 수평 속도 < 0.05 m/s 1 s 이상, 목적지 0.5 m 밖. 몸 접촉 행 0."
+   },
+   "stop": {
+    "distance_m": 0.108,
+    "arrival_time_s": 6.1,
+    "entry_time_s": 4.1,
+    "entry_speed_mps": 1.313,
+    "approach_0p5_to_stop_s": 2.0,
+    "peak_decel_mps2": 2.97,
+    "cargo_slide_m": 0.338,
+    "cargo_net_shift_m": 0.338,
+    "cargo_rel_xy_at_stop": [
+     -0.17,
+     -0.1
+    ],
+    "cargo_rel_xy_range_whole": [
+     -0.17,
+     0.17,
+     -0.101,
+     0.069
+    ],
+    "stance_offset_m": 0.281,
+    "tilt_at_stop_deg": 6.0,
+    "tilt_after_deg": 6.0
+   },
+   "whole_mission": {
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 16.0
+   },
+   "post_stop_model_docking": {
+    "seconds": 6.02,
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 6.0,
+    "body_contact_rows": 0,
+    "belly_force_max_n": 0,
+    "drift_m": 0.002,
+    "belly_clearance_m": {
+     "at_stop": 0.271,
+     "plus_1p5s": 0.272,
+     "plus_3s": 0.272,
+     "end": 0.273,
+     "target": "-0.005~0.10"
+    },
+    "min_hfe_abs_rad": {
+     "at_stop": 0.129,
+     "end": 0.135,
+     "required": 0.85
+    },
+    "min_kfe_abs_rad": {
+     "at_stop": 0.055,
+     "end": 0.048,
+     "required": 1.7
+    },
+    "hfe_abs_end_LF_LH_RF_RH": [
+     0.13,
+     0.18,
+     0.36,
+     0.93
+    ],
+    "kfe_abs_end_LF_LH_RF_RH": [
+     0.05,
+     0.37,
+     0.31,
+     1.23
+    ],
+    "haa_end_LF_LH_RF_RH": [
+     0.49,
+     0.44,
+     0.02,
+     -0.49
+    ],
+    "fold_pose_mse_rad2": {
+     "at_stop": 4.01,
+     "end": 4.005
+    },
+    "joint_range_after_stop_max_rad": 0.011,
+    "dock_phase_max": 2,
+    "hold_s_max": 0,
+    "imitation_proxy": {
+     "mean": 0.106,
+     "at_3s": 0.0,
+     "formula": "exp(-mean((q-ref)^2)/0.05), ref = 정지 관절 → 접기 자세 3 s smoothstep (v12e 식 재계산)"
+    },
+    "note": "관절은 actor 관측 12:24(+기본값)에서 복원, 시계열 min_hfe_abs·min_kfe_abs와 일치 확인. 접기 자세 = HFE·KFE 기본값 x3.6(|HFE| 1.44, |KFE| 2.88)."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "reason": "v12에는 하드코딩 하강이 없다. 정지 뒤 모델 도킹은 post_stop_model_docking에 기록.",
+    "fall": false,
+    "drift_m": 0.002,
+    "min_clearance_m": 0.271
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 8.82,
+   "mission_distance_m": 6.14,
+   "terrain_profile": "돌 섞인 낮은 사면",
+   "numeric_pass": false,
+   "verdict": {
+    "stop": false,
+    "fold": null,
+    "belly_hold": false,
+    "safety": "넘어짐 0, 화물 손실 0, 몸 접촉 0"
+   },
+   "failure_stage": "정지 못 함",
+   "failure": "정지 못 함: 0.5 m 앞을 1.81 m/s로 진입, 원 안을 0.2 s 동안 1.0~1.4 m/s로 통과(최소 0.213 m), 원 밖 0.357 m에 멈춘 뒤 26 s 재출발 없음, 시간 초과(31.2 s)",
+   "termination": [
+    "time_out"
+   ],
+   "arrival_time_s": null,
+   "time_limit_s": 31.17,
+   "duration_s": 31.18,
+   "geodesic_start_m": 6.39,
+   "path_over_straight": 1.084,
+   "terrain": {
+    "max_tilt_deg": 23.1,
+    "max_speed_mps": 2.39,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "note": "운송 구간(정지 확인까지, 미션 1은 전체). 정지·고착 = 수평 속도 < 0.05 m/s 1 s 이상, 목적지 0.5 m 밖. 몸 접촉 행 0."
+   },
+   "stop": {
+    "distance_m": null,
+    "final_distance_m": 0.357,
+    "min_distance_m": 0.213,
+    "entry_speed_mps": 1.815,
+    "circle_entry_speed_mps": 1.213,
+    "circle_dwell_s": 0.2,
+    "peak_decel_mps2": 5.69,
+    "cargo_slide_m": 0.34,
+    "cargo_rel_xy_at_end": [
+     -0.17,
+     -0.1
+    ],
+    "stance_offset_m": 0.317,
+    "tilt_after_deg": 10.3,
+    "note": "지지 정지 없음. 값은 0.5 m 진입(4.14 s)부터 멈춤(5.08 s)+1 s까지. 멈춘 뒤 기울기 10.2~10.3도(피치), 발 4개, 속도 0."
+   },
+   "whole_mission": {
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 23.1
+   },
+   "post_stop_model_docking": null,
+   "scripted_docking": {
+    "applicable": false,
+    "reason": "지지 정지 없음, v12에는 하드코딩 하강이 없다.",
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 7.25,
+   "mission_distance_m": 6.43,
+   "terrain_profile": "불규칙 돌길",
+   "numeric_pass": false,
+   "verdict": {
+    "stop": true,
+    "fold": false,
+    "belly_hold": false,
+    "safety": "넘어짐 0, 화물 손실 0, 몸 접촉 0"
+   },
+   "failure_stage": "정지 후 접지 않음",
+   "failure": "정지 후 접지 않음: 지지 정지(5.64 s, 0.012 m) 뒤 6 s 동안 관절 변화 최대 0.024 rad, 배 간격 0.286→0.287 m, 접힘 0, dock_timeout",
+   "termination": [
+    "dock_timeout"
+   ],
+   "arrival_time_s": 5.639999866485596,
+   "time_limit_s": 37.39,
+   "duration_s": 11.66,
+   "geodesic_start_m": 6.81,
+   "path_over_straight": 1.198,
+   "terrain": {
+    "max_tilt_deg": 15.0,
+    "max_speed_mps": 3.07,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "note": "운송 구간(정지 확인까지, 미션 1은 전체). 정지·고착 = 수평 속도 < 0.05 m/s 1 s 이상, 목적지 0.5 m 밖. 몸 접촉 행 0."
+   },
+   "stop": {
+    "distance_m": 0.012,
+    "arrival_time_s": 5.64,
+    "entry_time_s": 3.98,
+    "entry_speed_mps": 1.462,
+    "approach_0p5_to_stop_s": 1.66,
+    "peak_decel_mps2": 4.41,
+    "cargo_slide_m": 0.2,
+    "cargo_net_shift_m": 0.076,
+    "cargo_rel_xy_at_stop": [
+     0.085,
+     -0.1
+    ],
+    "cargo_rel_xy_range_whole": [
+     -0.17,
+     0.171,
+     -0.1,
+     0.1
+    ],
+    "stance_offset_m": 0.314,
+    "tilt_at_stop_deg": 5.5,
+    "tilt_after_deg": 5.5
+   },
+   "whole_mission": {
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 15.0
+   },
+   "post_stop_model_docking": {
+    "seconds": 6.02,
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 5.5,
+    "body_contact_rows": 0,
+    "belly_force_max_n": 0,
+    "drift_m": 0.002,
+    "belly_clearance_m": {
+     "at_stop": 0.286,
+     "plus_1p5s": 0.287,
+     "plus_3s": 0.287,
+     "end": 0.287,
+     "target": "-0.005~0.10"
+    },
+    "min_hfe_abs_rad": {
+     "at_stop": 0.15,
+     "end": 0.144,
+     "required": 0.85
+    },
+    "min_kfe_abs_rad": {
+     "at_stop": 0.059,
+     "end": 0.037,
+     "required": 1.7
+    },
+    "hfe_abs_end_LF_LH_RF_RH": [
+     0.3,
+     0.14,
+     0.53,
+     1.03
+    ],
+    "kfe_abs_end_LF_LH_RF_RH": [
+     0.04,
+     0.42,
+     0.3,
+     1.13
+    ],
+    "haa_end_LF_LH_RF_RH": [
+     0.49,
+     0.36,
+     0.13,
+     -0.45
+    ],
+    "fold_pose_mse_rad2": {
+     "at_stop": 4.035,
+     "end": 4.02
+    },
+    "joint_range_after_stop_max_rad": 0.024,
+    "dock_phase_max": 2,
+    "hold_s_max": 0,
+    "imitation_proxy": {
+     "mean": 0.106,
+     "at_3s": 0.0,
+     "formula": "exp(-mean((q-ref)^2)/0.05), ref = 정지 관절 → 접기 자세 3 s smoothstep (v12e 식 재계산)"
+    },
+    "note": "관절은 actor 관측 12:24(+기본값)에서 복원, 시계열 min_hfe_abs·min_kfe_abs와 일치 확인. 접기 자세 = HFE·KFE 기본값 x3.6(|HFE| 1.44, |KFE| 2.88)."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "reason": "v12에는 하드코딩 하강이 없다. 정지 뒤 모델 도킹은 post_stop_model_docking에 기록.",
+    "fall": false,
+    "drift_m": 0.002,
+    "min_clearance_m": 0.286
+   }
+  },
+  {
+   "trial": 3,
+   "stage": 1,
+   "cargo_kg": 21.37,
+   "mission_distance_m": 5.68,
+   "terrain_profile": "요철 흙길",
+   "numeric_pass": false,
+   "verdict": {
+    "stop": true,
+    "fold": false,
+    "belly_hold": false,
+    "safety": "넘어짐 0, 화물 손실 0, 몸 접촉 0"
+   },
+   "failure_stage": "정지 후 접지 않음",
+   "failure": "정지 후 접지 않음: 지지 정지(5.30 s, 0.175 m) 뒤 6 s 동안 관절 변화 최대 0.071 rad, 배 간격 0.276→0.282 m(올라감), 접힘 0, dock_timeout",
+   "termination": [
+    "dock_timeout"
+   ],
+   "arrival_time_s": 5.299999713897705,
+   "time_limit_s": 24.73,
+   "duration_s": 11.3,
+   "geodesic_start_m": 6.09,
+   "path_over_straight": 1.132,
+   "terrain": {
+    "max_tilt_deg": 20.5,
+    "max_speed_mps": 2.48,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "note": "운송 구간(정지 확인까지, 미션 1은 전체). 정지·고착 = 수평 속도 < 0.05 m/s 1 s 이상, 목적지 0.5 m 밖. 몸 접촉 행 0."
+   },
+   "stop": {
+    "distance_m": 0.175,
+    "arrival_time_s": 5.3,
+    "entry_time_s": 3.38,
+    "entry_speed_mps": 0.96,
+    "approach_0p5_to_stop_s": 1.92,
+    "peak_decel_mps2": 3.43,
+    "cargo_slide_m": 0.34,
+    "cargo_net_shift_m": 0.34,
+    "cargo_rel_xy_at_stop": [
+     -0.154,
+     -0.1
+    ],
+    "cargo_rel_xy_range_whole": [
+     -0.17,
+     0.17,
+     -0.101,
+     0.017
+    ],
+    "stance_offset_m": 0.325,
+    "tilt_at_stop_deg": 5.6,
+    "tilt_after_deg": 6.3
+   },
+   "whole_mission": {
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 20.5
+   },
+   "post_stop_model_docking": {
+    "seconds": 6.0,
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 6.3,
+    "body_contact_rows": 0,
+    "belly_force_max_n": 0,
+    "drift_m": 0.008,
+    "belly_clearance_m": {
+     "at_stop": 0.276,
+     "plus_1p5s": 0.282,
+     "plus_3s": 0.282,
+     "end": 0.282,
+     "target": "-0.005~0.10"
+    },
+    "min_hfe_abs_rad": {
+     "at_stop": 0.054,
+     "end": 0.066,
+     "required": 0.85
+    },
+    "min_kfe_abs_rad": {
+     "at_stop": 0.322,
+     "end": 0.322,
+     "required": 1.7
+    },
+    "hfe_abs_end_LF_LH_RF_RH": [
+     0.07,
+     0.27,
+     0.58,
+     0.98
+    ],
+    "kfe_abs_end_LF_LH_RF_RH": [
+     0.32,
+     0.59,
+     0.32,
+     1.17
+    ],
+    "haa_end_LF_LH_RF_RH": [
+     0.49,
+     0.32,
+     0.03,
+     -0.49
+    ],
+    "fold_pose_mse_rad2": {
+     "at_stop": 4.295,
+     "end": 4.259
+    },
+    "joint_range_after_stop_max_rad": 0.071,
+    "dock_phase_max": 2,
+    "hold_s_max": 0,
+    "imitation_proxy": {
+     "mean": 0.106,
+     "at_3s": 0.0,
+     "formula": "exp(-mean((q-ref)^2)/0.05), ref = 정지 관절 → 접기 자세 3 s smoothstep (v12e 식 재계산)"
+    },
+    "note": "관절은 actor 관측 12:24(+기본값)에서 복원, 시계열 min_hfe_abs·min_kfe_abs와 일치 확인. 접기 자세 = HFE·KFE 기본값 x3.6(|HFE| 1.44, |KFE| 2.88)."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "reason": "v12에는 하드코딩 하강이 없다. 정지 뒤 모델 도킹은 post_stop_model_docking에 기록.",
+    "fall": false,
+    "drift_m": 0.008,
+    "min_clearance_m": 0.276
+   }
+  },
+  {
+   "trial": 4,
+   "stage": 2,
+   "cargo_kg": 18.46,
+   "mission_distance_m": 6.18,
+   "terrain_profile": "돌 섞인 낮은 사면",
+   "numeric_pass": false,
+   "verdict": {
+    "stop": true,
+    "fold": false,
+    "belly_hold": false,
+    "safety": "넘어짐 0, 화물 손실 0, 몸 접촉 0"
+   },
+   "failure_stage": "정지 후 접지 않음",
+   "failure": "정지 후 접지 않음: 지지 정지(5.90 s, 0.130 m) 뒤 6 s 동안 관절 변화 최대 0.010 rad, 배 간격 0.294→0.295 m, 접힘 0, dock_timeout",
+   "termination": [
+    "dock_timeout"
+   ],
+   "arrival_time_s": 5.900000095367432,
+   "time_limit_s": 31.34,
+   "duration_s": 11.92,
+   "geodesic_start_m": 6.42,
+   "path_over_straight": 1.14,
+   "terrain": {
+    "max_tilt_deg": 23.5,
+    "max_speed_mps": 2.51,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "note": "운송 구간(정지 확인까지, 미션 1은 전체). 정지·고착 = 수평 속도 < 0.05 m/s 1 s 이상, 목적지 0.5 m 밖. 몸 접촉 행 0."
+   },
+   "stop": {
+    "distance_m": 0.13,
+    "arrival_time_s": 5.9,
+    "entry_time_s": 4.0,
+    "entry_speed_mps": 1.172,
+    "approach_0p5_to_stop_s": 1.9,
+    "peak_decel_mps2": 4.39,
+    "cargo_slide_m": 0.349,
+    "cargo_net_shift_m": 0.347,
+    "cargo_rel_xy_at_stop": [
+     -0.17,
+     -0.031
+    ],
+    "cargo_rel_xy_range_whole": [
+     -0.17,
+     0.171,
+     -0.101,
+     0.056
+    ],
+    "stance_offset_m": 0.304,
+    "tilt_at_stop_deg": 5.2,
+    "tilt_after_deg": 5.3
+   },
+   "whole_mission": {
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 23.5
+   },
+   "post_stop_model_docking": {
+    "seconds": 6.02,
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 5.3,
+    "body_contact_rows": 0,
+    "belly_force_max_n": 0,
+    "drift_m": 0.002,
+    "belly_clearance_m": {
+     "at_stop": 0.294,
+     "plus_1p5s": 0.295,
+     "plus_3s": 0.295,
+     "end": 0.295,
+     "target": "-0.005~0.10"
+    },
+    "min_hfe_abs_rad": {
+     "at_stop": 0.137,
+     "end": 0.131,
+     "required": 0.85
+    },
+    "min_kfe_abs_rad": {
+     "at_stop": 0.393,
+     "end": 0.388,
+     "required": 1.7
+    },
+    "hfe_abs_end_LF_LH_RF_RH": [
+     0.13,
+     0.27,
+     0.37,
+     0.88
+    ],
+    "kfe_abs_end_LF_LH_RF_RH": [
+     0.4,
+     0.39,
+     0.47,
+     1.02
+    ],
+    "haa_end_LF_LH_RF_RH": [
+     0.49,
+     0.47,
+     0.05,
+     -0.49
+    ],
+    "fold_pose_mse_rad2": {
+     "at_stop": 4.4,
+     "end": 4.398
+    },
+    "joint_range_after_stop_max_rad": 0.01,
+    "dock_phase_max": 2,
+    "hold_s_max": 0,
+    "imitation_proxy": {
+     "mean": 0.103,
+     "at_3s": 0.0,
+     "formula": "exp(-mean((q-ref)^2)/0.05), ref = 정지 관절 → 접기 자세 3 s smoothstep (v12e 식 재계산)"
+    },
+    "note": "관절은 actor 관측 12:24(+기본값)에서 복원, 시계열 min_hfe_abs·min_kfe_abs와 일치 확인. 접기 자세 = HFE·KFE 기본값 x3.6(|HFE| 1.44, |KFE| 2.88)."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "reason": "v12에는 하드코딩 하강이 없다. 정지 뒤 모델 도킹은 post_stop_model_docking에 기록.",
+    "fall": false,
+    "drift_m": 0.002,
+    "min_clearance_m": 0.294
+   }
+  },
+  {
+   "trial": 5,
+   "stage": 3,
+   "cargo_kg": 23.49,
+   "mission_distance_m": 7.99,
+   "terrain_profile": "불규칙 돌길",
+   "numeric_pass": false,
+   "verdict": {
+    "stop": true,
+    "fold": false,
+    "belly_hold": false,
+    "safety": "넘어짐 0, 화물 손실 0, 몸 접촉 0"
+   },
+   "failure_stage": "정지 후 접지 않음",
+   "failure": "정지 후 접지 않음: 지지 정지(6.74 s, 0.159 m) 뒤 6 s 동안 관절 변화 최대 0.010 rad, 배 간격 0.225→0.225 m, 접힘 0, dock_timeout",
+   "termination": [
+    "dock_timeout"
+   ],
+   "arrival_time_s": 6.739999771118164,
+   "time_limit_s": 45.93,
+   "duration_s": 12.74,
+   "geodesic_start_m": 8.39,
+   "path_over_straight": 1.086,
+   "terrain": {
+    "max_tilt_deg": 17.0,
+    "max_speed_mps": 2.88,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "note": "운송 구간(정지 확인까지, 미션 1은 전체). 정지·고착 = 수평 속도 < 0.05 m/s 1 s 이상, 목적지 0.5 m 밖. 몸 접촉 행 0."
+   },
+   "stop": {
+    "distance_m": 0.159,
+    "arrival_time_s": 6.74,
+    "entry_time_s": 4.94,
+    "entry_speed_mps": 1.138,
+    "approach_0p5_to_stop_s": 1.8,
+    "peak_decel_mps2": 2.97,
+    "cargo_slide_m": 0.123,
+    "cargo_net_shift_m": 0.123,
+    "cargo_rel_xy_at_stop": [
+     0.054,
+     -0.1
+    ],
+    "cargo_rel_xy_range_whole": [
+     -0.171,
+     0.17,
+     -0.1,
+     0.1
+    ],
+    "stance_offset_m": 0.273,
+    "tilt_at_stop_deg": 3.8,
+    "tilt_after_deg": 3.8
+   },
+   "whole_mission": {
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 17.0
+   },
+   "post_stop_model_docking": {
+    "seconds": 6.0,
+    "fall": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 3.8,
+    "body_contact_rows": 0,
+    "belly_force_max_n": 0,
+    "drift_m": 0.002,
+    "belly_clearance_m": {
+     "at_stop": 0.225,
+     "plus_1p5s": 0.225,
+     "plus_3s": 0.225,
+     "end": 0.225,
+     "target": "-0.005~0.10"
+    },
+    "min_hfe_abs_rad": {
+     "at_stop": 0.178,
+     "end": 0.188,
+     "required": 0.85
+    },
+    "min_kfe_abs_rad": {
+     "at_stop": 0.198,
+     "end": 0.204,
+     "required": 1.7
+    },
+    "hfe_abs_end_LF_LH_RF_RH": [
+     0.24,
+     0.19,
+     0.32,
+     1.02
+    ],
+    "kfe_abs_end_LF_LH_RF_RH": [
+     0.2,
+     0.35,
+     0.61,
+     1.43
+    ],
+    "haa_end_LF_LH_RF_RH": [
+     0.49,
+     0.36,
+     -0.12,
+     -0.49
+    ],
+    "fold_pose_mse_rad2": {
+     "at_stop": 3.983,
+     "end": 3.989
+    },
+    "joint_range_after_stop_max_rad": 0.01,
+    "dock_phase_max": 2,
+    "hold_s_max": 0,
+    "imitation_proxy": {
+     "mean": 0.106,
+     "at_3s": 0.0,
+     "formula": "exp(-mean((q-ref)^2)/0.05), ref = 정지 관절 → 접기 자세 3 s smoothstep (v12e 식 재계산)"
+    },
+    "note": "관절은 actor 관측 12:24(+기본값)에서 복원, 시계열 min_hfe_abs·min_kfe_abs와 일치 확인. 접기 자세 = HFE·KFE 기본값 x3.6(|HFE| 1.44, |KFE| 2.88)."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "reason": "v12에는 하드코딩 하강이 없다. 정지 뒤 모델 도킹은 post_stop_model_docking에 기록.",
+    "fall": false,
+    "drift_m": 0.002,
+    "min_clearance_m": 0.225
+   }
+  }
+ ],
+ "training": {
+  "window": "runtime/32-continue-s3-u4154/training-windows/episodes-4154-4200.json (정책 4155~4199, 45 업데이트, 3단계 지도만, v12/704-v2/v5/alpha 0 전부)",
+  "success": 0.0,
+  "success_note": "v12 성공(배 유지 docked)은 full-mission 0/14,515, goal0m 0/6,640. 지지 정지(arrived)만 세면 full 0.7436.",
+  "safety": 0.038,
+  "episodes": 14515,
+  "outcomes_full": {
+   "dwell_in_circle": [
+    2134,
+    0.147
+   ],
+   "other": [
+    1076,
+    0.0741
+   ],
+   "safety:body_contact": [
+    238,
+    0.0164
+   ],
+   "safety:cargo_loss": [
+    11,
+    0.0008
+   ],
+   "safety:tilt45": [
+    302,
+    0.0208
+   ],
+   "stop_then_dock_timeout": [
+    10754,
+    0.7409
+   ]
+  },
+  "outcomes_note": "상호 배타: docked, 화물 손실, 기울기>45, 몸 접촉, 정지 뒤 dock_timeout, 원 안 3 s 무정지(dwell), 시간 초과, other(원 밖 0.25~0.54 m에서 끝난 dwell, 추정).",
+  "safety_by_kind": {
+   "body_contact": {
+    "count": 238,
+    "rate": 0.0164
+   },
+   "cargo_loss": {
+    "count": 11,
+    "rate": 0.0008
+   },
+   "tilt45": {
+    "count": 302,
+    "rate": 0.0208
+   }
+  },
+  "safety_by_phase": {
+   "before_stop": 0.0353,
+   "after_stop": 0.0027
+  },
+  "safety_by_mass": {
+   "5-11": {
+    "n": 4502,
+    "stop": 0.7383,
+    "docked": 0,
+    "safety": 0.0153,
+    "kinds": {
+     "body_contact": 32,
+     "cargo_loss": 4,
+     "tilt45": 33
+    }
+   },
+   "11-18": {
+    "n": 5045,
+    "stop": 0.7907,
+    "docked": 0,
+    "safety": 0.025,
+    "kinds": {
+     "body_contact": 66,
+     "cargo_loss": 3,
+     "tilt45": 57
+    }
+   },
+   "18-25": {
+    "n": 4968,
+    "stop": 0.7005,
+    "docked": 0,
+    "safety": 0.0717,
+    "kinds": {
+     "body_contact": 140,
+     "cargo_loss": 4,
+     "tilt45": 212
+    }
+   }
+  },
+  "second_half_4177_4199": {
+   "stop": 0.7409,
+   "safety": 0.0315
+  },
+  "last10_4190_4199": {
+   "n": 4536,
+   "stop": 0.8022,
+   "safety": 0.0258,
+   "dwell": 0.1237
+  },
+  "stopped_episode_end_pose": {
+   "n": 10793,
+   "belly_clearance_median": 0.305,
+   "belly_clearance_p5": 0.223,
+   "min_hfe_median": 0.152,
+   "min_kfe_median": 0.179,
+   "share_belly_below_0p20": 0.0165,
+   "share_belly_below_0p10": 0.0001,
+   "share_hfe_ge_0p85": 0.0001,
+   "share_kfe_ge_1p7": 0.0,
+   "share_folded": 0.0,
+   "max_hold_s": 0,
+   "phases": {
+    "lower": 10793
+   },
+   "stance_offset_median": 0.295
+  },
+  "goal0m": {
+   "n": 6640,
+   "stop_qualified": 0.0459,
+   "docked": 0,
+   "safety": 0.0077,
+   "end_time_s": "전부 3.02 s(DWELL_S 종료)",
+   "end_distance_median_m": 0.531,
+   "note": "0 m 연습 시작 6,640건 중 지지 정지 305건(4.6%)만 도킹 구간에 들어갔다. 나머지는 원 밖으로 걸어 나가거나(중앙 0.53 m) 3 s 안에 0.5 s 정지를 못 했다."
+  },
+  "tensorboard_4156_4200": {
+   "dock_timeout": "평균 0.332, 마지막 10 0.550",
+   "dwell": "0.315 / 0.390 (goal0m 포함)",
+   "base_contact": "0.0205 / 0.0239",
+   "cargo_lost": "0.0005 / 0.0005",
+   "docking_shaping": "-0.065 / -0.102",
+   "dock_imitation": "0.028 / 0.046",
+   "docked": "0 / 0",
+   "arrival": "0.127 / 0.212",
+   "undelivered": "-0.766 / -0.940"
+  },
+  "official_training_rates": {
+   "call": "promotion_rule.training_rates(freeze.run, 4200, 3, {goal-reach-v12}, {mixed-natural-obstacles-v5}, {goal-reach-704-v2})",
+   "result": {
+    "3": {
+     "episodes": 51360,
+     "success": 0,
+     "safety": 2600,
+     "success_rate": 0.0,
+     "safety_rate": 0.050623052959501556
+    },
+    "1": {
+     "episodes": 14313,
+     "success": 0,
+     "safety": 174,
+     "success_rate": 0.0,
+     "safety_rate": 0.012156780549151121
+    },
+    "2": {
+     "episodes": 6837,
+     "success": 0,
+     "safety": 148,
+     "success_rate": 0.0,
+     "safety_rate": 0.02164692116425333
+    },
+    "excluded_contracts": {
+     "goal-reach-v8": 5418
+    }
+   }
+  },
+  "trend_same_contract": [
+   {
+    "window": "episodes-4001-4031.json",
+    "label": "v12/v12b, 2단계 지도",
+    "full_n": 6837,
+    "stop": 0.8349,
+    "docked": 0,
+    "safety": 0.0216,
+    "dwell_in_circle": 0.0838,
+    "stopped_end_belly_median_m": 0.357,
+    "stopped_share_belly_below_0p20": 0.0032,
+    "stopped_share_folded": 0.0,
+    "zero_n": 0,
+    "zero_stop": null
+   },
+   {
+    "window": "episodes-4031-4105.json",
+    "label": "v12c, 3단계 지도",
+    "full_n": 26740,
+    "stop": 0.7168,
+    "docked": 0,
+    "safety": 0.0489,
+    "dwell_in_circle": 0.1368,
+    "stopped_end_belly_median_m": 0.33,
+    "stopped_share_belly_below_0p20": 0.0152,
+    "stopped_share_folded": 0.0,
+    "zero_n": 0,
+    "zero_stop": null
+   },
+   {
+    "window": "episodes-4105-4154.json",
+    "label": "v12d, 1단계 지도 + goal0m",
+    "full_n": 14313,
+    "stop": 0.7286,
+    "docked": 0,
+    "safety": 0.0122,
+    "dwell_in_circle": 0.1641,
+    "stopped_end_belly_median_m": 0.329,
+    "stopped_share_belly_below_0p20": 0.0013,
+    "stopped_share_folded": 0.0,
+    "zero_n": 6570,
+    "zero_stop": 0.0382
+   },
+   {
+    "window": "episodes-4154-4200.json",
+    "label": "v12e, 3단계 지도 + goal0m",
+    "full_n": 14515,
+    "stop": 0.7436,
+    "docked": 0,
+    "safety": 0.038,
+    "dwell_in_circle": 0.147,
+    "stopped_end_belly_median_m": 0.305,
+    "stopped_share_belly_below_0p20": 0.0165,
+    "stopped_share_folded": 0.0,
+    "zero_n": 6640,
+    "zero_stop": 0.0459
+   }
+  ],
+  "trend": "docked 0이 v12 전체(3963~4199, 약 190 업데이트)에서 이어진다. 같은 3단계 지도 비교: 안전 0.0733(3963~4000) → 0.0489(4031~4105) → 0.0380(4154~4200, 마지막 10 0.0258)로 내려간다. 지지 정지 0.743 → 0.717 → 0.744로 같다. 원 안 무정지 dwell 0.093 → 0.137 → 0.147로 늘었다. 정지한 에피소드 끝의 배 간격 중앙값 0.33 → 0.305 m, 0.20 m 미만 1.5% → 1.65%, 접힘(HFE≥0.85, KFE≥1.7) 0%. v12e(4154부터 46 업데이트)는 접기에 측정 가능한 변화를 만들지 못했다. 18~25 kg 안전 실패 0.0717이 5~11 kg 0.0153의 4.7배다."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "정식 대목적 0/6(배 유지 0), 현재 단계 0/2. 지지 정지 5/6(미션 0, 2, 3, 4, 5), 정지 뒤 접기 0/5.",
+   "학습 v12 성공(배 유지) 0/14,515(4154~4200), 승급 창 3단계 0/51,360 < 0.85.",
+   "학습 안전 실패 0.038(창), 승급 창 3단계 0.0506 > 0.03. 1단계 0.0122, 2단계 0.0216.",
+   "정식 넘어짐·화물 손실 0건(이 조건은 통과)."
+  ]
+ },
+ "issues": [
+  "[관측] 정지 확인 전후로 actor 입력이 거의 같다. 정지 -0.3 s 대비 +5.5 s 차이는 남은 시간 0.13~0.24, 나머지는 정지 직후 과도 상태뿐이다. 결정적 정책의 행동 범위는 정지 뒤 0.019~0.054(미션 3만 0.56)라서 서 있기가 고정점이다. 0.5 s 서서 정지를 확인하는 상태와 지금 접는 상태를 구분할 입력이 없다(704 관측에 단계 표지 없음).",
+  "[보상] v12e 따라하기 보상 exp(-mse/0.05)는 접기 자세까지 mse 약 4.0 rad2(HFE, KFE 기준)라서 정지 뒤 약 1 s부터 0이다. 정식 미션 재계산: 평균 0.10~0.11, +3 s 0.000. TensorBoard dock_imitation 0.03~0.05.",
+  "[연습] v12d goal0m 시작은 원 안에서 시작해 dwell 타이머가 즉시 돈다. 6,640건 모두 3.02 s에 끝났고 4.6%만 지지 정지했다. 도킹 연습 목적이 거의 달성되지 않는다.",
+  "[지표] TensorBoard Episode_Termination/dwell 0.39는 goal0m(전부 dwell)을 섞은 값이다. full-mission만의 원 안 dwell은 0.147이다.",
+  "[진단] 미션 1 learning_diagnostics.near_stall_intervals_s가 비어 있다. 원 밖 0.357 m에서 26 s 정지했는데 근거리 정지로 잡히지 않는다(추정: 정의가 원 안만 센다, 확인 필요).",
+  "[작업 트리] criteria.json, training_gate.layout_of, promotion_rule 기본 layout이 커밋 전 상태로 goal-reach-706-v3로 바뀌었다(v12f 진행 중). 704와 706의 스키마가 같아서(delivery701-goal-v1) observation_layout 필드가 없는 보고서는 706으로 읽힌다. 4200 보고서는 필드가 있어서 이번 판정에는 영향이 없다.",
+  "[식별자] 기준서의 READY aff5da836d3627b5는 체크포인트 SHA 앞자리다. READY.json 파일 SHA는 4492a310a3b6이다. READY의 137개 파일 SHA는 모두 일치했다.",
+  "[기준 근거] 실패를 만든 값: 원 0.25 m(사용자), 배 간격 -0.005~0.10 m(사용자 도킹 정의), 접힘 HFE>=0.85, KFE>=1.7(이전 delivery 학습 도킹 실측), 6 s 도킹 시한(지휘자 설계). 배 간격이 0.225~0.295 m에서 6 s 동안 0.006 m 이하로만 변했고 관절 변화가 0.071 rad 이하라서, 어느 값을 완화해도 결과가 같다. 근거 없는 기준으로 생긴 실패는 없다.",
+  "[목표 대비] 정지 직전 최대 감속 2.97~4.41 m/s2(미션 1은 5.69)는 학습 제동 곡선 0.78 m/s2의 3.8~7배다. 화물은 6건 모두 받침 벽(x +-0.17, y +-0.10 m)까지 미끄러졌고 이탈은 0이다(받침 안 미끄러짐은 설계).",
+  "[자세] 정지 자세 발 편차 0.273~0.325 m(정리 목표 0.16, 참고 0.12). HAA가 LF, LH, RH 3개 다리에서 +-0.45~0.49 rad로 벌어져 있다(관절값 기준, 영상 판정은 qh-video)."
+ ],
+ "recommendation": "correct",
+ "reason": "대목적(정지 + 배 유지 1초) 0/6, 학습 배 유지 0(v12 약 190 업데이트, 4154~4200 0/21,155)이라 승급할 수 없다. 0 정체는 AGENTS의 1000 업데이트 대기 예외다. 정지 뒤 정책은 6 s 동안 관절 0.071 rad 이하, 배 간격 0.006 m 이하로만 움직여 고정점에 있다. v12e는 46 업데이트뿐이지만 측정상 작동할 수 없다: (1) 정지 확인 전후 입력이 같다, (2) 따라하기 보상은 약 1 s 뒤 0이다, (3) 0 m 연습은 4.6%만 도킹 구간에 들어간다. 세 원인을 함께 고치는 교정이 필요하다(단계 입력, 따라하기 폭, 도킹 구간에서 시작하는 연습). 험지 극복은 양호하다: 정지 5/6, 넘어짐, 화물 손실, 몸 접촉, 고착 모두 0. 미션 1은 원 통과 과속 뒤 원 밖 정지라 3200~3800 패턴이 1건 남아 있다. 학습 안전 0.038은 줄고 있으나 0.03 초과이고 18~25 kg에서 0.072다."
+}

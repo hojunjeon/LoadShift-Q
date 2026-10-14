@@ -1,0 +1,35 @@
+{
+  "event_id": "s3-u4200-4492a310a3b67255",
+  "ready_sha256": "4492a310a3b672553c5699dc9830ad8181c09c197db67d3f709162a3a2f130fc",
+  "checkpoint_sha256": "aff5da836d3627b57c016f398fa3d962085b5456773b6b92295688cddb0631db",
+  "contract": "goal-reach-v12",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-14",
+  "reason": "대목적 판정(정지 + 배 유지 1초) 기준 정식 0/6. 정지 5건 모두 정지 뒤 6 s 동안 관절 변화 0.07 rad 이하, 배 간격 변화 0.006 m 이하(지휘자 시계열·프레임 직접 확인: trial 2 정지 5.64 s와 끝 11.36 s 프레임 동일, trial 3 비대칭 자세로 정지). 두 평가 모두 correct. 학습 4154~4200: 배 유지 0, goal0m 출발의 4.6~6.8%만 정지 확정(나머지는 3.02 s dwell 종료), dock_imitation 0.03~0.05. 원인: (1) 정지 전후 관측이 같아 '서서 정지 확정'과 '접기'를 구분 못 함, (2) 따라하기 보상 폭 0.05가 정지 1초 뒤 0이 됨, (3) 0 m 연습이 도킹 단계에 들어가지 못함. 학습 붕괴(배 유지 0 정체) 예외로 1000 업데이트를 기다리지 않는다. 결정: v12f(관측 706: 정지 표시·경과 시간, 보상 폭 0.5, 0 m 연습은 도킹 단계에서 시작). 미션 1(원 통과 과속 뒤 원 밖 정지)은 기존 v8 근거리 보상 범위의 잔여 사례로 기록만 한다.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "correct",
+      "summary": "정식 0/6(정지 후 접기 0 5건, 정지 못 함 1건), 학습 full-mission 지지 정지 0.744·배 유지 0·안전 0.038(마지막 10 업데이트 0.026), goal0m 정지 0.046"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "recommendation": "correct",
+      "summary": "정지 5건 모두 정지 자세 그대로 영상 끝까지 굳음, 다리 퍼짐 4건, trial 1 원 밖 25 s 정지, 넘어짐·화물 이탈 0"
+    },
+    "conductor_frames": [
+      "operator-review/conductor-frames/t2-5.64.png",
+      "operator-review/conductor-frames/t2-end.png",
+      "operator-review/conductor-frames/t3-8.3.png"
+    ]
+  },
+  "correction": {
+    "commit": "d93c532e",
+    "trainlog": "084",
+    "resume_from": "interrupt_4220.pt",
+    "runtime": "33-continue-s3-u4220"
+  },
+  "promotion": false
+}
