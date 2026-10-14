@@ -168,7 +168,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -871,7 +871,7 @@ def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_1
     cfg=GoalReachCfg()
     assert cfg.settle_offset==task.SETTLE_OFFSET_REF==.12  # an env nobody configured judges as v5 did (a formal mission of an older checkpoint)
     assert cfg.rewards.arrival.weight==20. and cfg.rewards.docked.weight==300. and cfg.rewards.undelivered.weight==-50. and cfg.rewards.docking.weight==50. and getattr(cfg.rewards,'settled',None) is None
-    assert cfg.rewards.time.weight==-1. and cfg.rewards.failure.weight==-200. and cfg.rewards.braking.weight==-5. and cfg.rewards.stance.weight==5.  # untouched by v6
+    assert cfg.rewards.time.weight==-1. and cfg.rewards.failure.weight==-200. and cfg.rewards.braking.weight==-15. and cfg.rewards.stance.weight==5.  # untouched by v6
 
 
 def test_v6_gate_counts_only_v6_training_rows_and_formal_safety_follows_the_v4_rule(tmp_path,monkeypatch):
@@ -1059,8 +1059,17 @@ def test_v12f_docking_phase_inputs_and_wider_imitation_kernel():
     assert task.DOCK_PRACTICE_PHASE and task.DOCK_IMITATION_SIGMA==.5
     default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4])
     error=(task.dock_reference(default,default,mask,torch.tensor([1.5]))-default).square().mean(-1)
-    assert .3<float(torch.exp(-error/task.DOCK_IMITATION_SIGMA))<.9
+    assert .3<float(torch.exp(-error/task.DOCK_IMITATION_SIGMA))<1.
 
 
 def test_v12g_the_policy_folds_without_the_legacy_rate_limiter():
     assert task.DOCK_FOLD_LIMIT is False and task.DOCK_PRACTICE_PHASE
+
+
+def test_v12i_reference_stands_up_before_folding():
+    """4200 trial 5: the stop pose is splayed; the reference must first restore the default stance, then fold."""
+    default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4]);start=default+torch.tensor([[.45,.2,.3]*4])
+    ref=lambda t:task.dock_reference(start,default,mask,torch.tensor([t]))
+    assert torch.allclose(ref(0.),start) and torch.allclose(ref(task.DOCK_STAND_S),default,atol=1e-6)
+    assert torch.allclose(ref(task.DOCK_TEACH_S),torch.where(mask,task.FOLD_SCALE*default,default))
+    assert task.BRAKING_WEIGHT==15.

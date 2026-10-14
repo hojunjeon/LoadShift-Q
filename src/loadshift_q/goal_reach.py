@@ -142,14 +142,22 @@ DOCK_FOLD_LIMIT=False
 # (median input column 0.60, joint-position columns 5.1; interrupt_4259.pt): the policy still could not act differently after the stop. A
 # scale of 10 makes the same weight steps move the hidden layer ten times as far; observations are not normalised (obs_normalization False).
 DOCK_INPUT_SCALE=10.
+# v12i (conductor, 4340, user on the 4200 trial 5 video): the policy brakes from 0.95-1.56 m/s inside 1 m of the goal (2.97-4.41 m/s^2, the
+# cargo curve allows 0.78) by throwing its legs wide (5.6 s: tilt 16 deg, one foot down, stance offset 0.17 -> 0.31 m) and freezes in that
+# pose; no reward asked for a normal stance after the stop (v9/v10 withdrawn, the v12b stop bonus 20 left only +-8 for the stance quality).
+# The reference first returns every joint to the default stance (DOCK_STAND_S), then folds; the braking cost goes 5 -> BRAKING_WEIGHT.
+DOCK_STAND_S=1.
+BRAKING_WEIGHT=15.
 FOLD_SCALE=3.6
 
 
 def dock_reference(start, default, fold_mask, elapsed):
-    """Reference joint angles (N, J) at `elapsed` seconds after the qualified stop: fold joints (fold_mask) from `start` to FOLD_SCALE x default,
-    the other joints to default, smoothstep over DOCK_TEACH_S."""
+    """Reference joint angles (N, J) at `elapsed` seconds after the qualified stop (v12i, two stages): every joint from `start` to the default
+    stance over DOCK_STAND_S, then the fold joints (fold_mask) from default to FOLD_SCALE x default until DOCK_TEACH_S (smoothstep each)."""
     goal = torch.where(fold_mask, FOLD_SCALE*default, default)
-    return start+(goal-start)*smoothstep(elapsed/DOCK_TEACH_S)[:, None]
+    stand = start+(default-start)*smoothstep(elapsed/DOCK_STAND_S)[:, None]
+    fold = default+(goal-default)*smoothstep((elapsed-DOCK_STAND_S)/(DOCK_TEACH_S-DOCK_STAND_S))[:, None]
+    return torch.where((elapsed < DOCK_STAND_S)[:, None], stand, fold)
 DOCK_HOLD_RATE=10.
 DOCK_TILT_WEIGHT=5.
 APPROACH_CROUCH_WEIGHT=4.

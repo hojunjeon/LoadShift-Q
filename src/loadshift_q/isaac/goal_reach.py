@@ -250,7 +250,7 @@ class GoalReachCfg(DeliveryCfg):
         self.full_missions_only=not task.DOCK_PRACTICE  # v12d: training also draws the 0 m docking practice (formal missions are full missions)
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('dock_imitation',dock_imitation,task.DOCK_IMITATION_RATE),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
-                ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
+                ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-task.BRAKING_WEIGHT),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
