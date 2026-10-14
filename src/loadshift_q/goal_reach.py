@@ -154,7 +154,12 @@ BRAKING_WEIGHT=15.
 # height term now counts only with the feet under the body: x exp(-(stance offset / DOCK_STANCE_WIDTH)^2). A proper fold moves the feet about
 # 0.04 m horizontally; 0.27 m keeps 4 % of the height term. Stepping back under the body after a splayed stop now raises the potential.
 DOCK_STANCE_WIDTH=.12
-FOLD_SCALE=3.6
+FOLD_SCALE=2.9
+# v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
+# the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so
+# the hold (3 feet supported) was impossible. 3.6 came from the legacy docking potential and was never checked. Scan (belly clearance with the
+# feet on the ground): 2.6 -> 0.147 m, 2.8 -> 0.101 m, 2.9 -> 0.08 m, 3.0 -> 0.054 m (knees reach foot level), 3.2 -> 0.006 m. 2.9 meets the
+# 0.08 m target; HFE 1.16 and KFE 2.32 rad pass the folded check (0.85, 1.7). Render: model_4400/operator-review/conductor-frames/reference-pose.png.
 
 
 def dock_reference(start, default, fold_mask, elapsed):

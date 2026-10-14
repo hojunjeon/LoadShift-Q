@@ -1043,7 +1043,7 @@ def test_v12e_dock_reference_moves_from_the_stop_to_the_fold_pose_and_pays_follo
     from loadshift_q.isaac import goal_reach as env_task
     default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4]);start=default+.05
     r0=task.dock_reference(start,default,mask,torch.tensor([0.]));r3=task.dock_reference(start,default,mask,torch.tensor([3.]))
-    assert torch.allclose(r0,start) and torch.allclose(r3,torch.where(mask,3.6*default,default))
+    assert torch.allclose(r0,start) and torch.allclose(r3,torch.where(mask,task.FOLD_SCALE*default,default)) and task.FOLD_SCALE==2.9
     n=2;q=torch.stack([start[0],task.dock_reference(start,default,mask,torch.tensor([1.5]))[0]])
     data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default.expand(n,-1)))
     env=NS(scene={"robot":NS(data=data)},fold_ids=[1,2,4,5,7,8,10,11],episode_length_buf=torch.tensor([125,125]),step_dt=.02,reach_time=torch.tensor([1.,1.]),
