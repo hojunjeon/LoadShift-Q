@@ -69,6 +69,7 @@ def dock_phi(env):
     data=env.scene['robot'].data
     error=(data.joint_pos.torch[:,env.fold_ids]-task.FOLD_SCALE*data.default_joint_pos.torch[:,env.fold_ids]).square().mean(-1)  # v12k: 3.6 -> FOLD_SCALE
     under=torch.exp(-(env.stance_now/task.DOCK_STANCE_WIDTH).square())  # v12j: lowering by spreading the legs earns no height
+    if hasattr(env,'distance'):under=under*torch.exp(-((env.distance-task.DOCK_INSIDE_FREE_M).clamp_min(0.)/task.DOCK_INSIDE_WIDTH_M).square())  # dock skill: inside the circle
     return .5*torch.exp(-task.DOCK_FOLD_WIDTH*error)+.5*height_potential(data.root_link_pos_w.torch[:,2],env.goal_ground)*under
 
 

@@ -1121,3 +1121,13 @@ def test_dock_skill_training_draws_only_docking_starts_and_formal_missions_switc
     spec=importlib.util.spec_from_file_location('wf',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
     wf=importlib.util.module_from_spec(spec);sys.modules['wf']=wf;spec.loader.exec_module(wf)
     assert wf.approach_policy(None,{"infos":{}}) is None and wf.approach_policy(None,None) is None
+
+
+def test_dock_skill_height_potential_needs_the_circle():
+    """5000 review: lowering while drifting out of the 0.25 m circle must lose the height potential."""
+    from loadshift_q.isaac import goal_reach as env_task
+    n=2;default=torch.tensor([[.4,-.8]*4]*n)
+    data=NS(joint_pos=NS(torch=default.clone()),default_joint_pos=NS(torch=default),root_link_pos_w=NS(torch=torch.tensor([[0.,0.,.3],[0.,0.,.3]])))
+    env=NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),stance_now=torch.tensor([.03,.03]),distance=torch.tensor([.1,.35]))
+    inside,outside=env_task.dock_phi(env).tolist()
+    assert inside>outside
