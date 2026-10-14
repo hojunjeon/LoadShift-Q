@@ -1016,10 +1016,10 @@ def test_v12c_docking_reward_is_a_pure_potential_change_plus_hold_minus_tilt():
     """4000 review: standing still in the docking phase must not cost more than never stopping; folding and lowering must pay."""
     from loadshift_q.isaac import goal_reach as env_task
     n=3;default=torch.tensor([[.4,-.8]*4]*n)
-    def env_at(q,base_z,phase=(2,2,3),tilt=(0.,0.,0.)):
+    def env_at(q,base_z,phase=(2,2,3),tilt=(0.,0.,0.),stance=(0.,0.,0.)):
         data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default),root_link_pos_w=NS(torch=torch.stack([torch.zeros(n),torch.zeros(n),torch.tensor(base_z)],-1)))
         return NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),dock=NS(phase=torch.tensor(phase),failed=torch.zeros(n,dtype=torch.bool)),
-                  dock_sample={"tilt":torch.tensor(tilt)},step_dt=.02)
+                  dock_sample={"tilt":torch.tensor(tilt)},step_dt=.02,stance_now=torch.tensor(stance))
     stand=env_at(default.clone(),[.6,.6,.6]);phi=env_task.dock_phi(stand)
     assert ((phi>0)&(phi<1)).all()
     stand.previous_dock_phi=phi.clone()
@@ -1073,3 +1073,13 @@ def test_v12i_reference_stands_up_before_folding():
     assert torch.allclose(ref(0.),start) and torch.allclose(ref(task.DOCK_STAND_S),default,atol=1e-6)
     assert torch.allclose(ref(task.DOCK_TEACH_S),torch.where(mask,task.FOLD_SCALE*default,default))
     assert task.BRAKING_WEIGHT==15.
+
+
+def test_v12j_spreading_the_legs_earns_no_belly_height():
+    """4400 review: a splayed stance (feet 0.27 m off) lowered the belly and was paid as docking; with the feet under the body it still pays."""
+    from loadshift_q.isaac import goal_reach as env_task
+    n=2;default=torch.tensor([[.4,-.8]*4]*n)
+    data=NS(joint_pos=NS(torch=default.clone()),default_joint_pos=NS(torch=default),root_link_pos_w=NS(torch=torch.tensor([[0.,0.,.45],[0.,0.,.45]])))
+    env=NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),stance_now=torch.tensor([.27,.03]))
+    splayed,under=env_task.dock_phi(env).tolist()
+    assert under>splayed and task.DOCK_STANCE_WIDTH==.12

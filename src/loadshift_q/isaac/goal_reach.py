@@ -64,11 +64,12 @@ def dock_timeout(env):
 
 
 def dock_phi(env):
-    """goal-reach-v12c docking potential in [0, 1]: (fold + height) / 2, see goal_reach.DOCK_FOLD_WIDTH."""
+    """goal-reach-v12c docking potential in [0, 1]: (fold + height x feet-under-body (v12j)) / 2, see goal_reach.DOCK_FOLD_WIDTH, DOCK_STANCE_WIDTH."""
     from loadshift_q.isaac.delivery import height_potential
     data=env.scene['robot'].data
     error=(data.joint_pos.torch[:,env.fold_ids]-3.6*data.default_joint_pos.torch[:,env.fold_ids]).square().mean(-1)
-    return .5*torch.exp(-task.DOCK_FOLD_WIDTH*error)+.5*height_potential(data.root_link_pos_w.torch[:,2],env.goal_ground)
+    under=torch.exp(-(env.stance_now/task.DOCK_STANCE_WIDTH).square())  # v12j: lowering by spreading the legs earns no height
+    return .5*torch.exp(-task.DOCK_FOLD_WIDTH*error)+.5*height_potential(data.root_link_pos_w.torch[:,2],env.goal_ground)*under
 
 
 def docking_reward(env):

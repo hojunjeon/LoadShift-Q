@@ -148,6 +148,12 @@ DOCK_INPUT_SCALE=10.
 # The reference first returns every joint to the default stance (DOCK_STAND_S), then folds; the braking cost goes 5 -> BRAKING_WEIGHT.
 DOCK_STAND_S=1.
 BRAKING_WEIGHT=15.
+# v12j (conductor, 4400 review): the v12c docking potential paid belly height however it was reached, and spreading the legs lowers the base
+# from about 0.38-0.42 m to 0.28 m clearance without any fold. The policy learned it: 0 m practice starts spawn in the default stance and still
+# ended with a mean foot offset of 0.27 m (4388-4399, 685 episodes); every 4400 formal stop stood splayed (offset 0.23-0.28 m, frames). The
+# height term now counts only with the feet under the body: x exp(-(stance offset / DOCK_STANCE_WIDTH)^2). A proper fold moves the feet about
+# 0.04 m horizontally; 0.27 m keeps 4 % of the height term. Stepping back under the body after a splayed stop now raises the potential.
+DOCK_STANCE_WIDTH=.12
 FOLD_SCALE=3.6
 
 
