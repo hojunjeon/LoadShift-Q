@@ -19,17 +19,24 @@ CONTRACT = 'goal-reach-v12'  # v12 (2026-10-14, user: the model learns everythin
 CONTRACTS = ('goal-reach-v1', 'goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', 'goal-reach-v10', CONTRACT)
 STOP_CONTRACTS = ('goal-reach-v2', 'goal-reach-v3', 'goal-reach-v4', 'goal-reach-v5', 'goal-reach-v6', 'goal-reach-v7', 'goal-reach-v8', 'goal-reach-v9', 'goal-reach-v10', CONTRACT)  # arrival = the supported stop (< 0.05 m/s held 0.5 s), not the v1 0.3 m/s pass
 SCHEMA = 'delivery701-goal-v1'
-LAYOUT = 'goal-reach-704-v2'
+LAYOUT = 'goal-reach-706-v3'
+# v12f (conductor, 4200 review): two docking-phase inputs follow the three near-goal inputs: the qualified-stop flag and the time since the
+# stop over DOCK_TEACH_S (0..1). The 4200 policy stood unchanged for the 6 s after every formal stop (joints and belly height constant to
+# 0.001): before and after the qualified stop the policy saw the same state, so "stand still to qualify" and "fold now" were one input, and
+# the time-varying dock_reference could not be followed. A 704-input checkpoint (LAYOUT_704) loads with two zero columns.
+LAYOUT_704 = 'goal-reach-704-v2'
 # 2026-10-14 (3rd-stage 3800 review): three near-goal inputs at a 1 m scale (body-yaw x, y clipped to +-1 m, distance clipped to 1 m) follow the
 # 701 inputs. The goal inputs over 8 m left 0.3 m and 0.2 m 0.0125 apart: the policy acted the same just outside and just inside the 0.25 m
 # circle (0.02 sigma, 2800 diagnosis), and formal missions stood still at 0.25-0.49 m until the timeout in four reviews running (3200-3800).
 # A 701-input checkpoint (LAYOUT_701) loads through expand_near_goal: zero columns, the same actions and values.
 LAYOUT_701 = 'goal-reach-701-v1'
-NEAR_INPUTS = 3
+NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 TERRAIN = 'mixed-natural-obstacles-v5'
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
-INPUTS, PRIVILEGED = 704, 17
+INPUTS, PRIVILEGED = 706, 17
+INPUTS_704 = 704
+WIDENABLE = (INPUTS_701, INPUTS_704)
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
 RADIUS=CRITERIA['gating']['goal_radius_m']
 STOP_RADIUS=RADIUS  # v4: the model's supported stop counts anywhere inside the destination circle (formal missions)
@@ -118,7 +125,12 @@ DOCK_PRACTICE=True
 # as the reference moves on, so following it pays. The policy still drives every joint; the tilt cost and the hold bonus stay.
 DOCK_TEACH_S=3.
 DOCK_IMITATION_RATE=10.
-DOCK_IMITATION_SIGMA=.05
+DOCK_IMITATION_SIGMA=.5  # v12f: .05 -> .5. At .05 a still stance earned 0.83 at +0.5 s, 0.09 at +1 s and ~0 from +1.5 s (mse 0.45): no gradient
+# toward the fold once the reference moved on; training dock_imitation stayed 0.03-0.05 per step (4170-4199).
+# v12f: the 0 m practice starts in the docking phase (DOCK_PRACTICE_PHASE): the world spawns standing at the goal with the stop already
+# qualified (reference start = the spawn joints). In 4180-4199 only 6.8 % of the 0 m starts qualified a stop within DWELL_S (2,548 episodes,
+# median end 3.02 s, dwell), so the practice never reached the docking phase it was added for.
+DOCK_PRACTICE_PHASE=True
 FOLD_SCALE=3.6
 
 
@@ -222,27 +234,31 @@ def observations(official, fine, goal, remaining, coarse, history, near):
     return torch.cat(terms, -1)
 
 
-def near_goal_inputs(local_xy, distance):
-    """The three near-goal inputs (goal-reach-704-v2): body-yaw x and y of the goal over NEAR_INPUT_SCALE_M clipped to +-1, distance over it clipped to 0..1."""
-    return torch.cat(((local_xy/NEAR_INPUT_SCALE_M).clamp(-1., 1.), (distance[:, None]/NEAR_INPUT_SCALE_M).clamp(0., 1.)), -1)
+def near_goal_inputs(local_xy, distance, stopped=None, since_stop=None):
+    """The five near-goal inputs (goal-reach-706-v3): body-yaw x and y of the goal over NEAR_INPUT_SCALE_M clipped to +-1, distance over it clipped
+    to 0..1 (704-v2), then the qualified-stop flag and the seconds since the stop over DOCK_TEACH_S clipped to 0..1 (v12f, 0 before the stop)."""
+    stopped = torch.zeros_like(distance) if stopped is None else stopped.float()
+    since = torch.zeros_like(distance) if since_stop is None else (since_stop.nan_to_num(0.)/DOCK_TEACH_S).clamp(0., 1.)*stopped
+    return torch.cat(((local_xy/NEAR_INPUT_SCALE_M).clamp(-1., 1.), (distance[:, None]/NEAR_INPUT_SCALE_M).clamp(0., 1.), stopped[:, None], since[:, None]), -1)
 
 
 def expand_near_goal(saved):
-    """A 701-input goal-reach checkpoint widened to INPUTS with the same actions and values: the actor's first weight gets NEAR_INPUTS zero columns at
-    its end, the critic's (actor inputs, then PRIVILEGED) gets them at NEAR_INPUTS_AT, before the privileged inputs. Adam: exp_avg zero, exp_avg_sq the
+    """A 701- or 704-input goal-reach checkpoint (WIDENABLE) widened to INPUTS with the same actions and values: the actor's first weight gets the
+    missing zero columns at its end, the critic's (actor inputs, then PRIVILEGED) gets them at the old width, before the privileged inputs. Adam: exp_avg zero, exp_avg_sq the
     row mean of the old columns (as training_gate.expand_policy_inputs). Raises ValueError on any other layout; `saved` is not modified."""
     import copy
     kinds = ('actor_state_dict', 'critic_state_dict', 'optimizer_state_dict')
     if not isinstance(saved, dict) or not all(isinstance(saved.get(k), dict) for k in kinds):raise ValueError('Not an RSL-RL 5 checkpoint')
     actor, critic = saved['actor_state_dict']['mlp.0.weight'], saved['critic_state_dict']['mlp.0.weight']
-    if actor.shape[1] != INPUTS_701 or critic.shape[1] != INPUTS_701+PRIVILEGED:raise ValueError(f'Expected {INPUTS_701}/{INPUTS_701+PRIVILEGED} inputs, got {actor.shape[1]}/{critic.shape[1]}')
+    width = actor.shape[1];added = INPUTS-width
+    if width not in WIDENABLE or critic.shape[1] != width+PRIVILEGED:raise ValueError(f'Expected {WIDENABLE} (+{PRIVILEGED}) inputs, got {actor.shape[1]}/{critic.shape[1]}')
     order = [('actor_state_dict', k) for k in saved['actor_state_dict']]+[('critic_state_dict', k) for k in saved['critic_state_dict']]
     state = saved['optimizer_state_dict'].get('state', {})
     def insert(tensor, at, fill):
-        return torch.cat((tensor[:, :at], fill(tensor).expand(tensor.shape[0], NEAR_INPUTS) if fill else tensor.new_zeros(tensor.shape[0], NEAR_INPUTS), tensor[:, at:]), 1)
+        return torch.cat((tensor[:, :at], fill(tensor).expand(tensor.shape[0], added) if fill else tensor.new_zeros(tensor.shape[0], added), tensor[:, at:]), 1)
     row_mean = lambda tensor:tensor.mean(1, keepdim=True)
     expanded = copy.deepcopy(saved)
-    for kind, at in (('actor_state_dict', INPUTS_701), ('critic_state_dict', NEAR_INPUTS_AT)):
+    for kind, at in (('actor_state_dict', width), ('critic_state_dict', width)):
         expanded[kind]['mlp.0.weight'] = insert(expanded[kind]['mlp.0.weight'], at, None)
         index = order.index((kind, 'mlp.0.weight'))
         if index in state:
@@ -250,7 +266,7 @@ def expand_near_goal(saved):
             if tuple(moments['exp_avg'].shape) != tuple(saved[kind]['mlp.0.weight'].shape):raise ValueError(f'Optimizer state {index} does not match {kind}')
             moments['exp_avg'] = insert(moments['exp_avg'], at, None);moments['exp_avg_sq'] = insert(moments['exp_avg_sq'], at, row_mean)
     infos = dict(expanded.get('infos') or {})
-    infos['observation_layout'] = LAYOUT;infos['near_goal_upgrade'] = {'from': LAYOUT_701, 'to': LAYOUT, 'added': NEAR_INPUTS}
+    infos['observation_layout'] = LAYOUT;infos['near_goal_upgrade'] = {'from': LAYOUT_701 if width==INPUTS_701 else LAYOUT_704, 'to': LAYOUT, 'added': added}
     expanded['infos'] = infos
     return expanded
 

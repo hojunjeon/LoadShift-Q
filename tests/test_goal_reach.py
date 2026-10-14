@@ -92,14 +92,14 @@ def test_real_observation_manager_fixed_701_order_and_training_only_noise():
     env.episode_length_buf=torch.tensor([2]);env.episode_distance=torch.tensor([6.]);env.step_dt=.02
     env.proprio_history=torch.arange(240.).reshape(1,8,30)
     manager=ObservationManager(env.cfg.observations,env);obs=manager.compute()
-    assert obs['policy'].shape==(1,704) and obs['privileged'].shape==(1,17)
+    assert obs['policy'].shape==(1,706) and obs['privileged'].shape==(1,17)
     names=[n for n,t in env.cfg.observations.policy.__dict__.items() if isinstance(t,ObservationTermCfg)]
     assert names==['base_lin_vel','base_ang_vel','projected_gravity','velocity_commands','joint_pos','joint_vel','actions','height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal']
     assert torch.allclose(obs['policy'][:,48:235],torch.full((1,187),.2))
     assert obs['policy'][0,235:239].tolist()==pytest.approx([.75,0.,.75,.1])
     assert 0<obs['policy'][0,239]<=1 and torch.allclose(obs['policy'][:,240:461],torch.full((1,221),.1))
     assert torch.equal(obs['policy'][:,461:701],env.proprio_history.flatten(1))
-    assert obs['policy'][0,701:].tolist()==pytest.approx([1.,0.,1.])  # near-goal inputs (goal-reach-704-v2): 6 m ahead clips to 1
+    assert obs['policy'][0,701:].tolist()==pytest.approx([1.,0.,1.,0.,0.])  # near-goal inputs (704-v2): 6 m ahead clips to 1; v12f: no stop yet
     assert torch.equal(height_scan(env),height_scan(env))
     env.cfg.evaluation=False;noisy=height_scan(env)
     assert not torch.equal(noisy,height_scan(env)) and (noisy-.2).abs().max()<=.100001
@@ -147,8 +147,8 @@ def test_shared_rsl_storage_and_actual_ppo_critic_warmup(monkeypatch):
     env=NS(args=NS(task=task.TASK),device='cpu',cfg={},num_envs=2,num_actions=12,get_observations=lambda:obs)
     runner=wf.runner_for(env);alg=runner.alg
     assert runner.cfg['obs_groups']=={'actor':['policy'],'critic':['policy','privileged']}
-    assert alg.storage.observations['policy'].shape[-1]==task.INPUTS==704 and alg.storage.observations['privileged'].shape[-1]==17
-    assert alg.actor.obs_dim==704 and alg.critic.obs_dim==721
+    assert alg.storage.observations['policy'].shape[-1]==task.INPUTS==706 and alg.storage.observations['privileged'].shape[-1]==17
+    assert alg.actor.obs_dim==706 and alg.critic.obs_dim==723
     loaded=wf.load_policy(runner,OFFICIAL,pretrained=True)
     assert not alg.optimizer.state and torch.equal(alg.actor.state_dict()['distribution.std_param'],loaded['actor_state_dict']['distribution.std_param'])
     before={k:v.clone() for k,v in alg.actor.state_dict().items()};critic={k:v.clone() for k,v in alg.critic.state_dict().items()}
@@ -963,24 +963,26 @@ def test_lineage_windows_drop_the_policies_a_rollback_discarded(tmp_path):
     assert exact and [r[8] for r in rows]==[3240]  # 3300 was trained by a discarded policy; 3570 belongs to the newer run
 
 
-def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_before_the_privileged_inputs():
-    """2026-10-14: a 701-input goal-reach checkpoint widened to 704 acts and values identically for any near-goal inputs."""
-    torch.manual_seed(7)
-    mlp=lambda width,out:torch.nn.Sequential(torch.nn.Linear(width,64),torch.nn.ELU(),torch.nn.Linear(64,out))
-    actor,critic=mlp(701,12),mlp(718,1)
+@pytest.mark.parametrize("width",[701,704])
+def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_before_the_privileged_inputs(width):
+    """2026-10-14: a 701-input (704-v2: 704-input) goal-reach checkpoint widened to 706 acts and values identically for any added inputs."""
+    torch.manual_seed(7);added=706-width
+    mlp=lambda w,out:torch.nn.Sequential(torch.nn.Linear(w,64),torch.nn.ELU(),torch.nn.Linear(64,out))
+    actor,critic=mlp(width,12),mlp(width+17,1)
     a={"mlp."+k:v for k,v in actor.state_dict().items()};a["distribution.std_param"]=torch.ones(12);c={"mlp."+k:v for k,v in critic.state_dict().items()}
     params=list(a.values())+list(c.values());state={i:{"step":torch.tensor(5.),"exp_avg":torch.randn_like(p),"exp_avg_sq":torch.rand_like(p)} for i,p in enumerate(params)}
     saved={"actor_state_dict":a,"critic_state_dict":c,"optimizer_state_dict":{"state":state,"param_groups":[{"params":list(range(len(params)))}]},"iter":3800,"infos":{"schema":task.SCHEMA}}
     new=task.expand_near_goal(saved)
-    actor2,critic2=mlp(704,12),mlp(721,1)
+    actor2,critic2=mlp(706,12),mlp(723,1)
     actor2.load_state_dict({k.removeprefix("mlp."):v for k,v in new["actor_state_dict"].items() if k.startswith("mlp.")});critic2.load_state_dict({k.removeprefix("mlp."):v for k,v in new["critic_state_dict"].items()})
-    obs,priv,near=torch.randn(50,701),torch.randn(50,17),torch.randn(50,3)*5
+    obs,priv,near=torch.randn(50,width),torch.randn(50,17),torch.randn(50,added)*5
     with torch.no_grad():
         torch.testing.assert_close(actor2(torch.cat((obs,near),1)),actor(obs))
-        torch.testing.assert_close(critic2(torch.cat((obs,near,priv),1)),critic(torch.cat((obs,priv),1)))  # policy group (704) then privileged (17)
-    w=new["critic_state_dict"]["mlp.0.weight"];assert torch.count_nonzero(w[:,701:704])==0 and torch.equal(w[:,704:],c["mlp.0.weight"][:,701:])
-    i=len(a);m=new["optimizer_state_dict"]["state"][i]["exp_avg_sq"];assert m.shape==(64,721) and torch.allclose(m[:,701],state[i]["exp_avg_sq"].mean(1))
-    assert new["infos"]["observation_layout"]==task.LAYOUT=="goal-reach-704-v2" and saved["actor_state_dict"]["mlp.0.weight"].shape==(64,701)
+        torch.testing.assert_close(critic2(torch.cat((obs,near,priv),1)),critic(torch.cat((obs,priv),1)))  # policy group (706) then privileged (17)
+    w=new["critic_state_dict"]["mlp.0.weight"];assert torch.count_nonzero(w[:,width:706])==0 and torch.equal(w[:,706:],c["mlp.0.weight"][:,width:])
+    i=len(a);m=new["optimizer_state_dict"]["state"][i]["exp_avg_sq"];assert m.shape==(64,723) and torch.allclose(m[:,width],state[i]["exp_avg_sq"].mean(1))
+    assert new["infos"]["observation_layout"]==task.LAYOUT=="goal-reach-706-v3" and saved["actor_state_dict"]["mlp.0.weight"].shape==(64,width)
+    assert new["infos"]["near_goal_upgrade"]=={"from":"goal-reach-701-v1" if width==701 else "goal-reach-704-v2","to":"goal-reach-706-v3","added":added}
 
 
 # ---- goal-reach-v12: the model docks itself (user 2026-10-14) -------------------------------------------------------------------------------------
@@ -1048,3 +1050,13 @@ def test_v12e_dock_reference_moves_from_the_stop_to_the_fold_pose_and_pays_follo
            dock_ref_start=start.expand(n,-1).clone(),dock=NS(phase=torch.tensor([2,2]),failed=torch.zeros(n,dtype=torch.bool)))
     still,following=env_task.dock_imitation(env).tolist()
     assert following==pytest.approx(1.) and still<following  # 1.5 s after the stop: standing still has fallen behind the reference
+
+
+def test_v12f_docking_phase_inputs_and_wider_imitation_kernel():
+    """4200 review: the policy must see the qualified stop and the time since it; a still stance 1.5 s into the reference still has a gradient."""
+    near=task.near_goal_inputs(torch.zeros(3,2),torch.tensor([.1,.1,.1]),torch.tensor([False,True,True]),torch.tensor([float("nan"),1.5,9.]))
+    assert near[:,3:].flatten().tolist()==pytest.approx([0.,0.,1.,.5,1.,1.])
+    assert task.DOCK_PRACTICE_PHASE and task.DOCK_IMITATION_SIGMA==.5
+    default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4])
+    error=(task.dock_reference(default,default,mask,torch.tensor([1.5]))-default).square().mean(-1)
+    assert .3<float(torch.exp(-error/task.DOCK_IMITATION_SIGMA))<.9

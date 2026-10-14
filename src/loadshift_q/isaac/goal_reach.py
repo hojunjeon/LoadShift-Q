@@ -159,7 +159,9 @@ def near_goal_obs(env):
     if not hasattr(env,'goal'):return torch.zeros(env.num_envs,task.NEAR_INPUTS,device=env.device)
     data=env.scene['robot'].data;delta=env.goal-data.root_link_pos_w.torch
     local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
-    return task.near_goal_inputs(local[:,:2],torch.linalg.vector_norm(delta[:,:2],dim=-1))
+    stopped=env.reach_arrived if hasattr(env,'reach_arrived') else None
+    since=(env.episode_length_buf*env.step_dt-env.reach_time) if stopped is not None else None
+    return task.near_goal_inputs(local[:,:2],torch.linalg.vector_norm(delta[:,:2],dim=-1),stopped,since)
 
 
 def settling(env):
@@ -238,7 +240,7 @@ class GoalReachCfg(DeliveryCfg):
         policy.remaining_time=ObservationTermCfg(func=remaining_time)
         policy.coarse_scan=ObservationTermCfg(func=height_scan,params={'coarse':True})
         policy.history=ObservationTermCfg(func=history)
-        policy.near_goal=ObservationTermCfg(func=near_goal_obs)  # 2026-10-14: goal-reach-704-v2, after the 701 inputs
+        policy.near_goal=ObservationTermCfg(func=near_goal_obs)  # 2026-10-14: goal-reach-704-v2, after the 701 inputs; v12f 706-v3 adds the stop flag and docking time
         self.observations.privileged=ObservationGroupCfg(concatenate_terms=True,enable_corruption=False)
         self.observations.privileged.payload=ObservationTermCfg(func=privileged)
 
@@ -472,6 +474,12 @@ class GoalReachEnv(DeliveryEnv):
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
         if not self.cfg.evaluation:self._randomize_payload(ids)
         self._command();self.geo_start[ids]=self.geo_distance[ids];self.previous_geo[ids]=self.geo_distance[ids]
+        if not self.cfg.evaluation and task.LEARNED_DOCKING and task.DOCK_PRACTICE_PHASE:
+            # v12f: a 0 m practice start begins in the docking phase, stop qualified at t=0 (no stop bonus: _reach_tick 0 never matches a stepped buffer)
+            zero=ids[self.episode_sample_kind[ids]==0]
+            if len(zero):
+                self.dock.phase[zero]=2;self.reach_arrived[zero]=True;self.reach_time[zero]=0.;self._reach_tick[zero]=0
+                self.dock_ref_start[zero]=self.scene['robot'].data.joint_pos.torch[zero]
 
     def step(self,action):
         self._command();self.previous_geo=self.geo_distance.clone();self.previous_distance=self.distance.clone()

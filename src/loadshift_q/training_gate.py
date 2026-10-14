@@ -38,7 +38,7 @@ def stamp():
 
 def layout_of(schema):
     """Observation layout of a policy or report from its schema; anything but the current schema (an old record, or none) is the legacy layout."""
-    return 'goal-reach-704-v2' if schema==GOAL_SCHEMA else (OBSERVATION_LAYOUT if schema==SCHEMA else LEGACY_LAYOUT)
+    return 'goal-reach-706-v3' if schema==GOAL_SCHEMA else (OBSERVATION_LAYOUT if schema==SCHEMA else LEGACY_LAYOUT)
 
 @dataclass(frozen=True)
 class Schedule:
