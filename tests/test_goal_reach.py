@@ -1055,7 +1055,7 @@ def test_v12e_dock_reference_moves_from_the_stop_to_the_fold_pose_and_pays_follo
 def test_v12f_docking_phase_inputs_and_wider_imitation_kernel():
     """4200 review: the policy must see the qualified stop and the time since it; a still stance 1.5 s into the reference still has a gradient."""
     near=task.near_goal_inputs(torch.zeros(3,2),torch.tensor([.1,.1,.1]),torch.tensor([False,True,True]),torch.tensor([float("nan"),1.5,9.]))
-    assert near[:,3:].flatten().tolist()==pytest.approx([0.,0.,1.,.5,1.,1.])
+    assert near[:,3:].flatten().tolist()==pytest.approx([0.,0.,10.,5.,10.,10.])  # v12h: x DOCK_INPUT_SCALE
     assert task.DOCK_PRACTICE_PHASE and task.DOCK_IMITATION_SIGMA==.5
     default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4])
     error=(task.dock_reference(default,default,mask,torch.tensor([1.5]))-default).square().mean(-1)

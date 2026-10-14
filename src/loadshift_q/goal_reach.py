@@ -137,6 +137,11 @@ DOCK_PRACTICE_PHASE=True
 # while full missions, which reach the phase standing still, kept 0.034. The limiter edited the policy's own actions; the tilt cost and the
 # failure end stay.
 DOCK_FOLD_LIMIT=False
+# v12h (conductor, 4290): the two docking-phase inputs are scaled by DOCK_INPUT_SCALE. They joined as zero columns and Adam at LR 1e-4 moves a
+# weight about the same amount whatever the input, so after 39 updates the stop-flag column of the actor's first layer had a norm of 0.043
+# (median input column 0.60, joint-position columns 5.1; interrupt_4259.pt): the policy still could not act differently after the stop. A
+# scale of 10 makes the same weight steps move the hidden layer ten times as far; observations are not normalised (obs_normalization False).
+DOCK_INPUT_SCALE=10.
 FOLD_SCALE=3.6
 
 
@@ -242,10 +247,11 @@ def observations(official, fine, goal, remaining, coarse, history, near):
 
 def near_goal_inputs(local_xy, distance, stopped=None, since_stop=None):
     """The five near-goal inputs (goal-reach-706-v3): body-yaw x and y of the goal over NEAR_INPUT_SCALE_M clipped to +-1, distance over it clipped
-    to 0..1 (704-v2), then the qualified-stop flag and the seconds since the stop over DOCK_TEACH_S clipped to 0..1 (v12f, 0 before the stop)."""
+    to 0..1 (704-v2), then the qualified-stop flag and the seconds since the stop over DOCK_TEACH_S clipped to 0..1 (v12f, 0 before the stop),
+    both times DOCK_INPUT_SCALE (v12h)."""
     stopped = torch.zeros_like(distance) if stopped is None else stopped.float()
     since = torch.zeros_like(distance) if since_stop is None else (since_stop.nan_to_num(0.)/DOCK_TEACH_S).clamp(0., 1.)*stopped
-    return torch.cat(((local_xy/NEAR_INPUT_SCALE_M).clamp(-1., 1.), (distance[:, None]/NEAR_INPUT_SCALE_M).clamp(0., 1.), stopped[:, None], since[:, None]), -1)
+    return torch.cat(((local_xy/NEAR_INPUT_SCALE_M).clamp(-1., 1.), (distance[:, None]/NEAR_INPUT_SCALE_M).clamp(0., 1.), DOCK_INPUT_SCALE*stopped[:, None], DOCK_INPUT_SCALE*since[:, None]), -1)
 
 
 def expand_near_goal(saved):
