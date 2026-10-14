@@ -1,0 +1,41 @@
+{
+  "event_id": "s3-u4400-940855af84627dae",
+  "ready_sha256": "940855af84627dae2c45845b8db5c7dd96cae47925002cda335486b107f5e12f",
+  "contract": "goal-reach-v12",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-14",
+  "reason": "정식 0/6(배 유지 0, 원 안 정지 5, 원 밖 시간 초과 1), 넘어짐·화물 이탈 0. 지휘자 프레임(6개 미션 제동·정지·+1.5 s·끝): 정지 5건 모두 다리를 벌린 자세, 1·3번은 앞다리를 든 채 정지, 4번은 정지 뒤 다시 걸어 원 밖. 영상 평가(correct)와 일치. 수치 평가는 v12i 23 업데이트라 유지를 권고했으나, 지휘자는 v12i와 다른 확인된 보상 결함을 근거로 수정한다: v12c 도킹 퍼텐셜의 배 높이 항이 다리 벌림으로 몸을 낮추는 동작에 보상을 준다(0 m 연습은 표준 자세 출발인데 끝 평균 발 거리 0.27 m, 685건). 이 결함은 v12i의 바로 서기 학습과 반대 방향이다. 배 유지 0 정체 예외. 결정: v12j(배 높이 항 × exp(-(발 거리/0.12)^2)), v12i 유지.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "maintain",
+      "summary": "정식 0/6, 0.2 s 최대 감속 3.1~4.7 m/s^2(기준 0.78), 정지 발 거리 0.24~0.29 m, KFE 끝 기본의 0.78~1.34배(접기 3.6배), LF HAA 약 0.49 rad 고정, 학습 지지 정지 0.89·안전 0.024(마지막 10 업데이트), 배 유지 0/47,201"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "recommendation": "correct",
+      "summary": "6/6 벌린 정지 자세, 급제동·급회전 5/6, 접기 0, 3·4번 다시 걷기, 우회·화물 6/6"
+    },
+    "conductor_frames": [
+      "operator-review/conductor-frames/sheet-t1.png",
+      "sheet-t2.png",
+      "sheet-t3.png",
+      "sheet-t4.png",
+      "sheet-t5.png",
+      "t0-end.png"
+    ]
+  },
+  "open_items": [
+    "수치 평가: 4292~4376 창 끝(정책 4369~4375) 2단계 지형 기록 135건이 모두 안전 실패로 기록됨. 지형 전환 때 판정 오류 가능(추정, 미확인)."
+  ],
+  "correction": {
+    "commit": "2f058d3f",
+    "trainlog": "088",
+    "resume_from": "interrupt_4422.pt",
+    "runtime": "37-continue-s3-u4422"
+  },
+  "promotion": false,
+  "receipt": "QH 완료: 기준서, 수치·영상 평가 병렬(claude-opus-5-5 210회 확인), 지휘자 6개 미션 프레임 직접 확인, 결정 correct, v12j 재개"
+}
