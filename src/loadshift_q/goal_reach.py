@@ -96,7 +96,16 @@ DOCK_BONUS=300.  # v12b (3992): 200 -> 300, the delivery is the largest reward
 # delivered (+20 + 300) > stopped only (+20 - 50) > never stopped in the circle (-50) > fall (-200).
 STOP_BONUS_V12=20.
 UNDELIVERED_PENALTY=50.
-DOCK_PROGRESS_WEIGHT=8.
+DOCK_PROGRESS_WEIGHT=50.  # v12c: 8 -> 50 on a pure potential (the total over a full descent is at most 50)
+# v12c (conductor, 4000 review): the legacy docking_progress charged -0.25/s and the fold deficits (about 1.06 standing) every step of the
+# docking phase, about -10/s at weight 8, while its fold potential exp(-2 err) is ~0.005 standing: no gradient toward folding and a phase
+# worse than never qualifying the stop (training 3963-4000: docked 0 of 10,105, folding 0 %, shaping -1.35..-1.79 per episode). v12c pays only
+# the change of a potential Phi = (fold + height)/2: fold = exp(-DOCK_FOLD_WIDTH x mean squared error to the fold pose, default x 3.6),
+# height = isaac.delivery.height_potential (peak at the 0.08 m belly clearance); plus DOCK_HOLD_RATE per second while the hold runs (phase 3)
+# and a tilt cost DOCK_TILT_WEIGHT x (tilt / 12.5 deg)^2 per second in the docking phase.
+DOCK_FOLD_WIDTH=.5
+DOCK_HOLD_RATE=10.
+DOCK_TILT_WEIGHT=5.
 APPROACH_CROUCH_WEIGHT=4.
 
 

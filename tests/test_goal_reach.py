@@ -168,7 +168,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=8.,docked=300.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -239,7 +239,7 @@ def test_real_training_rows_exclude_delivery_v4_legacy_and_unsafe_contacts(monke
     import loadshift_q.promotion_rule as rule
     from test_promotion_rule import lineage
     monkeypatch.setattr(rule,'CACHE',tmp_path/'cache')
-    row=dict(level=0,training_sample_kind='full-mission',arrived=True,speed_verified=True,cargo_lost=False,roll_deg=0.,pitch_deg=0.,
+    row=dict(level=0,training_sample_kind='full-mission',arrived=True,docked=True,speed_verified=True,cargo_lost=False,roll_deg=0.,pitch_deg=0.,
              docking_contract=task.CONTRACT,terrain_contract=task.TERRAIN,observation_layout=task.LAYOUT)
     rows=[row,{**row,'docking_contract':'delivery'},{**row,'terrain_contract':'mixed-natural-initial-v4'},
           {**row,'observation_layout':'perceptive-300-v1'},{**row,'unsafe_body_contact':True},{**row,'alpha':.7},{**row,'alpha':0.}]
@@ -458,7 +458,7 @@ def test_v6_contract_constants_and_criteria_entry():
     assert (settle['max_s'],settle['hold_s'],settle['stance_offset_m_start'],settle['stance_offset_m_floor'],settle['stance_offset_m_step'],settle['window_updates'],
             settle['completion_rate_min'])==(task.SETTLE_S,task.SETTLE_HOLD_S,task.SETTLE_OFFSET_START,task.SETTLE_OFFSET_FLOOR,task.SETTLE_OFFSET_STEP,task.SETTLE_WINDOW,task.SETTLE_RATE_MIN)
     assert 'never gates' in settle['status'] and task.CRITERIA['gating']['goal_radius_m']==task.RADIUS==.25
-    assert (task.CRITERIA['training']['stop_radius_m'],task.CRITERIA['training']['arrival_bonus'],task.CRITERIA['training']['settled_bonus'])==(task.TRAIN_STOP_RADIUS,task.ARRIVAL_BONUS,task.SETTLED_BONUS)
+    assert (task.CRITERIA['training']['stop_radius_m'],task.CRITERIA['training']['arrival_bonus'],task.CRITERIA['training']['settled_bonus'])==(task.TRAIN_STOP_RADIUS,task.STOP_BONUS_V12,task.SETTLED_BONUS)
     assert task.settle_ready(torch.tensor([True,True,False]),torch.tensor([.12,.121,.0]),task.SETTLE_OFFSET_REF).tolist()==[True,False,False]
     assert task.settle_ready(torch.tensor([True,True,True,False]),torch.tensor([.24,.241,.12,.0]),.24).tolist()==[True,False,True,False]  # the target is an argument now
     assert task.settle_pose(torch.tensor([0.,.25])).tolist()==pytest.approx([1.,math.exp(-1.)])
@@ -870,14 +870,14 @@ def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_1
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     cfg=GoalReachCfg()
     assert cfg.settle_offset==task.SETTLE_OFFSET_REF==.12  # an env nobody configured judges as v5 did (a formal mission of an older checkpoint)
-    assert cfg.rewards.arrival.weight==20. and cfg.rewards.docked.weight==300. and cfg.rewards.undelivered.weight==-50. and cfg.rewards.docking.weight==8. and getattr(cfg.rewards,'settled',None) is None
+    assert cfg.rewards.arrival.weight==20. and cfg.rewards.docked.weight==300. and cfg.rewards.undelivered.weight==-50. and cfg.rewards.docking.weight==50. and getattr(cfg.rewards,'settled',None) is None
     assert cfg.rewards.time.weight==-1. and cfg.rewards.failure.weight==-200. and cfg.rewards.braking.weight==-5. and cfg.rewards.stance.weight==5.  # untouched by v6
 
 
 def test_v6_gate_counts_only_v6_training_rows_and_formal_safety_follows_the_v4_rule(tmp_path,monkeypatch):
     import loadshift_q.promotion_rule as rule
     monkeypatch.setattr(rule,'CACHE',tmp_path/'cache')
-    base=dict(training_sample_kind='full-mission',arrived=True,speed_verified=True,terrain_contract='mixed-natural-obstacles-v5',observation_layout='goal-reach-701-v1',level=2,roll_deg=0.,pitch_deg=0.)
+    base=dict(training_sample_kind='full-mission',arrived=True,docked=True,speed_verified=True,terrain_contract='mixed-natural-obstacles-v5',observation_layout='goal-reach-701-v1',level=2,roll_deg=0.,pitch_deg=0.)
     rows=[{**base,'docking_contract':c,'policy_completed_updates':n} for n,c in enumerate(['goal-reach-v6']*30+[task.CONTRACT]*70)]
     run=tmp_path/'run';(run/'training-windows').mkdir(parents=True);(run/'training-windows'/'episodes-0-100.json').write_text(json.dumps(rows));(run/'manifest.json').write_text('{}')
     rates=rule.training_rates(run,100,3,{task.CONTRACT},{'mixed-natural-obstacles-v5'},{'goal-reach-701-v1'})
@@ -986,7 +986,7 @@ def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_befo
 # ---- goal-reach-v12: the model docks itself (user 2026-10-14) -------------------------------------------------------------------------------------
 def test_v12_learned_docking_terminations_rewards_and_success_rule():
     from loadshift_q.isaac import goal_reach as env_task
-    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT,task.STOP_BONUS_V12,task.UNDELIVERED_PENALTY)==(6.,300.,8.,20.,50.)
+    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT,task.STOP_BONUS_V12,task.UNDELIVERED_PENALTY)==(6.,300.,50.,20.,50.)
     dock=NS(phase=torch.tensor([1,2,4,4,3]),failed=torch.tensor([False,False,False,True,False]))
     env=NS(_command=lambda:None,dock=dock,reach_arrived=torch.tensor([False,True,True,True,True]),reach_time=torch.tensor([float("nan"),2.,2.,2.,2.]),
            episode_length_buf=torch.tensor([300,300,300,300,450]),step_dt=.02,_telemetry_previous_phase=torch.tensor([1,2,3,4,3]),cfg=NS(evaluation=False))
@@ -1008,3 +1008,30 @@ def test_v12b_reward_order_delivery_first_then_stop_then_no_stop():
            reach_arrived=torch.tensor([False,True,False]),reach_time=torch.tensor([float("nan"),1.,float("nan")]),dock=NS(phase=torch.tensor([1,2,0]),failed=torch.zeros(3,dtype=torch.bool)),
            distance=torch.zeros(3),termination_manager=NS(get_term=lambda name:torch.zeros(3,dtype=torch.bool)),cargo_relative=torch.tensor([[0.,0.,.34]]*3))
     assert env_task.undelivered_reward(env).tolist()==pytest.approx([50.,50.,0.])  # dwell, dock_timeout, still walking; / dt
+
+
+def test_v12c_docking_reward_is_a_pure_potential_change_plus_hold_minus_tilt():
+    """4000 review: standing still in the docking phase must not cost more than never stopping; folding and lowering must pay."""
+    from loadshift_q.isaac import goal_reach as env_task
+    n=3;default=torch.tensor([[.4,-.8]*4]*n)
+    def env_at(q,base_z,phase=(2,2,3),tilt=(0.,0.,0.)):
+        data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default),root_link_pos_w=NS(torch=torch.stack([torch.zeros(n),torch.zeros(n),torch.tensor(base_z)],-1)))
+        return NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),dock=NS(phase=torch.tensor(phase),failed=torch.zeros(n,dtype=torch.bool)),
+                  dock_sample={"tilt":torch.tensor(tilt)},step_dt=.02)
+    stand=env_at(default.clone(),[.6,.6,.6]);phi=env_task.dock_phi(stand)
+    assert ((phi>0)&(phi<1)).all()
+    stand.previous_dock_phi=phi.clone()
+    still=env_task.docking_reward(stand).tolist();assert still[0]==pytest.approx(0.) and still[2]==pytest.approx(task.DOCK_HOLD_RATE/task.DOCK_PROGRESS_WEIGHT)  # no cost for standing; the hold pays
+    folded=env_at(default*2.,[.45,.45,.45]);folded.previous_dock_phi=phi.clone()
+    assert (env_task.dock_phi(folded)>phi).all() and env_task.docking_reward(folded)[0]>0  # folding and lowering raise the potential and pay
+    tilted=env_at(default.clone(),[.6,.6,.6],tilt=(12.5,0.,0.));tilted.previous_dock_phi=phi.clone()
+    assert env_task.docking_reward(tilted)[0]==pytest.approx(-task.DOCK_TILT_WEIGHT/task.DOCK_PROGRESS_WEIGHT)
+
+
+def test_v12_training_success_needs_the_belly_hold(monkeypatch,tmp_path):
+    """4000 review: a v12 training row counts as success only with docked (the stop alone is not the delivery)."""
+    import loadshift_q.promotion_rule as rule
+    monkeypatch.setattr(rule,"CACHE",tmp_path/"cache")
+    base=dict(training_sample_kind="full-mission",arrived=True,speed_verified=True,terrain_contract="t",observation_layout="l",level=2,roll_deg=0.,pitch_deg=0.,docking_contract="goal-reach-v12")
+    path=tmp_path/"w"/"training-windows"/"episodes-0-2.json";path.parent.mkdir(parents=True);path.write_text(json.dumps([base,{**base,"docked":True}]))
+    assert [r[2] for r in rule._window_rows(path)]==[False,True]

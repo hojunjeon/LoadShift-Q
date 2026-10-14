@@ -42,7 +42,7 @@ def _window_rows(path):
     training window, cached by name, size and mtime. The policy count is the completed PPO updates of the policy that ran the episode's
     rollout (None before 2026-10-11 P0-B)."""
     path = Path(path); stat = path.stat()
-    cache = CACHE/f"p-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
+    cache = CACHE/f"d-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
     if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
     rows = []
     for x in json.loads(path.read_text(encoding="utf-8")):
@@ -50,7 +50,8 @@ def _window_rows(path):
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
         goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12')
         if goal:safety=safety or bool(x.get('unsafe_body_contact'))
-        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
+        delivered = bool(x.get("docked")) if x.get('docking_contract') == 'goal-reach-v12' else True  # v12: the success is the model's own belly hold (4000 review)
+        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and delivered and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
     CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
     return rows

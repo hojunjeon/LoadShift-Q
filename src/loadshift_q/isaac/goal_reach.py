@@ -63,11 +63,22 @@ def dock_timeout(env):
     return env.reach_arrived&(env.dock.phase<4)&((env.episode_length_buf*env.step_dt-env.reach_time)>=task.DOCK_TIME_S)
 
 
+def dock_phi(env):
+    """goal-reach-v12c docking potential in [0, 1]: (fold + height) / 2, see goal_reach.DOCK_FOLD_WIDTH."""
+    from loadshift_q.isaac.delivery import height_potential
+    data=env.scene['robot'].data
+    error=(data.joint_pos.torch[:,env.fold_ids]-3.6*data.default_joint_pos.torch[:,env.fold_ids]).square().mean(-1)
+    return .5*torch.exp(-task.DOCK_FOLD_WIDTH*error)+.5*height_potential(data.root_link_pos_w.torch[:,2],env.goal_ground)
+
+
 def docking_reward(env):
-    """goal-reach-v12: the legacy learned-docking shaping (isaac.delivery.docking_progress: fold-pose and belly-height potential, tilt, feet and
-    fast-drop deficits) from the supported stop on; weight task.DOCK_PROGRESS_WEIGHT."""
-    from loadshift_q.isaac.delivery import docking_progress
-    return docking_progress(env)
+    """goal-reach-v12c, from the supported stop on (weight task.DOCK_PROGRESS_WEIGHT): the change of dock_phi per second, the hold rate while
+    the hold runs and the tilt cost, the last two divided by the weight so they keep their own per-second scale."""
+    active=((env.dock.phase>=2)&~env.dock.failed).float()
+    change=(dock_phi(env)-env.previous_dock_phi)/env.step_dt
+    hold=task.DOCK_HOLD_RATE*(env.dock.phase==3).float()
+    tilt=task.DOCK_TILT_WEIGHT*(env.dock_sample['tilt']/12.5).square()
+    return (change+(hold-tilt)/task.DOCK_PROGRESS_WEIGHT)*active
 
 
 def docked_reward(env):
@@ -464,7 +475,7 @@ class GoalReachEnv(DeliveryEnv):
                 self.next_impulse[ids]=self.episode_length_buf[ids]*self.step_dt+torch.empty(len(ids),device=self.device).uniform_(3.,6.)
         if task.LEARNED_DOCKING:  # v12: as the legacy learned docking (DeliveryEnv.step): the potential before the step, folding at most 1.5 rad/s
             from loadshift_q.isaac.delivery import dock_potential,limit_lower_folding
-            self.previous_dock_potential=dock_potential(self)
+            self.previous_dock_potential=dock_potential(self);self.previous_dock_phi=dock_phi(self)
             action=limit_lower_folding(action,self.action_manager.action,self.dock.phase,self.lower_fold_direction,self.cfg.actions.joint_pos.scale,self.step_dt)
         result=ManagerBasedRLEnv.step(self,action)
         self._command();self.obs_buf=self.observation_manager.compute()
@@ -495,7 +506,7 @@ class GoalReachEnv(DeliveryEnv):
         offset=float(self.stop_stance_offset[index])
         row.update(stop_stance_offset_m=offset if math.isfinite(offset) else None)  # mean foot distance from the nominal stance at the stop (diagnostic)
         row.update(self._settle_snapshot(index))
-        row.update(task=task.TASK,schema=task.SCHEMA,observation_layout=task.LAYOUT,docking_contract=task.CONTRACT,arrived=bool(self.reach_arrived[index]),speed_verified=math.isfinite(t) and t<=limit,
+        row.update(task=task.TASK,schema=task.SCHEMA,observation_layout=task.LAYOUT,docking_contract=task.CONTRACT,arrived=bool(self.reach_arrived[index]),docked=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),speed_verified=math.isfinite(t) and t<=limit,
                    approach_time_s=t if math.isfinite(t) else None,approach_deadline_s=limit,time_limit_s=limit,arrival_time_s=t if math.isfinite(t) else None,
                    remaining_time_s=max(0.,limit-float(self.episode_length_buf[index])*self.step_dt),geodesic_distance_m=float(self.geo_distance[index]),
                    geodesic_start_m=float(self.geo_start[index]),geodesic_end_m=float(self.geo_distance[index]),alpha=task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level),
