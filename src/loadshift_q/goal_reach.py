@@ -110,6 +110,23 @@ DOCK_FOLD_WIDTH=.5
 # point, the stop qualifies at once and the episode is a docking exercise. Its rows are kind "zero", outside the full-mission statistics.
 # Formal missions stay full missions (evaluation).
 DOCK_PRACTICE=True
+# v12e (conductor, 4140): with the 0 m practice no world folded either (docked 0, docking shaping -0.12..-0.16, dwell 0.31). The fold pose
+# (HFE, KFE at 3.6 x default) is 2..4 action units from a stance and the action noise is about 0.36: exploration does not find it, and the
+# legacy learned docking needed thousands of updates. A reference motion guides it (motion imitation, DeepMimic style): from the joint angles
+# at the qualified stop, the HFE and KFE targets move to the fold pose and HAA to its default over DOCK_TEACH_S (smoothstep); the policy is paid
+# DOCK_IMITATION_RATE x exp(-mean squared joint error / DOCK_IMITATION_SIGMA) per second in the docking phase. Standing still loses the reward
+# as the reference moves on, so following it pays. The policy still drives every joint; the tilt cost and the hold bonus stay.
+DOCK_TEACH_S=3.
+DOCK_IMITATION_RATE=10.
+DOCK_IMITATION_SIGMA=.05
+FOLD_SCALE=3.6
+
+
+def dock_reference(start, default, fold_mask, elapsed):
+    """Reference joint angles (N, J) at `elapsed` seconds after the qualified stop: fold joints (fold_mask) from `start` to FOLD_SCALE x default,
+    the other joints to default, smoothstep over DOCK_TEACH_S."""
+    goal = torch.where(fold_mask, FOLD_SCALE*default, default)
+    return start+(goal-start)*smoothstep(elapsed/DOCK_TEACH_S)[:, None]
 DOCK_HOLD_RATE=10.
 DOCK_TILT_WEIGHT=5.
 APPROACH_CROUCH_WEIGHT=4.

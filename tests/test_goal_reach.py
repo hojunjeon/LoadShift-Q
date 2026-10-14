@@ -168,7 +168,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-5.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -1035,3 +1035,16 @@ def test_v12_training_success_needs_the_belly_hold(monkeypatch,tmp_path):
     base=dict(training_sample_kind="full-mission",arrived=True,speed_verified=True,terrain_contract="t",observation_layout="l",level=2,roll_deg=0.,pitch_deg=0.,docking_contract="goal-reach-v12")
     path=tmp_path/"w"/"training-windows"/"episodes-0-2.json";path.parent.mkdir(parents=True);path.write_text(json.dumps([base,{**base,"docked":True}]))
     assert [r[2] for r in rule._window_rows(path)]==[False,True]
+
+
+def test_v12e_dock_reference_moves_from_the_stop_to_the_fold_pose_and_pays_following_it():
+    from loadshift_q.isaac import goal_reach as env_task
+    default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4]);start=default+.05
+    r0=task.dock_reference(start,default,mask,torch.tensor([0.]));r3=task.dock_reference(start,default,mask,torch.tensor([3.]))
+    assert torch.allclose(r0,start) and torch.allclose(r3,torch.where(mask,3.6*default,default))
+    n=2;q=torch.stack([start[0],task.dock_reference(start,default,mask,torch.tensor([1.5]))[0]])
+    data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default.expand(n,-1)))
+    env=NS(scene={"robot":NS(data=data)},fold_ids=[1,2,4,5,7,8,10,11],episode_length_buf=torch.tensor([125,125]),step_dt=.02,reach_time=torch.tensor([1.,1.]),
+           dock_ref_start=start.expand(n,-1).clone(),dock=NS(phase=torch.tensor([2,2]),failed=torch.zeros(n,dtype=torch.bool)))
+    still,following=env_task.dock_imitation(env).tolist()
+    assert following==pytest.approx(1.) and still<following  # 1.5 s after the stop: standing still has fallen behind the reference

@@ -81,6 +81,17 @@ def docking_reward(env):
     return (change+(hold-tilt)/task.DOCK_PROGRESS_WEIGHT)*active
 
 
+def dock_imitation(env):
+    """goal-reach-v12e: per second in the docking phase, exp(-mean squared error of all joints to goal_reach.dock_reference / sigma); weight
+    task.DOCK_IMITATION_RATE."""
+    data=env.scene['robot'].data;default=data.default_joint_pos.torch
+    mask=torch.zeros_like(default,dtype=torch.bool);mask[:,env.fold_ids]=True
+    elapsed=(env.episode_length_buf*env.step_dt-env.reach_time).nan_to_num(0.).clamp_min(0.)
+    reference=task.dock_reference(env.dock_ref_start,default,mask,elapsed)
+    error=(data.joint_pos.torch-reference).square().mean(-1)
+    return torch.exp(-error/task.DOCK_IMITATION_SIGMA)*((env.dock.phase>=2)&~env.dock.failed).float()
+
+
 def docked_reward(env):
     """goal-reach-v12: one-off at the step the 1 s belly hold is verified; weight task.DOCK_BONUS."""
     return ((env.dock.phase==4)&(env._telemetry_previous_phase<4)&~env.dock.failed).float()/env.step_dt
@@ -236,7 +247,7 @@ class GoalReachCfg(DeliveryCfg):
         self.bridge_practice=False;self.scene.num_envs=8192
         self.full_missions_only=not task.DOCK_PRACTICE  # v12d: training also draws the 0 m docking practice (formal missions are full missions)
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
-        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('dock_imitation',dock_imitation,task.DOCK_IMITATION_RATE),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-5.),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
@@ -269,6 +280,7 @@ class GoalReachEnv(DeliveryEnv):
         # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
         self.dock_q=zeros(12);self.dock_offset=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
         self.stop_stance_offset=torch.full_like(self.distance,float('nan'))
+        self.dock_ref_start=torch.zeros_like(self.scene['robot'].data.joint_pos.torch)  # v12e: joint angles at the qualified stop (reference start)
         # Settle phase (goal-reach-v5): the policy keeps control after the supported stop. stance_now = mean foot offset from the nominal stance,
         # settle_stance_offset = that offset at the step the phase ended, scripted_step = the step just taken applied the scripted lowering.
         self.settle=task.SettleState(self.num_envs,self.device,self.step_dt);self.stance_now=zeros();self.scripted_step=zeros().bool()
@@ -333,7 +345,9 @@ class GoalReachEnv(DeliveryEnv):
         self.arrival_steps=torch.where(self.reach_arrived,torch.full_like(self.arrival_steps,50),torch.zeros_like(self.arrival_steps))
         self.approach.time_s=self.reach_time.clone()
         self.stance_now=self.stance_offset()
-        if bool(fresh.any()):self.stop_stance_offset[fresh]=self.stance_now[fresh]
+        if bool(fresh.any()):
+            self.stop_stance_offset[fresh]=self.stance_now[fresh]
+            self.dock_ref_start[fresh]=data.joint_pos.torch[fresh]
         over=self._settle_step(judged,active)
         # An evaluation lowers the belly (scripted) once the settle phase has ended, from the pose the policy settled into (v5; v4 started it at
         # the supported stop). The lowering starts from the targets the policy commanded, not the measured angles: their difference is the PD
