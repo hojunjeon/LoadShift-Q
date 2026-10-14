@@ -168,6 +168,10 @@ DOCK_SKILL_MIX=(.7,.2)
 DOCK_SKILL_LIFT=.02
 DOCK_SKILL_BANK='runs/delivery/goal-reach-20261011/dock-skill/stop-states.pt'
 DOCK_SKILL_APPROACH='runs/delivery/goal-reach-20261011/dock-skill/approach.pt'
+# Dock skill start offset (conductor, 5000 review): the training started every world on its goal centre, but formal stops qualify 0.10-0.25 m
+# off centre; at 5000 four of six missions drifted out of the 0.25 m circle while folding (final 0.28-0.42 m). The goal is now placed
+# uniformly 0..DOCK_SKILL_OFFSET_M from the start in a random direction.
+DOCK_SKILL_OFFSET_M=.22
 FOLD_SCALE=2.9
 # v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
 # the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so

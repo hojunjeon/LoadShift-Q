@@ -514,7 +514,10 @@ class GoalReachEnv(DeliveryEnv):
         dock_starts=None
         if not self.cfg.evaluation and task.DOCK_SKILL:
             skill=ids[self.episode_sample_kind[ids]==0]
-            if len(skill):dock_starts=(skill,*self._place_dock_starts(skill))
+            if len(skill):
+                dock_starts=(skill,*self._place_dock_starts(skill))
+                angle=torch.rand(len(skill),device=self.device)*2*math.pi;radius=torch.rand(len(skill),device=self.device)*task.DOCK_SKILL_OFFSET_M
+                self.goal[skill,0]+=radius*angle.cos();self.goal[skill,1]+=radius*angle.sin()  # real stops qualify off the goal centre
         if not self.cfg.evaluation:self._randomize_payload(ids)
         self._command();self.geo_start[ids]=self.geo_distance[ids];self.previous_geo[ids]=self.geo_distance[ids]
         if not self.cfg.evaluation and task.LEARNED_DOCKING and task.DOCK_PRACTICE_PHASE:
