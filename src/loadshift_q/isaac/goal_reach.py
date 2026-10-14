@@ -70,7 +70,11 @@ def dock_phi(env):
     error=(data.joint_pos.torch[:,env.fold_ids]-task.FOLD_SCALE*data.default_joint_pos.torch[:,env.fold_ids]).square().mean(-1)  # v12k: 3.6 -> FOLD_SCALE
     under=torch.exp(-(env.stance_now/task.DOCK_STANCE_WIDTH).square())  # v12j: lowering by spreading the legs earns no height
     if hasattr(env,'distance'):under=under*torch.exp(-((env.distance-task.DOCK_INSIDE_FREE_M).clamp_min(0.)/task.DOCK_INSIDE_WIDTH_M).square())  # dock skill: inside the circle
-    return .5*torch.exp(-task.DOCK_FOLD_WIDTH*error)+.5*height_potential(data.root_link_pos_w.torch[:,2],env.goal_ground)*under
+    from loadshift_q.isaac.delivery import PAD_BOTTOM
+    from loadshift_q.docking import BELLY_CLEARANCE_TARGET
+    clearance=data.root_link_pos_w.torch[:,2]-env.goal_ground-PAD_BOTTOM
+    sharp=torch.exp(-((clearance-BELLY_CLEARANCE_TARGET)/task.DOCK_SHARP_HEIGHT_M).square())  # 5200: the last 5 cm pays
+    return torch.exp(-task.DOCK_FOLD_WIDTH*error)/3+(height_potential(data.root_link_pos_w.torch[:,2],env.goal_ground)+sharp)*under/3
 
 
 def docking_reward(env):

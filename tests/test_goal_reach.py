@@ -1056,7 +1056,7 @@ def test_v12f_docking_phase_inputs_and_wider_imitation_kernel():
     """4200 review: the policy must see the qualified stop and the time since it; a still stance 1.5 s into the reference still has a gradient."""
     near=task.near_goal_inputs(torch.zeros(3,2),torch.tensor([.1,.1,.1]),torch.tensor([False,True,True]),torch.tensor([float("nan"),1.5,9.]))
     assert near[:,3:].flatten().tolist()==pytest.approx([0.,0.,10.,5.,10.,10.])  # v12h: x DOCK_INPUT_SCALE
-    assert task.DOCK_PRACTICE_PHASE and task.DOCK_IMITATION_SIGMA==.5
+    assert task.DOCK_PRACTICE_PHASE and task.DOCK_IMITATION_SIGMA==.15  # 5200: .5 -> .15
     default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4])
     error=(task.dock_reference(default,default,mask,torch.tensor([1.5]))-default).square().mean(-1)
     assert .3<float(torch.exp(-error/task.DOCK_IMITATION_SIGMA))<1.
@@ -1131,3 +1131,15 @@ def test_dock_skill_height_potential_needs_the_circle():
     env=NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),stance_now=torch.tensor([.03,.03]),distance=torch.tensor([.1,.35]))
     inside,outside=env_task.dock_phi(env).tolist()
     assert inside>outside
+
+
+def test_dock_skill_last_stretch_pays():
+    """5200 review: from 0.15 m to 0.10 m belly clearance the docking potential must rise clearly (the wide kernels paid 0.885 -> 0.99)."""
+    from loadshift_q.isaac import goal_reach as env_task
+    from loadshift_q.isaac.delivery import PAD_BOTTOM
+    n=2;default=torch.tensor([[.4,-.8]*4]*n);folded=default*2.9
+    z=torch.tensor([.15,.10])+PAD_BOTTOM
+    data=NS(joint_pos=NS(torch=folded),default_joint_pos=NS(torch=default),root_link_pos_w=NS(torch=torch.stack([torch.zeros(n),torch.zeros(n),z],-1)))
+    env=NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),stance_now=torch.tensor([.03,.03]),distance=torch.tensor([.1,.1]))
+    high,low=env_task.dock_phi(env).tolist()
+    assert (low-high)*task.DOCK_PROGRESS_WEIGHT>8.  # at least 8 reward units for the last 5 cm

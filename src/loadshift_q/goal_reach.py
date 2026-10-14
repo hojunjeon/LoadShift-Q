@@ -110,7 +110,7 @@ DOCK_PROGRESS_WEIGHT=50.  # v12c: 8 -> 50 on a pure potential (the total over a 
 # the change of a potential Phi = (fold + height)/2: fold = exp(-DOCK_FOLD_WIDTH x mean squared error to the fold pose, default x 3.6),
 # height = isaac.delivery.height_potential (peak at the 0.08 m belly clearance); plus DOCK_HOLD_RATE per second while the hold runs (phase 3)
 # and a tilt cost DOCK_TILT_WEIGHT x (tilt / 12.5 deg)^2 per second in the docking phase.
-DOCK_FOLD_WIDTH=.5
+DOCK_FOLD_WIDTH=4.  # 5200: 0.5 -> 4 (the fold potential paid 0.896 at 70 % of the fold)
 # v12d (conductor, 4085): v12c paid folding, but no world folded in 55 updates (docked 0, docking shaping -0.10..-0.20 = tilt cost only,
 # dwell 0.07 -> 0.23): a docking attempt only follows a 5..8 m rough mission and a qualified stop, so few worlds ever reach the phase to
 # explore folding. Training draws the legacy 0 m practice start again (learning_strategy.ZERO_FRACTION = 25 %): the goal is the spawn
@@ -125,7 +125,7 @@ DOCK_PRACTICE=True
 # as the reference moves on, so following it pays. The policy still drives every joint; the tilt cost and the hold bonus stay.
 DOCK_TEACH_S=3.
 DOCK_IMITATION_RATE=10.
-DOCK_IMITATION_SIGMA=.5  # v12f: .05 -> .5. At .05 a still stance earned 0.83 at +0.5 s, 0.09 at +1 s and ~0 from +1.5 s (mse 0.45): no gradient
+DOCK_IMITATION_SIGMA=.15  # 5200: .5 -> .15; v12f: .05 -> .5. At .05 a still stance earned 0.83 at +0.5 s, 0.09 at +1 s and ~0 from +1.5 s (mse 0.45): no gradient
 # toward the fold once the reference moved on; training dock_imitation stayed 0.03-0.05 per step (4170-4199).
 # v12f: the 0 m practice starts in the docking phase (DOCK_PRACTICE_PHASE): the world spawns standing at the goal with the stop already
 # qualified (reference start = the spawn joints). In 4180-4199 only 6.8 % of the 0 m starts qualified a stop within DWELL_S (2,548 episodes,
@@ -177,6 +177,11 @@ DOCK_SKILL_OFFSET_M=.22
 # x exp(-(max(0, distance - DOCK_INSIDE_FREE_M) / DOCK_INSIDE_WIDTH_M)^2), so leaving the circle while lowering loses the potential.
 DOCK_INSIDE_FREE_M=.15
 DOCK_INSIDE_WIDTH_M=.07
+# Dock skill, sharpen the last stretch (conductor, 5200 review): the docking policy folds to about 70 % of the target (HFE 0.65-0.84, KFE
+# 1.5-1.9 rad) and stops at 0.13-0.18 m belly clearance, where the wide kernels already pay 75-90 % of their maximum (height 0.885 at 0.15 m,
+# fold 0.896, imitation 0.75), while the hold bonus needs 0.10 m. The potential gets a sharp height term exp(-((clearance - 0.08) / 0.05)^2)
+# (0.15 m: 0.14, 0.10 m: 0.85), the fold kernel narrows (DOCK_FOLD_WIDTH 0.5 -> 4) and the imitation sigma 0.5 -> 0.15.
+DOCK_SHARP_HEIGHT_M=.05
 FOLD_SCALE=2.9
 # v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
 # the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so
