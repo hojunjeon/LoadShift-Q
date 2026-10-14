@@ -1,0 +1,43 @@
+{
+  "event_id": "s3-u5000-26c7d7ada5958e67",
+  "ready_sha256": "26c7d7ada5958e6741c24416704d74ae846906e673618a8db0fc6c9e3ab4859f",
+  "contract": "goal-reach-v12",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-15",
+  "reason": "도킹 기술 정책(4837~5000) 첫 정식 심사. 정지 6/6, 넘어짐·화물 이탈 0, 배 유지 0/6. 정지 뒤 다리 모으기 6/6(평균 발 거리 0.29~0.32 → 0.04~0.05 m), 접기 진행(KFE 1.59~1.79, 배 간격 최소 0.150~0.190 m, 기준 0.10). 5/6이 접는 동안 원 밖으로 밀림(0.281~0.381 m), 학습에서도 끝 39% 원 밖. 두 평가 모두 correct. 지휘자 프레임(6개 미션 정지·+1.5·+3·끝)에서 웅크린 수평 자세 확인. 결정: 학습 시작 위치 0~0.22 m 오프셋, 배 높이 퍼텐셜을 원 안으로 제한. 접기 보상은 유지(학습 끝 KFE 중앙 1.27 → 1.56 진행 중).",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "correct",
+      "summary": "정식 0/6, 배 간격 최소 0.150~0.190 m, 5/6 원 밖, 학습 배 유지 0/139,348, 안전 0.39%(마지막 0.04%), 유지 조건 중 배 간격 99.99% 미달"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "recommendation": "correct",
+      "summary": "대칭 접기 2/6(무릎이 몸을 받쳐 배 밑 틈), 4/6 발 옮김·원 가장자리 이동, 제동은 6/6 다리 벌림(접근 정책)"
+    },
+    "conductor_frames": [
+      "operator-review/conductor-frames/sheet-t0.png",
+      "sheet-t1.png",
+      "sheet-t2.png",
+      "sheet-t3.png",
+      "sheet-t4.png",
+      "sheet-t5.png"
+    ]
+  },
+  "open_items": [
+    "접근 정책(4836 고정)의 급제동·다리 벌림 정지(0.2 s 최대 감속 2.66~4.25 m/s^2): 도킹 정책이 다리를 모아 회복하지만 접근 정책 미세조정 필요(추후)."
+  ],
+  "correction": {
+    "commits": [
+      "4dd7792f",
+      "4a1b55a4"
+    ],
+    "trainlog": "091",
+    "resume_from": "interrupt_5006.pt",
+    "runtime": "42-continue-s3-u5006"
+  },
+  "promotion": false
+}
