@@ -1,0 +1,1595 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "053fea977c854d115e6cf8cb9cd520d40881c4387ca0160fab5e8f056494a70b",
+ "evidence": "runs/delivery/goal-reach-20261011/stage_3/model_4000/full-sweep",
+ "integrity": {
+  "ready_sha": "053fea977c854d115e6cf8cb9cd520d40881c4387ca0160fab5e8f056494a70b",
+  "freeze_ok": true,
+  "pt_ok": true,
+  "eval_ok": true,
+  "stages": [
+   1,
+   2,
+   3,
+   1,
+   2,
+   3
+  ],
+  "contract": "goal-reach-v12",
+  "terrain": "mixed-natural-obstacles-v5",
+  "layout": "goal-reach-704-v2",
+  "alpha": 0.0,
+  "ts_sha_ok": [
+   true,
+   true,
+   true,
+   true,
+   true,
+   true
+  ]
+ },
+ "contract": "goal-reach-v12",
+ "policy": "model_4000 = 3963에서 시작한 v12 36 업데이트(v12b 미포함).",
+ "success_rule": "goal_reach.numeric_success: v12는 지지 정지 + docking_success(docking_verified, 넘어짐·화물 손실 없음). 6개 미션 모두 계산값과 evaluation.json success가 같다(전부 거짓).",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 21.08,
+   "numeric_pass": false,
+   "failure": "정지 못 함: 원 밖 0.381 m에 정지, 22.1 s 재출발 0회, 시간 초과(27.3 s)",
+   "failure_kind": "arrival_failure_outside_circle",
+   "termination": [
+    "time_out"
+   ],
+   "supported_stop": false,
+   "stop_time_s": null,
+   "time_limit_s": 27.3,
+   "duration_s": 27.3,
+   "final_distance_m": 0.375,
+   "mission_distance_m": 6.324,
+   "geodesic_start_m": 6.673,
+   "path_ratio": 1.055,
+   "terrain": {
+    "max_tilt_deg": 14.35,
+    "max_tilt_at_s": 3.28,
+    "max_speed_mps": 2.833,
+    "tilt_gt_12p5_s": 0.26,
+    "tilt_gt_20_s": 0,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "no_progress_3s_intervals": [],
+    "terrain_section_end_s": 3.98,
+    "geodesic_start_end_m": [
+     6.672,
+     0.593
+    ],
+    "min_feet_contact": 0
+   },
+   "stop": {
+    "distance_m": 0.381,
+    "belly_distance_m": 0.37,
+    "entry_speed_mps": 0.921,
+    "speed_at_2m_mps": 2.342,
+    "speed_profile_mps": {
+     "1.0": 1.442,
+     "0.5": 0.921,
+     "0.3": null,
+     "0.25": null,
+     "0.2": null
+    },
+    "peak_decel_mps2": 4.426,
+    "cruise_p95_decel_mps2": 1.856,
+    "brake_curve_excess_max_mps": 0.657,
+    "brake_curve_excess_s": 0.92,
+    "cargo_slide_m": 0.325,
+    "cargo_lost": false,
+    "stance_offset_m": 0.29,
+    "tilt_at_stop_deg": 5.69,
+    "tilt_after_deg": 5.69,
+    "feet_at_stop": 4,
+    "foot_speeds_at_stop_mps": [
+     0.002,
+     0.004,
+     0.007,
+     0.001
+    ],
+    "feet_body_xy_at_stop_m_LF_LH_RF_RH": [
+     [
+      0.31,
+      0.576
+     ],
+     [
+      -0.734,
+      0.491
+     ],
+     [
+      0.738,
+      -0.281
+     ],
+     [
+      -0.403,
+      -0.516
+     ]
+    ],
+    "feet_lateral_vs_nominal_m": 0.165,
+    "feet_longitudinal_vs_nominal_m": 0.098,
+    "feet_abs_x_spread_m": 0.428,
+    "base_above_feet_m": 0.417,
+    "stop_start_s": 5.18,
+    "stop_episodes_within_1m": [
+     {
+      "t0": 5.18,
+      "t1": 27.299999237060547,
+      "dur": 22.14,
+      "d": 0.381,
+      "dmin": 0.375,
+      "feet_min": 4,
+      "tilt_max": 5.69
+     }
+    ],
+    "min_distance_m": 0.364,
+    "in_circle_s": 0,
+    "standing_outside": {
+     "last_dist": 0.375,
+     "last_belly_dist": 0.364,
+     "max_speed_after": 0.032,
+     "restarts_ge_0p1": 0,
+     "last_feet": 4,
+     "last_tilt": 5.48,
+     "dock_phase_last": "approach",
+     "clearance_m": 0.316,
+     "min_hfe_abs": 0.013,
+     "min_kfe_abs": 0.108
+    }
+   },
+   "docking": {
+    "applicable": false,
+    "reason": "지지 정지가 확인되지 않아 도킹 단계(2)에 들어가지 않았다(dock_phase 끝까지 approach). 정지 상태 값은 stop.standing_outside에 있다."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "reason": "v12에는 하드코딩 하강이 없다(criteria.json scripted_docking.status: removed in v12). 배 대기는 모델 자신이 한다: docking 항목 참조."
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 17.45,
+   "numeric_pass": false,
+   "failure": "정지 후 접지 않음: 지지 정지 확인(5.84 s, 0.177 m) 뒤 6 s 동안 배 간격 0.318→0.320 m, 몸 높이 변화 0.000 m, 접힘 0%, dock_timeout",
+   "failure_kind": "not_docked_no_fold",
+   "termination": [
+    "dock_timeout"
+   ],
+   "supported_stop": true,
+   "stop_time_s": 5.84,
+   "time_limit_s": 29.32,
+   "duration_s": 11.84,
+   "final_distance_m": 0.179,
+   "mission_distance_m": 5.751,
+   "geodesic_start_m": 5.95,
+   "path_ratio": 1.106,
+   "terrain": {
+    "max_tilt_deg": 31.68,
+    "max_tilt_at_s": 1.4,
+    "max_speed_mps": 2.444,
+    "tilt_gt_12p5_s": 2.5,
+    "tilt_gt_20_s": 0.28,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "no_progress_3s_intervals": [],
+    "terrain_section_end_s": 4.1,
+    "geodesic_start_end_m": [
+     5.949,
+     0.51
+    ],
+    "min_feet_contact": 0
+   },
+   "stop": {
+    "distance_m": 0.177,
+    "belly_distance_m": 0.172,
+    "entry_speed_mps": 1.155,
+    "speed_at_2m_mps": 2.09,
+    "speed_profile_mps": {
+     "1.0": 1.677,
+     "0.5": 1.155,
+     "0.3": 0.665,
+     "0.25": 0.314,
+     "0.2": 0.332
+    },
+    "peak_decel_mps2": 4.152,
+    "cruise_p95_decel_mps2": 2.464,
+    "brake_curve_excess_max_mps": 0.742,
+    "brake_curve_excess_s": 1.06,
+    "cargo_slide_m": 0.192,
+    "cargo_lost": false,
+    "stance_offset_m": 0.306,
+    "tilt_at_stop_deg": 2.48,
+    "tilt_after_deg": 2.56,
+    "feet_at_stop": 4,
+    "foot_speeds_at_stop_mps": [
+     0.004,
+     0.13,
+     0.007,
+     0.006
+    ],
+    "feet_body_xy_at_stop_m_LF_LH_RF_RH": [
+     [
+      0.213,
+      0.56
+     ],
+     [
+      -0.657,
+      0.464
+     ],
+     [
+      0.847,
+      -0.33
+     ],
+     [
+      -0.395,
+      -0.512
+     ]
+    ],
+    "feet_lateral_vs_nominal_m": 0.166,
+    "feet_longitudinal_vs_nominal_m": 0.08,
+    "feet_abs_x_spread_m": 0.634,
+    "base_above_feet_m": 0.396,
+    "stop_start_s": 5.36,
+    "stop_episodes_within_1m": [
+     {
+      "t0": 5.36,
+      "t1": 5.84,
+      "dur": 0.5,
+      "d": 0.177,
+      "dmin": 0.177,
+      "feet_min": 4,
+      "tilt_max": 2.56
+     }
+    ],
+    "min_distance_m": 0.169,
+    "in_circle_s": 1.28
+   },
+   "docking": {
+    "start_s": 5.86,
+    "duration_s": 6.0,
+    "phases": {
+     "lower": 300
+    },
+    "max_phase": "lower(2)",
+    "max_hold_s": 0,
+    "holding_rows": 0,
+    "verified": false,
+    "clause_share": {
+     "inside": 1.0,
+     "belly_inside": 1.0,
+     "hfe_folded": 0.0,
+     "kfe_folded": 0.0,
+     "clearance_band": 0.0,
+     "speed_lt_0p05": 1.0,
+     "lin_speed_lt_0p05": 1.0,
+     "ang_lt_0p2": 1.0,
+     "tilt_le_12p5": 1.0,
+     "feet_ge_3": 1.0
+    },
+    "clauses_missing_at_end": [
+     "hfe_folded",
+     "kfe_folded",
+     "clearance_band"
+    ],
+    "max_clauses_met": "7/10",
+    "best": {
+     "min_clearance_m": 0.318,
+     "max_min_hfe_abs": 0.053,
+     "max_min_kfe_abs": 0.187
+    },
+    "belly_clearance_start_end_m": [
+     0.318,
+     0.32
+    ],
+    "base_z_drop_m": 0.0,
+    "min_hfe_abs_end": 0.036,
+    "min_kfe_abs_end": 0.186,
+    "feet_supported_min": 4.0,
+    "max_tilt_deg": 1.82,
+    "max_speed_mps": 0.011,
+    "base_drift_m": 0.003,
+    "foot_world_disp_max_m": [
+     0.0,
+     0.004,
+     0.001,
+     0.001
+    ],
+    "foot_lift_events": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cargo_move_m": 0.0,
+    "fall": false,
+    "cargo_loss": false,
+    "body_contact_rows": 0,
+    "end_pose": {
+     "feet_body_xy_m_LF_LH_RF_RH": [
+      [
+       0.209,
+       0.565
+      ],
+      [
+       -0.639,
+       0.429
+      ],
+      [
+       0.852,
+       -0.306
+      ],
+      [
+       -0.378,
+       -0.522
+      ]
+     ],
+     "lateral_vs_nominal_m": 0.155,
+     "longitudinal_vs_nominal_m": 0.071,
+     "abs_x_spread_m": 0.643,
+     "abs_y_spread_m": 0.259,
+     "base_above_feet_m": 0.409,
+     "roll_deg": 1.63,
+     "pitch_deg": -1.1
+    },
+    "trajectory_after_stop": {
+     "0.5": {
+      "clr": 0.319,
+      "hfe": 0.041,
+      "kfe": 0.176,
+      "feet": 4.0,
+      "tilt": 1.64,
+      "spd": 0.001
+     },
+     "1": {
+      "clr": 0.319,
+      "hfe": 0.039,
+      "kfe": 0.186,
+      "feet": 4.0,
+      "tilt": 1.61,
+      "spd": 0.0
+     },
+     "2": {
+      "clr": 0.319,
+      "hfe": 0.038,
+      "kfe": 0.187,
+      "feet": 4.0,
+      "tilt": 1.61,
+      "spd": 0.0
+     },
+     "3": {
+      "clr": 0.32,
+      "hfe": 0.038,
+      "kfe": 0.187,
+      "feet": 4.0,
+      "tilt": 1.62,
+      "spd": 0.0
+     },
+     "4": {
+      "clr": 0.32,
+      "hfe": 0.037,
+      "kfe": 0.186,
+      "feet": 4.0,
+      "tilt": 1.62,
+      "spd": 0.0
+     },
+     "5": {
+      "clr": 0.32,
+      "hfe": 0.037,
+      "kfe": 0.186,
+      "feet": 4.0,
+      "tilt": 1.62,
+      "spd": 0.0
+     }
+    }
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "reason": "v12에는 하드코딩 하강이 없다(criteria.json scripted_docking.status: removed in v12). 배 대기는 모델 자신이 한다: docking 항목 참조."
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 8.51,
+   "numeric_pass": false,
+   "failure": "정지 후 접지 않음: 지지 정지 확인(6.18 s, 0.201 m) 뒤 6 s 동안 배 간격 0.315→0.317 m, 몸 높이 변화 0.000 m, 접힘 0%, dock_timeout",
+   "failure_kind": "not_docked_no_fold",
+   "termination": [
+    "dock_timeout"
+   ],
+   "supported_stop": true,
+   "stop_time_s": 6.18,
+   "time_limit_s": 43.03,
+   "duration_s": 12.2,
+   "final_distance_m": 0.183,
+   "mission_distance_m": 7.46,
+   "geodesic_start_m": 7.94,
+   "path_ratio": 1.132,
+   "terrain": {
+    "max_tilt_deg": 14.24,
+    "max_tilt_at_s": 4.42,
+    "max_speed_mps": 2.955,
+    "tilt_gt_12p5_s": 0.36,
+    "tilt_gt_20_s": 0,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "no_progress_3s_intervals": [],
+    "terrain_section_end_s": 4.6,
+    "geodesic_start_end_m": [
+     7.939,
+     0.584
+    ],
+    "min_feet_contact": 0
+   },
+   "stop": {
+    "distance_m": 0.201,
+    "belly_distance_m": 0.191,
+    "entry_speed_mps": 1.257,
+    "speed_at_2m_mps": 2.515,
+    "speed_profile_mps": {
+     "1.0": 1.818,
+     "0.5": 1.257,
+     "0.3": 0.906,
+     "0.25": 0.338,
+     "0.2": 0.044
+    },
+    "peak_decel_mps2": 4.181,
+    "cruise_p95_decel_mps2": 1.635,
+    "brake_curve_excess_max_mps": 0.909,
+    "brake_curve_excess_s": 1.08,
+    "cargo_slide_m": 0.341,
+    "cargo_lost": false,
+    "stance_offset_m": 0.291,
+    "tilt_at_stop_deg": 4.14,
+    "tilt_after_deg": 4.86,
+    "feet_at_stop": 4,
+    "foot_speeds_at_stop_mps": [
+     0.001,
+     0.002,
+     0.001,
+     0.003
+    ],
+    "feet_body_xy_at_stop_m_LF_LH_RF_RH": [
+     [
+      0.342,
+      0.56
+     ],
+     [
+      -0.735,
+      0.467
+     ],
+     [
+      0.782,
+      -0.29
+     ],
+     [
+      -0.428,
+      -0.521
+     ]
+    ],
+    "feet_lateral_vs_nominal_m": 0.159,
+    "feet_longitudinal_vs_nominal_m": 0.124,
+    "feet_abs_x_spread_m": 0.44,
+    "base_above_feet_m": 0.424,
+    "stop_start_s": 5.7,
+    "stop_episodes_within_1m": [
+     {
+      "t0": 5.7,
+      "t1": 6.18,
+      "dur": 0.5,
+      "d": 0.201,
+      "dmin": 0.19,
+      "feet_min": 4,
+      "tilt_max": 4.86
+     }
+    ],
+    "min_distance_m": 0.19,
+    "in_circle_s": 1.2
+   },
+   "docking": {
+    "start_s": 6.2,
+    "duration_s": 6.02,
+    "phases": {
+     "lower": 301
+    },
+    "max_phase": "lower(2)",
+    "max_hold_s": 0,
+    "holding_rows": 0,
+    "verified": false,
+    "clause_share": {
+     "inside": 1.0,
+     "belly_inside": 1.0,
+     "hfe_folded": 0.0,
+     "kfe_folded": 0.0,
+     "clearance_band": 0.0,
+     "speed_lt_0p05": 1.0,
+     "lin_speed_lt_0p05": 1.0,
+     "ang_lt_0p2": 1.0,
+     "tilt_le_12p5": 1.0,
+     "feet_ge_3": 1.0
+    },
+    "clauses_missing_at_end": [
+     "hfe_folded",
+     "kfe_folded",
+     "clearance_band"
+    ],
+    "max_clauses_met": "7/10",
+    "best": {
+     "min_clearance_m": 0.315,
+     "max_min_hfe_abs": 0.026,
+     "max_min_kfe_abs": 0.009
+    },
+    "belly_clearance_start_end_m": [
+     0.315,
+     0.317
+    ],
+    "base_z_drop_m": 0.0,
+    "min_hfe_abs_end": 0.026,
+    "min_kfe_abs_end": 0.006,
+    "feet_supported_min": 4.0,
+    "max_tilt_deg": 4.74,
+    "max_speed_mps": 0.019,
+    "base_drift_m": 0.007,
+    "foot_world_disp_max_m": [
+     0.001,
+     0.001,
+     0.001,
+     0.0
+    ],
+    "foot_lift_events": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cargo_move_m": 0.0,
+    "fall": false,
+    "cargo_loss": false,
+    "body_contact_rows": 0,
+    "end_pose": {
+     "feet_body_xy_m_LF_LH_RF_RH": [
+      [
+       0.323,
+       0.547
+      ],
+      [
+       -0.754,
+       0.459
+      ],
+      [
+       0.759,
+       -0.304
+      ],
+      [
+       -0.452,
+       -0.53
+      ]
+     ],
+     "lateral_vs_nominal_m": 0.159,
+     "longitudinal_vs_nominal_m": 0.124,
+     "abs_x_spread_m": 0.436,
+     "abs_y_spread_m": 0.243,
+     "base_above_feet_m": 0.428,
+     "roll_deg": 4.35,
+     "pitch_deg": -4.74
+    },
+    "trajectory_after_stop": {
+     "0.5": {
+      "clr": 0.316,
+      "hfe": 0.024,
+      "kfe": 0.005,
+      "feet": 4.0,
+      "tilt": 4.65,
+      "spd": 0.005
+     },
+     "1": {
+      "clr": 0.316,
+      "hfe": 0.024,
+      "kfe": 0.0,
+      "feet": 4.0,
+      "tilt": 4.71,
+      "spd": 0.002
+     },
+     "2": {
+      "clr": 0.317,
+      "hfe": 0.025,
+      "kfe": 0.004,
+      "feet": 4.0,
+      "tilt": 4.74,
+      "spd": 0.0
+     },
+     "3": {
+      "clr": 0.317,
+      "hfe": 0.026,
+      "kfe": 0.005,
+      "feet": 4.0,
+      "tilt": 4.74,
+      "spd": 0.0
+     },
+     "4": {
+      "clr": 0.317,
+      "hfe": 0.026,
+      "kfe": 0.005,
+      "feet": 4.0,
+      "tilt": 4.74,
+      "spd": 0.0
+     },
+     "5": {
+      "clr": 0.317,
+      "hfe": 0.026,
+      "kfe": 0.006,
+      "feet": 4.0,
+      "tilt": 4.74,
+      "spd": 0.0
+     },
+     "6": {
+      "clr": 0.317,
+      "hfe": 0.026,
+      "kfe": 0.006,
+      "feet": 4.0,
+      "tilt": 4.74,
+      "spd": 0.0
+     }
+    }
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "reason": "v12에는 하드코딩 하강이 없다(criteria.json scripted_docking.status: removed in v12). 배 대기는 모델 자신이 한다: docking 항목 참조."
+   }
+  },
+  {
+   "trial": 3,
+   "stage": 1,
+   "cargo_kg": 20.72,
+   "numeric_pass": false,
+   "failure": "정지 후 접지 않음: 원 경계 0.253 m 정지 뒤 0.247 m로 들어가 지지 정지 확인(6.40 s), 6 s 동안 배 간격 0.287 m 유지, 접힘 0%, dock_timeout",
+   "failure_kind": "not_docked_no_fold",
+   "termination": [
+    "dock_timeout"
+   ],
+   "supported_stop": true,
+   "stop_time_s": 6.4,
+   "time_limit_s": 29.67,
+   "duration_s": 12.4,
+   "final_distance_m": 0.24,
+   "mission_distance_m": 6.918,
+   "geodesic_start_m": 7.467,
+   "path_ratio": 1.08,
+   "terrain": {
+    "max_tilt_deg": 15.7,
+    "max_tilt_at_s": 2.4,
+    "max_speed_mps": 3.006,
+    "tilt_gt_12p5_s": 0.9,
+    "tilt_gt_20_s": 0,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "no_progress_3s_intervals": [],
+    "terrain_section_end_s": 4.02,
+    "geodesic_start_end_m": [
+     7.466,
+     0.547
+    ],
+    "min_feet_contact": 0
+   },
+   "stop": {
+    "distance_m": 0.253,
+    "belly_distance_m": 0.241,
+    "entry_speed_mps": 0.926,
+    "speed_at_2m_mps": 2.0,
+    "speed_profile_mps": {
+     "1.0": 1.524,
+     "0.5": 0.926,
+     "0.3": 0.511,
+     "0.25": 0.009,
+     "0.2": null
+    },
+    "peak_decel_mps2": 3.452,
+    "cruise_p95_decel_mps2": 2.039,
+    "brake_curve_excess_max_mps": 0.463,
+    "brake_curve_excess_s": 0.94,
+    "cargo_slide_m": 0.281,
+    "cargo_lost": false,
+    "stance_offset_m": 0.298,
+    "tilt_at_stop_deg": 5.11,
+    "tilt_after_deg": 5.12,
+    "feet_at_stop": 4,
+    "foot_speeds_at_stop_mps": [
+     0.009,
+     0.084,
+     0.003,
+     0.003
+    ],
+    "feet_body_xy_at_stop_m_LF_LH_RF_RH": [
+     [
+      0.338,
+      0.575
+     ],
+     [
+      -0.766,
+      0.422
+     ],
+     [
+      0.803,
+      -0.265
+     ],
+     [
+      -0.462,
+      -0.505
+     ]
+    ],
+    "feet_lateral_vs_nominal_m": 0.141,
+    "feet_longitudinal_vs_nominal_m": 0.144,
+    "feet_abs_x_spread_m": 0.465,
+    "base_above_feet_m": 0.403,
+    "stop_start_s": 5.22,
+    "stop_episodes_within_1m": [
+     {
+      "t0": 5.22,
+      "t1": 6.4,
+      "dur": 1.2,
+      "d": 0.253,
+      "dmin": 0.247,
+      "feet_min": 4,
+      "tilt_max": 5.12
+     }
+    ],
+    "min_distance_m": 0.247,
+    "in_circle_s": 0.5
+   },
+   "docking": {
+    "start_s": 6.42,
+    "duration_s": 6.0,
+    "phases": {
+     "lower": 300
+    },
+    "max_phase": "lower(2)",
+    "max_hold_s": 0,
+    "holding_rows": 0,
+    "verified": false,
+    "clause_share": {
+     "inside": 1.0,
+     "belly_inside": 1.0,
+     "hfe_folded": 0.0,
+     "kfe_folded": 0.0,
+     "clearance_band": 0.0,
+     "speed_lt_0p05": 1.0,
+     "lin_speed_lt_0p05": 1.0,
+     "ang_lt_0p2": 1.0,
+     "tilt_le_12p5": 1.0,
+     "feet_ge_3": 1.0
+    },
+    "clauses_missing_at_end": [
+     "hfe_folded",
+     "kfe_folded",
+     "clearance_band"
+    ],
+    "max_clauses_met": "7/10",
+    "best": {
+     "min_clearance_m": 0.286,
+     "max_min_hfe_abs": 0.008,
+     "max_min_kfe_abs": 0.038
+    },
+    "belly_clearance_start_end_m": [
+     0.287,
+     0.287
+    ],
+    "base_z_drop_m": 0.001,
+    "min_hfe_abs_end": 0.005,
+    "min_kfe_abs_end": 0.014,
+    "feet_supported_min": 4.0,
+    "max_tilt_deg": 5.37,
+    "max_speed_mps": 0.016,
+    "base_drift_m": 0.008,
+    "foot_world_disp_max_m": [
+     0.0,
+     0.001,
+     0.001,
+     0.0
+    ],
+    "foot_lift_events": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cargo_move_m": 0.053,
+    "fall": false,
+    "cargo_loss": false,
+    "body_contact_rows": 0,
+    "end_pose": {
+     "feet_body_xy_m_LF_LH_RF_RH": [
+      [
+       0.317,
+       0.575
+      ],
+      [
+       -0.78,
+       0.423
+      ],
+      [
+       0.776,
+       -0.267
+      ],
+      [
+       -0.487,
+       -0.501
+      ]
+     ],
+     "lateral_vs_nominal_m": 0.141,
+     "longitudinal_vs_nominal_m": 0.142,
+     "abs_x_spread_m": 0.463,
+     "abs_y_spread_m": 0.308,
+     "base_above_feet_m": 0.4,
+     "roll_deg": 4.16,
+     "pitch_deg": -5.36
+    },
+    "trajectory_after_stop": {
+     "0.5": {
+      "clr": 0.286,
+      "hfe": 0.001,
+      "kfe": 0.029,
+      "feet": 4.0,
+      "tilt": 5.07,
+      "spd": 0.007
+     },
+     "1": {
+      "clr": 0.286,
+      "hfe": 0.003,
+      "kfe": 0.02,
+      "feet": 4.0,
+      "tilt": 5.29,
+      "spd": 0.004
+     },
+     "2": {
+      "clr": 0.287,
+      "hfe": 0.004,
+      "kfe": 0.016,
+      "feet": 4.0,
+      "tilt": 5.37,
+      "spd": 0.0
+     },
+     "3": {
+      "clr": 0.287,
+      "hfe": 0.005,
+      "kfe": 0.015,
+      "feet": 4.0,
+      "tilt": 5.37,
+      "spd": 0.0
+     },
+     "4": {
+      "clr": 0.287,
+      "hfe": 0.005,
+      "kfe": 0.015,
+      "feet": 4.0,
+      "tilt": 5.37,
+      "spd": 0.0
+     },
+     "5": {
+      "clr": 0.287,
+      "hfe": 0.005,
+      "kfe": 0.014,
+      "feet": 4.0,
+      "tilt": 5.36,
+      "spd": 0.0
+     }
+    }
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "reason": "v12에는 하드코딩 하강이 없다(criteria.json scripted_docking.status: removed in v12). 배 대기는 모델 자신이 한다: docking 항목 참조."
+   }
+  },
+  {
+   "trial": 4,
+   "stage": 2,
+   "cargo_kg": 17.09,
+   "numeric_pass": false,
+   "failure": "정지 못 함: 원 밖 0.279 m에 정지, 17.9 s 재출발 0회, 시간 초과(26.78 s)",
+   "failure_kind": "arrival_failure_outside_circle",
+   "termination": [
+    "time_out"
+   ],
+   "supported_stop": false,
+   "stop_time_s": null,
+   "time_limit_s": 26.76,
+   "duration_s": 26.78,
+   "final_distance_m": 0.28,
+   "mission_distance_m": 5.213,
+   "geodesic_start_m": 5.646,
+   "path_ratio": 1.187,
+   "terrain": {
+    "max_tilt_deg": 24.15,
+    "max_tilt_at_s": 5.36,
+    "max_speed_mps": 2.33,
+    "tilt_gt_12p5_s": 1.58,
+    "tilt_gt_20_s": 0.26,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "no_progress_3s_intervals": [],
+    "terrain_section_end_s": 7.48,
+    "geodesic_start_end_m": [
+     5.645,
+     0.565
+    ],
+    "min_feet_contact": 0
+   },
+   "stop": {
+    "distance_m": 0.279,
+    "belly_distance_m": 0.27,
+    "entry_speed_mps": 1.258,
+    "speed_at_2m_mps": 2.324,
+    "speed_profile_mps": {
+     "1.0": 2.009,
+     "0.5": 1.258,
+     "0.3": 0.448,
+     "0.25": null,
+     "0.2": null
+    },
+    "peak_decel_mps2": 5.505,
+    "cruise_p95_decel_mps2": 2.147,
+    "brake_curve_excess_max_mps": 0.903,
+    "brake_curve_excess_s": 0.96,
+    "cargo_slide_m": 0.346,
+    "cargo_lost": false,
+    "stance_offset_m": 0.286,
+    "tilt_at_stop_deg": 4.8,
+    "tilt_after_deg": 5.95,
+    "feet_at_stop": 4,
+    "foot_speeds_at_stop_mps": [
+     0.014,
+     0.003,
+     0.007,
+     0.003
+    ],
+    "feet_body_xy_at_stop_m_LF_LH_RF_RH": [
+     [
+      0.33,
+      0.559
+     ],
+     [
+      -0.711,
+      0.441
+     ],
+     [
+      0.793,
+      -0.301
+     ],
+     [
+      -0.405,
+      -0.516
+     ]
+    ],
+    "feet_lateral_vs_nominal_m": 0.153,
+    "feet_longitudinal_vs_nominal_m": 0.112,
+    "feet_abs_x_spread_m": 0.463,
+    "base_above_feet_m": 0.422,
+    "stop_start_s": 8.24,
+    "stop_episodes_within_1m": [
+     {
+      "t0": 8.24,
+      "t1": 8.82,
+      "dur": 0.6,
+      "d": 0.279,
+      "dmin": 0.278,
+      "feet_min": 4,
+      "tilt_max": 5.49
+     },
+     {
+      "t0": 8.88,
+      "t1": 26.779998779296875,
+      "dur": 17.92,
+      "d": 0.281,
+      "dmin": 0.28,
+      "feet_min": 4,
+      "tilt_max": 5.95
+     }
+    ],
+    "min_distance_m": 0.278,
+    "in_circle_s": 0,
+    "standing_outside": {
+     "last_dist": 0.28,
+     "last_belly_dist": 0.269,
+     "max_speed_after": 0.092,
+     "restarts_ge_0p1": 0,
+     "last_feet": 4,
+     "last_tilt": 5.73,
+     "dock_phase_last": "approach",
+     "clearance_m": 0.318,
+     "min_hfe_abs": 0.084,
+     "min_kfe_abs": 0.113
+    }
+   },
+   "docking": {
+    "applicable": false,
+    "reason": "지지 정지가 확인되지 않아 도킹 단계(2)에 들어가지 않았다(dock_phase 끝까지 approach). 정지 상태 값은 stop.standing_outside에 있다."
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "reason": "v12에는 하드코딩 하강이 없다(criteria.json scripted_docking.status: removed in v12). 배 대기는 모델 자신이 한다: docking 항목 참조."
+   }
+  },
+  {
+   "trial": 5,
+   "stage": 3,
+   "cargo_kg": 24.02,
+   "numeric_pass": false,
+   "failure": "정지 후 접지 않음: 지지 정지 확인(7.88 s, 0.164 m) 뒤 6 s 동안 배 간격 0.273→0.274 m, 몸 높이 변화 0.000 m, 접힘 0%, dock_timeout",
+   "failure_kind": "not_docked_no_fold",
+   "termination": [
+    "dock_timeout"
+   ],
+   "supported_stop": true,
+   "stop_time_s": 7.88,
+   "time_limit_s": 44.1,
+   "duration_s": 13.88,
+   "final_distance_m": 0.152,
+   "mission_distance_m": 7.655,
+   "geodesic_start_m": 8.081,
+   "path_ratio": 1.119,
+   "terrain": {
+    "max_tilt_deg": 24.58,
+    "max_tilt_at_s": 2.22,
+    "max_speed_mps": 2.567,
+    "tilt_gt_12p5_s": 1.48,
+    "tilt_gt_20_s": 0.18,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "no_progress_3s_intervals": [],
+    "terrain_section_end_s": 5.86,
+    "geodesic_start_end_m": [
+     8.08,
+     0.505
+    ],
+    "min_feet_contact": 0
+   },
+   "stop": {
+    "distance_m": 0.164,
+    "belly_distance_m": 0.146,
+    "entry_speed_mps": 1.193,
+    "speed_at_2m_mps": 2.226,
+    "speed_profile_mps": {
+     "1.0": 1.852,
+     "0.5": 1.193,
+     "0.3": 0.73,
+     "0.25": 0.37,
+     "0.2": 0.191
+    },
+    "peak_decel_mps2": 3.402,
+    "cruise_p95_decel_mps2": 2.864,
+    "brake_curve_excess_max_mps": 0.623,
+    "brake_curve_excess_s": 1.12,
+    "cargo_slide_m": 0.341,
+    "cargo_lost": false,
+    "stance_offset_m": 0.297,
+    "tilt_at_stop_deg": 7.22,
+    "tilt_after_deg": 7.29,
+    "feet_at_stop": 4,
+    "foot_speeds_at_stop_mps": [
+     0.001,
+     0.004,
+     0.006,
+     0.0
+    ],
+    "feet_body_xy_at_stop_m_LF_LH_RF_RH": [
+     [
+      0.275,
+      0.564
+     ],
+     [
+      -0.709,
+      0.497
+     ],
+     [
+      0.784,
+      -0.271
+     ],
+     [
+      -0.488,
+      -0.489
+     ]
+    ],
+    "feet_lateral_vs_nominal_m": 0.154,
+    "feet_longitudinal_vs_nominal_m": 0.116,
+    "feet_abs_x_spread_m": 0.509,
+    "base_above_feet_m": 0.4,
+    "stop_start_s": 7.4,
+    "stop_episodes_within_1m": [
+     {
+      "t0": 7.4,
+      "t1": 7.88,
+      "dur": 0.5,
+      "d": 0.164,
+      "dmin": 0.155,
+      "feet_min": 4,
+      "tilt_max": 7.23
+     }
+    ],
+    "min_distance_m": 0.155,
+    "in_circle_s": 1.74
+   },
+   "docking": {
+    "start_s": 7.9,
+    "duration_s": 6.0,
+    "phases": {
+     "lower": 300
+    },
+    "max_phase": "lower(2)",
+    "max_hold_s": 0,
+    "holding_rows": 0,
+    "verified": false,
+    "clause_share": {
+     "inside": 1.0,
+     "belly_inside": 1.0,
+     "hfe_folded": 0.0,
+     "kfe_folded": 0.0,
+     "clearance_band": 0.0,
+     "speed_lt_0p05": 1.0,
+     "lin_speed_lt_0p05": 1.0,
+     "ang_lt_0p2": 1.0,
+     "tilt_le_12p5": 1.0,
+     "feet_ge_3": 1.0
+    },
+    "clauses_missing_at_end": [
+     "hfe_folded",
+     "kfe_folded",
+     "clearance_band"
+    ],
+    "max_clauses_met": "7/10",
+    "best": {
+     "min_clearance_m": 0.273,
+     "max_min_hfe_abs": 0.018,
+     "max_min_kfe_abs": 0.205
+    },
+    "belly_clearance_start_end_m": [
+     0.273,
+     0.274
+    ],
+    "base_z_drop_m": 0.0,
+    "min_hfe_abs_end": 0.016,
+    "min_kfe_abs_end": 0.205,
+    "feet_supported_min": 4.0,
+    "max_tilt_deg": 7.34,
+    "max_speed_mps": 0.007,
+    "base_drift_m": 0.003,
+    "foot_world_disp_max_m": [
+     0.001,
+     0.001,
+     0.001,
+     0.001
+    ],
+    "foot_lift_events": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "cargo_move_m": 0.0,
+    "fall": false,
+    "cargo_loss": false,
+    "body_contact_rows": 0,
+    "end_pose": {
+     "feet_body_xy_m_LF_LH_RF_RH": [
+      [
+       0.263,
+       0.566
+      ],
+      [
+       -0.722,
+       0.495
+      ],
+      [
+       0.774,
+       -0.267
+      ],
+      [
+       -0.499,
+       -0.491
+      ]
+     ],
+     "lateral_vs_nominal_m": 0.154,
+     "longitudinal_vs_nominal_m": 0.116,
+     "abs_x_spread_m": 0.511,
+     "abs_y_spread_m": 0.299,
+     "base_above_feet_m": 0.398,
+     "roll_deg": 4.59,
+     "pitch_deg": -7.34
+    },
+    "trajectory_after_stop": {
+     "0.5": {
+      "clr": 0.274,
+      "hfe": 0.017,
+      "kfe": 0.2,
+      "feet": 4.0,
+      "tilt": 7.29,
+      "spd": 0.002
+     },
+     "1": {
+      "clr": 0.274,
+      "hfe": 0.017,
+      "kfe": 0.202,
+      "feet": 4.0,
+      "tilt": 7.32,
+      "spd": 0.001
+     },
+     "2": {
+      "clr": 0.274,
+      "hfe": 0.017,
+      "kfe": 0.204,
+      "feet": 4.0,
+      "tilt": 7.34,
+      "spd": 0.0
+     },
+     "3": {
+      "clr": 0.274,
+      "hfe": 0.016,
+      "kfe": 0.204,
+      "feet": 4.0,
+      "tilt": 7.34,
+      "spd": 0.0
+     },
+     "4": {
+      "clr": 0.274,
+      "hfe": 0.016,
+      "kfe": 0.204,
+      "feet": 4.0,
+      "tilt": 7.34,
+      "spd": 0.0
+     },
+     "5": {
+      "clr": 0.274,
+      "hfe": 0.016,
+      "kfe": 0.205,
+      "feet": 4.0,
+      "tilt": 7.34,
+      "spd": 0.0
+     }
+    }
+   },
+   "scripted_docking": {
+    "applicable": false,
+    "fall": null,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "reason": "v12에는 하드코딩 하강이 없다(criteria.json scripted_docking.status: removed in v12). 배 대기는 모델 자신이 한다: docking 항목 참조."
+   }
+  }
+ ],
+ "brief_items": {
+  "item1_main_goal": "6/6 실패. 정지 못 함 2(미션 0, 4: 원 밖 0.381 m, 0.279 m 정지 후 18~22 s 재출발 없음). 정지 후 접지 않음 4(미션 1, 2, 3, 5): 도킹 단계 lower(2)에서 6 s 동안 hold 단계 0행. 4건 모두 미달 조항은 HFE 접힘(최대 0.008~0.053 rad, 조건 0.85), KFE 접힘(최대 0.009~0.205 rad, 조건 1.7), 배 간격(0.273~0.318 m, 조건 0.10 m 이하)이다. 원 안, 배 원 안, 속도, 각속도, 기울기, 발 3개 조항은 6 s 내내 충족했다. 접다가 넘어짐 0.",
+  "item2_pose": "수치상 접기 동작이 없다: 6 s 동안 몸 높이 변화 0.000~0.001 m, 발 세계 이동 0.008 m 이하, 발 들기 0회. 정지 자세는 걸음 도중 자세다: 앞발 x 좌 0.21~0.34 m, 우 0.74~0.85 m(앞뒤 엇갈림 0.43~0.64 m), 발 좌우 폭이 표준보다 0.14~0.17 m 넓다. 몸 기울기 1.6~7.3도(수평에 가깝다). 몸 중심이 발보다 0.40~0.43 m 높다. 다리가 몸 밑으로 접히지 않고 펴진 채 넓게 서 있다(min KFE 0.006~0.205 rad: 무릎 하나 이상이 거의 펴짐). 발 순서는 y·x 부호로 확인한 LF, LH, RF, RH다.",
+  "item3_stop_cargo": "0.5 m 진입 속도 0.92~1.26 m/s, 정지 직전 0.2 s 최대 감속 3.4~5.5 m/s^2(운송 구간 95% 값 1.6~2.9 m/s^2의 약 2배), 제동 곡선 초과 0.46~0.91 m/s를 0.9~1.1 s. 급제동이다. 화물 받침 위 이동 0.19~0.35 m, 화물 손실 0/6. 화물은 받침 안에 남았다(cargo_lost 거짓).",
+  "item4_terrain_safety": "넘어짐 0, 몸 접촉 0, 고착 0 s, 3 s 무진행 구간 0. 최대 기울기 14.2~31.7도(미션 1 31.7도, 12.5도 초과 2.5 s), 최대 속도 2.3~3.0 m/s, 경로/직선 1.05~1.19(우회 있음). 학습 안전 실패는 0.03 초과다(item5).",
+  "item5_training": "3964~3999: docked 0, dock_timeout 0.7428(7,506건), dwell 원 안 0.0931 + 원 경계 0.0907, 안전 0.0733(기울기 0.0413, 몸 접촉 0.0299, 화물 0.0022), 정지 뒤 넘어짐 0.0107. stdout 4000: dock_timeout 0.682, dwell 0.141, base_contact 0.049, cargo_lost 0.001. 도킹 형상 보상 3999 -1.796, 4000 -1.791, 3982~3999 평균 -1.469. docked 보상 0."
+ },
+ "training": {
+  "window": "runtime/28-continue-s3-u3963/training-windows/episodes-3963-4000.json (정책 3964~3999, 36 업데이트, 3단계 지도 eee27487 하나, 1·2단계 0건). promotion_rule.training_rates(freeze.run, 4000, 3, {goal-reach-v12}, {mixed-natural-obstacles-v5}, {goal-reach-704-v2}). 250 창의 나머지 v8 계약 83,761건은 제외됐다.",
+  "official_training_rates": {
+   "episodes": 10105,
+   "success": 7506,
+   "safety": 741,
+   "success_rate": 0.7428005937654626,
+   "safety_rate": 0.07333003463631865
+  },
+  "success": 0.0,
+  "success_note": "v12 성공(배 유지 확인, docking_verified)은 10,105건 중 0건이다. promotion_rule.training_rates의 success 0.7428은 지지 정지(arrived)만 센 값이다(issues 1).",
+  "stop_success_rate": 0.7428,
+  "safety": 0.0733,
+  "episodes": 10105,
+  "outcomes": {
+   "dwell_in_circle": [
+    941,
+    0.0931
+   ],
+   "other": [
+    917,
+    0.0907
+   ],
+   "safety:body_contact": [
+    302,
+    0.0299
+   ],
+   "safety:cargo_loss": [
+    22,
+    0.0022
+   ],
+   "safety:tilt45": [
+    417,
+    0.0413
+   ],
+   "stop_then_dock_timeout": [
+    7506,
+    0.7428
+   ]
+  },
+  "outcomes_note": "dwell_in_circle = 원 안 3 s 무정지 종료. other 917건 = 원 밖(거리 중앙값 0.287 m, 5~95% 0.253~0.662 m)에서 단계 approach로 끝난 종료(추정: 원 경계를 드나든 dwell).",
+  "safety_by_kind": {
+   "tilt45": {
+    "count": 417,
+    "rate": 0.0413
+   },
+   "body_contact": {
+    "count": 302,
+    "rate": 0.0299
+   },
+   "cargo_loss": {
+    "count": 22,
+    "rate": 0.0022
+   }
+  },
+  "safety_by_kind_note": "상호 배타 분류(화물 손실, 기울기 45도 초과, 몸 접촉 순).",
+  "safety_by_phase": {
+   "all": {
+    "before_stop": 0.0626,
+    "after_stop": 0.0107
+   },
+   "second_half_3982_3999": {
+    "before_stop": 0.0472,
+    "after_stop": 0.0074
+   },
+   "last10_3990_3999": {
+    "before_stop": 0.0349,
+    "after_stop": 0.0078
+   },
+   "note": "after_stop = 지지 정지 뒤 모델 도킹 구간의 넘어짐(108건: 기울기 80, 몸 접촉 27, 화물 1). 그 상태의 중앙값: 배 간격 0.215 m, min HFE 0.277 rad, min KFE 0.223 rad, 화물 18.5 kg, 정지 뒤 4.0 s."
+  },
+  "safety_by_mass": {
+   "5-11": {
+    "all": {
+     "n": 3262,
+     "stop": 0.7811,
+     "docked": 0.0,
+     "safety": 0.0365,
+     "tilt45": 59,
+     "body_contact": 46,
+     "cargo_loss": 14
+    },
+    "second_half": {
+     "n": 1833,
+     "stop": 0.8167,
+     "docked": 0.0,
+     "safety": 0.0289,
+     "tilt45": 30,
+     "body_contact": 21,
+     "cargo_loss": 2
+    },
+    "last10": {
+     "n": 981,
+     "stop": 0.7696,
+     "docked": 0.0,
+     "safety": 0.0183,
+     "tilt45": 10,
+     "body_contact": 7,
+     "cargo_loss": 1
+    }
+   },
+   "11-18": {
+    "all": {
+     "n": 3561,
+     "stop": 0.7855,
+     "docked": 0.0,
+     "safety": 0.057,
+     "tilt45": 123,
+     "body_contact": 75,
+     "cargo_loss": 5
+    },
+    "second_half": {
+     "n": 2098,
+     "stop": 0.8213,
+     "docked": 0.0,
+     "safety": 0.041,
+     "tilt45": 58,
+     "body_contact": 26,
+     "cargo_loss": 2
+    },
+    "last10": {
+     "n": 1100,
+     "stop": 0.7745,
+     "docked": 0.0,
+     "safety": 0.0291,
+     "tilt45": 26,
+     "body_contact": 6,
+     "cargo_loss": 0
+    }
+   },
+   "18-25": {
+    "all": {
+     "n": 3282,
+     "stop": 0.6913,
+     "docked": 0.0,
+     "safety": 0.1277,
+     "tilt45": 235,
+     "body_contact": 181,
+     "cargo_loss": 3
+    },
+    "second_half": {
+     "n": 1996,
+     "stop": 0.7425,
+     "docked": 0.0,
+     "safety": 0.0927,
+     "tilt45": 104,
+     "body_contact": 80,
+     "cargo_loss": 1
+    },
+    "last10": {
+     "n": 1011,
+     "stop": 0.6825,
+     "docked": 0.0,
+     "safety": 0.0811,
+     "tilt45": 47,
+     "body_contact": 35,
+     "cargo_loss": 0
+    }
+   }
+  },
+  "halves": {
+   "first_3964_3981": {
+    "n": 4178,
+    "stop": 0.6817,
+    "safety": 0.0998
+   },
+   "second_3982_3999": {
+    "n": 5927,
+    "stop": 0.7859,
+    "safety": 0.0547
+   },
+   "last10_3990_3999": {
+    "n": 3092,
+    "stop": 0.7351,
+    "safety": 0.0427
+   },
+   "note": "재시작 직후(3964~3978)에는 짧은 실패 에피소드가 먼저 끝나 안전 실패가 부풀려진다. stdout 종료 비율도 0에서 시작해 누적된다. 비교는 3982 이후 값을 쓴다."
+  },
+  "docking_end_state_of_dock_timeouts": {
+   "n": 7506,
+   "clause_share": {
+    "inside": 0.8954,
+    "belly_inside": 0.8982,
+    "hfe_folded": 0.0,
+    "kfe_folded": 0.0,
+    "clearance_band": 0.0001,
+    "speed_lt_0p05": 0.2162,
+    "lin_speed_lt_0p05": 0.1176,
+    "ang_lt_0p2": 0.1681,
+    "tilt_le_12p5": 0.9161,
+    "feet_ge_3": 0.9574
+   },
+   "clearance_q05_50_95": [
+    0.264,
+    0.352,
+    0.428
+   ],
+   "hfe_q05_50_95": [
+    0.011,
+    0.128,
+    0.372
+   ],
+   "kfe_q05_50_95": [
+    0.02,
+    0.223,
+    0.576
+   ],
+   "tilt_q50_95": [
+    6.705,
+    13.661
+   ],
+   "folded_both": 0.0,
+   "clearance_and_folded": 0.0,
+   "all_clauses": 0.0,
+   "max_hold_s": 0,
+   "hold_gt0": 0.0,
+   "phase": {
+    "lower": 7506
+   }
+  },
+  "docking_end_state_note": "dock_timeout 7,506건의 마지막 행: HFE·KFE 접힘 조항 충족 0%, 배 간격 띠 0.01%, 전 조항 0%, hold_s>0 0%. 배 간격 중앙값 0.352 m(조건 0.10 m 이하). 속도 조항 21.6%는 확률적 행동 잡음 때문이다(정식 결정적 정책은 0.02 m/s 이하).",
+  "stdout": {
+   "source": "logs/learning/goal-reach-20261011/launches/20261014-074019-continue-v12-dock/stdout.log",
+   "it3999": {
+    "mission_success": 0.8508,
+    "dock_timeout": 0.6796,
+    "dwell": 0.1393,
+    "base_contact": 0.0492,
+    "cargo_lost": 0.0012,
+    "time_out": 0.0,
+    "arrived": 0.0,
+    "docked": 0.0,
+    "docking": -1.7959,
+    "arrival": 1.4217,
+    "stop_ready": 0.1037,
+    "crouch_away": -0.0011,
+    "failure": -0.0415,
+    "Mean reward": -14.05,
+    "Mean episode length": 590.25,
+    "Mean action std": 0.34
+   },
+   "it4000": {
+    "mission_success": 0.8458,
+    "dock_timeout": 0.6818,
+    "dwell": 0.1407,
+    "base_contact": 0.0486,
+    "cargo_lost": 0.0011,
+    "time_out": 0.0,
+    "arrived": 0.0,
+    "docked": 0.0,
+    "docking": -1.7908,
+    "arrival": 1.4088,
+    "stop_ready": 0.1052,
+    "crouch_away": -0.0015,
+    "failure": -0.0973,
+    "Mean reward": -18.01,
+    "Mean episode length": 602.7,
+    "Mean action std": 0.34
+   },
+   "mean_3982_3999": {
+    "mission_success": 0.676,
+    "dock_timeout": 0.5837,
+    "dwell": 0.1288,
+    "base_contact": 0.048,
+    "cargo_lost": 0.0017,
+    "time_out": 0.0,
+    "arrived": 0.0,
+    "docked": 0.0,
+    "docking": -1.4691,
+    "arrival": 1.1173,
+    "stop_ready": 0.0933,
+    "crouch_away": -0.0019,
+    "failure": -0.4344,
+    "Mean reward": -28.0678,
+    "Mean episode length": 636.8767,
+    "Mean action std": 0.34
+   },
+   "note": "docked 보상은 전 구간 0이다. 도킹 형상 보상(Episode_Reward/docking)은 음수이고 정지 비율이 늘수록 더 음수다(3980 -1.74, 3999 -1.80, 4000 -1.79). 4000: dock_timeout 0.682, dwell 0.141, base_contact 0.049, cargo_lost 0.001. Delivery/mission_success 0.85는 정지 기준 값이라 v12 성공이 아니다."
+  },
+  "trend": "같은 단계 이전 심사(학습 성공/안전): 3400 v9 0.843/0.039, 3600 0.841/0.0487(계보 보정 0.8305/0.0324), 3800 v8 0.811/0.043, v11(704 관측, 3842~3962, 47,244건) 정지 0.8025/0.0417. 4000 v12: 정지 0.743(후반 0.786, 마지막 10 업데이트 0.735), 배 유지 0, 안전 0.0733(후반 0.0547, 마지막 10 0.0427). 18~25 kg 안전: 3800 0.0707, v11 0.0683, v12 후반 0.0927, 마지막 10 0.0811. 정지 전 안전(마지막 10 0.0349)은 v11과 비슷하다. 정지 뒤 넘어짐 0.0074~0.0078이 새로 더해졌다. 계약이 바뀌어 같은 조건 비교가 아니다."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "정식 미션 0/6 성공(v12: 배 유지 확인 0/6), 현재 단계 0/2. 지지 정지 4/6(미션 1, 2, 3, 5), 원 밖 정지 2/6(미션 0: 0.381 m, 미션 4: 0.279 m).",
+   "학습 v12 성공(배 유지) 0/10,105 = 0.000 < 0.85. training_rates 값 0.7428도 정지만 센 값이며 0.85 미만이다.",
+   "학습 안전 실패 0.0733 > 0.03(후반 0.0547, 마지막 10 업데이트 0.0427도 초과).",
+   "v12 기록은 36 업데이트(10,105건)뿐이다. 250 업데이트 창이 차지 않았다.",
+   "정식 넘어짐, 화물 손실 0건(이 조건은 통과)."
+  ]
+ },
+ "issues": [
+  "1. promotion_rule._window_rows는 v12 기록의 성공을 arrived(지지 정지)로 센다. docking_verified를 요구하지 않는다. 그래서 training_rates가 0.7428을 보고하지만 v12 성공은 0이다. v12 승급 전에 성공 정의를 고쳐야 한다. TB Delivery/mission_success(0.85)도 같은 정지 기준이다.",
+  "2. criteria.json goal-reach-v12의 observation_layout이 goal-reach-701-v1이다. 실제 정책과 평가는 goal-reach-704-v2다. training 항목과 basis는 정지 보너스 100, 배 유지 +200을 적었지만 코드(v12b)는 20, 300, 미전달 -50이다. 기록 불일치다(4000 정책에는 v12b가 없다).",
+  "3. DOCK_TIME_S 6 s는 정식 성공 조항인데 criteria.json에 측정 근거가 없다(basis에 'a 6 s docking window'만 있다). 4000에서는 6 s 동안 움직임이 0이라 실패 원인이 아니다. 이 값이 판정을 가르기 전에 근거를 기록해야 한다.",
+  "4. 실패를 만든 값(HFE 0.85 rad, KFE 1.7 rad, 배 간격 -0.005~0.10 m, 원 0.25 m)은 사용자 정의(배 대기, 원)와 이전 delivery 계약의 실측(model_8500 4/4 유지)에 근거가 있다. 접힘 조항을 빼도 배 간격 0.27~0.32 m가 독립적으로 미달이다. 기준 문제로 볼 수 없다.",
+  "5. 원 밖 정지가 5회 연속 심사에서 나왔다(3200 1, 3400 2, 3600 1, 3800 3, 4000 2). 3842부터의 근거리 목표 입력(704)은 정식 미션에서 이것을 없애지 못했다(v11 121 + v12 36 업데이트). 학습 종료의 9.1%도 원 경계 0.25~0.29 m에서 끝난다(추정: 같은 현상).",
+  "6. 도킹 형상 보상 docking_progress는 펴진 자세로 서 있으면 매 스텝 -0.25 - 결손(HFE, KFE 결손 약 1.9 + 기울기 항)을 준다. 접기를 시도하면 -200 넘어짐 위험이 있다(학습 정지 뒤 넘어짐 1.07%). 정지 뒤 6 s 그대로 서는 것이 관측된 국소 최적이다(추정). v12b는 보너스와 미전달 벌점만 바꾸고 이 형상 항은 바꾸지 않는다.",
+  "7. 정지 자세가 걸음 도중 자세(앞뒤 엇갈림 0.43~0.64 m, 좌우 +0.14~0.17 m)라 접기의 출발 자세가 나쁘다(추정). 급제동(최대 감속 3.4~5.5 m/s^2)도 이전 심사와 같이 계속된다.",
+  "8. 재시작 직후 업데이트(3964~3978)는 짧은 실패가 먼저 끝나 안전 실패가 부풀려진다. 효과 판단은 3982 이후 값 또는 다음 창으로 한다."
+ ],
+ "recommendation": "maintain",
+ "reason": "4000 정책은 승급할 수 없다: 정식 0/6, 학습 배 유지 0/10,105, 학습 안전 0.0733 > 0.03. 정책은 지지 정지 뒤 다리를 접지 않고 6 s 그대로 선다(정식 4/4, 학습 dock_timeout 끝 접힘 0%). 이 실패에 대한 교정 v12b(정지 보너스 20, 배 유지 +300, 미전달 -50)가 3992 결정으로 4000 이후 이미 적용됐다. AGENTS.md 8항에 따라 v12b 효과 확인 전에 새 보상 교정을 겹치지 않는다. 수송 구간 안전은 악화가 아니다(정지 전 안전 마지막 10 업데이트 0.0349, v11 0.0417). 그래서 수정이 아니라 유지(v12b 계속)를 권고한다. 반증 조건: 4200 심사에서 v12b 기록의 docked가 여전히 0이고 dock_timeout 끝 HFE, KFE 접힘 충족이 0%이면 0 정체 예외로 보고 학습 전략(issues 6, 7: 형상 항, 정지 자세)을 재검토한다. 승급 전에 issues 1(v12 학습 성공 정의)을 고쳐야 한다."
+}

@@ -1,0 +1,39 @@
+{
+  "event_id": "s3-u4000-053fea977c854d11",
+  "ready_sha256": "053fea977c854d115e6cf8cb9cd520d40881c4387ca0160fab5e8f056494a70b",
+  "contract": "goal-reach-v12",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-14",
+  "reason": "대목적 판정(정지 + 배 유지 1초) 기준 정식 0/6. 정지한 4건 모두 6 s 동안 다리를 접지 않았다(지휘자 프레임 직접 확인, 두 평가 일치). 학습 배 유지 0/10,105, 접기 0%, 도킹 형상 보상 −1.35~−1.79, 안전 0.073. 두 평가는 v12b가 이미 적용됐다는 이유로 유지를 권고했으나, 지휘자 계산상 가져온 docking_progress가 도킹 구간에 약 −10/s를 주고 접기 기울기가 없어 v12b로는 풀리지 않는다(v12b 4020~4030에도 도킹 보상 −1.5, 배 유지 0). 안전 0.05 초과는 즉시 처리 예외다. 결정: v12c(도킹 보상 = 퍼텐셜 변화량, 유지 +10/s, 기울기 비용, 가중 50), v12 성공 집계를 배 유지로 정정.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "maintain",
+      "summary": "정식 0/6(정지 후 접기 0, 원 밖 정지 2), 학습 배 유지 0/10,105, dock_timeout 0.743, 안전 0.0733, 도킹 형상 −1.79, 기록 결함 2(v12 성공 집계, criteria 값)"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "visual_trials": "operator-review/visual-trials.json",
+      "recommendation": "maintain",
+      "summary": "6/6 실패: 정지 뒤 다리를 접지 않고 서 있음, 정지 자세 넓고 비대칭, 험지·안전 양호"
+    },
+    "conductor_frames": "operator-review/conductor-frames/v12-4000.jpg (정지, +1.5 s, +3 s, 끝)",
+    "routing": {
+      "qh-numeric": " 87 \"model\":\"claude-opus-5-5\"",
+      "qh-video": " 105 \"model\":\"claude-opus-5-5\""
+    }
+  },
+  "stage_gate": {
+    "passed": false,
+    "formal": "0/6 (delivery)"
+  },
+  "disagreements": "없음(둘 다 유지 권고, 지휘자는 수정).",
+  "watch": [
+    "접기 시작(배 간격·몸 높이 감소)",
+    "학습 docked",
+    "안전 실패",
+    "정지 회피(dwell 증가)"
+  ]
+}
