@@ -1115,6 +1115,18 @@ def annotate_video(video,rows,checkpoint,level,seed):
         labeled.close()
     return target
 
+def save_stop_bank(env,folder,completed):
+    """Dock skill (2026-10-14): write the qualified full-mission stop poses the training env collected to stop-states.pt (no-op without any)."""
+    import torch
+    inner=getattr(getattr(env,"env",None),"unwrapped",getattr(env,"env",None))
+    count=int(getattr(inner,"stop_bank_count",0) or 0)
+    if not count:return None
+    bank=inner.stop_bank[:min(count,len(inner.stop_bank))].detach().cpu()
+    path=Path(folder)/"stop-states.pt";torch.save({"joint_pos":bank,"joint_names":list(inner.scene["robot"].joint_names),"count":count,
+        "policy_completed_updates":completed},path)
+    return path
+
+
 def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None):
     """One recorded full mission of the frozen policy in a single world. Raises on any capture or recording failure."""
     import torch
@@ -1694,6 +1706,7 @@ class Trainer:
         """
         if completed<=self.window_from:return None
         history=self.env.history;fresh=history[self.window_skip:]
+        save_stop_bank(self.env,self.folder,completed)
         path=self.folder/"training-windows"/f"episodes-{self.window_from}-{completed}.json"
         write_json(path,fresh,indent=None,sanitize=True)
         window={"path":path.relative_to(self.folder).as_posix(),"sha256":digest(path),"episodes":len(fresh),"from_updates":self.window_from,"to_updates":completed}

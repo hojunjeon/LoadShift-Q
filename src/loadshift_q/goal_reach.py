@@ -154,6 +154,7 @@ BRAKING_WEIGHT=15.
 # height term now counts only with the feet under the body: x exp(-(stance offset / DOCK_STANCE_WIDTH)^2). A proper fold moves the feet about
 # 0.04 m horizontally; 0.27 m keeps 4 % of the height term. Stepping back under the body after a splayed stop now raises the potential.
 DOCK_STANCE_WIDTH=.12
+STOP_BANK_SIZE=20000  # dock skill: real full-mission stop poses kept for the docking-skill start states
 FOLD_SCALE=2.9
 # v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
 # the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so

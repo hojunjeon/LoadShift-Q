@@ -284,6 +284,9 @@ class GoalReachEnv(DeliveryEnv):
         self.dock_q=zeros(12);self.dock_offset=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
         self.stop_stance_offset=torch.full_like(self.distance,float('nan'))
         self.dock_ref_start=torch.zeros_like(self.scene['robot'].data.joint_pos.torch)  # v12e: joint angles at the qualified stop (reference start)
+        # dock skill (2026-10-14): the joint angles of real qualified stops of full missions, a ring buffer the workflow saves as stop-states.pt;
+        # the docking-skill training starts most worlds from these poses (the splayed braking stops included)
+        self.stop_bank=torch.zeros(task.STOP_BANK_SIZE,self.dock_ref_start.shape[1],device=self.device);self.stop_bank_count=0
         # Settle phase (goal-reach-v5): the policy keeps control after the supported stop. stance_now = mean foot offset from the nominal stance,
         # settle_stance_offset = that offset at the step the phase ended, scripted_step = the step just taken applied the scripted lowering.
         self.settle=task.SettleState(self.num_envs,self.device,self.step_dt);self.stance_now=zeros();self.scripted_step=zeros().bool()
@@ -351,6 +354,11 @@ class GoalReachEnv(DeliveryEnv):
         if bool(fresh.any()):
             self.stop_stance_offset[fresh]=self.stance_now[fresh]
             self.dock_ref_start[fresh]=data.joint_pos.torch[fresh]
+            if not self.cfg.evaluation and hasattr(self,'episode_sample_kind'):
+                stops=data.joint_pos.torch[fresh&(self.episode_sample_kind==1)]
+                if len(stops):
+                    slots=(torch.arange(len(stops),device=self.device)+self.stop_bank_count)%task.STOP_BANK_SIZE
+                    self.stop_bank[slots]=stops;self.stop_bank_count+=len(stops)
         over=self._settle_step(judged,active)
         # An evaluation lowers the belly (scripted) once the settle phase has ended, from the pose the policy settled into (v5; v4 started it at
         # the supported stop). The lowering starts from the targets the policy commanded, not the measured angles: their difference is the PD
