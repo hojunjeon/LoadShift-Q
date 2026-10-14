@@ -1083,3 +1083,41 @@ def test_v12j_spreading_the_legs_earns_no_belly_height():
     env=NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),stance_now=torch.tensor([.27,.03]))
     splayed,under=env_task.dock_phi(env).tolist()
     assert under>splayed and task.DOCK_STANCE_WIDTH==.12
+
+
+# ---- docking skill (2026-10-14): separate docking policy, switched at the qualified stop ----------------------------------------------------------
+NAMES=['LF_HAA','LH_HAA','RF_HAA','RH_HAA','LF_HFE','LH_HFE','RF_HFE','RH_HFE','LF_KFE','LH_KFE','RF_KFE','RH_KFE']
+DEFAULT=torch.tensor([[0.,0.,0.,0.,.4,-.4,.4,-.4,-.8,.8,-.8,.8]])
+
+
+def test_dock_skill_stand_height_follows_the_usd_kinematics():
+    """Newton FK of the ANYmal-C USD (scripts/render_dock_pose.py): base bottom 0.441 m over the feet standing, 0.08 m at 2.9 x default."""
+    from loadshift_q import dock_skill
+    stand=float(dock_skill.stand_height(DEFAULT,NAMES));fold=DEFAULT.clone();fold[:,4:]*=2.9
+    assert stand==pytest.approx(.5695,abs=1e-3) and float(dock_skill.stand_height(fold,NAMES))==pytest.approx(.1981,abs=1e-3)
+    splay=DEFAULT.clone();splay[:,:4]=torch.tensor([.49,.49,-.49,-.49])
+    assert float(dock_skill.stand_height(splay,NAMES))<stand  # spreading the legs lowers the base
+
+
+def test_dock_skill_start_states_mix_real_stops_reference_points_and_noise():
+    from loadshift_q import dock_skill
+    torch.manual_seed(3);n=4000;default=DEFAULT.expand(n,-1).clone();mask=torch.tensor([[False]*4+[True]*8]).expand(n,-1)
+    bank=DEFAULT+torch.tensor([[.49,.49,-.49,-.49]+[0.]*8])
+    joints,start,elapsed=dock_skill.sample_starts(n,default,bank,mask,task.dock_reference,task.DOCK_SKILL_MIX)
+    from_bank=(joints-bank).abs().amax(1)<1e-6;on_ref=elapsed>0
+    assert abs(float(from_bank.float().mean())-.7)<.03 and abs(float(on_ref.float().mean())-.2)<.03
+    assert torch.allclose(start[on_ref],bank.expand(int(on_ref.sum()),-1))  # the reference starts from a real stop
+    assert torch.allclose(joints[on_ref],task.dock_reference(start[on_ref],default[on_ref],mask[on_ref],elapsed[on_ref]))
+    noise=~from_bank&~on_ref;assert torch.allclose(start[noise],joints[noise]) and float((joints[noise]-default[noise]).std())==pytest.approx(.1,abs=.02)
+
+
+def test_dock_skill_training_draws_only_docking_starts_and_formal_missions_switch_policies():
+    from loadshift_q.learning_strategy import sample_distances
+    import importlib.util,sys
+    distance,kind,_=sample_distances(torch.arange(64),torch.full((64,),6.),zero_fraction=1.)
+    assert (kind==0).all() and (distance==0).all()
+    distance,kind,_=sample_distances(torch.arange(64),torch.full((64,),6.),evaluation=True,zero_fraction=1.)
+    assert (kind==1).all()  # formal missions stay full missions
+    spec=importlib.util.spec_from_file_location('wf',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
+    wf=importlib.util.module_from_spec(spec);sys.modules['wf']=wf;spec.loader.exec_module(wf)
+    assert wf.approach_policy(None,{"infos":{}}) is None and wf.approach_policy(None,None) is None

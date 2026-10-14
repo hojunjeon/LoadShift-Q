@@ -1127,6 +1127,24 @@ def save_stop_bank(env,folder,completed):
     return path
 
 
+def dock_skill_record():
+    """infos.dock_skill of a docking-skill checkpoint: the frozen locomotion policy (repo-relative path, SHA-256) and the start-pose bank."""
+    approach,bank=ROOT/goal_reach.DOCK_SKILL_APPROACH,ROOT/goal_reach.DOCK_SKILL_BANK
+    return {"approach":goal_reach.DOCK_SKILL_APPROACH,"approach_sha256":digest(approach),"bank":goal_reach.DOCK_SKILL_BANK,"bank_sha256":digest(bank),
+            "mix":list(goal_reach.DOCK_SKILL_MIX)}
+
+
+def approach_policy(env,saved):
+    """Dock skill (2026-10-14): a docking-skill checkpoint names its frozen locomotion policy in infos.dock_skill; a formal mission runs that
+    policy until the qualified stop and the docking-skill policy after it. None for an ordinary single-policy checkpoint."""
+    skill=((saved or {}).get("infos") or {}).get("dock_skill") if isinstance(saved,dict) else None
+    if not skill:return None
+    path=ROOT/skill["approach"]
+    if digest(path)!=skill["approach_sha256"]:raise ValueError(f"Approach policy {path} does not match the checkpoint's dock_skill record")
+    runner=runner_for(env);load_policy(runner,path,False)
+    return runner.get_inference_policy(env.device)
+
+
 def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None):
     """One recorded full mission of the frozen policy in a single world. Raises on any capture or recording failure."""
     import torch
@@ -1136,13 +1154,15 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     env=EpisodeEnv(local,trial,baseline=baseline,record_dir=trial)
     env.env.completed_updates=getattr(local,"display_completed",0)
     try:
-        runner=runner_for(env);load_policy(runner,checkpoint,pretrained)
+        runner=runner_for(env);saved=load_policy(runner,checkpoint,pretrained)
         policy=runner.get_inference_policy(env.device)
+        approach=approach_policy(env,saved)
         rows=[];teacher_obs=[];teacher_actions=[];teacher_applied=[];env.env.camera_mode="overview"
         with torch.inference_mode():
             for step in range(env.max_episode_length if local.distance>=5. else MISSION_STEPS):
                 if env.env.stop_requested or (abort is not None and abort()):raise KeyboardInterrupt("Stop requested during evidence generation")
-                obs=env.get_observations();action=policy(obs)
+                obs=env.get_observations()
+                action=policy(obs) if approach is None or bool(env.env.dock.phase[0]>=2) else approach(obs)  # dock skill: switch at the qualified stop
                 if not baseline:
                     teacher_obs.append(obs["policy"][0].detach().cpu().numpy().copy())
                     teacher_actions.append(action[0].detach().cpu().numpy().copy())
@@ -1630,7 +1650,8 @@ class Trainer:
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "profile_change":getattr(args,"profile_change",None),
-            **({"settle_curriculum":self.settle_curriculum.state()} if goal_task(args) else {})}
+            **({"settle_curriculum":self.settle_curriculum.state()} if goal_task(args) else {}),
+            **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {})}
 
     def init_durable(self,raw_count=None):
         """The latest durable policy file and how many of THIS stage's updates its weights embody. After a rollback that is less than the actual count."""
