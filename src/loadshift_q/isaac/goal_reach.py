@@ -500,7 +500,7 @@ class GoalReachEnv(DeliveryEnv):
         if task.LEARNED_DOCKING:  # v12: as the legacy learned docking (DeliveryEnv.step): the potential before the step, folding at most 1.5 rad/s
             from loadshift_q.isaac.delivery import dock_potential,limit_lower_folding
             self.previous_dock_potential=dock_potential(self);self.previous_dock_phi=dock_phi(self)
-            action=limit_lower_folding(action,self.action_manager.action,self.dock.phase,self.lower_fold_direction,self.cfg.actions.joint_pos.scale,self.step_dt)
+            if task.DOCK_FOLD_LIMIT:action=limit_lower_folding(action,self.action_manager.action,self.dock.phase,self.lower_fold_direction,self.cfg.actions.joint_pos.scale,self.step_dt)
         result=ManagerBasedRLEnv.step(self,action)
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()

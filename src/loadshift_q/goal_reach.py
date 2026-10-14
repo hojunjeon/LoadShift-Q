@@ -131,6 +131,12 @@ DOCK_IMITATION_SIGMA=.5  # v12f: .05 -> .5. At .05 a still stance earned 0.83 at
 # qualified (reference start = the spawn joints). In 4180-4199 only 6.8 % of the 0 m starts qualified a stop within DWELL_S (2,548 episodes,
 # median end 3.02 s, dwell), so the practice never reached the docking phase it was added for.
 DOCK_PRACTICE_PHASE=True
+# v12g (conductor, 4259): the legacy fold-rate limiter (isaac.delivery.limit_lower_folding, 1.5 rad/s in the docking phase) is off. With the 0 m
+# practice in the docking phase from the spawn, the policy walked as before and the limiter cut every fold-direction action step while letting
+# extension through: 77.5 % of the 0 m starts tipped over (tilt > 45 deg, median 2.38 s, 0.74 m from the spawn; 4240-4259, 2,550 episodes),
+# while full missions, which reach the phase standing still, kept 0.034. The limiter edited the policy's own actions; the tilt cost and the
+# failure end stay.
+DOCK_FOLD_LIMIT=False
 FOLD_SCALE=3.6
 
 

@@ -1060,3 +1060,7 @@ def test_v12f_docking_phase_inputs_and_wider_imitation_kernel():
     default=torch.tensor([[.1,.4,-.8]*4]);mask=torch.tensor([[False,True,True]*4])
     error=(task.dock_reference(default,default,mask,torch.tensor([1.5]))-default).square().mean(-1)
     assert .3<float(torch.exp(-error/task.DOCK_IMITATION_SIGMA))<.9
+
+
+def test_v12g_the_policy_folds_without_the_legacy_rate_limiter():
+    assert task.DOCK_FOLD_LIMIT is False and task.DOCK_PRACTICE_PHASE
