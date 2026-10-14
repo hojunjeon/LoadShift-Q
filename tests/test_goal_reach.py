@@ -1143,3 +1143,10 @@ def test_dock_skill_last_stretch_pays():
     env=NS(scene={"robot":NS(data=data)},fold_ids=list(range(8)),goal_ground=torch.zeros(n),stance_now=torch.tensor([.03,.03]),distance=torch.tensor([.1,.1]))
     high,low=env_task.dock_phi(env).tolist()
     assert (low-high)*task.DOCK_PROGRESS_WEIGHT>8.  # at least 8 reward units for the last 5 cm
+
+
+def test_approach_skill_pays_a_tidy_stop_far_more_than_a_splayed_one():
+    """2026-10-15: the approach skill rewards the stance at the stop; a 0.28 m splay keeps about a third of a 0.05 m stance."""
+    q=task.approach_quality(torch.tensor([.1,.1]),torch.tensor([.28,.05])).tolist()
+    assert q[0]<.4*q[1] and task.APPROACH_BRAKING_WEIGHT>task.BRAKING_WEIGHT and task.TRAIN_SKILL in ('dock','approach')
+    assert task.DOCK_SKILL==(task.TRAIN_SKILL=='dock') and task.APPROACH_SKILL==(task.TRAIN_SKILL=='approach')

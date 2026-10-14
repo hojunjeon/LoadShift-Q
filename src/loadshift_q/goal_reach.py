@@ -163,7 +163,8 @@ STOP_BANK_SIZE=20000  # dock skill: real full-mission stop poses kept for the do
 # goal with the stop qualified, from a real stop pose of the locomotion policy (DOCK_SKILL_MIX[0], stop-states.pt), a point of the reference
 # (DOCK_SKILL_MIX[1]) or a noisy default stance (rest), the base placed by dock_skill.stand_height + DOCK_SKILL_LIFT. The locomotion policy is
 # frozen (DOCK_SKILL_APPROACH); formal missions run it until the qualified stop and the docking-skill policy after it.
-DOCK_SKILL=True  # 2026-10-14: stop-states.pt (8,715 real stops, policy 4805-4836) and approach.pt (interrupt_4836) are in place
+TRAIN_SKILL='dock'  # 'dock': the docking-skill policy trains (below); 'approach': the locomotion policy fine-tunes its braking and stop pose
+DOCK_SKILL=TRAIN_SKILL=='dock'  # 2026-10-14: stop-states.pt (8,715 real stops, policy 4805-4836) and approach.pt (interrupt_4836) are in place
 DOCK_SKILL_MIX=(.7,.2)
 DOCK_SKILL_LIFT=.02
 DOCK_SKILL_BANK='runs/delivery/goal-reach-20261011/dock-skill/stop-states.pt'
@@ -182,6 +183,26 @@ DOCK_INSIDE_WIDTH_M=.07
 # fold 0.896, imitation 0.75), while the hold bonus needs 0.10 m. The potential gets a sharp height term exp(-((clearance - 0.08) / 0.05)^2)
 # (0.15 m: 0.14, 0.10 m: 0.85), the fold kernel narrows (DOCK_FOLD_WIDTH 0.5 -> 4) and the imitation sigma 0.5 -> 0.15.
 DOCK_SHARP_HEIGHT_M=.05
+# Approach skill (conductor, 2026-10-15, user: the braking and the splayed stop are not "unresolved", fix them): the frozen locomotion
+# policy (approach.pt, 4836) brakes at 4.0-4.8 m/s^2 inside 0.5 m (cargo curve 0.78) and stops with the feet 0.26-0.31 m off the stance in
+# every formal mission 5000-5200; the docking policy tidies afterwards, but the user's detail goal is a gentle stop on an even stance. With
+# TRAIN_SKILL 'approach' only the locomotion policy trains, on full missions only: the episode ends APPROACH_HOLD_S after the qualified stop,
+# the stop bonus APPROACH_STOP_BONUS pays mostly for the stance (approach_quality), a stand reward pays a still, tidy stance after the stop,
+# and the braking curve costs APPROACH_BRAKING_WEIGHT per m/s over it (15 left 1.4 m/s at 0.5 m at about -8/s for half a second).
+APPROACH_SKILL=TRAIN_SKILL=='approach'
+APPROACH_HOLD_S=1.
+APPROACH_STOP_BONUS=100.
+APPROACH_STAND_RATE=20.
+APPROACH_BRAKING_WEIGHT=60.
+APPROACH_STANCE_WIDTH=.12
+
+
+def approach_quality(distance, stance_offset):
+    """Approach-skill stop bonus multiplier: (0.3 + 0.7 exp(-(stance / 0.12)^2)) x (0.6 + 0.4 exp(-(distance / 0.2)^2)); a splayed stop
+    (0.28 m) earns about 0.3 of a tidy one (0.05 m: 0.89) at the same place."""
+    import torch
+    stance = torch.nan_to_num(torch.exp(-(stance_offset/APPROACH_STANCE_WIDTH).square()), nan=0.)
+    return (.3+.7*stance)*(.6+.4*torch.exp(-(distance/ARRIVAL_QUALITY_SCALE).square()))
 FOLD_SCALE=2.9
 # v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
 # the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so

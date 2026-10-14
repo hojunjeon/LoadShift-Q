@@ -98,6 +98,24 @@ def dock_imitation(env):
     return torch.exp(-error/task.DOCK_IMITATION_SIGMA)*((env.dock.phase>=2)&~env.dock.failed).float()
 
 
+def approach_arrival(env):
+    """Approach skill: one-off at the qualified stop, task.approach_quality of its place and stance; weight task.APPROACH_STOP_BONUS."""
+    fresh=(env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()
+    return fresh*task.approach_quality(env.distance,env.stance_now)/env.step_dt
+
+
+def stand_after_stop(env):
+    """Approach skill: per second after the qualified stop, 3+ feet down x exp(-(speed / 0.05)^2) x exp(-(stance / 0.12)^2)."""
+    feet=(env.dock_sample['feet_supported']>=3).float()
+    return env.reach_arrived.float()*feet*torch.exp(-(env.horizontal_speed/.05).square())*torch.exp(-(env.stance_now/task.APPROACH_STANCE_WIDTH).square())
+
+
+def approach_done(env):
+    """Approach skill: the episode ends task.APPROACH_HOLD_S after the qualified stop (no docking)."""
+    env._command()
+    return env.reach_arrived&((env.episode_length_buf*env.step_dt-env.reach_time)>=task.APPROACH_HOLD_S)
+
+
 def approach_contacts(env, threshold, sensor_cfg):
     """Thigh contacts before the qualified stop only (dock skill, 2026-10-14): the 2.9 x default fold brings the knees to the foot level."""
     return mdp.undesired_contacts(env,threshold,sensor_cfg)*(env.dock.phase<2)
@@ -275,6 +293,14 @@ class GoalReachCfg(DeliveryCfg):
         self.terminations.dwell=TerminationTermCfg(func=dwelled)
         self.terminations.base_contact=TerminationTermCfg(func=fall_end)
         self.terminations.cargo_lost=TerminationTermCfg(func=cargo_end)
+        if task.APPROACH_SKILL and not self.evaluation:
+            # approach skill (2026-10-15): the locomotion policy alone, full missions, braking and stop pose; no docking terms
+            self.zero_fraction=0.
+            for name in ('docking','docked','dock_imitation'):setattr(self.rewards,name,None)
+            self.rewards.arrival=RewardTermCfg(func=approach_arrival,weight=task.APPROACH_STOP_BONUS)
+            self.rewards.stand_after_stop=RewardTermCfg(func=stand_after_stop,weight=task.APPROACH_STAND_RATE)
+            self.rewards.braking.weight=-task.APPROACH_BRAKING_WEIGHT
+            self.terminations.approach_done=TerminationTermCfg(func=approach_done)
 
 
 class GoalReachEnv(DeliveryEnv):
