@@ -104,6 +104,12 @@ DOCK_PROGRESS_WEIGHT=50.  # v12c: 8 -> 50 on a pure potential (the total over a 
 # height = isaac.delivery.height_potential (peak at the 0.08 m belly clearance); plus DOCK_HOLD_RATE per second while the hold runs (phase 3)
 # and a tilt cost DOCK_TILT_WEIGHT x (tilt / 12.5 deg)^2 per second in the docking phase.
 DOCK_FOLD_WIDTH=.5
+# v12d (conductor, 4085): v12c paid folding, but no world folded in 55 updates (docked 0, docking shaping -0.10..-0.20 = tilt cost only,
+# dwell 0.07 -> 0.23): a docking attempt only follows a 5..8 m rough mission and a qualified stop, so few worlds ever reach the phase to
+# explore folding. Training draws the legacy 0 m practice start again (learning_strategy.ZERO_FRACTION = 25 %): the goal is the spawn
+# point, the stop qualifies at once and the episode is a docking exercise. Its rows are kind "zero", outside the full-mission statistics.
+# Formal missions stay full missions (evaluation).
+DOCK_PRACTICE=True
 DOCK_HOLD_RATE=10.
 DOCK_TILT_WEIGHT=5.
 APPROACH_CROUCH_WEIGHT=4.

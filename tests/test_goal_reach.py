@@ -172,7 +172,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
-    assert not cfg.bridge_practice and cfg.full_missions_only
+    assert not cfg.bridge_practice and cfg.full_missions_only==(not task.DOCK_PRACTICE) and task.DOCK_PRACTICE  # v12d: 0 m docking practice in training
 
 
 def test_goal_contract_numeric_gate_and_calibration_do_not_require_docking(tmp_path):
