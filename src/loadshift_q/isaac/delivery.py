@@ -655,7 +655,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         from loadshift_q.learning_strategy import sample_distances
         shown=self.gui_env_index if self.cfg.mission_distance>=5. and self.sim.visualizers else None
         full=self.route_distance[env_ids] if self.route_distance is not None else self.cfg.mission_distance
-        distance,kind,near_index=sample_distances(env_ids,full,evaluation=self.cfg.evaluation or getattr(self.cfg,'full_missions_only',False),
+        distance,kind,near_index=sample_distances(env_ids,full,evaluation=self.cfg.evaluation or getattr(self.cfg,'full_missions_only',False),zero_fraction=getattr(self.cfg,'zero_fraction',None),
             gui_env=shown,enabled=getattr(self.cfg,'bridge_practice',False))
         self.episode_distance[env_ids]=distance
         self.episode_sample_kind[env_ids]=kind

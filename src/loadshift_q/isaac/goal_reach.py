@@ -93,6 +93,11 @@ def dock_imitation(env):
     return torch.exp(-error/task.DOCK_IMITATION_SIGMA)*((env.dock.phase>=2)&~env.dock.failed).float()
 
 
+def approach_contacts(env, threshold, sensor_cfg):
+    """Thigh contacts before the qualified stop only (dock skill, 2026-10-14): the 2.9 x default fold brings the knees to the foot level."""
+    return mdp.undesired_contacts(env,threshold,sensor_cfg)*(env.dock.phase<2)
+
+
 def docked_reward(env):
     """goal-reach-v12: one-off at the step the 1 s belly hold is verified; weight task.DOCK_BONUS."""
     return ((env.dock.phase==4)&(env._telemetry_previous_phase<4)&~env.dock.failed).float()/env.step_dt
@@ -249,6 +254,7 @@ class GoalReachCfg(DeliveryCfg):
         super().__post_init__()
         self.bridge_practice=False;self.scene.num_envs=8192
         self.full_missions_only=not task.DOCK_PRACTICE  # v12d: training also draws the 0 m docking practice (formal missions are full missions)
+        self.zero_fraction=1. if task.DOCK_SKILL else None  # dock skill: every training world practises docking at its goal
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
         for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('dock_imitation',dock_imitation,task.DOCK_IMITATION_RATE),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-task.BRAKING_WEIGHT),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
@@ -257,7 +263,7 @@ class GoalReachCfg(DeliveryCfg):
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
             setattr(self.rewards,name,RewardTermCfg(func=func,weight=weight))
         self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
-        self.rewards.undesired_contacts=RewardTermCfg(func=mdp.undesired_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
+        self.rewards.undesired_contacts=RewardTermCfg(func=approach_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
         self.terminations.dock_timeout=TerminationTermCfg(func=dock_timeout)  # v12: the settle phase and the scripted lowering are gone
         self.terminations.time_out=TerminationTermCfg(func=expired,time_out=True)
@@ -287,6 +293,7 @@ class GoalReachEnv(DeliveryEnv):
         # dock skill (2026-10-14): the joint angles of real qualified stops of full missions, a ring buffer the workflow saves as stop-states.pt;
         # the docking-skill training starts most worlds from these poses (the splayed braking stops included)
         self.stop_bank=torch.zeros(task.STOP_BANK_SIZE,self.dock_ref_start.shape[1],device=self.device);self.stop_bank_count=0
+        self.dock_start_bank=self._load_start_bank() if task.DOCK_SKILL and not self.cfg.evaluation else None
         # Settle phase (goal-reach-v5): the policy keeps control after the supported stop. stance_now = mean foot offset from the nominal stance,
         # settle_stance_offset = that offset at the step the phase ended, scripted_step = the step just taken applied the scripted lowering.
         self.settle=task.SettleState(self.num_envs,self.device,self.step_dt);self.stance_now=zeros();self.scripted_step=zeros().bool()
@@ -449,6 +456,29 @@ class GoalReachEnv(DeliveryEnv):
         self.proprio_history[ids]=torch.cat((self.proprio_history[ids,1:],proprio[ids,None]),1)
         self._metric_tick[ids]=self.episode_length_buf[ids]
 
+    def _load_start_bank(self):
+        """Dock skill: the saved real stop poses (stop-states.pt) reordered to this articulation's joint order."""
+        from loadshift_q.training_tree import ROOT
+        path=ROOT/task.DOCK_SKILL_BANK
+        if not path.exists():raise FileNotFoundError(f'Docking-skill training needs the stop poses {path}')
+        saved=torch.load(path,map_location=self.device,weights_only=False);names=list(self.scene['robot'].joint_names)
+        order=[saved['joint_names'].index(name) for name in names]
+        return saved['joint_pos'][:,order].to(self.device)
+
+    def _place_dock_starts(self,ids):
+        """Dock skill: put the worlds `ids` (0 m starts) in a docking start pose standing on their goal ground; returns the reference start
+        and the reference time already elapsed."""
+        from loadshift_q import dock_skill
+        robot=self.scene['robot'];data=robot.data;default=data.default_joint_pos.torch[ids]
+        mask=torch.zeros_like(default,dtype=torch.bool);mask[:,self.fold_ids]=True
+        joints,start,elapsed=dock_skill.sample_starts(len(ids),default,self.dock_start_bank,mask,task.dock_reference,task.DOCK_SKILL_MIX)
+        pose=data.root_link_pose_w.torch[ids].clone()
+        pose[:,2]=self.goal_ground[ids]+dock_skill.stand_height(joints,list(robot.joint_names))+task.DOCK_SKILL_LIFT
+        robot.write_root_pose_to_sim_index(root_pose=pose,env_ids=ids)
+        robot.write_root_velocity_to_sim_index(root_velocity=torch.zeros(len(ids),6,device=self.device),env_ids=ids)
+        robot.write_joint_state_to_sim_index(position=joints,velocity=torch.zeros_like(joints),env_ids=ids)
+        return start,elapsed
+
     def _randomize_payload(self,ids):
         import warp as wp
         from isaaclab_newton.physics import NewtonManager as SimulationManager
@@ -481,6 +511,10 @@ class GoalReachEnv(DeliveryEnv):
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
+        dock_starts=None
+        if not self.cfg.evaluation and task.DOCK_SKILL:
+            skill=ids[self.episode_sample_kind[ids]==0]
+            if len(skill):dock_starts=(skill,*self._place_dock_starts(skill))
         if not self.cfg.evaluation:self._randomize_payload(ids)
         self._command();self.geo_start[ids]=self.geo_distance[ids];self.previous_geo[ids]=self.geo_distance[ids]
         if not self.cfg.evaluation and task.LEARNED_DOCKING and task.DOCK_PRACTICE_PHASE:
@@ -489,6 +523,8 @@ class GoalReachEnv(DeliveryEnv):
             if len(zero):
                 self.dock.phase[zero]=2;self.reach_arrived[zero]=True;self.reach_time[zero]=0.;self._reach_tick[zero]=0
                 self.dock_ref_start[zero]=self.scene['robot'].data.joint_pos.torch[zero]
+            if dock_starts is not None:
+                skill,start,elapsed=dock_starts;self.dock_ref_start[skill]=start;self.reach_time[skill]=-elapsed  # RSI: the reference resumes at `elapsed`
 
     def step(self,action):
         self._command();self.previous_geo=self.geo_distance.clone();self.previous_distance=self.distance.clone()

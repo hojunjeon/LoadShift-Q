@@ -155,6 +155,19 @@ BRAKING_WEIGHT=15.
 # 0.04 m horizontally; 0.27 m keeps 4 % of the height term. Stepping back under the body after a splayed stop now raises the potential.
 DOCK_STANCE_WIDTH=.12
 STOP_BANK_SIZE=20000  # dock skill: real full-mission stop poses kept for the docking-skill start states
+# Docking skill (conductor, 2026-10-14, user: research and rebuild the training): one policy did not learn the fold in 4031-4800 (docked 0 in
+# every formal review 4000-4800 and every training window) while locomotion and the stop reached 0.8-0.9. No ANYmal work found trains locomotion
+# and a posture transition in one policy from scratch; the working designs train a separate skill policy and switch on a rule (Lee, Hwangbo,
+# Hutter 2019, ANYmal recovery controller with a behaviour selector; Hoeller et al. 2024 ANYmal parkour, frozen skill policies), and DeepMimic
+# (Peng 2018) needed reference state initialisation to learn hard motions. Training now runs only the docking skill: every world starts at its
+# goal with the stop qualified, from a real stop pose of the locomotion policy (DOCK_SKILL_MIX[0], stop-states.pt), a point of the reference
+# (DOCK_SKILL_MIX[1]) or a noisy default stance (rest), the base placed by dock_skill.stand_height + DOCK_SKILL_LIFT. The locomotion policy is
+# frozen (DOCK_SKILL_APPROACH); formal missions run it until the qualified stop and the docking-skill policy after it.
+DOCK_SKILL=False  # harvest first: a short v12k run collects stop-states.pt, then True
+DOCK_SKILL_MIX=(.7,.2)
+DOCK_SKILL_LIFT=.02
+DOCK_SKILL_BANK='runs/delivery/goal-reach-20261011/dock-skill/stop-states.pt'
+DOCK_SKILL_APPROACH='runs/delivery/goal-reach-20261011/dock-skill/approach.pt'
 FOLD_SCALE=2.9
 # v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
 # the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so

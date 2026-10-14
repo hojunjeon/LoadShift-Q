@@ -15,7 +15,7 @@ def strategy_metadata(enabled):
                 full_mission_fraction=1-ZERO_FRACTION-(TRANSITION_FRACTION if enabled else 0.))
 
 
-def sample_distances(env_ids, full_distance, *, evaluation=False, gui_env=None, enabled=False):
+def sample_distances(env_ids, full_distance, *, evaluation=False, gui_env=None, enabled=False, zero_fraction=None):
     """full_distance: one full-mission distance, or one per world of env_ids (per-tile routes)."""
     import torch
     if torch.is_tensor(full_distance):full_distance=full_distance.to(device=env_ids.device,dtype=torch.float32).reshape(len(env_ids))
@@ -24,7 +24,7 @@ def sample_distances(env_ids, full_distance, *, evaluation=False, gui_env=None, 
     index=torch.full_like(kind,-1)
     if not evaluation:
         draw=torch.rand(len(env_ids),device=env_ids.device)
-        zero=draw<ZERO_FRACTION
+        zero=draw<(ZERO_FRACTION if zero_fraction is None else zero_fraction)  # dock skill: 1.0
         distance[zero]=0.;kind[zero]=0
         if enabled:
             near=(draw>=ZERO_FRACTION)&(draw<ZERO_FRACTION+TRANSITION_FRACTION)
