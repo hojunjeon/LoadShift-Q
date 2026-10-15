@@ -182,7 +182,13 @@ DOCK_INSIDE_WIDTH_M=.07
 # 1.5-1.9 rad) and stops at 0.13-0.18 m belly clearance, where the wide kernels already pay 75-90 % of their maximum (height 0.885 at 0.15 m,
 # fold 0.896, imitation 0.75), while the hold bonus needs 0.10 m. The potential gets a sharp height term exp(-((clearance - 0.08) / 0.05)^2)
 # (0.15 m: 0.14, 0.10 m: 0.85), the fold kernel narrows (DOCK_FOLD_WIDTH 0.5 -> 4) and the imitation sigma 0.5 -> 0.15.
-DOCK_SHARP_HEIGHT_M=.05
+DOCK_SHARP_HEIGHT_M=.03  # 6000 validation: .05 -> .03 (0.103 m paid 0.81 of the peak, 0.09 m 0.96: no pull through the last 3 mm)
+# Dock skill, ready pose (conductor, 6000 validation batch, 8,192 full missions): stop 85.3 %, delivered 23.6 %; 5,058 stopped worlds stood
+# still (0.007 m/s, 0.03 rad/s) at a median belly clearance of 0.103 m, 25 % at or under 0.10 m (light cargo worse: 19 % delivered at 5-10 kg,
+# 35 % at 20-25 kg). The +300 hold bonus never fires in training (action noise breaks the 1 s stillness), so nothing paid the last
+# millimetres. Every pose clause of the hold except stillness pays DOCK_READY_RATE per second: folded (HFE >= 0.85, KFE >= 1.7), belly
+# clearance -0.005..0.10 m, inside the circle, 3+ feet down.
+DOCK_READY_RATE=10.
 # Dock skill, keep still (conductor, 5400 review): all six formal missions folded (HFE 0.98-1.07, KFE 2.06-2.20 rad) and lowered the belly to
 # 0.072-0.094 m inside the circle, but the body kept moving (0.11-0.15 m/s, 0.5-1.1 rad/s; the hold needs < 0.05 m/s and < 0.2 rad/s), so the
 # 1 s hold never ran (longest 0.1 s). Once the belly is low (clearance <= DOCK_STILL_CLEARANCE_M) the docking phase pays

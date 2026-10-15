@@ -168,7 +168,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,dock_still=20.,dock_calm=-2.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,dock_still=20.,dock_calm=-2.,dock_ready=10.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -1192,3 +1192,11 @@ def test_dock_skill_boundary_validation_counts_the_first_full_mission_of_each_wo
     from loadshift_q import promotion_rule
     rates=promotion_rule.validation_rates(tmp_path,6000)
     stage=[k for k in rates if isinstance(k,int)][0];assert rates[stage]["episodes"]==2 and rates[stage]["success"]==1
+
+
+def test_dock_skill_ready_pose_pays_the_last_millimetres_without_stillness():
+    """6000 validation: still at 0.103 m earns nothing here, folded at 0.098 m earns the full rate even while moving."""
+    from loadshift_q.isaac import goal_reach as env_task
+    s={'belly_clearance_m':torch.tensor([.103,.098,.098]),'min_hfe_abs':torch.tensor([.9,.9,.8]),'min_kfe_abs':torch.tensor([1.8,1.8,1.8]),'feet_supported':torch.tensor([4.,4.,4.])}
+    env=NS(dock_sample=s,distance=torch.tensor([.1,.1,.1]),dock=NS(phase=torch.tensor([2,2,2]),failed=torch.zeros(3,dtype=torch.bool)))
+    assert env_task.dock_ready(env).tolist()==[0.,1.,0.] and task.DOCK_SHARP_HEIGHT_M==.03
