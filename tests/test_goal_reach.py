@@ -990,12 +990,12 @@ def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_befo
 # ---- goal-reach-v12: the model docks itself (user 2026-10-14) -------------------------------------------------------------------------------------
 def test_v12_learned_docking_terminations_rewards_and_success_rule():
     from loadshift_q.isaac import goal_reach as env_task
-    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT,task.STOP_BONUS_V12,task.UNDELIVERED_PENALTY)==(8.,300.,50.,20.,50.)
+    assert task.LEARNED_DOCKING and task.CONTRACT=="goal-reach-v12" and (task.DOCK_TIME_S,task.DOCK_BONUS,task.DOCK_PROGRESS_WEIGHT,task.STOP_BONUS_V12,task.UNDELIVERED_PENALTY)==(6.,300.,50.,20.,50.)
     dock=NS(phase=torch.tensor([1,2,4,4,3]),failed=torch.tensor([False,False,False,True,False]))
     env=NS(_command=lambda:None,dock=dock,reach_arrived=torch.tensor([False,True,True,True,True]),reach_time=torch.tensor([float("nan"),2.,2.,2.,2.]),
-           episode_length_buf=torch.tensor([300,300,300,300,550]),step_dt=.02,_telemetry_previous_phase=torch.tensor([1,2,3,4,3]),cfg=NS(evaluation=False))
+           episode_length_buf=torch.tensor([300,300,300,300,450]),step_dt=.02,_telemetry_previous_phase=torch.tensor([1,2,3,4,3]),cfg=NS(evaluation=False))
     assert env_task.reached(env).tolist()==[False,False,True,False,False]  # only the verified hold, never a failed one
-    assert env_task.dock_timeout(env).tolist()==[False,False,False,False,True]  # 11 s - 2 s >= 8 s and still not held (DOCK_TIME_S 8 since 2026-10-16)
+    assert env_task.dock_timeout(env).tolist()==[False,False,False,False,True]  # 9 s - 2 s >= 6 s and still not held
     assert env_task.docked_reward(env).tolist()==pytest.approx([0.,0.,50.,0.,0.])  # one-off at the hold, / dt
     env.cfg=NS(evaluation=True);assert env_task.reached(env).tolist()==[False,False,True,False,False]  # formal missions end the same way
     base=dict(arrival_time_s=10.,time_limit_s=24.,distance=.1,speed=0.,arrived=True,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.)
@@ -1008,7 +1008,7 @@ def test_v12b_reward_order_delivery_first_then_stop_then_no_stop():
     stop,dock,miss,fall=task.STOP_BONUS_V12,task.DOCK_BONUS,-task.UNDELIVERED_PENALTY,-200.
     assert stop+dock>stop+miss>miss>fall
     from loadshift_q.isaac import goal_reach as env_task
-    env=NS(_command=lambda:None,cfg=NS(evaluation=False,cargo_enabled=True),step_dt=.02,episode_length_buf=torch.tensor([500,500,500]),circle_time=torch.tensor([4.,float("nan"),float("nan")]),
+    env=NS(_command=lambda:None,cfg=NS(evaluation=False,cargo_enabled=True),step_dt=.02,episode_length_buf=torch.tensor([400,400,400]),circle_time=torch.tensor([4.,float("nan"),float("nan")]),
            reach_arrived=torch.tensor([False,True,False]),reach_time=torch.tensor([float("nan"),1.,float("nan")]),dock=NS(phase=torch.tensor([1,2,0]),failed=torch.zeros(3,dtype=torch.bool)),
            distance=torch.zeros(3),termination_manager=NS(get_term=lambda name:torch.zeros(3,dtype=torch.bool)),cargo_relative=torch.tensor([[0.,0.,.34]]*3))
     assert env_task.undelivered_reward(env).tolist()==pytest.approx([50.,50.,0.])  # dwell, dock_timeout, still walking; / dt
@@ -1186,7 +1186,7 @@ def test_dock_skill_boundary_validation_counts_the_first_full_mission_of_each_wo
             s.steps+=1
             if s.steps==2:s.history+= [{"env_index":0,"training_sample_kind":"full-mission","docked":True,"arrived":True},{"env_index":0,"training_sample_kind":"full-mission","docked":False}]
             if s.steps==3:s.rebuilt=True
-    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),handover=torch.tensor([False,True]),num_envs=2)
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),num_envs=2)
     args=NS(validation_batch=False)
     dock=torch.nn.Linear(3,2)
     with torch.inference_mode():dock_inf=torch.nn.Linear(3,2)  # 6000 crash: inference-mode tensors cannot be deep-copied
@@ -1248,7 +1248,7 @@ def test_dock_skill_validation_records_running_worlds_and_counts_a_made_stop(tmp
         def resume(s,state):return None
         def get_observations(s):return torch.zeros(2,3)
         def step(s,actions):pass
-    env=Env();env.env=NS(dock=NS(phase=torch.tensor([2,2])),handover=torch.tensor([True,True]),num_envs=2,
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([2,2])),num_envs=2,
         snapshots=lambda ids:[{"env_index":int(i),"training_sample_kind":"full-mission","arrived":int(i)==1,"docked":False} for i in ids])
     runner=NS(alg=NS(train_mode=lambda:None),get_inference_policy=lambda device:torch.nn.Linear(3,2))
     wf.Trainer.validate(NS(env=env,runner=runner,args=NS(validation_batch=False),folder=tmp_path,approach_params=None),6200)
@@ -1278,22 +1278,10 @@ def test_approach_mode_reward_table_and_validation_roles(tmp_path,monkeypatch):
         def resume(s,state):return None
         def get_observations(s):return torch.ones(2,3)
         def step(s,actions):applied.append(actions.clone())
-    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),handover=torch.tensor([False,True]),num_envs=2,snapshots=lambda ids:[])
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),num_envs=2,snapshots=lambda ids:[])
     learner=torch.nn.Linear(3,2)
     wf.Trainer.validate(NS(env=env,runner=NS(alg=NS(train_mode=lambda:None),get_inference_policy=lambda device:learner),args=NS(validation_batch=False),folder=tmp_path,approach_params=None),6400)
     with torch.no_grad():
         assert torch.allclose(applied[0][0],learner(torch.ones(1,3))[0]) and torch.allclose(applied[0][1],partner(torch.ones(1,3))[0])
     saved=json.loads((tmp_path/"validation-windows/validation-6400.json").read_text(encoding="utf-8"))
     assert saved["learner_role"]=="approach" and saved["partner_sha256"]==wf.digest(dock)
-
-
-def test_approach_settle_pays_the_stance_without_stillness_and_hands_over_once_settled():
-    """2026-10-16: after the stop the approach policy may step its feet under the body; the stance alone pays until the handover."""
-    from loadshift_q.isaac import goal_reach as env_task
-    env=NS(dock_sample={'feet_supported':torch.tensor([4.,4.,4.])},reach_arrived=torch.tensor([True,True,True]),handover=torch.tensor([False,False,True]),
-           stance_now=torch.tensor([.28,.05,.05]),approach_settled=torch.tensor([False,True,True]),previous_approach_settled=torch.tensor([False,False,True]),step_dt=.02,_command=lambda:None)
-    pay=env_task.stand_after_stop(env).tolist()
-    assert pay[0]<.01 and pay[1]>.8 and pay[2]==0.  # splayed earns ~0, tidy earns, after the handover nothing
-    assert env_task.approach_settled(env).tolist()==pytest.approx([0.,50.,0.])  # one-off when it settles, / dt
-    assert env_task.approach_done(env).tolist()==[False,False,True]
-    assert task.APPROACH_SETTLE_S==2. and task.DOCK_TIME_S>=task.APPROACH_SETTLE_S+6.

@@ -94,7 +94,7 @@ STOP_STANCE_FLOOR=.12
 # pays DOCK_BONUS and ends the episode, and DOCK_TIME_S after the stop without it the episode ends with neither. The formal success is
 # the supported stop plus the verified belly hold (numeric_success, as v2 required it).
 LEARNED_DOCKING=True
-DOCK_TIME_S=8.  # 2026-10-16: 6 -> 8, the approach policy may tidy its stance up to APPROACH_SETTLE_S after the stop before the docking policy takes over
+DOCK_TIME_S=6.
 DOCK_BONUS=300.  # v12b (3992): 200 -> 300, the delivery is the largest reward
 # v12b (conductor, 3992; user: "check for entrenched thinking, judge the rewards against the main goal"). After 28 updates of v12 no world
 # docked, 64 % of the episodes ended by dock_timeout and the docking shaping summed to -1.35 per episode while the stop bonus paid +1.04: the
@@ -224,16 +224,6 @@ APPROACH_STOP_BONUS=100.
 APPROACH_STAND_RATE=20.
 APPROACH_BRAKING_WEIGHT=60.
 APPROACH_STANCE_WIDTH=.12
-# Approach settle (conductor, 2026-10-16, user: "why is the stop pose strange"): the stop qualifies on speed and feet only, so the policy stops in
-# its last braking step (mean foot offset 0.306 m at 4836, 0.279 at 6400, 0.259 at stage-4 200; target 0.12), and the 1 s after the stop paid a
-# still AND tidy stance at once, which moving the feet breaks. After the qualified stop the approach policy now has up to APPROACH_SETTLE_S to step
-# its feet under the body: stand_after_stop pays the stance alone (3+ feet down), the settle bonus pays a tidy, still stance held
-# APPROACH_SETTLED_HOLD_S, and the episode ends at that settle or APPROACH_SETTLE_S. The docking policy takes over at the same moment (handover).
-# v5 tried a settle phase without a stop input and failed; the policy has the stop flag and time inputs since v12f.
-APPROACH_SETTLE_S=2.
-APPROACH_SETTLED_HOLD_S=.3
-APPROACH_SETTLED_BONUS=50.
-APPROACH_STANCE_TARGET=.12
 
 
 def approach_quality(distance, stance_offset):
