@@ -37,6 +37,7 @@
 | stage3 | [u5000-v091](stage3/u5000-v091/summary.md) | 0/6 | correct |
 | stage3 | [u5200-v092](stage3/u5200-v092/summary.md) | 0/6 | correct |
 | stage3 | [u5400-v093](stage3/u5400-v093/summary.md) | 0/6 | correct |
+| stage3 | [u5600-v093](stage3/u5600-v093/summary.md) | 2/6 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 

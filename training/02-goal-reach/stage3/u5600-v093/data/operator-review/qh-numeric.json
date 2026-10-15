@@ -1,0 +1,1770 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "d973314f8aefa895a05b84d0dc6c4ca3d09d5dd95c11f3836dcebcbb6a95a0e4",
+ "checkpoint_sha256": "65f30a82130792880ee5126d379818a18b072a928ca903052d55de73f3b1a557",
+ "evaluation_json_sha256": "d8e3ad90fc2f4355609a12bf23f86d184fbd2495d5a0b13219a25e69e52f2e2b",
+ "contract": "goal-reach-v12",
+ "observation_layout": "goal-reach-706-v3",
+ "video_opened": false,
+ "method": "timeseries.json 행(0.02 s). 유지 조건은 docking.BatchedDockingState와 같다: 원 0.25 m, 배 밑 원 0.25 m, HFE>=0.85, KFE>=1.7, 배 간격 -0.005~0.10 m, 수평<0.05, 기울기<=12.5도, 발>=3, 3D<0.05 m/s, 회전<0.2 rad/s. 정지 시각은 dock_phase가 lower가 된 첫 행. 감속은 수평 속도 0.2 s 창.",
+ "summary_table": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 6.07,
+   "numeric_pass": true,
+   "failure": null,
+   "max_hold_s": 1.0,
+   "note": "유지 창(정지 뒤 1.36~2.34 s) 여유: 배 간격 최대 0.0994 m(여유 0.6 mm), 발 최소 3개(여유 0), lin 최대 0.040(여유 0.010), ang 최대 0.104(여유 0.096), 수평 0.033(여유 0.017), 기울기 1.85도. 배 간격과 발 조건이 경계다."
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 7.94,
+   "numeric_pass": false,
+   "failure": "docking_not_held_dock_timeout",
+   "max_hold_s": 0.14,
+   "note": "회전 속도(ang)와 3D 속도(lin)가 흔들림으로 막음. 최적 1 s 창에서 ang 21행, lin 17행 미달. 끝 2 s ang 중앙값 0.379, 최대 1.21 rad/s, 발 최소 2개."
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 5.06,
+   "numeric_pass": false,
+   "failure": "docking_not_held_dock_timeout",
+   "max_hold_s": 0.04,
+   "note": "배 간격만 막음. 끝 2 s에 완전히 정지(lin 최대 0.004, ang 최대 0.012), 발 4개, 접기 통과. 배 간격 0.1165 m로 기준 0.10 m보다 16.5 mm 높다. 짐 5.06 kg(가벼움). 지면 측정: 배 밑 국소 지면 = 목표 지면(0.6066 m), 측정 오류 아님."
+  },
+  {
+   "trial": 3,
+   "stage": 1,
+   "cargo_kg": 19.75,
+   "numeric_pass": false,
+   "failure": "docking_not_held_dock_timeout",
+   "max_hold_s": 0.6,
+   "note": "회전 속도가 주로 막음. 최적 1 s 창 37/50행 통과(ang 10행, lin 8행 미달). 1 s 유지에 lin 0.056, ang 0.251 필요(기준 0.05, 0.2)."
+  },
+  {
+   "trial": 4,
+   "stage": 2,
+   "cargo_kg": 21.66,
+   "numeric_pass": false,
+   "failure": "docking_not_held_dock_timeout",
+   "max_hold_s": 0.12,
+   "note": "회전 속도 하나가 막음. 최적 1 s 창에서 ang만 20/50행 미달. 1 s 유지에 ang 0.291 필요. 정지 위치 0.235 m(원 가장자리), 정지 뒤 원 밖 행 30%."
+  },
+  {
+   "trial": 5,
+   "stage": 3,
+   "cargo_kg": 20.5,
+   "numeric_pass": true,
+   "failure": null,
+   "max_hold_s": 1.0,
+   "note": "유지 창(정지 뒤 1.74~2.72 s) 여유: 배 간격 0.0846~0.087 m(여유 13 mm), 발 4개, lin 최대 0.036(여유 0.014), ang 최대 0.174(여유 0.026), 수평 0.035, 기울기 5.89도. 회전 여유가 작다."
+  }
+ ],
+ "trials": [
+  {
+   "trial": 0,
+   "round": 0,
+   "stage": 1,
+   "cargo_kg": 6.07,
+   "numeric_pass": true,
+   "evaluation_success_agrees": true,
+   "failure": null,
+   "termination_terms": [
+    "arrived"
+   ],
+   "mission_distance_m": 7.01,
+   "final_distance_m": 0.116,
+   "terrain": {
+    "max_tilt_deg": 15.51,
+    "max_speed_mps": 2.747,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals": []
+   },
+   "stop": {
+    "t_s": 5.7,
+    "distance_m": 0.109,
+    "entry_speed_mps": 0.933,
+    "entry_t_s": 4.12,
+    "peak_decel_mps2": 4.63,
+    "cargo_slide_m": 0.188,
+    "stance_offset_m": 0.29,
+    "tilt_after_deg": 6.34
+   },
+   "hold_after_stop": {
+    "fail_fraction_rows": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.28,
+     "clearance": 0.517,
+     "speed": 0.458,
+     "tilt": 0.0,
+     "feet": 0.356,
+     "lin": 0.483,
+     "ang": 0.483
+    },
+    "all_conditions_fraction": 0.449,
+    "max_continuous_hold_s": 1.0,
+    "context_ok_fraction": 0.483,
+    "first_context_after_stop_s": 1.0,
+    "sole_blocker_fraction": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.0,
+     "clearance": 0.008,
+     "speed": 0.0,
+     "tilt": 0.0,
+     "feet": 0.008,
+     "lin": 0.0,
+     "ang": 0.017
+    },
+    "action_step_change_mean_from_stop_plus_1s": 0.0237,
+    "cargo_slide_post_xy_m": 0.15,
+    "post_stop_all": {
+     "rows": 118,
+     "clearance_m_min_med_max": [
+      0.0936,
+      0.1004,
+      0.2864
+     ],
+     "lin_speed_med_max": [
+      0.042,
+      0.596
+     ],
+     "ang_speed_med_max": [
+      0.109,
+      1.814
+     ],
+     "horiz_speed_med_max": [
+      0.032,
+      0.286
+     ],
+     "feet_min": 1,
+     "feet_mean": 2.95,
+     "tilt_max_deg": 6.34,
+     "min_hfe": 0.008,
+     "min_kfe": 0.199,
+     "distance_max_m": 0.125,
+     "margins": {
+      "clearance_to_0_10_m": -0.1864,
+      "lin_to_0_05": -0.546,
+      "ang_to_0_2": -1.614,
+      "horiz_to_0_05": -0.236,
+      "hfe_over_0_85": -0.842,
+      "kfe_over_1_7": -1.501
+     }
+    }
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "scripted_rows": 0,
+    "min_clearance_m": 0.0936,
+    "note": "goal-reach-v12 has no scripted lowering; fall/drift not applicable; min_clearance_m is the policy docking minimum after the stop"
+   },
+   "hold_window": {
+    "t_from_s": 7.06,
+    "t_to_s": 8.04,
+    "start_after_stop_s": 1.36,
+    "rows": 50,
+    "clearance_m_min_med_max": [
+     0.0936,
+     0.095,
+     0.0994
+    ],
+    "lin_speed_med_max": [
+     0.021,
+     0.04
+    ],
+    "ang_speed_med_max": [
+     0.069,
+     0.104
+    ],
+    "horiz_speed_med_max": [
+     0.018,
+     0.033
+    ],
+    "feet_min": 3,
+    "feet_mean": 3.62,
+    "tilt_max_deg": 1.85,
+    "min_hfe": 0.956,
+    "min_kfe": 1.992,
+    "distance_max_m": 0.116,
+    "margins": {
+     "clearance_to_0_10_m": 0.0006,
+     "lin_to_0_05": 0.01,
+     "ang_to_0_2": 0.096,
+     "horiz_to_0_05": 0.017,
+     "hfe_over_0_85": 0.106,
+     "kfe_over_1_7": 0.292
+    }
+   },
+   "success_margin_summary": "유지 창(정지 뒤 1.36~2.34 s) 여유: 배 간격 최대 0.0994 m(여유 0.6 mm), 발 최소 3개(여유 0), lin 최대 0.040(여유 0.010), ang 최대 0.104(여유 0.096), 수평 0.033(여유 0.017), 기울기 1.85도. 배 간격과 발 조건이 경계다."
+  },
+  {
+   "trial": 1,
+   "round": 0,
+   "stage": 2,
+   "cargo_kg": 7.94,
+   "numeric_pass": false,
+   "evaluation_success_agrees": true,
+   "failure": "docking_not_held_dock_timeout",
+   "termination_terms": [
+    "dock_timeout"
+   ],
+   "mission_distance_m": 7.24,
+   "final_distance_m": 0.12,
+   "terrain": {
+    "max_tilt_deg": 20.05,
+    "max_speed_mps": 2.624,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals": []
+   },
+   "stop": {
+    "t_s": 5.8,
+    "distance_m": 0.186,
+    "entry_speed_mps": 1.514,
+    "entry_t_s": 4.1,
+    "peak_decel_mps2": 3.8,
+    "cargo_slide_m": 0.258,
+    "stance_offset_m": 0.266,
+    "tilt_after_deg": 8.05
+   },
+   "hold_after_stop": {
+    "fail_fraction_rows": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.11,
+     "clearance": 0.159,
+     "speed": 0.651,
+     "tilt": 0.0,
+     "feet": 0.13,
+     "lin": 0.708,
+     "ang": 0.701
+    },
+    "all_conditions_fraction": 0.196,
+    "max_continuous_hold_s": 0.14,
+    "context_ok_fraction": 0.841,
+    "first_context_after_stop_s": 0.96,
+    "sole_blocker_fraction": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.0,
+     "clearance": 0.0,
+     "speed": 0.0,
+     "tilt": 0.0,
+     "feet": 0.013,
+     "lin": 0.027,
+     "ang": 0.066
+    },
+    "action_step_change_mean_from_stop_plus_1s": 0.0816,
+    "cargo_slide_post_xy_m": 0.049,
+    "post_stop_all": {
+     "rows": 301,
+     "clearance_m_min_med_max": [
+      0.0882,
+      0.0964,
+      0.3189
+     ],
+     "lin_speed_med_max": [
+      0.071,
+      0.62
+     ],
+     "ang_speed_med_max": [
+      0.329,
+      1.329
+     ],
+     "horiz_speed_med_max": [
+      0.066,
+      0.234
+     ],
+     "feet_min": 1,
+     "feet_mean": 3.21,
+     "tilt_max_deg": 8.05,
+     "min_hfe": 0.042,
+     "min_kfe": 0.119,
+     "distance_max_m": 0.197,
+     "margins": {
+      "clearance_to_0_10_m": -0.2189,
+      "lin_to_0_05": -0.57,
+      "ang_to_0_2": -1.129,
+      "horiz_to_0_05": -0.184,
+      "hfe_over_0_85": -0.808,
+      "kfe_over_1_7": -1.581
+     }
+    }
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "scripted_rows": 0,
+    "min_clearance_m": 0.0882,
+    "note": "goal-reach-v12 has no scripted lowering; fall/drift not applicable; min_clearance_m is the policy docking minimum after the stop"
+   },
+   "last_2s": {
+    "rows": 100,
+    "clearance_m_min_med_max": [
+     0.0882,
+     0.0924,
+     0.0981
+    ],
+    "lin_speed_med_max": [
+     0.077,
+     0.206
+    ],
+    "ang_speed_med_max": [
+     0.379,
+     1.208
+    ],
+    "horiz_speed_med_max": [
+     0.071,
+     0.204
+    ],
+    "feet_min": 2,
+    "feet_mean": 3.24,
+    "tilt_max_deg": 3.74,
+    "min_hfe": 0.992,
+    "min_kfe": 1.929,
+    "distance_max_m": 0.143,
+    "margins": {
+     "clearance_to_0_10_m": 0.0019,
+     "lin_to_0_05": -0.156,
+     "ang_to_0_2": -1.008,
+     "horiz_to_0_05": -0.154,
+     "hfe_over_0_85": 0.142,
+     "kfe_over_1_7": 0.229
+    }
+   },
+   "best_1s_window": {
+    "start_after_stop_s": 1.88,
+    "all_ok_rows": 27,
+    "of": 50,
+    "fail_rows": {
+     "inside": 0,
+     "bottom_inside": 0,
+     "folded": 0,
+     "clearance": 0,
+     "speed": 17,
+     "tilt": 0,
+     "feet": 1,
+     "lin": 17,
+     "ang": 21
+    }
+   },
+   "relax_needed_for_1s": {
+    "lin": 0.133,
+    "ang": 0.69,
+    "horiz": 0.132
+   },
+   "relax_note": "1 s 창 중 자세 조건(원, 배 원, 접기, 배 간격, 기울기)과 발 3개가 모두 맞는 창에서, 창 안 최대 lin/ang/수평 속도의 최소값. 이 값보다 기준이 높아야 1 s 유지가 생긴다. null은 그런 창이 없다는 뜻이다.",
+   "blocking_summary": "회전 속도(ang)와 3D 속도(lin)가 흔들림으로 막음. 최적 1 s 창에서 ang 21행, lin 17행 미달. 끝 2 s ang 중앙값 0.379, 최대 1.21 rad/s, 발 최소 2개."
+  },
+  {
+   "trial": 2,
+   "round": 0,
+   "stage": 3,
+   "cargo_kg": 5.06,
+   "numeric_pass": false,
+   "evaluation_success_agrees": true,
+   "failure": "docking_not_held_dock_timeout",
+   "termination_terms": [
+    "dock_timeout"
+   ],
+   "mission_distance_m": 5.59,
+   "final_distance_m": 0.115,
+   "terrain": {
+    "max_tilt_deg": 20.79,
+    "max_speed_mps": 2.203,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals": []
+   },
+   "stop": {
+    "t_s": 5.6,
+    "distance_m": 0.061,
+    "entry_speed_mps": 1.516,
+    "entry_t_s": 4.0,
+    "peak_decel_mps2": 3.85,
+    "cargo_slide_m": 0.214,
+    "stance_offset_m": 0.302,
+    "tilt_after_deg": 9.79
+   },
+   "hold_after_stop": {
+    "fail_fraction_rows": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.169,
+     "clearance": 0.765,
+     "speed": 0.474,
+     "tilt": 0.0,
+     "feet": 0.212,
+     "lin": 0.513,
+     "ang": 0.48
+    },
+    "all_conditions_fraction": 0.007,
+    "max_continuous_hold_s": 0.04,
+    "context_ok_fraction": 0.235,
+    "first_context_after_stop_s": 1.38,
+    "sole_blocker_fraction": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.0,
+     "clearance": 0.464,
+     "speed": 0.0,
+     "tilt": 0.0,
+     "feet": 0.0,
+     "lin": 0.003,
+     "ang": 0.003
+    },
+    "action_step_change_mean_from_stop_plus_1s": 0.0855,
+    "cargo_slide_post_xy_m": 0.2,
+    "post_stop_all": {
+     "rows": 302,
+     "clearance_m_min_med_max": [
+      0.09,
+      0.116,
+      0.2874
+     ],
+     "lin_speed_med_max": [
+      0.058,
+      0.536
+     ],
+     "ang_speed_med_max": [
+      0.16,
+      2.072
+     ],
+     "horiz_speed_med_max": [
+      0.041,
+      0.357
+     ],
+     "feet_min": 1,
+     "feet_mean": 3.31,
+     "tilt_max_deg": 9.79,
+     "min_hfe": 0.019,
+     "min_kfe": 0.278,
+     "distance_max_m": 0.186,
+     "margins": {
+      "clearance_to_0_10_m": -0.1874,
+      "lin_to_0_05": -0.486,
+      "ang_to_0_2": -1.872,
+      "horiz_to_0_05": -0.307,
+      "hfe_over_0_85": -0.831,
+      "kfe_over_1_7": -1.422
+     }
+    }
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "scripted_rows": 0,
+    "min_clearance_m": 0.09,
+    "note": "goal-reach-v12 has no scripted lowering; fall/drift not applicable; min_clearance_m is the policy docking minimum after the stop"
+   },
+   "last_2s": {
+    "rows": 101,
+    "clearance_m_min_med_max": [
+     0.116,
+     0.1165,
+     0.1165
+    ],
+    "lin_speed_med_max": [
+     0.0,
+     0.004
+    ],
+    "ang_speed_med_max": [
+     0.001,
+     0.012
+    ],
+    "horiz_speed_med_max": [
+     0.0,
+     0.003
+    ],
+    "feet_min": 4,
+    "feet_mean": 4.0,
+    "tilt_max_deg": 4.97,
+    "min_hfe": 0.925,
+    "min_kfe": 2.052,
+    "distance_max_m": 0.115,
+    "margins": {
+     "clearance_to_0_10_m": -0.0165,
+     "lin_to_0_05": 0.046,
+     "ang_to_0_2": 0.188,
+     "horiz_to_0_05": 0.047,
+     "hfe_over_0_85": 0.075,
+     "kfe_over_1_7": 0.352
+    }
+   },
+   "best_1s_window": {
+    "start_after_stop_s": 2.96,
+    "all_ok_rows": 2,
+    "of": 50,
+    "fail_rows": {
+     "inside": 0,
+     "bottom_inside": 0,
+     "folded": 0,
+     "clearance": 43,
+     "speed": 6,
+     "tilt": 0,
+     "feet": 1,
+     "lin": 11,
+     "ang": 8
+    }
+   },
+   "relax_needed_for_1s": null,
+   "relax_note": "1 s 창 중 자세 조건(원, 배 원, 접기, 배 간격, 기울기)과 발 3개가 모두 맞는 창에서, 창 안 최대 lin/ang/수평 속도의 최소값. 이 값보다 기준이 높아야 1 s 유지가 생긴다. null은 그런 창이 없다는 뜻이다.",
+   "blocking_summary": "배 간격만 막음. 끝 2 s에 완전히 정지(lin 최대 0.004, ang 최대 0.012), 발 4개, 접기 통과. 배 간격 0.1165 m로 기준 0.10 m보다 16.5 mm 높다. 짐 5.06 kg(가벼움). 지면 측정: 배 밑 국소 지면 = 목표 지면(0.6066 m), 측정 오류 아님."
+  },
+  {
+   "trial": 3,
+   "round": 1,
+   "stage": 1,
+   "cargo_kg": 19.75,
+   "numeric_pass": false,
+   "evaluation_success_agrees": true,
+   "failure": "docking_not_held_dock_timeout",
+   "termination_terms": [
+    "dock_timeout"
+   ],
+   "mission_distance_m": 5.56,
+   "final_distance_m": 0.139,
+   "terrain": {
+    "max_tilt_deg": 23.02,
+    "max_speed_mps": 2.27,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals": []
+   },
+   "stop": {
+    "t_s": 6.02,
+    "distance_m": 0.12,
+    "entry_speed_mps": 1.362,
+    "entry_t_s": 4.52,
+    "peak_decel_mps2": 4.19,
+    "cargo_slide_m": 0.238,
+    "stance_offset_m": 0.296,
+    "tilt_after_deg": 10.85
+   },
+   "hold_after_stop": {
+    "fail_fraction_rows": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.142,
+     "clearance": 0.205,
+     "speed": 0.424,
+     "tilt": 0.0,
+     "feet": 0.07,
+     "lin": 0.523,
+     "ang": 0.424
+    },
+    "all_conditions_fraction": 0.371,
+    "max_continuous_hold_s": 0.6,
+    "context_ok_fraction": 0.795,
+    "first_context_after_stop_s": 1.0,
+    "sole_blocker_fraction": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.0,
+     "clearance": 0.0,
+     "speed": 0.0,
+     "tilt": 0.0,
+     "feet": 0.0,
+     "lin": 0.06,
+     "ang": 0.096
+    },
+    "action_step_change_mean_from_stop_plus_1s": 0.0539,
+    "cargo_slide_post_xy_m": 0.169,
+    "post_stop_all": {
+     "rows": 302,
+     "clearance_m_min_med_max": [
+      0.0845,
+      0.089,
+      0.2882
+     ],
+     "lin_speed_med_max": [
+      0.052,
+      0.632
+     ],
+     "ang_speed_med_max": [
+      0.182,
+      1.993
+     ],
+     "horiz_speed_med_max": [
+      0.04,
+      0.563
+     ],
+     "feet_min": 1,
+     "feet_mean": 3.73,
+     "tilt_max_deg": 10.85,
+     "min_hfe": 0.0,
+     "min_kfe": 0.025,
+     "distance_max_m": 0.166,
+     "margins": {
+      "clearance_to_0_10_m": -0.1882,
+      "lin_to_0_05": -0.582,
+      "ang_to_0_2": -1.793,
+      "horiz_to_0_05": -0.513,
+      "hfe_over_0_85": -0.85,
+      "kfe_over_1_7": -1.675
+     }
+    }
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "scripted_rows": 0,
+    "min_clearance_m": 0.0845,
+    "note": "goal-reach-v12 has no scripted lowering; fall/drift not applicable; min_clearance_m is the policy docking minimum after the stop"
+   },
+   "last_2s": {
+    "rows": 101,
+    "clearance_m_min_med_max": [
+     0.086,
+     0.0885,
+     0.0909
+    ],
+    "lin_speed_med_max": [
+     0.036,
+     0.079
+    ],
+    "ang_speed_med_max": [
+     0.156,
+     0.301
+    ],
+    "horiz_speed_med_max": [
+     0.023,
+     0.074
+    ],
+    "feet_min": 4,
+    "feet_mean": 4.0,
+    "tilt_max_deg": 5.52,
+    "min_hfe": 0.908,
+    "min_kfe": 1.978,
+    "distance_max_m": 0.142,
+    "margins": {
+     "clearance_to_0_10_m": 0.0091,
+     "lin_to_0_05": -0.029,
+     "ang_to_0_2": -0.101,
+     "horiz_to_0_05": -0.024,
+     "hfe_over_0_85": 0.058,
+     "kfe_over_1_7": 0.278
+    }
+   },
+   "best_1s_window": {
+    "start_after_stop_s": 3.4,
+    "all_ok_rows": 37,
+    "of": 50,
+    "fail_rows": {
+     "inside": 0,
+     "bottom_inside": 0,
+     "folded": 0,
+     "clearance": 0,
+     "speed": 2,
+     "tilt": 0,
+     "feet": 0,
+     "lin": 8,
+     "ang": 10
+    }
+   },
+   "relax_needed_for_1s": {
+    "lin": 0.056,
+    "ang": 0.251,
+    "horiz": 0.047
+   },
+   "relax_note": "1 s 창 중 자세 조건(원, 배 원, 접기, 배 간격, 기울기)과 발 3개가 모두 맞는 창에서, 창 안 최대 lin/ang/수평 속도의 최소값. 이 값보다 기준이 높아야 1 s 유지가 생긴다. null은 그런 창이 없다는 뜻이다.",
+   "blocking_summary": "회전 속도가 주로 막음. 최적 1 s 창 37/50행 통과(ang 10행, lin 8행 미달). 1 s 유지에 lin 0.056, ang 0.251 필요(기준 0.05, 0.2)."
+  },
+  {
+   "trial": 4,
+   "round": 1,
+   "stage": 2,
+   "cargo_kg": 21.66,
+   "numeric_pass": false,
+   "evaluation_success_agrees": true,
+   "failure": "docking_not_held_dock_timeout",
+   "termination_terms": [
+    "dock_timeout"
+   ],
+   "mission_distance_m": 6.77,
+   "final_distance_m": 0.224,
+   "terrain": {
+    "max_tilt_deg": 25.77,
+    "max_speed_mps": 2.148,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals": []
+   },
+   "stop": {
+    "t_s": 6.84,
+    "distance_m": 0.235,
+    "entry_speed_mps": 1.003,
+    "entry_t_s": 4.8,
+    "peak_decel_mps2": 4.56,
+    "cargo_slide_m": 0.189,
+    "stance_offset_m": 0.278,
+    "tilt_after_deg": 12.24
+   },
+   "hold_after_stop": {
+    "fail_fraction_rows": {
+     "inside": 0.302,
+     "bottom_inside": 0.319,
+     "folded": 0.269,
+     "clearance": 0.322,
+     "speed": 0.289,
+     "tilt": 0.0,
+     "feet": 0.066,
+     "lin": 0.365,
+     "ang": 0.618
+    },
+    "all_conditions_fraction": 0.312,
+    "max_continuous_hold_s": 0.12,
+    "context_ok_fraction": 0.674,
+    "first_context_after_stop_s": 1.96,
+    "sole_blocker_fraction": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.0,
+     "clearance": 0.0,
+     "speed": 0.0,
+     "tilt": 0.0,
+     "feet": 0.0,
+     "lin": 0.003,
+     "ang": 0.279
+    },
+    "action_step_change_mean_from_stop_plus_1s": 0.0803,
+    "cargo_slide_post_xy_m": 0.0,
+    "post_stop_all": {
+     "rows": 301,
+     "clearance_m_min_med_max": [
+      0.0811,
+      0.0879,
+      0.2901
+     ],
+     "lin_speed_med_max": [
+      0.041,
+      0.532
+     ],
+     "ang_speed_med_max": [
+      0.239,
+      1.563
+     ],
+     "horiz_speed_med_max": [
+      0.033,
+      0.314
+     ],
+     "feet_min": 2,
+     "feet_mean": 3.77,
+     "tilt_max_deg": 12.24,
+     "min_hfe": 0.001,
+     "min_kfe": 0.0,
+     "distance_max_m": 0.317,
+     "margins": {
+      "clearance_to_0_10_m": -0.1901,
+      "lin_to_0_05": -0.482,
+      "ang_to_0_2": -1.363,
+      "horiz_to_0_05": -0.264,
+      "hfe_over_0_85": -0.849,
+      "kfe_over_1_7": -1.7
+     }
+    }
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "scripted_rows": 0,
+    "min_clearance_m": 0.0811,
+    "note": "goal-reach-v12 has no scripted lowering; fall/drift not applicable; min_clearance_m is the policy docking minimum after the stop"
+   },
+   "last_2s": {
+    "rows": 100,
+    "clearance_m_min_med_max": [
+     0.0847,
+     0.0866,
+     0.0886
+    ],
+    "lin_speed_med_max": [
+     0.031,
+     0.046
+    ],
+    "ang_speed_med_max": [
+     0.206,
+     0.313
+    ],
+    "horiz_speed_med_max": [
+     0.022,
+     0.039
+    ],
+    "feet_min": 4,
+    "feet_mean": 4.0,
+    "tilt_max_deg": 6.9,
+    "min_hfe": 0.973,
+    "min_kfe": 2.109,
+    "distance_max_m": 0.228,
+    "margins": {
+     "clearance_to_0_10_m": 0.0114,
+     "lin_to_0_05": 0.004,
+     "ang_to_0_2": -0.113,
+     "horiz_to_0_05": 0.011,
+     "hfe_over_0_85": 0.123,
+     "kfe_over_1_7": 0.409
+    }
+   },
+   "best_1s_window": {
+    "start_after_stop_s": 3.12,
+    "all_ok_rows": 30,
+    "of": 50,
+    "fail_rows": {
+     "inside": 0,
+     "bottom_inside": 0,
+     "folded": 0,
+     "clearance": 0,
+     "speed": 0,
+     "tilt": 0,
+     "feet": 0,
+     "lin": 0,
+     "ang": 20
+    }
+   },
+   "relax_needed_for_1s": {
+    "lin": 0.042,
+    "ang": 0.291,
+    "horiz": 0.034
+   },
+   "relax_note": "1 s 창 중 자세 조건(원, 배 원, 접기, 배 간격, 기울기)과 발 3개가 모두 맞는 창에서, 창 안 최대 lin/ang/수평 속도의 최소값. 이 값보다 기준이 높아야 1 s 유지가 생긴다. null은 그런 창이 없다는 뜻이다.",
+   "blocking_summary": "회전 속도 하나가 막음. 최적 1 s 창에서 ang만 20/50행 미달. 1 s 유지에 ang 0.291 필요. 정지 위치 0.235 m(원 가장자리), 정지 뒤 원 밖 행 30%."
+  },
+  {
+   "trial": 5,
+   "round": 1,
+   "stage": 3,
+   "cargo_kg": 20.5,
+   "numeric_pass": true,
+   "evaluation_success_agrees": true,
+   "failure": null,
+   "termination_terms": [
+    "arrived"
+   ],
+   "mission_distance_m": 5.76,
+   "final_distance_m": 0.114,
+   "terrain": {
+    "max_tilt_deg": 26.01,
+    "max_speed_mps": 2.186,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals": []
+   },
+   "stop": {
+    "t_s": 5.58,
+    "distance_m": 0.085,
+    "entry_speed_mps": 1.119,
+    "entry_t_s": 4.02,
+    "peak_decel_mps2": 4.67,
+    "cargo_slide_m": 0.047,
+    "stance_offset_m": 0.301,
+    "tilt_after_deg": 10.2
+   },
+   "hold_after_stop": {
+    "fail_fraction_rows": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.358,
+     "clearance": 0.438,
+     "speed": 0.504,
+     "tilt": 0.0,
+     "feet": 0.146,
+     "lin": 0.54,
+     "ang": 0.533
+    },
+    "all_conditions_fraction": 0.438,
+    "max_continuous_hold_s": 1.0,
+    "context_ok_fraction": 0.562,
+    "first_context_after_stop_s": 1.2,
+    "sole_blocker_fraction": {
+     "inside": 0.0,
+     "bottom_inside": 0.0,
+     "folded": 0.0,
+     "clearance": 0.0,
+     "speed": 0.0,
+     "tilt": 0.0,
+     "feet": 0.0,
+     "lin": 0.007,
+     "ang": 0.007
+    },
+    "action_step_change_mean_from_stop_plus_1s": 0.0589,
+    "cargo_slide_post_xy_m": 0.176,
+    "post_stop_all": {
+     "rows": 137,
+     "clearance_m_min_med_max": [
+      0.0846,
+      0.0903,
+      0.2774
+     ],
+     "lin_speed_med_max": [
+      0.081,
+      0.458
+     ],
+     "ang_speed_med_max": [
+      0.258,
+      2.023
+     ],
+     "horiz_speed_med_max": [
+      0.052,
+      0.436
+     ],
+     "feet_min": 2,
+     "feet_mean": 3.45,
+     "tilt_max_deg": 10.2,
+     "min_hfe": 0.005,
+     "min_kfe": 0.044,
+     "distance_max_m": 0.137,
+     "margins": {
+      "clearance_to_0_10_m": -0.1774,
+      "lin_to_0_05": -0.408,
+      "ang_to_0_2": -1.823,
+      "horiz_to_0_05": -0.386,
+      "hfe_over_0_85": -0.845,
+      "kfe_over_1_7": -1.656
+     }
+    }
+   },
+   "scripted_docking": {
+    "fall": null,
+    "drift_m": null,
+    "scripted_rows": 0,
+    "min_clearance_m": 0.0846,
+    "note": "goal-reach-v12 has no scripted lowering; fall/drift not applicable; min_clearance_m is the policy docking minimum after the stop"
+   },
+   "hold_window": {
+    "t_from_s": 7.32,
+    "t_to_s": 8.3,
+    "start_after_stop_s": 1.74,
+    "rows": 50,
+    "clearance_m_min_med_max": [
+     0.0846,
+     0.0859,
+     0.087
+    ],
+    "lin_speed_med_max": [
+     0.009,
+     0.036
+    ],
+    "ang_speed_med_max": [
+     0.042,
+     0.174
+    ],
+    "horiz_speed_med_max": [
+     0.002,
+     0.035
+    ],
+    "feet_min": 4,
+    "feet_mean": 4.0,
+    "tilt_max_deg": 5.89,
+    "min_hfe": 0.911,
+    "min_kfe": 1.951,
+    "distance_max_m": 0.115,
+    "margins": {
+     "clearance_to_0_10_m": 0.013,
+     "lin_to_0_05": 0.014,
+     "ang_to_0_2": 0.026,
+     "horiz_to_0_05": 0.015,
+     "hfe_over_0_85": 0.061,
+     "kfe_over_1_7": 0.251
+    }
+   },
+   "success_margin_summary": "유지 창(정지 뒤 1.74~2.72 s) 여유: 배 간격 0.0846~0.087 m(여유 13 mm), 발 4개, lin 최대 0.036(여유 0.014), ang 최대 0.174(여유 0.026), 수평 0.035, 기울기 5.89도. 회전 여유가 작다."
+  }
+ ],
+ "comparison_5400_vs_5600": {
+  "note": "같은 trial 번호는 같은 단계 슬롯이다. seed와 짐은 다르다. 값은 [5400, 5600].",
+  "rows": [
+   {
+    "trial": 0,
+    "stage": 1,
+    "cargo_kg_5400": 22.15,
+    "cargo_kg_5600": 6.07,
+    "pass_5400": false,
+    "pass_5600": true,
+    "all_conditions_fraction": [
+     0.017,
+     0.449
+    ],
+    "max_continuous_hold_s": [
+     0.02,
+     1.0
+    ],
+    "action_step_change": [
+     0.3605,
+     0.0237
+    ],
+    "end_window": "5400: 끝 2 s, 5600: 성공은 유지 창, 실패는 끝 2 s",
+    "lin_med_max": [
+     [
+      0.096,
+      0.159
+     ],
+     [
+      0.021,
+      0.04
+     ]
+    ],
+    "ang_med_max": [
+     [
+      0.283,
+      1.048
+     ],
+     [
+      0.069,
+      0.104
+     ]
+    ],
+    "clearance_min_med_max": [
+     [
+      0.0819,
+      0.089,
+      0.0982
+     ],
+     [
+      0.0936,
+      0.095,
+      0.0994
+     ]
+    ],
+    "feet_min": [
+     2,
+     3
+    ],
+    "fail_lin_rows": [
+     0.9,
+     0.483
+    ],
+    "fail_ang_rows": [
+     0.854,
+     0.483
+    ],
+    "fail_feet_rows": [
+     0.229,
+     0.356
+    ],
+    "fail_clearance_rows": [
+     0.292,
+     0.517
+    ]
+   },
+   {
+    "trial": 1,
+    "stage": 2,
+    "cargo_kg_5400": 5.12,
+    "cargo_kg_5600": 7.94,
+    "pass_5400": false,
+    "pass_5600": false,
+    "all_conditions_fraction": [
+     0.0,
+     0.196
+    ],
+    "max_continuous_hold_s": [
+     0.0,
+     0.14
+    ],
+    "action_step_change": [
+     0.4984,
+     0.0816
+    ],
+    "end_window": "5400: 끝 2 s, 5600: 성공은 유지 창, 실패는 끝 2 s",
+    "lin_med_max": [
+     [
+      0.138,
+      0.263
+     ],
+     [
+      0.077,
+      0.206
+     ]
+    ],
+    "ang_med_max": [
+     [
+      1.05,
+      2.429
+     ],
+     [
+      0.379,
+      1.208
+     ]
+    ],
+    "clearance_min_med_max": [
+     [
+      0.0893,
+      0.1001,
+      0.1088
+     ],
+     [
+      0.0882,
+      0.0924,
+      0.0981
+     ]
+    ],
+    "feet_min": [
+     2,
+     2
+    ],
+    "fail_lin_rows": [
+     0.98,
+     0.708
+    ],
+    "fail_ang_rows": [
+     0.98,
+     0.701
+    ],
+    "fail_feet_rows": [
+     0.46,
+     0.13
+    ],
+    "fail_clearance_rows": [
+     0.705,
+     0.159
+    ]
+   },
+   {
+    "trial": 2,
+    "stage": 3,
+    "cargo_kg_5400": 19.47,
+    "cargo_kg_5600": 5.06,
+    "pass_5400": false,
+    "pass_5600": false,
+    "all_conditions_fraction": [
+     0.003,
+     0.007
+    ],
+    "max_continuous_hold_s": [
+     0.02,
+     0.04
+    ],
+    "action_step_change": [
+     0.3844,
+     0.0855
+    ],
+    "end_window": "5400: 끝 2 s, 5600: 성공은 유지 창, 실패는 끝 2 s",
+    "lin_med_max": [
+     [
+      0.105,
+      0.2
+     ],
+     [
+      0.0,
+      0.004
+     ]
+    ],
+    "ang_med_max": [
+     [
+      0.492,
+      1.433
+     ],
+     [
+      0.001,
+      0.012
+     ]
+    ],
+    "clearance_min_med_max": [
+     [
+      0.0779,
+      0.0832,
+      0.091
+     ],
+     [
+      0.116,
+      0.1165,
+      0.1165
+     ]
+    ],
+    "feet_min": [
+     2,
+     4
+    ],
+    "fail_lin_rows": [
+     0.904,
+     0.513
+    ],
+    "fail_ang_rows": [
+     0.93,
+     0.48
+    ],
+    "fail_feet_rows": [
+     0.243,
+     0.212
+    ],
+    "fail_clearance_rows": [
+     0.199,
+     0.765
+    ]
+   },
+   {
+    "trial": 3,
+    "stage": 1,
+    "cargo_kg_5400": 16.69,
+    "cargo_kg_5600": 19.75,
+    "pass_5400": false,
+    "pass_5600": false,
+    "all_conditions_fraction": [
+     0.0,
+     0.371
+    ],
+    "max_continuous_hold_s": [
+     0.0,
+     0.6
+    ],
+    "action_step_change": [
+     0.4328,
+     0.0539
+    ],
+    "end_window": "5400: 끝 2 s, 5600: 성공은 유지 창, 실패는 끝 2 s",
+    "lin_med_max": [
+     [
+      0.118,
+      0.229
+     ],
+     [
+      0.036,
+      0.079
+     ]
+    ],
+    "ang_med_max": [
+     [
+      0.543,
+      1.825
+     ],
+     [
+      0.156,
+      0.301
+     ]
+    ],
+    "clearance_min_med_max": [
+     [
+      0.082,
+      0.092,
+      0.1014
+     ],
+     [
+      0.086,
+      0.0885,
+      0.0909
+     ]
+    ],
+    "feet_min": [
+     2,
+     4
+    ],
+    "fail_lin_rows": [
+     0.967,
+     0.523
+    ],
+    "fail_ang_rows": [
+     0.921,
+     0.424
+    ],
+    "fail_feet_rows": [
+     0.368,
+     0.07
+    ],
+    "fail_clearance_rows": [
+     0.225,
+     0.205
+    ]
+   },
+   {
+    "trial": 4,
+    "stage": 2,
+    "cargo_kg_5400": 22.83,
+    "cargo_kg_5600": 21.66,
+    "pass_5400": false,
+    "pass_5600": false,
+    "all_conditions_fraction": [
+     0.023,
+     0.312
+    ],
+    "max_continuous_hold_s": [
+     0.02,
+     0.12
+    ],
+    "action_step_change": [
+     0.3796,
+     0.0803
+    ],
+    "end_window": "5400: 끝 2 s, 5600: 성공은 유지 창, 실패는 끝 2 s",
+    "lin_med_max": [
+     [
+      0.102,
+      0.201
+     ],
+     [
+      0.031,
+      0.046
+     ]
+    ],
+    "ang_med_max": [
+     [
+      0.387,
+      1.091
+     ],
+     [
+      0.206,
+      0.313
+     ]
+    ],
+    "clearance_min_med_max": [
+     [
+      0.0722,
+      0.0791,
+      0.0845
+     ],
+     [
+      0.0847,
+      0.0866,
+      0.0886
+     ]
+    ],
+    "feet_min": [
+     2,
+     4
+    ],
+    "fail_lin_rows": [
+     0.897,
+     0.365
+    ],
+    "fail_ang_rows": [
+     0.901,
+     0.618
+    ],
+    "fail_feet_rows": [
+     0.202,
+     0.066
+    ],
+    "fail_clearance_rows": [
+     0.252,
+     0.322
+    ]
+   },
+   {
+    "trial": 5,
+    "stage": 3,
+    "cargo_kg_5400": 21.38,
+    "cargo_kg_5600": 20.5,
+    "pass_5400": false,
+    "pass_5600": true,
+    "all_conditions_fraction": [
+     0.096,
+     0.438
+    ],
+    "max_continuous_hold_s": [
+     0.1,
+     1.0
+    ],
+    "action_step_change": [
+     0.3416,
+     0.0589
+    ],
+    "end_window": "5400: 끝 2 s, 5600: 성공은 유지 창, 실패는 끝 2 s",
+    "lin_med_max": [
+     [
+      0.053,
+      0.117
+     ],
+     [
+      0.009,
+      0.036
+     ]
+    ],
+    "ang_med_max": [
+     [
+      0.191,
+      0.572
+     ],
+     [
+      0.042,
+      0.174
+     ]
+    ],
+    "clearance_min_med_max": [
+     [
+      0.0767,
+      0.0828,
+      0.0881
+     ],
+     [
+      0.0846,
+      0.0859,
+      0.087
+     ]
+    ],
+    "feet_min": [
+     2,
+     4
+    ],
+    "fail_lin_rows": [
+     0.781,
+     0.54
+    ],
+    "fail_ang_rows": [
+     0.678,
+     0.533
+    ],
+    "fail_feet_rows": [
+     0.166,
+     0.146
+    ],
+    "fail_clearance_rows": [
+     0.239,
+     0.438
+    ]
+   }
+  ],
+  "summary": "배 유지 0/6 -> 2/6. 모든 유지 조건 충족 행 0-9.6% -> 0.7-44.9%. 연속 최대 0.00-0.10 s -> 0.04-1.00 s. 행동 변화 0.34-0.50 -> 0.024-0.086. 3D 속도 미달 행 78-98% -> 37-71%, 회전 미달 68-98% -> 42-70%. 끝 배 간격 0.10 m 이하 6/6 -> 5/6(trial 2 5.06 kg 0.1165 m)."
+ },
+ "training": {
+  "window": "runtime/44-continue-s3-u5410/training-windows/episodes-5410-5600.json (정책 5411-5597, 163,848 에피소드, goal0m 100%, 계약 goal-reach-v12, 관측 goal-reach-706-v3)",
+  "compare_window": "runtime/43-continue-s3-u5203/training-windows/episodes-5203-5400.json (5400 qh-numeric.json 값 인용)",
+  "success": 0.0,
+  "success_definition": "docked = 끝 행의 (dock.phase==4) & ~failed, 배 유지 1 s",
+  "docked_n": 0,
+  "safety": 0.0001,
+  "safety_by_kind": {
+   "tilt>45": 1e-05,
+   "unsafe_body_contact": 0.0001,
+   "cargo_lost": 1e-05
+  },
+  "safety_by_mass": {
+   "5-11kg": {
+    "episodes": 49460,
+    "docked": 0.0,
+    "safety": 4e-05,
+    "unsafe_contact": 4e-05,
+    "tilt45": 2e-05,
+    "cargo_lost": 2e-05,
+    "hold_s_gt0": 0.0036,
+    "hold_s_max": 0.06,
+    "end_lin_median": 0.108,
+    "end_ang_median": 0.591,
+    "end_ang_lt_0_2": 0.061,
+    "end_feet_ge3": 0.634,
+    "clr_median": 0.1001,
+    "clr_le_0_10": 0.494,
+    "context_ok": 0.493,
+    "context_and_still": 0.0037
+   },
+   "11-18kg": {
+    "episodes": 57079,
+    "docked": 0.0,
+    "safety": 4e-05,
+    "unsafe_contact": 4e-05,
+    "tilt45": 2e-05,
+    "cargo_lost": 0.0,
+    "hold_s_gt0": 0.0171,
+    "hold_s_max": 0.1,
+    "end_lin_median": 0.098,
+    "end_ang_median": 0.487,
+    "end_ang_lt_0_2": 0.103,
+    "end_feet_ge3": 0.785,
+    "clr_median": 0.0923,
+    "clr_le_0_10": 0.803,
+    "context_ok": 0.802,
+    "context_and_still": 0.0173
+   },
+   "18-25kg": {
+    "episodes": 57309,
+    "docked": 0.0,
+    "safety": 0.00023,
+    "unsafe_contact": 0.00023,
+    "tilt45": 0.0,
+    "cargo_lost": 0.0,
+    "hold_s_gt0": 0.0405,
+    "hold_s_max": 0.14,
+    "end_lin_median": 0.091,
+    "end_ang_median": 0.413,
+    "end_ang_lt_0_2": 0.154,
+    "end_feet_ge3": 0.897,
+    "clr_median": 0.0856,
+    "clr_le_0_10": 0.943,
+    "context_ok": 0.941,
+    "context_and_still": 0.041
+   }
+  },
+  "last20_by_mass": {
+   "5-11kg": {
+    "episodes": 7108,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0084,
+    "end_lin_median": 0.091,
+    "end_ang_median": 0.498,
+    "end_ang_lt_0_2": 0.093,
+    "end_feet_ge3": 0.689,
+    "clr_median": 0.0953,
+    "clr_le_0_10": 0.718,
+    "context_and_still": 0.0086
+   },
+   "11-18kg": {
+    "episodes": 8093,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0346,
+    "end_lin_median": 0.082,
+    "end_ang_median": 0.402,
+    "end_ang_lt_0_2": 0.149,
+    "end_feet_ge3": 0.846,
+    "clr_median": 0.0882,
+    "clr_le_0_10": 0.944,
+    "context_and_still": 0.0348
+   },
+   "18-25kg": {
+    "episodes": 8028,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0881,
+    "end_lin_median": 0.074,
+    "end_ang_median": 0.329,
+    "end_ang_lt_0_2": 0.237,
+    "end_feet_ge3": 0.943,
+    "clr_median": 0.0819,
+    "clr_le_0_10": 0.993,
+    "context_and_still": 0.0886
+   }
+  },
+  "end_state_all": {
+   "hold_s_gt0": 0.0212,
+   "hold_s_max": 0.14,
+   "end_lin_median": 0.098,
+   "end_lin_lt_0_05": 0.13,
+   "end_ang_median": 0.488,
+   "end_ang_lt_0_2": 0.108,
+   "end_horiz_median": 0.076,
+   "end_feet_ge3": 0.779,
+   "clr_median": 0.092,
+   "clr_le_0_10": 0.759,
+   "hfe_median": 1.032,
+   "kfe_median": 2.12,
+   "folded": 0.999,
+   "stance_offset_median": 0.019,
+   "distance_median": 0.093,
+   "outside_0_25": 0.001,
+   "context_ok": 0.758,
+   "context_and_still": 0.0215,
+   "ended_before_6s": 0.1973
+  },
+  "ended_before_6s_note": "19.7%는 기준 궤적 중간(RSI) 시작이라 dock_timeout이 6 s보다 이르다(reach_time=-elapsed, DOCK_SKILL_MIX 0.2와 일치). 낙상이 아니다.",
+  "trend_by_20_updates": [
+   {
+    "updates": [
+     5410,
+     5429
+    ],
+    "episodes": 16386,
+    "docked": 0.0,
+    "hold_s_gt0": 0.006,
+    "hold_s_max": 0.06,
+    "safety": 0.00031,
+    "end_lin_median": 0.12,
+    "end_ang_median": 0.619,
+    "end_ang_lt_0_2": 0.059,
+    "clr_le_0_10": 0.701,
+    "context_and_still": 0.0061,
+    "outside_0_25": 0.003
+   },
+   {
+    "updates": [
+     5430,
+     5449
+    ],
+    "episodes": 16383,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0076,
+    "hold_s_max": 0.04,
+    "safety": 0.0,
+    "end_lin_median": 0.116,
+    "end_ang_median": 0.596,
+    "end_ang_lt_0_2": 0.062,
+    "clr_le_0_10": 0.673,
+    "context_and_still": 0.0078,
+    "outside_0_25": 0.002
+   },
+   {
+    "updates": [
+     5450,
+     5469
+    ],
+    "episodes": 16384,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0073,
+    "hold_s_max": 0.12,
+    "safety": 0.00012,
+    "end_lin_median": 0.113,
+    "end_ang_median": 0.56,
+    "end_ang_lt_0_2": 0.071,
+    "clr_le_0_10": 0.669,
+    "context_and_still": 0.0077,
+    "outside_0_25": 0.002
+   },
+   {
+    "updates": [
+     5470,
+     5489
+    ],
+    "episodes": 16476,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0114,
+    "hold_s_max": 0.1,
+    "safety": 6e-05,
+    "end_lin_median": 0.106,
+    "end_ang_median": 0.525,
+    "end_ang_lt_0_2": 0.086,
+    "clr_le_0_10": 0.706,
+    "context_and_still": 0.0117,
+    "outside_0_25": 0.001
+   },
+   {
+    "updates": [
+     5490,
+     5509
+    ],
+    "episodes": 16838,
+    "docked": 0.0,
+    "hold_s_gt0": 0.015,
+    "hold_s_max": 0.08,
+    "safety": 0.00012,
+    "end_lin_median": 0.1,
+    "end_ang_median": 0.493,
+    "end_ang_lt_0_2": 0.101,
+    "clr_le_0_10": 0.748,
+    "context_and_still": 0.0151,
+    "outside_0_25": 0.001
+   },
+   {
+    "updates": [
+     5510,
+     5529
+    ],
+    "episodes": 16788,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0214,
+    "hold_s_max": 0.14,
+    "safety": 0.00012,
+    "end_lin_median": 0.094,
+    "end_ang_median": 0.456,
+    "end_ang_lt_0_2": 0.119,
+    "clr_le_0_10": 0.764,
+    "context_and_still": 0.0219,
+    "outside_0_25": 0.001
+   },
+   {
+    "updates": [
+     5530,
+     5549
+    ],
+    "episodes": 16839,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0265,
+    "hold_s_max": 0.1,
+    "safety": 0.0,
+    "end_lin_median": 0.09,
+    "end_ang_median": 0.442,
+    "end_ang_lt_0_2": 0.127,
+    "clr_le_0_10": 0.754,
+    "context_and_still": 0.0267,
+    "outside_0_25": 0.001
+   },
+   {
+    "updates": [
+     5550,
+     5569
+    ],
+    "episodes": 23176,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0337,
+    "hold_s_max": 0.1,
+    "safety": 4e-05,
+    "end_lin_median": 0.087,
+    "end_ang_median": 0.426,
+    "end_ang_lt_0_2": 0.143,
+    "clr_le_0_10": 0.829,
+    "context_and_still": 0.0343,
+    "outside_0_25": 0.0
+   },
+   {
+    "updates": [
+     5570,
+     5589
+    ],
+    "episodes": 16388,
+    "docked": 0.0,
+    "hold_s_gt0": 0.042,
+    "hold_s_max": 0.1,
+    "safety": 0.00024,
+    "end_lin_median": 0.083,
+    "end_ang_median": 0.406,
+    "end_ang_lt_0_2": 0.158,
+    "clr_le_0_10": 0.881,
+    "context_and_still": 0.0423,
+    "outside_0_25": 0.0
+   },
+   {
+    "updates": [
+     5590,
+     5599
+    ],
+    "episodes": 8190,
+    "docked": 0.0,
+    "hold_s_gt0": 0.0504,
+    "hold_s_max": 0.14,
+    "safety": 0.0,
+    "end_lin_median": 0.08,
+    "end_ang_median": 0.391,
+    "end_ang_lt_0_2": 0.171,
+    "clr_le_0_10": 0.905,
+    "context_and_still": 0.0508,
+    "outside_0_25": 0.0
+   }
+  ],
+  "trend": "5410-5429 -> 5590-5599: 끝 회전 중앙값 0.619 -> 0.391 rad/s, 회전<0.2 비율 5.9% -> 17.1%, 3D 속도 중앙값 0.120 -> 0.080 m/s, 배 간격 0.10 m 이하 70.1% -> 90.5%, 끝 순간 유지 조건 충족(hold_s>0) 0.6% -> 5.0%. 단조 개선이다. 5400 창(5203-5399) 대비: 끝 lin 중앙값 0.124 -> 0.098, ang 0.62 -> 0.488, hold_any 0.27% -> 2.1%. 배 유지는 두 창 모두 0이다. 안전 실패 0.02% -> 0.01%.",
+  "promotion_training_rates": "측정 불가: promotion_rule.training_rates는 현재 단계 정식 5-8 m full-mission 기록만 센다. 이 창의 training_sample_kind는 163,848건 모두 goal0m이다(full-mission 0건). 직접 세어 확인했고 함수 호출은 하지 않았다(925 MB 창 재적재 생략)."
+ },
+ "training_vs_formal_gap": {
+  "question": "학습 배 유지 0/163,848인데 정식 2/6인 원인",
+  "docked_field_check": "코드 확인 결과 정의는 맞다. (1) 학습 기록은 DeliveryEnv._reset_idx(isaac/delivery.py 633-640)에서 dock.reset 전에 snapshots로 찍는다. (2) docked 필드는 isaac/goal_reach.py 624행 (dock.phase==4)&~dock.failed로 정식 행과 같다. (3) LEARNED_DOCKING에서 reached()는 (dock.phase==4)&~failed로 에피소드를 끝내므로 1 s 유지가 한 번이라도 생기면 6 s 전에 docked=true로 기록된다. (4) dock.update는 _command 안에서 active(틱당 1회) 조건으로만 쌓여 중복 누적이 없다. (5) 학습 판정은 수평 속도에 0.2 s 평균을 써서 정식보다 느슨하다. 3D 속도, 회전, 발 조건은 정식과 같은 순간값이다. 따라서 0은 기록 오류가 아니다. 학습 조건에서 실제로 1 s 유지가 없었다.",
+  "action_noise": "model_5600 행동 std 0.227-0.339(평균 0.282, 정규화 단위). 5400 평균 0.403, 5200 0.426. 정식 결정적 행동의 정지+1 s 뒤 스텝당 변화는 0.024-0.086이다. 독립 잡음 std 0.28은 스텝당 변화 약 0.32를 만든다(0.28 x 1.41 x 0.8). 결정적 행동 변화의 4-13배다. 행동 배율 0.5 rad(공식 ANYmal 설정, 추정)이면 관절 목표가 스텝마다 약 0.14 rad 흔들린다.",
+  "training_only_disturbance": "학습에만 있는 교란(isaac/goal_reach.py 525-546, 582-590): 화물 시작 위치 x ±0.10, y ±0.06 m, 화물 시작 속도 0-0.3 m/s, 3-6 s마다 화물 속도 충격 0-0.3 m/s, 받침 마찰 0.05-0.30(정식 0.08), 몸 무게중심 ±0.05 m. 정식 성공 2건은 정지 뒤 1.36 s, 1.74 s에 유지를 시작했다. 첫 충격(3-6 s) 전에도 유지 시간은 있다. 그래서 충격보다 행동 잡음과 시작 교란이 주원인으로 추정한다.",
+  "end_snapshot": "학습 끝 행은 dock_timeout 순간 한 행이다. 끝 순간 회전<0.2 10.8%, 3D<0.05 13.0%, 발 3개 77.9%, 모든 유지 조건 2.15%, hold_s 최대 0.14 s. 정식 실패 4건의 끝 2 s 회전 중앙값 0.001-0.379와 비교하면 학습 분포(중앙값 0.488)가 더 흔들린다.",
+  "conclusion": "학습 배 유지 0과 정식 2/6은 모순이 아니다. 결정적 정책은 가만히 있을 수 있다. 확률적 행동(std 0.28)과 학습 교란 아래에서는 1 s 연속 유지를 만들지 못한다(추정, 잡음 제거 시험은 하지 않았다). 학습 기록의 docked로는 결정적 도킹 능력을 판단할 수 없다. 학습 중 일부 월드를 평균 행동으로 돌리는 진단(결정적 배 유지율) 기록이 필요하다."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "rule": "stage-gate-v2",
+  "formal": {
+   "falls": 0,
+   "cargo_loss": 0,
+   "current_stage_missions": "trial 2 실패, trial 5 성공: 1/2(조건 1/2 이상 충족)",
+   "overall": "2/6 = 33%(조건 75% 이상 미충족, 5/6 필요)",
+   "safety": "낙상·화물 손실 0건(충족)"
+  },
+  "training": {
+   "status": "측정 불가",
+   "reason": "마지막 250 업데이트의 현재 단계 정식 5-8 m 학습 기록 0건(조건 1000건 이상). 이 창은 goal0m 도킹 연습만 있다. 학습 배 유지도 0이다."
+  },
+  "problems": [
+   "정식 대목적 성공 2/6(trial 0 1단계 6.07 kg, trial 5 3단계 20.5 kg). 처음으로 배 유지 1 s 성공. 전체 75% 조건 미달.",
+   "성공 2건의 여유가 작다: trial 0 배 간격 최대 0.0994 m(여유 0.6 mm), 발 최소 3개(여유 0). trial 5 회전 최대 0.174 rad/s(여유 0.026).",
+   "실패 4건: trial 1(7.94 kg) 흔들림(끝 2 s 회전 중앙값 0.38, 최대 1.21, 발 최소 2). trial 2(5.06 kg) 완전 정지했으나 배 간격 0.1165 m. trial 3(19.75 kg) 1 s 창 37/50행(회전 0.251, 3D 0.056 필요). trial 4(21.66 kg) 회전 하나(0.291 필요), 원 가장자리 정지 0.235 m.",
+   "가벼운 짐에서 배가 높다: 정식 5.06 kg 0.1165 m, 6.07 kg 0.0994 m. 학습 5-11 kg 끝 배 간격 중앙값 0.100 m, 0.10 이하 49.4%(마지막 20 업데이트 71.8%). 18-25 kg은 94.3%.",
+   "제동(고정 approach.pt, 4836): 0.5 m 진입 0.93-1.52 m/s, 0.2 s 최대 감속 3.80-4.67 m/s^2(화물 곡선 0.78 m/s^2), 정지 평균 발 거리 0.266-0.302 m, 진입-정지+1 s 화물 이동 0.047-0.258 m. 화물 손실 없음. 이동 정책이 고정이라 5400과 같은 수준이다.",
+   "승급 학습 통계: 정식 5-8 m 학습 기록 0건이라 stage-gate-v2 훈련 조건을 평가할 수 없다."
+  ]
+ },
+ "issues": [
+  "READY d973314f 확인. evaluation.json SHA d8e3ad90은 READY files 목록과 일치한다. READY의 evaluation_sha256 9c58d319는 다른 해시 정의로 추정한다(5400과 같은 현상, 미확인). checkpoint SHA 65f30a82 일치.",
+  "numeric_success(trial, rows)는 6건 모두 evaluation.json success와 일치한다(성공 trial 0, 5).",
+  "기준 근거: 유지 속도 3D 0.05 m/s, 회전 0.2 rad/s는 docs/legacy/CRITERIA_BASIS_20261008.md의 영상 통과 유지 자세 실측 근거가 있다. 배 간격 -0.005~0.10 m, 발 3개, 기울기 12.5도는 사용자 정의(AGENTS.md)다. 실패를 만든 값 중 근거 없는 값은 없다.",
+  "trial 2의 배 간격 0.1165 m는 측정 오류가 아니다. 국소 지면(belly_local_ground 0.6066 m)과 목표 지면이 같고 발 4개가 같은 높이다. 짐 5.06 kg에서 접은 자세(HFE 0.925, KFE 2.05)의 배가 기준보다 16.5 mm 높다. 가벼운 짐의 높이 문제는 5400(5-11 kg 0.10 이하 12.7%)부터 이어진다.",
+  "행동 진동은 크게 줄었다: 정지+1 s 뒤 스텝당 행동 변화 5400 0.34-0.50, 5600 0.024-0.086. dock_calm(5410) 효과로 본다. 남은 변화는 trial 1(0.082), trial 2(0.086), trial 4(0.080)에서 크다.",
+  "학습 기록은 결정적 도킹 능력을 보여 주지 못한다(행동 std 0.28, 학습 전용 교란). 교정 효과 판단에 학습 docked만 쓰면 안 된다. 결정적 행동 진단 기록 추가를 제안한다.",
+  "dock_still, dock_calm 교정(5410)은 적용 뒤 190 업데이트다. AGENTS.md 기준(교정 효과는 1000 업데이트 뒤 판단, 안전 악화·붕괴만 예외)으로 새 보상 교정을 겹칠 근거가 없다. 안전 실패 0.01%, 학습 지표는 단조 개선이다.",
+  "하드코딩 하강은 계약 v12에 없다(scripted_action 행 0). scripted_docking의 fall, drift는 해당 없음이다."
+ ],
+ "recommendation": "maintain",
+ "reason": "승급 불가: 정식 2/6(75% 미달), 학습 정식 기록 0건. 5410 교정(dock_still, dock_calm)은 효과가 보인다: 처음으로 배 유지 1 s 2건, 행동 변화 5-15배 감소, 학습 끝 회전 중앙값 0.62 -> 0.39 rad/s, 배 간격 0.10 이하 90.5%, 끝 순간 유지 조건 충족 0.6% -> 5.0%로 단조 개선, 행동 std 0.40 -> 0.28. 안전 실패 0.01%, 정식 낙상·화물 손실 0. 남은 차단은 회전 흔들림(trial 1, 3, 4)과 가벼운 짐의 배 높이(trial 2)다. 기준 근거는 있고 측정 오류는 없다. 교정 적용 190 업데이트라 새 보상 교정을 겹치지 않고 학습을 유지한다. 다음 심사 확인 지표: 정식 배 유지 수, 성공 여유(배 간격, 회전), 5-11 kg 배 간격 0.10 이하 비율, 학습 끝 hold_s>0 비율, 행동 std. 학습 배 유지 0이 계속되면 결정적 행동 진단을 넣어 학습 잡음과 정책 능력을 분리한다. 제동 3.8-4.7 m/s^2와 정지 발 거리 0.27-0.30 m(사용자 지적)는 이동 정책 고정 때문에 그대로이며 별도 과제로 남는다."
+}

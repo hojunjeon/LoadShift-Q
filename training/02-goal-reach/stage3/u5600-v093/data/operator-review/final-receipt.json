@@ -1,0 +1,37 @@
+{
+  "event_id": "s3-u5600-d973314f8aefa895",
+  "ready_sha256": "d973314f8aefa895a05b84d0dc6c4ca3d09d5dd95c11f3836dcebcbb6a95a0e4",
+  "contract": "goal-reach-v12",
+  "decision": "maintain",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-15",
+  "reason": "대목적 첫 성공: 정식 2/6(trial 0 1단계 6.1 kg, trial 5 3단계 20.5 kg)이 배 유지 1 s. 넘어짐·화물 0. 실패 4: 회전 흔들림(1, 3, 4), 가벼운 짐 배 간격 0.1165 m(2, 기준 0.10은 사용자 지정). 5410 교정(dock_still, dock_calm) 190 업데이트, 행동 변화 0.34~0.50 → 0.024~0.086, 학습 회전 중앙 0.62 → 0.39 rad/s, 유지 조건 충족 0.6 → 5.0 %로 개선 중이라 교정을 겹치지 않는다. 수치 maintain, 영상 correct(접근 정책 정지 자세·흔들림). 승급 불가: 전체 33 % < 75 %, 학습 통계는 도킹 모드라 측정 불가.",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "maintain"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "recommendation": "correct",
+      "summary": "5/6 통과로 봄(2·3은 배 틈 판독 불가), 정지 순간 다리 뻗음 6/6, 1·4 흔들림"
+    },
+    "conductor_frames": [
+      "operator-review/conductor-frames/sheet-t0.png",
+      "sheet-t5.png",
+      "t5-end.png"
+    ]
+  },
+  "disagreement": {
+    "trial_2": "영상 pass, 수치 배 간격 0.1165 m > 0.10(사용자 지정 기준) → 실패 유지",
+    "trial_3": "영상 pass, 수치 유지 0.6 s(회전 0.251 필요) → 실패 유지"
+  },
+  "open_items": [
+    "학습 docked는 행동 잡음 때문에 결정적 능력을 반영하지 못함: 학습 중 일부 월드 평균 행동 진단 기록 검토",
+    "접근 정책 제동 3.8~4.7 m/s^2, 정지 발 거리 0.27~0.30 m",
+    "승급 학습 통계 재설계(도킹 모드에는 5~8 m 기록 없음)"
+  ],
+  "promotion": false,
+  "receipt": "QH 완료: 기준서, 두 평가 병렬, 지휘자 성공·실패 미션 프레임 확인, 결정 maintain"
+}
