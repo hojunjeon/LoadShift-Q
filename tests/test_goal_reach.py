@@ -1291,9 +1291,18 @@ def test_approach_settle_pays_the_stance_without_stillness_and_hands_over_once_s
     """2026-10-16: after the stop the approach policy may step its feet under the body; the stance alone pays until the handover."""
     from loadshift_q.isaac import goal_reach as env_task
     env=NS(dock_sample={'feet_supported':torch.tensor([4.,4.,4.])},reach_arrived=torch.tensor([True,True,True]),handover=torch.tensor([False,False,True]),
-           stance_now=torch.tensor([.28,.05,.05]),approach_settled=torch.tensor([False,True,True]),previous_approach_settled=torch.tensor([False,False,True]),step_dt=.02,_command=lambda:None)
+           stance_now=torch.tensor([.28,.05,.05]),pose_error=torch.tensor([.0,.0,.0]),approach_settled=torch.tensor([False,True,True]),previous_approach_settled=torch.tensor([False,False,True]),step_dt=.02,_command=lambda:None)
     pay=env_task.stand_after_stop(env).tolist()
     assert pay[0]<.01 and pay[1]>.8 and pay[2]==0.  # splayed earns ~0, tidy earns, after the handover nothing
     assert env_task.approach_settled(env).tolist()==pytest.approx([0.,50.,0.])  # one-off when it settles, / dt
     assert env_task.approach_done(env).tolist()==[False,False,True]
     assert task.APPROACH_SETTLE_S==2. and task.DOCK_TIME_S>=task.APPROACH_SETTLE_S+6.
+
+
+def test_settle_target_is_the_standard_pose_with_the_joints():
+    """User 2026-10-16: the stop pose must be the standard pose; feet in place but joints off the default pose earn little."""
+    from loadshift_q.isaac import goal_reach as env_task
+    env=NS(dock_sample={'feet_supported':torch.tensor([4.,4.])},reach_arrived=torch.tensor([True,True]),handover=torch.tensor([False,False]),
+           stance_now=torch.tensor([.05,.05]),pose_error=torch.tensor([0.,.09]))
+    standard,bent=env_task.stand_after_stop(env).tolist()
+    assert standard>.8 and bent<.05 and task.APPROACH_POSE_TARGET==.02

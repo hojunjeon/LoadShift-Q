@@ -234,6 +234,12 @@ APPROACH_SETTLE_S=2.
 APPROACH_SETTLED_HOLD_S=.3
 APPROACH_SETTLED_BONUS=50.
 APPROACH_STANCE_TARGET=.12
+# User 2026-10-16: "make the stop pose the standard pose". The settle target is the default standing pose itself: the joints too, not only the
+# horizontal foot positions. The settle reward and the settled check also need the mean squared joint error to the default pose
+# (pose_error) small: reward x exp(-pose_error / APPROACH_POSE_SIGMA), settled needs pose_error <= APPROACH_POSE_TARGET (0.02 rad^2, about
+# 0.14 rad RMS per joint).
+APPROACH_POSE_SIGMA=.02
+APPROACH_POSE_TARGET=.02
 
 
 def approach_quality(distance, stance_offset):
