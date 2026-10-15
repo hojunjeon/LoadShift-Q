@@ -1189,7 +1189,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
                 if env.env.stop_requested or (abort is not None and abort()):raise KeyboardInterrupt("Stop requested during evidence generation")
                 obs=env.get_observations()
                 if partner is None:action=policy(obs)
-                else:action=policy(obs) if bool(env.env.dock.phase[0]>=2)==(role=='dock') else partner(obs)  # skill pair: switch at the qualified stop
+                else:action=policy(obs) if bool(env.env.handover[0])==(role=='dock') else partner(obs)  # skill pair: switch at the handover (settle or 2 s after the stop)
                 if not baseline:
                     teacher_obs.append(obs["policy"][0].detach().cpu().numpy().copy())
                     teacher_actions.append(action[0].detach().cpu().numpy().copy())
@@ -1864,7 +1864,7 @@ class Trainer:
         mark=len(self.env.history);self.env.policy_updates=completed;finished=False
         with torch.inference_mode():
             for step in range(VALIDATION_STEPS):
-                obs=self.env.get_observations();docking=(self.env.env.dock.phase>=2)[:,None]
+                obs=self.env.get_observations();docking=self.env.env.handover[:,None]
                 self.env.step(torch.where(docking,dock(obs),approach(obs)))
                 if self.env.rebuilt:finished=True;break
         rows=self.env.history[mark:];del self.env.history[mark:]

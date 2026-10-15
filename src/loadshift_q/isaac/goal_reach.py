@@ -125,15 +125,21 @@ def approach_arrival(env):
 
 
 def stand_after_stop(env):
-    """Approach skill: per second after the qualified stop, 3+ feet down x exp(-(speed / 0.05)^2) x exp(-(stance / 0.12)^2)."""
+    """Approach skill (2026-10-16): per second after the qualified stop until the handover, 3+ feet down x exp(-(stance / 0.12)^2). Stepping is
+    allowed: the stance alone pays, so moving the feet under the body is worth it."""
     feet=(env.dock_sample['feet_supported']>=3).float()
-    return env.reach_arrived.float()*feet*torch.exp(-(env.horizontal_speed/.05).square())*torch.exp(-(env.stance_now/task.APPROACH_STANCE_WIDTH).square())
+    return (env.reach_arrived&~env.handover).float()*feet*torch.exp(-(env.stance_now/task.APPROACH_STANCE_WIDTH).square())
+
+
+def approach_settled(env):
+    """Approach skill (2026-10-16): one-off when the tidy, still stance after the stop has held APPROACH_SETTLED_HOLD_S; weight APPROACH_SETTLED_BONUS."""
+    return (env.approach_settled&~env.previous_approach_settled).float()/env.step_dt
 
 
 def approach_done(env):
-    """Approach skill: the episode ends task.APPROACH_HOLD_S after the qualified stop (no docking)."""
+    """Approach skill: the episode ends at the handover (settled, or APPROACH_SETTLE_S after the qualified stop)."""
     env._command()
-    return env.reach_arrived&((env.episode_length_buf*env.step_dt-env.reach_time)>=task.APPROACH_HOLD_S)
+    return env.handover
 
 
 def approach_contacts(env, threshold, sensor_cfg):
@@ -319,6 +325,7 @@ class GoalReachCfg(DeliveryCfg):
             for name in ('docking','docked','dock_imitation','dock_still','dock_calm','dock_ready'):setattr(self.rewards,name,None)
             self.rewards.arrival=RewardTermCfg(func=approach_arrival,weight=task.APPROACH_STOP_BONUS)
             self.rewards.stand_after_stop=RewardTermCfg(func=stand_after_stop,weight=task.APPROACH_STAND_RATE)
+            self.rewards.approach_settled=RewardTermCfg(func=approach_settled,weight=task.APPROACH_SETTLED_BONUS)
             self.rewards.braking.weight=-task.APPROACH_BRAKING_WEIGHT
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
 
@@ -344,6 +351,9 @@ class GoalReachEnv(DeliveryEnv):
         # dock skill (2026-10-14): the joint angles of real qualified stops of full missions, a ring buffer the workflow saves as stop-states.pt;
         # the docking-skill training starts most worlds from these poses (the splayed braking stops included)
         self.stop_bank=torch.zeros(task.STOP_BANK_SIZE,self.dock_ref_start.shape[1],device=self.device);self.stop_bank_count=0
+        # approach settle (2026-10-16): seconds of tidy, still stance after the stop, the settled flag and the handover to the docking policy
+        self.settle_timer=torch.zeros_like(self.distance);self.approach_settled=torch.zeros_like(self.reach_arrived);self.previous_approach_settled=torch.zeros_like(self.reach_arrived)
+        self.handover=torch.zeros_like(self.reach_arrived)
         self.dock_start_bank=self._load_start_bank() if task.DOCK_SKILL and not self.cfg.evaluation else None
         # Settle phase (goal-reach-v5): the policy keeps control after the supported stop. stance_now = mean foot offset from the nominal stance,
         # settle_stance_offset = that offset at the step the phase ended, scripted_step = the step just taken applied the scripted lowering.
@@ -409,6 +419,13 @@ class GoalReachEnv(DeliveryEnv):
         self.arrival_steps=torch.where(self.reach_arrived,torch.full_like(self.arrival_steps,50),torch.zeros_like(self.arrival_steps))
         self.approach.time_s=self.reach_time.clone()
         self.stance_now=self.stance_offset()
+        if hasattr(self,'handover'):
+            tidy=self.reach_arrived&(self.stance_now<=task.APPROACH_STANCE_TARGET)&(self.horizontal_speed<.05)&(self.dock_sample['feet_supported']>=3)
+            self.settle_timer=torch.where(active,torch.where(tidy,self.settle_timer+self.step_dt,torch.zeros_like(self.settle_timer)),self.settle_timer)
+            self.previous_approach_settled=self.approach_settled.clone()
+            self.approach_settled=self.approach_settled|(self.settle_timer>=task.APPROACH_SETTLED_HOLD_S)
+            since=(now-self.reach_time).nan_to_num(-1.)
+            self.handover=self.reach_arrived&(self.approach_settled|(since>=task.APPROACH_SETTLE_S)|(self.episode_sample_kind==0 if hasattr(self,'episode_sample_kind') else False))
         if bool(fresh.any()):
             self.stop_stance_offset[fresh]=self.stance_now[fresh]
             self.dock_ref_start[fresh]=data.joint_pos.torch[fresh]
@@ -559,6 +576,7 @@ class GoalReachEnv(DeliveryEnv):
         ids=ids[self.episode_length_buf[ids]==0]
         self.stop_stance_offset[ids]=float('nan');self.settle_stance_offset[ids]=float('nan');self.settle.reset(ids);self.scripted_step[ids]=False;self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan');self.velocity_avg[ids]=0
         self.fall_time[ids]=float('nan');self.cargo_lost_time[ids]=float('nan')
+        self.settle_timer[ids]=0.;self.approach_settled[ids]=False;self.previous_approach_settled[ids]=False;self.handover[ids]=False
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
