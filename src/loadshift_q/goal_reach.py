@@ -194,6 +194,13 @@ DOCK_READY_RATE=10.
 # episodes 4837-6112 while the deterministic formal missions held 2-4 of 6. The +300 hold bonus never reached PPO. The docking policy's
 # action std is clamped to DOCK_SKILL_STD_MAX before every update, so the hold can happen in training and its bonus trains the policy.
 DOCK_SKILL_STD_MAX=.1
+# Stage gate (user decision 2026-10-15, after "this training looks like it is only about the belly"): the terrain is the first priority, and
+# requiring the 1 s belly hold for every stage promotion had stopped all terrain learning since 4836 (docking-only training 4837-6200). Stage
+# promotion is judged on the transport: the supported stop inside the circle with no fall or cargo loss (stop_success). The belly hold is a
+# separate track: every review measures it with the frozen docking policy, it is re-trained briefly per stage, and the final stage must
+# reach it. STAGE_GATE_DOCKING False selects this rule.
+STAGE_GATE_DOCKING=False
+DOCK_SKILL_POLICY='runs/delivery/goal-reach-20261011/dock-skill/dock.pt'  # the frozen docking policy that runs after the stop while the approach trains
 # Dock skill, keep still (conductor, 5400 review): all six formal missions folded (HFE 0.98-1.07, KFE 2.06-2.20 rad) and lowered the belly to
 # 0.072-0.094 m inside the circle, but the body kept moving (0.11-0.15 m/s, 0.5-1.1 rad/s; the hold needs < 0.05 m/s and < 0.2 rad/s), so the
 # 1 s hold never ran (longest 0.1 s). Once the belly is low (clearance <= DOCK_STILL_CLEARANCE_M) the docking phase pays
@@ -660,6 +667,12 @@ def docking_success(trial, rows=()):
         docking = split_transport(rows)[1];out = phase_outcome(docking)
         return bool(docking) and any(r.get('docking_verified') for r in docking) and not out['fall'] and not out['cargo_loss']
     return bool(trial.get('docking_verified')) and not trial.get('docking_fall') and not trial.get('cargo_loss')
+
+
+def stop_success(trial, rows=()):
+    """Stage-gate success without the belly hold (user 2026-10-15, STAGE_GATE_DOCKING False): the supported stop within the deadline and no
+    fall or cargo loss before it."""
+    return bool(any(_arrival(r, bool(rows)) for r in (rows or [trial])) and not transport_safety_failure(trial, rows))
 
 
 def numeric_success(trial, rows=()):

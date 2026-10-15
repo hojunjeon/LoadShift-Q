@@ -1036,7 +1036,11 @@ def test_v12_training_success_needs_the_belly_hold(monkeypatch,tmp_path):
     monkeypatch.setattr(rule,"CACHE",tmp_path/"cache")
     base=dict(training_sample_kind="full-mission",arrived=True,speed_verified=True,terrain_contract="t",observation_layout="l",level=2,roll_deg=0.,pitch_deg=0.,docking_contract="goal-reach-v12")
     path=tmp_path/"w"/"training-windows"/"episodes-0-2.json";path.parent.mkdir(parents=True);path.write_text(json.dumps([base,{**base,"docked":True}]))
+    monkeypatch.setattr(task,"STAGE_GATE_DOCKING",True)
     assert [r[2] for r in rule._window_rows(path)]==[False,True]
+    # user 2026-10-15: the stage gate counts the stop; the belly hold is measured separately
+    monkeypatch.setattr(task,"STAGE_GATE_DOCKING",False);monkeypatch.setattr(rule,"CACHE",tmp_path/"cache2")
+    assert [r[2] for r in rule._window_rows(path)]==[True,True]
 
 
 def test_v12e_dock_reference_moves_from_the_stop_to_the_fold_pose_and_pays_following_it():
@@ -1120,7 +1124,7 @@ def test_dock_skill_training_draws_only_docking_starts_and_formal_missions_switc
     assert (kind==1).all()  # formal missions stay full missions
     spec=importlib.util.spec_from_file_location('wf',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
     wf=importlib.util.module_from_spec(spec);sys.modules['wf']=wf;spec.loader.exec_module(wf)
-    assert wf.approach_policy(None,{"infos":{}}) is None and wf.approach_policy(None,None) is None
+    assert wf.approach_policy(None,{"infos":{}})==(None,None) and wf.approach_policy(None,None)==(None,None)
 
 
 def test_dock_skill_height_potential_needs_the_circle():
@@ -1210,3 +1214,18 @@ def test_dock_skill_clamps_the_action_noise_so_the_hold_can_happen_in_training()
     runner=NS(alg=NS(actor=NS(distribution=NS(std_param=std))))
     wf.clamp_dock_std(runner)
     assert std.tolist()==pytest.approx([task.DOCK_SKILL_STD_MAX,.05,task.DOCK_SKILL_STD_MAX]) if task.DOCK_SKILL else True
+
+
+def test_stage_gate_counts_a_v12_stop_without_the_belly_hold(monkeypatch,tmp_path):
+    """User 2026-10-15: stage promotion is judged on the transport; a v12 mission that stopped safely but did not hold passes the gate."""
+    import loadshift_q.promotion_rule as rule
+    (tmp_path/'sweep').mkdir();(tmp_path/'freeze.json').write_text(json.dumps({'run':str(tmp_path)}))
+    monkeypatch.setattr(rule,'training_rates',lambda *a:{3:{'episodes':1200,'success_rate':.9,'safety_rate':.01}})
+    monkeypatch.setattr(rule,'validation_rates',lambda *a:None)
+    stop=dict(fall=False,cargo_loss=False,max_tilt_deg=3.,docking_contract='goal-reach-v12',arrived=True,arrival_time_s=6.,time_limit_s=30.,speed_verified=True)
+    report=dict(schema=task.SCHEMA,level=2,completed_updates=6200,trials=[stop]*2)
+    calibration={'trials':[dict(case='agree_fail',stage=3)]*2}
+    monkeypatch.setattr(task,'STAGE_GATE_DOCKING',False)
+    assert rule.evaluate(report,calibration,tmp_path/'sweep')['formal']['passed']==2
+    monkeypatch.setattr(task,'STAGE_GATE_DOCKING',True)
+    assert rule.evaluate(report,calibration,tmp_path/'sweep')['formal']['passed']==0

@@ -42,7 +42,7 @@ def _window_rows(path):
     training window, cached by name, size and mtime. The policy count is the completed PPO updates of the policy that ran the episode's
     rollout (None before 2026-10-11 P0-B)."""
     path = Path(path); stat = path.stat()
-    cache = CACHE/f"d-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
+    cache = CACHE/f"s-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
     if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
     rows = []
     for x in json.loads(path.read_text(encoding="utf-8")):
@@ -50,7 +50,8 @@ def _window_rows(path):
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
         goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12')
         if goal:safety=safety or bool(x.get('unsafe_body_contact'))
-        delivered = bool(x.get("docked")) if x.get('docking_contract') == 'goal-reach-v12' else True  # v12: the success is the model's own belly hold (4000 review)
+        from loadshift_q.goal_reach import STAGE_GATE_DOCKING
+        delivered = bool(x.get("docked")) if x.get('docking_contract') == 'goal-reach-v12' and STAGE_GATE_DOCKING else True  # v12: belly hold (4000); 2026-10-15: stop-based stage gate
         rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and delivered and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
     CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
@@ -152,11 +153,13 @@ def validation_rates(execution, completed):
     for x in data["rows"]:
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or bool(x.get("unsafe_body_contact")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        success = bool(x.get("arrived")) and bool(x.get("docked")) and not safety
-        r = rates.setdefault(stage, {"episodes": 0, "success": 0, "safety": 0}); r["episodes"] += 1; r["success"] += success; r["safety"] += safety
+        from loadshift_q.goal_reach import STAGE_GATE_DOCKING
+        docked = bool(x.get("arrived")) and bool(x.get("docked")) and not safety
+        success = docked if STAGE_GATE_DOCKING else (bool(x.get("arrived")) and not safety)
+        r = rates.setdefault(stage, {"episodes": 0, "success": 0, "safety": 0, "docked": 0}); r["episodes"] += 1; r["success"] += success; r["safety"] += safety; r["docked"] += docked
     if data.get("unfinished") and rates:
         main = max(rates, key=lambda s: rates[s]["episodes"]); rates[main]["episodes"] += data["unfinished"]
-    for r in rates.values():r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]
+    for r in rates.values():r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]; r["docked_rate"] = r["docked"]/r["episodes"]
     rates["source"] = str(path)
     return rates
 
@@ -208,6 +211,10 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
             problems.append(f"training stage {s} success {r['success_rate']:.3f} < {EARLIER_STAGE_SUCCESS_MIN}")
     trials = calibration["trials"]
     passed = [t["case"] == "agree_pass" or t.get("action") == "lenient_pass" for t in trials]
+    if report.get('schema')=='delivery701-goal-v1':
+        from loadshift_q import goal_reach as _task
+        # user 2026-10-15: stop-based stage gate. A v12 mission whose calibrated verdict failed only for the belly hold passes on its stop.
+        if not _task.STAGE_GATE_DOCKING:passed = [p or (r.get('docking_contract')=='goal-reach-v12' and _task.stop_success(r)) for p, r in zip(passed, report["trials"])]
     safety = [formal_safety_failure(r) for r in report["trials"]]
     if any(safety):problems.append(f"formal safety failures in trials {[i for i, s in enumerate(safety) if s]}")
     # Goal-reach: a fall or cargo loss in the scripted docking after an arrival is not the policy's transport result. It is reported here

@@ -1145,15 +1145,25 @@ def dock_skill_record():
             "mix":list(goal_reach.DOCK_SKILL_MIX)}
 
 
+def approach_skill_record():
+    """infos.approach_skill (2026-10-15): this checkpoint is the approach policy; the frozen docking policy runs after the qualified stop."""
+    dock=ROOT/goal_reach.DOCK_SKILL_POLICY
+    return {"dock":goal_reach.DOCK_SKILL_POLICY,"dock_sha256":digest(dock)}
+
+
 def approach_policy(env,saved):
-    """Dock skill (2026-10-14): a docking-skill checkpoint names its frozen locomotion policy in infos.dock_skill; a formal mission runs that
-    policy until the qualified stop and the docking-skill policy after it. None for an ordinary single-policy checkpoint."""
-    skill=((saved or {}).get("infos") or {}).get("dock_skill") if isinstance(saved,dict) else None
-    if not skill:return None
-    path=ROOT/skill["approach"]
-    if digest(path)!=skill["approach_sha256"]:raise ValueError(f"Approach policy {path} does not match the checkpoint's dock_skill record")
-    runner=runner_for(env);load_policy(runner,path,False)
-    return runner.get_inference_policy(env.device)
+    """Skill pair of a checkpoint: (partner policy, role of the checkpoint) or (None, None) for an ordinary single-policy checkpoint.
+    infos.dock_skill (2026-10-14): the checkpoint docks, its frozen approach policy runs until the qualified stop. infos.approach_skill
+    (2026-10-15): the checkpoint approaches, its frozen docking policy runs after the qualified stop."""
+    infos=((saved or {}).get("infos") or {}) if isinstance(saved,dict) else {}
+    for key,role,field in (("dock_skill","dock","approach"),("approach_skill","approach","dock")):
+        skill=infos.get(key)
+        if skill:
+            path=ROOT/skill[field]
+            if digest(path)!=skill[field+"_sha256"]:raise ValueError(f"Partner policy {path} does not match the checkpoint's {key} record")
+            runner=runner_for(env);load_policy(runner,path,False)
+            return runner.get_inference_policy(env.device),role
+    return None,None
 
 
 def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None):
@@ -1167,13 +1177,14 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
     try:
         runner=runner_for(env);saved=load_policy(runner,checkpoint,pretrained)
         policy=runner.get_inference_policy(env.device)
-        approach=approach_policy(env,saved)
+        partner,role=approach_policy(env,saved)
         rows=[];teacher_obs=[];teacher_actions=[];teacher_applied=[];env.env.camera_mode="overview"
         with torch.inference_mode():
             for step in range(env.max_episode_length if local.distance>=5. else MISSION_STEPS):
                 if env.env.stop_requested or (abort is not None and abort()):raise KeyboardInterrupt("Stop requested during evidence generation")
                 obs=env.get_observations()
-                action=policy(obs) if approach is None or bool(env.env.dock.phase[0]>=2) else approach(obs)  # dock skill: switch at the qualified stop
+                if partner is None:action=policy(obs)
+                else:action=policy(obs) if bool(env.env.dock.phase[0]>=2)==(role=='dock') else partner(obs)  # skill pair: switch at the qualified stop
                 if not baseline:
                     teacher_obs.append(obs["policy"][0].detach().cpu().numpy().copy())
                     teacher_actions.append(action[0].detach().cpu().numpy().copy())
@@ -1424,7 +1435,7 @@ class Trainer:
         for group in self.runner.alg.optimizer.param_groups:group["lr"]=args.learning_rate
         self.runner.logger.init_logging_writer()
         self.completed=self.window_from=self.runner.current_learning_iteration
-        if goal_task(self.args) and goal_reach.DOCK_SKILL and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
+        if goal_task(self.args) and (goal_reach.DOCK_SKILL or goal_reach.APPROACH_SKILL) and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
                 not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
                 (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
             self.validate(self.args.start_completed)
@@ -1667,7 +1678,8 @@ class Trainer:
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "profile_change":getattr(args,"profile_change",None),
             **({"settle_curriculum":self.settle_curriculum.state()} if goal_task(args) else {}),
-            **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {})}
+            **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {}),
+            **({"approach_skill":approach_skill_record()} if goal_task(args) and goal_reach.APPROACH_SKILL else {})}
 
     def init_durable(self,raw_count=None):
         """The latest durable policy file and how many of THIS stage's updates its weights embody. After a rollback that is less than the actual count."""
@@ -1810,7 +1822,7 @@ class Trainer:
 
     def boundary(self,completed):
         scopes=self.schedule.scopes(completed)
-        if scopes and goal_task(self.args) and goal_reach.DOCK_SKILL and not self.schedule.smoke:self.validate(completed)
+        if scopes and goal_task(self.args) and (goal_reach.DOCK_SKILL or goal_reach.APPROACH_SKILL) and not self.schedule.smoke:self.validate(completed)
         if scopes:
             path,freeze_path=self.freeze(completed)
             for scope in scopes:self.queue.add(EvidenceJob(scope,str(freeze_path),str(path),completed,due_at=completed))
@@ -1818,14 +1830,16 @@ class Trainer:
         self.drain(completed)
 
     def validate(self,completed):
-        """Dock skill (2026-10-15): the training rows are 0 m docking practice only, so stage-gate-v2 has no full-mission training statistics.
+        """Skill pair (2026-10-15; approach mode: the learner approaches, the frozen docking policy docks). Dock skill: the training rows are 0 m docking practice only, so stage-gate-v2 has no full-mission training statistics.
         At each 200n boundary one fresh batch runs full missions in every world with the deterministic two-policy pipeline of a formal mission
         (frozen approach policy until the qualified stop, this docking policy after it); the first episode of each world is one validation
         mission. A world still running after VALIDATION_STEPS counts as not delivered. The rows go to validation-windows/validation-<N>.json,
         not to the training windows, and promotion_rule reads them for the checkpoint N. PPO does not learn from this batch."""
         import torch
-        approach_path=ROOT/goal_reach.DOCK_SKILL_APPROACH
-        dock=self.runner.get_inference_policy(self.env.device)
+        learner=self.runner.get_inference_policy(self.env.device)
+        approach_mode=goal_reach.APPROACH_SKILL  # 2026-10-15: the learner approaches and the frozen docking policy docks
+        approach_path=ROOT/(goal_reach.DOCK_SKILL_POLICY if approach_mode else goal_reach.DOCK_SKILL_APPROACH)
+        dock=learner
         if getattr(self,"approach_params",None) is None:
             # The approach policy runs through the same module with its own weights (torch.func.functional_call). deepcopy of the actor fails at
             # 6000: tensors created under inference mode are not graph leaves (2026-10-15 crash).
@@ -1833,7 +1847,8 @@ class Trainer:
             names=set(dict(dock.named_parameters()))|set(dict(dock.named_buffers()))
             if set(saved["actor_state_dict"])!=names:raise ValueError("Approach policy does not match the docking policy network")
             self.approach_params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
-        approach=lambda obs:torch.func.functional_call(dock,self.approach_params,(obs,))
+        partner=lambda obs:torch.func.functional_call(learner,self.approach_params,(obs,))
+        approach,dock=(learner,partner) if approach_mode else (partner,learner)
         started=time.monotonic();self.args.validation_batch=True
         try:
             self.env.resume(self.env.suspend(collect=True))
@@ -1854,10 +1869,12 @@ class Trainer:
         worlds=self.env.env.num_envs;missing=worlds-len(first)
         path=self.folder/"validation-windows"/f"validation-{completed}.json";path.parent.mkdir(parents=True,exist_ok=True)
         write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":missing,"steps_cap":VALIDATION_STEPS,"finished":finished,
-                         "approach":goal_reach.DOCK_SKILL_APPROACH,"approach_sha256":digest(approach_path),"rows":first},indent=None,sanitize=True)
+                         "learner_role":"approach" if approach_mode else "dock","partner":str(approach_path.relative_to(ROOT)).replace("\\","/"),
+                         "partner_sha256":digest(approach_path),"rows":first},indent=None,sanitize=True)
         delivered=sum(bool(r.get("docked")) and not r.get("unsafe_body_contact") and not r.get("cargo_lost") for r in first)
+        stopped=sum(bool(r.get("arrived")) and not r.get("unsafe_body_contact") and not r.get("cargo_lost") for r in first)
         print(json.dumps({"validation":{"completed_updates":completed,"missions":worlds,"recorded":len(first),"unfinished":missing,
-            "delivered_rate":delivered/max(worlds,1),"seconds":round(time.monotonic()-started,1)}}),flush=True)
+            "stop_rate":stopped/max(worlds,1),"delivered_rate":delivered/max(worlds,1),"seconds":round(time.monotonic()-started,1)}}),flush=True)
         self.runner.alg.train_mode()
 
     def promotion_problem(self,promotion):
