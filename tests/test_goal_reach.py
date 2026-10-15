@@ -1155,7 +1155,7 @@ def test_approach_skill_pays_a_tidy_stop_far_more_than_a_splayed_one():
 def test_dock_skill_pays_keeping_still_once_the_belly_is_low():
     """5400 review: folded and low but moving 0.13 m/s, 0.6 rad/s earns almost nothing; still earns nearly the full rate."""
     from loadshift_q.isaac import goal_reach as env_task
-    s={'belly_clearance_m':torch.tensor([.09,.09,.25]),'linear_speed':torch.tensor([.13,.01,.01]),'angular_speed':torch.tensor([.6,.02,.02])}
+    s={'belly_clearance_m':torch.tensor([.09,.09,.11]),'linear_speed':torch.tensor([.13,.01,.01]),'angular_speed':torch.tensor([.6,.02,.02])}
     env=NS(dock_sample=s,dock=NS(phase=torch.tensor([2,2,2]),failed=torch.zeros(3,dtype=torch.bool)))
     moving,still,high=env_task.dock_still(env).tolist()
     assert moving<.01 and still>.9 and high==0.

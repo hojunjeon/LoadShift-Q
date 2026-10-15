@@ -188,7 +188,8 @@ DOCK_SHARP_HEIGHT_M=.05
 # 1 s hold never ran (longest 0.1 s). Once the belly is low (clearance <= DOCK_STILL_CLEARANCE_M) the docking phase pays
 # DOCK_STILL_RATE x exp(-(speed / 0.05)^2) x exp(-(angular speed / 0.2)^2) per second.
 DOCK_STILL_RATE=20.
-DOCK_STILL_CLEARANCE_M=.12
+DOCK_STILL_CLEARANCE_M=.10  # 5800: .12 -> .10. Standing still at 0.10-0.12 m was paid too: training clearance <= 0.10 fell 89 -> 83 % (5701-5796),
+# median 0.0898 -> 0.0928 m, and two of four formal successes held with under 1 mm to spare.
 # 5400 numeric review: the deterministic policy's actions oscillate at 3-4 Hz with the belly low (0.33-0.49 per step, 0.001-0.005 in the
 # missions that stood still at 5200), bouncing the base (vertical RMS 0.065-0.098 m/s) and rolling it (0.34-0.72 rad/s). With the belly low
 # the action change also costs DOCK_CALM_WEIGHT x sum (a_t - a_t-1)^2 per second (the gait-wide action_rate_l2 is -0.01).
