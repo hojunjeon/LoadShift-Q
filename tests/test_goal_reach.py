@@ -1200,3 +1200,13 @@ def test_dock_skill_ready_pose_pays_the_last_millimetres_without_stillness():
     s={'belly_clearance_m':torch.tensor([.103,.098,.098]),'min_hfe_abs':torch.tensor([.9,.9,.8]),'min_kfe_abs':torch.tensor([1.8,1.8,1.8]),'feet_supported':torch.tensor([4.,4.,4.])}
     env=NS(dock_sample=s,distance=torch.tensor([.1,.1,.1]),dock=NS(phase=torch.tensor([2,2,2]),failed=torch.zeros(3,dtype=torch.bool)))
     assert env_task.dock_ready(env).tolist()==[0.,1.,0.] and task.DOCK_SHARP_HEIGHT_M==.03
+
+
+def test_dock_skill_clamps_the_action_noise_so_the_hold_can_happen_in_training():
+    import importlib.util,sys
+    spec=importlib.util.spec_from_file_location('wf_std',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
+    wf=importlib.util.module_from_spec(spec);sys.modules['wf_std']=wf;spec.loader.exec_module(wf)
+    std=torch.nn.Parameter(torch.tensor([.3,.05,.2]))
+    runner=NS(alg=NS(actor=NS(distribution=NS(std_param=std))))
+    wf.clamp_dock_std(runner)
+    assert std.tolist()==pytest.approx([task.DOCK_SKILL_STD_MAX,.05,task.DOCK_SKILL_STD_MAX]) if task.DOCK_SKILL else True

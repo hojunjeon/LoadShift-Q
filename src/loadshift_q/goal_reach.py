@@ -189,6 +189,11 @@ DOCK_SHARP_HEIGHT_M=.03  # 6000 validation: .05 -> .03 (0.103 m paid 0.81 of the
 # millimetres. Every pose clause of the hold except stillness pays DOCK_READY_RATE per second: folded (HFE >= 0.85, KFE >= 1.7), belly
 # clearance -0.005..0.10 m, inside the circle, 3+ feet down.
 DOCK_READY_RATE=10.
+# Dock skill, exploration noise (conductor, 6112, user: "stuck at stage 3"): the 1 s hold needs < 0.05 m/s and < 0.2 rad/s, and the training
+# action noise (std 0.23-0.34, 4-13x the deterministic action change) broke it in every training episode: docked 0 of about 900,000 training
+# episodes 4837-6112 while the deterministic formal missions held 2-4 of 6. The +300 hold bonus never reached PPO. The docking policy's
+# action std is clamped to DOCK_SKILL_STD_MAX before every update, so the hold can happen in training and its bonus trains the policy.
+DOCK_SKILL_STD_MAX=.1
 # Dock skill, keep still (conductor, 5400 review): all six formal missions folded (HFE 0.98-1.07, KFE 2.06-2.20 rad) and lowered the belly to
 # 0.072-0.094 m inside the circle, but the body kept moving (0.11-0.15 m/s, 0.5-1.1 rad/s; the hold needs < 0.05 m/s and < 0.2 rad/s), so the
 # 1 s hold never ran (longest 0.1 s). Once the belly is low (clearance <= DOCK_STILL_CLEARANCE_M) the docking phase pays

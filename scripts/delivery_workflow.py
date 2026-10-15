@@ -1116,6 +1116,13 @@ def annotate_video(video,rows,checkpoint,level,seed):
         labeled.close()
     return target
 
+def clamp_dock_std(runner):
+    """Dock skill (6112): keep the docking policy's action std at or under goal_reach.DOCK_SKILL_STD_MAX (no-op otherwise)."""
+    if not goal_reach.DOCK_SKILL:return
+    import torch
+    with torch.no_grad():runner.alg.actor.distribution.std_param.clamp_(max=goal_reach.DOCK_SKILL_STD_MAX)
+
+
 VALIDATION_STEPS=1000  # dock-skill boundary validation: 20 s of simulated time per world
 
 
@@ -1463,7 +1470,7 @@ class Trainer:
         """One rollout plus PPO update; returns (loss, collect seconds, learn seconds)."""
         import torch
         from rsl_rl.utils import check_nan
-        runner=self.runner;start=time.monotonic()
+        runner=self.runner;start=time.monotonic();clamp_dock_std(runner)
         self.env.policy_updates=self.completed  # stamped on every episode that ends in this rollout (promotion_rule.tail_rows)
         if goal_task(self.args):
             goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0)
@@ -1486,6 +1493,7 @@ class Trainer:
             runner.alg.compute_returns(self.obs)
         self.render_actual_gui("PPO optimization (physics held)")
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
+        clamp_dock_std(runner)
         if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed,level=self.args.level),critic_warmup=float(self.completed<100 and self.args.level==0))
         self.env.pacer.pause(start)
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
