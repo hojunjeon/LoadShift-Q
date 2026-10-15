@@ -1439,6 +1439,9 @@ class Trainer:
                 not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
                 (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
             self.validate(self.args.start_completed)
+        if goal_task(self.args) and goal_reach.APPROACH_SKILL and getattr(self.args,"validate_pair_at",None):
+            # 2026-10-15: re-measure a docking boundary's pair (this approach checkpoint + the frozen docking policy) before learning starts
+            self.validate(self.args.validate_pair_at)
         self.runner.alg.train_mode();self.obs=self.env.get_observations()
         self.snapshot_safe()
         if args.gui:
@@ -1859,21 +1862,32 @@ class Trainer:
                 obs=self.env.get_observations();docking=(self.env.env.dock.phase>=2)[:,None]
                 self.env.step(torch.where(docking,dock(obs),approach(obs)))
                 if self.env.rebuilt:finished=True;break
-        if not finished:self.env.resume(self.env.suspend(collect=True))
         rows=self.env.history[mark:];del self.env.history[mark:]
         first,seen=[],set()
         for row in rows:
             key=row.get("env_index")
             if key in seen or row.get("training_sample_kind")!="full-mission":continue
             seen.add(key);row.update(validation=True,policy_completed_updates=completed);first.append(row)
-        worlds=self.env.env.num_envs;missing=worlds-len(first)
+        worlds=self.env.env.num_envs;running=0
+        if not finished:
+            # 6200 (2026-10-15): a world still running at the step cap is recorded as it stands (unfinished=True). A world that already made the
+            # supported stop and is still docking is a transport success under the stop gate; counting every running world as a failure was a
+            # measurement error (895 of 8,192 at 6200).
+            ids=torch.tensor([i for i in range(worlds) if i not in seen],dtype=torch.long,device=self.env.device)
+            for row in self.env.env.snapshots(ids):
+                row.update(getattr(self.env,"scenario",None) or {});row.update(validation=True,unfinished=True,policy_completed_updates=completed);first.append(row)
+                running+=1
+            self.env.resume(self.env.suspend(collect=True))
+        missing=worlds-len(first)
         path=self.folder/"validation-windows"/f"validation-{completed}.json";path.parent.mkdir(parents=True,exist_ok=True)
-        write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":missing,"steps_cap":VALIDATION_STEPS,"finished":finished,
+        startup=completed==(getattr(self.args,"start_completed",None) or 0)  # the learner still holds exactly the checkpoint this run started from
+        write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":running,"missing":missing,"steps_cap":VALIDATION_STEPS,"finished":finished,
+                         "learner_checkpoint_sha256":digest(self.checkpoint) if startup and getattr(self,"checkpoint",None) else None,
                          "learner_role":"approach" if approach_mode else "dock","partner":str(approach_path.relative_to(ROOT)).replace("\\","/"),
                          "partner_sha256":digest(approach_path),"rows":first},indent=None,sanitize=True)
         delivered=sum(bool(r.get("docked")) and not r.get("unsafe_body_contact") and not r.get("cargo_lost") for r in first)
         stopped=sum(bool(r.get("arrived")) and not r.get("unsafe_body_contact") and not r.get("cargo_lost") for r in first)
-        print(json.dumps({"validation":{"completed_updates":completed,"missions":worlds,"recorded":len(first),"unfinished":missing,
+        print(json.dumps({"validation":{"completed_updates":completed,"missions":worlds,"recorded":len(first),"unfinished":running,"missing":missing,
             "stop_rate":stopped/max(worlds,1),"delivered_rate":delivered/max(worlds,1),"seconds":round(time.monotonic()-started,1)}}),flush=True)
         self.runner.alg.train_mode()
 
@@ -2168,6 +2182,7 @@ def _main():
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     p.add_argument("--perception-upgrade",action="store_true",help=f"continue/correct only, once: migrate a legacy {LEGACY_SCHEMA} policy to the {ACTOR_INPUTS}-input perceptive layout "
         "(zero input columns keep its behaviour; Adam moments padded, the second at its row mean; count, lineage and seeds continue as in a normal continue)")
+    p.add_argument("--validate-pair-at",type=int,help="correct/continue in approach mode only: before learning, run the boundary validation batch for count N with this checkpoint and the frozen docking policy")
     p.add_argument("--power-mode",default=os.environ.get("LOADSHIFT_POWER_MODE"),help="고성능모드 or 저소음모드 (configs/power-modes.json): tile workers only; the PPO profile never changes")
     args=p.parse_args();args.run=resolve_path(args.run)
     task_infos=None

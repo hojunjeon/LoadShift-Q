@@ -163,7 +163,8 @@ def test_shared_rsl_storage_and_actual_ppo_critic_warmup(monkeypatch):
     assert not task.critic_warmup(alg,100) and all(p.requires_grad for p in alg.actor.parameters())
 
 
-def test_reward_configuration_and_no_delivery_rewards():
+def test_reward_configuration_and_no_delivery_rewards(monkeypatch):
+    monkeypatch.setattr(task,"APPROACH_SKILL",False)  # the docking-skill reward table (TRAIN_SKILL may be approach)
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
@@ -866,7 +867,8 @@ def test_trainer_infos_carry_the_curriculum_for_a_goal_task_and_the_cfg_follows_
     assert 'settle_curriculum' not in other.infos(10) and 'settle_offset' not in other.durable_fields()  # delivery runs keep their records unchanged
 
 
-def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_100():
+def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_100(monkeypatch):
+    monkeypatch.setattr(task,"APPROACH_SKILL",False)  # the docking-skill reward table (TRAIN_SKILL may be approach)
     from loadshift_q.isaac.goal_reach import GoalReachCfg
     cfg=GoalReachCfg()
     assert cfg.settle_offset==task.SETTLE_OFFSET_REF==.12  # an env nobody configured judges as v5 did (a formal mission of an older checkpoint)
@@ -1166,6 +1168,7 @@ def test_dock_skill_pays_keeping_still_once_the_belly_is_low():
 
 
 def test_dock_skill_boundary_validation_counts_the_first_full_mission_of_each_world(tmp_path,monkeypatch):
+    monkeypatch.setattr(task,"APPROACH_SKILL",False)  # docking-learner validation; approach mode is covered separately
     """2026-10-15: the boundary validation batch runs both policies deterministically and records one mission per world, out of the training rows."""
     import importlib.util,sys
     spec=importlib.util.spec_from_file_location('wf_validate',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
@@ -1192,7 +1195,7 @@ def test_dock_skill_boundary_validation_counts_the_first_full_mission_of_each_wo
     wf.Trainer.validate(trainer,6000)
     saved=json.loads((tmp_path/"validation-windows/validation-6000.json").read_text(encoding="utf-8"))
     assert used[0] is True and args.validation_batch is False and used[-1]=='train'
-    assert [r["env_index"] for r in saved["rows"]]==[0] and saved["unfinished"]==1 and env.history==[{"env_index":9,"training_sample_kind":"goal0m"}]
+    assert [r["env_index"] for r in saved["rows"]]==[0] and saved["missing"]==1 and saved["unfinished"]==0 and env.history==[{"env_index":9,"training_sample_kind":"goal0m"}]
     from loadshift_q import promotion_rule
     rates=promotion_rule.validation_rates(tmp_path,6000)
     stage=[k for k in rates if isinstance(k,int)][0];assert rates[stage]["episodes"]==2 and rates[stage]["success"]==1
@@ -1229,3 +1232,56 @@ def test_stage_gate_counts_a_v12_stop_without_the_belly_hold(monkeypatch,tmp_pat
     assert rule.evaluate(report,calibration,tmp_path/'sweep')['formal']['passed']==2
     monkeypatch.setattr(task,'STAGE_GATE_DOCKING',True)
     assert rule.evaluate(report,calibration,tmp_path/'sweep')['formal']['passed']==0
+
+
+def test_dock_skill_validation_records_running_worlds_and_counts_a_made_stop(tmp_path,monkeypatch):
+    monkeypatch.setattr(task,"APPROACH_SKILL",False)  # docking-learner validation; approach mode is covered separately
+    """6200: a world still docking at the step cap made its stop; under the stop gate it is a success, not a missing failure."""
+    import importlib.util,sys
+    spec=importlib.util.spec_from_file_location('wf_validate2',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
+    wf=importlib.util.module_from_spec(spec);sys.modules['wf_validate2']=wf;spec.loader.exec_module(wf)
+    actor=torch.nn.Linear(3,2);approach=tmp_path/task.DOCK_SKILL_APPROACH;approach.parent.mkdir(parents=True)
+    torch.save({"actor_state_dict":actor.state_dict()},approach);monkeypatch.setattr(wf,"ROOT",tmp_path);monkeypatch.setattr(wf,"VALIDATION_STEPS",3)
+    class Env:
+        history=[];rebuilt=False;policy_updates=None;device="cpu";scenario={"terrain_parameters":{"stage":3}}
+        def suspend(s,collect=False):return {}
+        def resume(s,state):return None
+        def get_observations(s):return torch.zeros(2,3)
+        def step(s,actions):pass
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([2,2])),num_envs=2,
+        snapshots=lambda ids:[{"env_index":int(i),"training_sample_kind":"full-mission","arrived":int(i)==1,"docked":False} for i in ids])
+    runner=NS(alg=NS(train_mode=lambda:None),get_inference_policy=lambda device:torch.nn.Linear(3,2))
+    wf.Trainer.validate(NS(env=env,runner=runner,args=NS(validation_batch=False),folder=tmp_path,approach_params=None),6200)
+    saved=json.loads((tmp_path/"validation-windows/validation-6200.json").read_text(encoding="utf-8"))
+    assert saved["unfinished"]==2 and saved["missing"]==0 and all(r["unfinished"] for r in saved["rows"])
+    from loadshift_q import promotion_rule
+    monkeypatch.setattr(task,"STAGE_GATE_DOCKING",False)
+    rates=promotion_rule.validation_rates(tmp_path,6200)
+    assert rates[3]["episodes"]==2 and rates[3]["success"]==1 and rates[3]["docked"]==0
+
+
+def test_approach_mode_reward_table_and_validation_roles(tmp_path,monkeypatch):
+    """2026-10-15: in approach mode the approach policy learns (no docking terms) and the validation runs the frozen docking partner after the stop."""
+    from loadshift_q.isaac.goal_reach import GoalReachCfg
+    monkeypatch.setattr(task,"APPROACH_SKILL",True)
+    cfg=GoalReachCfg()
+    assert cfg.zero_fraction==0. and cfg.rewards.docking is None and cfg.rewards.braking.weight==-task.APPROACH_BRAKING_WEIGHT and hasattr(cfg.terminations,'approach_done')
+    import importlib.util,sys
+    spec=importlib.util.spec_from_file_location('wf_validate3',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
+    wf=importlib.util.module_from_spec(spec);sys.modules['wf_validate3']=wf;spec.loader.exec_module(wf)
+    dock=tmp_path/task.DOCK_SKILL_POLICY;dock.parent.mkdir(parents=True,exist_ok=True);partner=torch.nn.Linear(3,2);torch.save({"actor_state_dict":partner.state_dict()},dock)
+    monkeypatch.setattr(wf,"ROOT",tmp_path);monkeypatch.setattr(wf,"VALIDATION_STEPS",1)
+    applied=[]
+    class Env:
+        history=[];rebuilt=False;policy_updates=None;device="cpu";scenario={}
+        def suspend(s,collect=False):return {}
+        def resume(s,state):return None
+        def get_observations(s):return torch.ones(2,3)
+        def step(s,actions):applied.append(actions.clone())
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),num_envs=2,snapshots=lambda ids:[])
+    learner=torch.nn.Linear(3,2)
+    wf.Trainer.validate(NS(env=env,runner=NS(alg=NS(train_mode=lambda:None),get_inference_policy=lambda device:learner),args=NS(validation_batch=False),folder=tmp_path,approach_params=None),6400)
+    with torch.no_grad():
+        assert torch.allclose(applied[0][0],learner(torch.ones(1,3))[0]) and torch.allclose(applied[0][1],partner(torch.ones(1,3))[0])
+    saved=json.loads((tmp_path/"validation-windows/validation-6400.json").read_text(encoding="utf-8"))
+    assert saved["learner_role"]=="approach" and saved["partner_sha256"]==wf.digest(dock)

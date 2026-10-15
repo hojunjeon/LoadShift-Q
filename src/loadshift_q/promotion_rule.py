@@ -142,12 +142,21 @@ def training_rates(execution, upto, stage, contracts, terrains=None, layouts=Non
     return rates
 
 
-def validation_rates(execution, completed):
+def validation_rates(execution, completed, report=None):
     """Dock skill (2026-10-15): the full-mission rates of the boundary validation batch of checkpoint `completed`
     (validation-windows/validation-<N>.json; frozen approach policy plus this docking policy, deterministic, one mission per world). A world
     that had not finished counts as an episode without success. None when the file does not exist (training rows are used)."""
     from loadshift_q.run_paths import resolve_path
     path = Path(resolve_path(execution))/"validation-windows"/f"validation-{completed}.json"
+    if report is not None:
+        # A re-measurement of the same policy pair in a later runtime of this session (6200: counting fix). A docking checkpoint matches a file
+        # whose frozen docking partner is that checkpoint; an approach checkpoint a file whose learner started from it. The newest one wins.
+        sha = report.get("checkpoint_sha256"); matches = []
+        for other in Path(resolve_path(execution)).parent.glob(f"*/validation-windows/validation-{completed}.json"):
+            meta = json.loads(other.read_text(encoding="utf-8"))
+            if sha and ((meta.get("learner_role") == "approach" and meta.get("partner_sha256") == sha) or meta.get("learner_checkpoint_sha256") == sha):
+                matches.append((other.stat().st_mtime, other))
+        if matches:path = max(matches)[1]
     if not path.is_file():return None
     data = json.loads(path.read_text(encoding="utf-8")); rates = {}
     for x in data["rows"]:
@@ -157,8 +166,9 @@ def validation_rates(execution, completed):
         docked = bool(x.get("arrived")) and bool(x.get("docked")) and not safety
         success = docked if STAGE_GATE_DOCKING else (bool(x.get("arrived")) and not safety)
         r = rates.setdefault(stage, {"episodes": 0, "success": 0, "safety": 0, "docked": 0}); r["episodes"] += 1; r["success"] += success; r["safety"] += safety; r["docked"] += docked
-    if data.get("unfinished") and rates:
-        main = max(rates, key=lambda s: rates[s]["episodes"]); rates[main]["episodes"] += data["unfinished"]
+    missing = data["missing"] if "missing" in data else data.get("unfinished", 0)  # older files: every running world was left out
+    if missing and rates:
+        main = max(rates, key=lambda s: rates[s]["episodes"]); rates[main]["episodes"] += missing
     for r in rates.values():r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]; r["docked_rate"] = r["docked"]/r["episodes"]
     rates["source"] = str(path)
     return rates
@@ -196,7 +206,7 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     else:contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     layouts = layouts or accepted_layouts(report)
     freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))
-    training = validation_rates(freeze["run"], report["completed_updates"]) or training_rates(freeze["run"], report["completed_updates"], stage, contracts, terrains, layouts)
+    training = validation_rates(freeze["run"], report["completed_updates"], report) or training_rates(freeze["run"], report["completed_updates"], stage, contracts, terrains, layouts)
     current = training.get(stage, {"episodes": 0})
     if current["episodes"] < TRAIN_MIN_EPISODES:
         excluded = {**training.get("excluded_contracts", {}), **training.get("excluded_terrains", {}), **training.get("excluded_layouts", {}),

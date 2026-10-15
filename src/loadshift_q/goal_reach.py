@@ -163,7 +163,7 @@ STOP_BANK_SIZE=20000  # dock skill: real full-mission stop poses kept for the do
 # goal with the stop qualified, from a real stop pose of the locomotion policy (DOCK_SKILL_MIX[0], stop-states.pt), a point of the reference
 # (DOCK_SKILL_MIX[1]) or a noisy default stance (rest), the base placed by dock_skill.stand_height + DOCK_SKILL_LIFT. The locomotion policy is
 # frozen (DOCK_SKILL_APPROACH); formal missions run it until the qualified stop and the docking-skill policy after it.
-TRAIN_SKILL='dock'  # 'dock': the docking-skill policy trains (below); 'approach': the locomotion policy fine-tunes its braking and stop pose
+TRAIN_SKILL='approach'  # 2026-10-15 user: terrain first. # 'dock': the docking-skill policy trains (below); 'approach': the locomotion policy fine-tunes its braking and stop pose
 DOCK_SKILL=TRAIN_SKILL=='dock'  # 2026-10-14: stop-states.pt (8,715 real stops, policy 4805-4836) and approach.pt (interrupt_4836) are in place
 DOCK_SKILL_MIX=(.7,.2)
 DOCK_SKILL_LIFT=.02
