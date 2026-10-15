@@ -98,6 +98,12 @@ def dock_imitation(env):
     return torch.exp(-error/task.DOCK_IMITATION_SIGMA)*((env.dock.phase>=2)&~env.dock.failed).float()
 
 
+def dock_still(env):
+    """Dock skill (5400): per second in the docking phase with the belly low, exp(-(speed / 0.05)^2) x exp(-(angular speed / 0.2)^2)."""
+    s=env.dock_sample;low=(s['belly_clearance_m']<=task.DOCK_STILL_CLEARANCE_M)&(env.dock.phase>=2)&~env.dock.failed
+    return low.float()*torch.exp(-(s['linear_speed']/.05).square())*torch.exp(-(s['angular_speed']/.2).square())
+
+
 def approach_arrival(env):
     """Approach skill: one-off at the qualified stop, task.approach_quality of its place and stance; weight task.APPROACH_STOP_BONUS."""
     fresh=(env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()
@@ -279,7 +285,7 @@ class GoalReachCfg(DeliveryCfg):
         self.full_missions_only=not task.DOCK_PRACTICE  # v12d: training also draws the 0 m docking practice (formal missions are full missions)
         self.zero_fraction=1. if task.DOCK_SKILL else None  # dock skill: every training world practises docking at its goal
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
-        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('dock_imitation',dock_imitation,task.DOCK_IMITATION_RATE),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
+        for name,func,weight in (('geodesic_progress',geodesic_progress,4.),('arrival',arrival_reward,task.STOP_BONUS_V12 if task.LEARNED_DOCKING else task.ARRIVAL_BONUS),('docking',docking_reward,task.DOCK_PROGRESS_WEIGHT),('docked',docked_reward,task.DOCK_BONUS),('dock_imitation',dock_imitation,task.DOCK_IMITATION_RATE),('dock_still',dock_still,task.DOCK_STILL_RATE),('undelivered',undelivered_reward,-task.UNDELIVERED_PENALTY),('crouch_away',crouch_away,-task.APPROACH_CROUCH_WEIGHT),
                 ('time',time_cost,-1.),('stall',stall_reward,-1.),('near_goal',near_goal_reward,3.),('stop_ready',stop_ready,10.),('stance',stance,5.),('braking',braking,-task.BRAKING_WEIGHT),('failure',failure_reward,-200.),('timeout',timeout_reward,-50.),
                 ('lin_vel_z_l2',mdp.lin_vel_z_l2,-2.),('ang_vel_xy_l2',mdp.ang_vel_xy_l2,-.05),
                 ('dof_torques_l2',mdp.joint_torques_l2,-1e-5),('dof_acc_l2',mdp.joint_acc_l2,-2.5e-7),
@@ -296,7 +302,7 @@ class GoalReachCfg(DeliveryCfg):
         if task.APPROACH_SKILL and not self.evaluation:
             # approach skill (2026-10-15): the locomotion policy alone, full missions, braking and stop pose; no docking terms
             self.zero_fraction=0.
-            for name in ('docking','docked','dock_imitation'):setattr(self.rewards,name,None)
+            for name in ('docking','docked','dock_imitation','dock_still'):setattr(self.rewards,name,None)
             self.rewards.arrival=RewardTermCfg(func=approach_arrival,weight=task.APPROACH_STOP_BONUS)
             self.rewards.stand_after_stop=RewardTermCfg(func=stand_after_stop,weight=task.APPROACH_STAND_RATE)
             self.rewards.braking.weight=-task.APPROACH_BRAKING_WEIGHT

@@ -183,6 +183,12 @@ DOCK_INSIDE_WIDTH_M=.07
 # fold 0.896, imitation 0.75), while the hold bonus needs 0.10 m. The potential gets a sharp height term exp(-((clearance - 0.08) / 0.05)^2)
 # (0.15 m: 0.14, 0.10 m: 0.85), the fold kernel narrows (DOCK_FOLD_WIDTH 0.5 -> 4) and the imitation sigma 0.5 -> 0.15.
 DOCK_SHARP_HEIGHT_M=.05
+# Dock skill, keep still (conductor, 5400 review): all six formal missions folded (HFE 0.98-1.07, KFE 2.06-2.20 rad) and lowered the belly to
+# 0.072-0.094 m inside the circle, but the body kept moving (0.11-0.15 m/s, 0.5-1.1 rad/s; the hold needs < 0.05 m/s and < 0.2 rad/s), so the
+# 1 s hold never ran (longest 0.1 s). Once the belly is low (clearance <= DOCK_STILL_CLEARANCE_M) the docking phase pays
+# DOCK_STILL_RATE x exp(-(speed / 0.05)^2) x exp(-(angular speed / 0.2)^2) per second.
+DOCK_STILL_RATE=20.
+DOCK_STILL_CLEARANCE_M=.12
 # Approach skill (conductor, 2026-10-15, user: the braking and the splayed stop are not "unresolved", fix them): the frozen locomotion
 # policy (approach.pt, 4836) brakes at 4.0-4.8 m/s^2 inside 0.5 m (cargo curve 0.78) and stops with the feet 0.26-0.31 m off the stance in
 # every formal mission 5000-5200; the docking policy tidies afterwards, but the user's detail goal is a gentle stop on an even stance. With

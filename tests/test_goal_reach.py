@@ -168,7 +168,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,dock_still=20.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)
@@ -1150,3 +1150,12 @@ def test_approach_skill_pays_a_tidy_stop_far_more_than_a_splayed_one():
     q=task.approach_quality(torch.tensor([.1,.1]),torch.tensor([.28,.05])).tolist()
     assert q[0]<.4*q[1] and task.APPROACH_BRAKING_WEIGHT>task.BRAKING_WEIGHT and task.TRAIN_SKILL in ('dock','approach')
     assert task.DOCK_SKILL==(task.TRAIN_SKILL=='dock') and task.APPROACH_SKILL==(task.TRAIN_SKILL=='approach')
+
+
+def test_dock_skill_pays_keeping_still_once_the_belly_is_low():
+    """5400 review: folded and low but moving 0.13 m/s, 0.6 rad/s earns almost nothing; still earns nearly the full rate."""
+    from loadshift_q.isaac import goal_reach as env_task
+    s={'belly_clearance_m':torch.tensor([.09,.09,.25]),'linear_speed':torch.tensor([.13,.01,.01]),'angular_speed':torch.tensor([.6,.02,.02])}
+    env=NS(dock_sample=s,dock=NS(phase=torch.tensor([2,2,2]),failed=torch.zeros(3,dtype=torch.bool)))
+    moving,still,high=env_task.dock_still(env).tolist()
+    assert moving<.01 and still>.9 and high==0.
