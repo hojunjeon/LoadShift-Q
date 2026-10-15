@@ -675,6 +675,12 @@ def stop_success(trial, rows=()):
     return bool(any(_arrival(r, bool(rows)) for r in (rows or [trial])) and not transport_safety_failure(trial, rows))
 
 
+def gate_success(trial, rows=()):
+    """The promotion gate's per-mission verdict: numeric_success with the belly hold when STAGE_GATE_DOCKING, else stop_success (user 2026-10-15).
+    numeric_success stays the recorded delivery result of a mission."""
+    return numeric_success(trial, rows) if STAGE_GATE_DOCKING else stop_success(trial, rows)
+
+
 def numeric_success(trial, rows=()):
     """Arrival within the deadline with no fall or cargo loss before it is gating. v1: arrival was a 0.3 m/s pass and the docking a
     diagnostic. v2: the supported stop also had to end in the scripted 1 s belly hold. v3: the supported stop is the model's success; the

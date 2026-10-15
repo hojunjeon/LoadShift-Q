@@ -583,10 +583,10 @@ def numerical_gate(trials, base=None):
             video=_resolve(base,t.get("video"))
             if not video or not video.is_file(): return False
             if t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12'):
-                from loadshift_q.goal_reach import numeric_success
+                from loadshift_q.goal_reach import gate_success
                 series=_resolve(base,t.get('timeseries'))
                 if not series or not series.is_file() or digest(series)!=t.get('timeseries_sha256') or digest(video)!=t.get('video_sha256'):return False
-                if not numeric_success(t,read_json(series)):return False
+                if not gate_success(t,read_json(series)):return False
                 continue
             if t.get("fall") or t.get("cargo_loss"): return False
             if t.get("max_tilt_deg",math.inf)>45: return False
@@ -766,8 +766,8 @@ def expand_policy_inputs(saved, old_dim=LEGACY_ACTOR_INPUTS, new_dim=ACTOR_INPUT
 
 def approach_on_time(t):
     if t.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12'):
-        from loadshift_q.goal_reach import numeric_success
-        return numeric_success(t)
+        from loadshift_q.goal_reach import gate_success
+        return gate_success(t)
     """One trial stopped within the shared deadline of its own stage. Absent or non-numeric fields (evidence from before the speed contract) fail closed."""
     time_s,deadline,level=t.get("approach_time_s"),t.get("approach_deadline_s"),t.get("scenario",{}).get("level")
     if t.get("speed_verified") is not True or not isinstance(level,int):return False
