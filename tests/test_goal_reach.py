@@ -168,7 +168,7 @@ def test_reward_configuration_and_no_delivery_rewards():
     from isaaclab.managers import RewardTermCfg
     cfg=GoalReachCfg();weights={n:t.weight for n,t in cfg.rewards.__dict__.items() if isinstance(t,RewardTermCfg)}
     # v6: the supported stop pays 100 again (arrival, v5 paid 50) and the settled stance +50 on top (settled); settle_pose pays the tidy stance per second.
-    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,dock_still=20.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
+    assert weights==dict(geodesic_progress=4.,arrival=20.,docking=50.,docked=300.,dock_imitation=10.,dock_still=20.,dock_calm=-2.,undelivered=-50.,crouch_away=-4.,time=-1.,stall=-1.,near_goal=3.,stop_ready=10.,stance=5.,braking=-15.,failure=-200.,timeout=-50.,lin_vel_z_l2=-2.,ang_vel_xy_l2=-.05,dof_torques_l2=-1e-5,dof_acc_l2=-2.5e-7,action_rate_l2=-.01,cargo_motion=-.05,feet_air_time=.125,undesired_contacts=-1.)
     assert weights['arrival']==task.STOP_BONUS_V12==20. and weights['docked']==task.DOCK_BONUS==300.  # settled is an addition, not a share of the stop bonus
     terms=[n for n,t in cfg.terminations.__dict__.items() if t is not None]
     assert {'arrived','dock_timeout','dwell','base_contact','cargo_lost','time_out'}<=set(terms)

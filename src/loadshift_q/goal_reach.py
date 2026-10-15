@@ -189,6 +189,10 @@ DOCK_SHARP_HEIGHT_M=.05
 # DOCK_STILL_RATE x exp(-(speed / 0.05)^2) x exp(-(angular speed / 0.2)^2) per second.
 DOCK_STILL_RATE=20.
 DOCK_STILL_CLEARANCE_M=.12
+# 5400 numeric review: the deterministic policy's actions oscillate at 3-4 Hz with the belly low (0.33-0.49 per step, 0.001-0.005 in the
+# missions that stood still at 5200), bouncing the base (vertical RMS 0.065-0.098 m/s) and rolling it (0.34-0.72 rad/s). With the belly low
+# the action change also costs DOCK_CALM_WEIGHT x sum (a_t - a_t-1)^2 per second (the gait-wide action_rate_l2 is -0.01).
+DOCK_CALM_WEIGHT=2.
 # Approach skill (conductor, 2026-10-15, user: the braking and the splayed stop are not "unresolved", fix them): the frozen locomotion
 # policy (approach.pt, 4836) brakes at 4.0-4.8 m/s^2 inside 0.5 m (cargo curve 0.78) and stops with the feet 0.26-0.31 m off the stance in
 # every formal mission 5000-5200; the docking policy tidies afterwards, but the user's detail goal is a gentle stop on an even stance. With
