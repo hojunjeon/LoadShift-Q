@@ -275,6 +275,8 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
     cfg.evaluation=record_dir is not None or preview
+    if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'approach_done',None) is not None:
+        cfg.terminations.approach_done=None  # 6400: the approach-mode stop+1 s end was set before evaluation was known and cut every formal docking
     # Every training stage has a composite mesh. Rebuild only after every world has ended its first episode; a world that ends
     # earlier restarts on its own tile meanwhile instead of idling. Single-world evidence and the unloaded flat baseline do not defer.
     if record_dir is None and not baseline and not preview:
