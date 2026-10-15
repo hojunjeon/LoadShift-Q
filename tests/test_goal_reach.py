@@ -1181,8 +1181,10 @@ def test_dock_skill_boundary_validation_counts_the_first_full_mission_of_each_wo
             if s.steps==3:s.rebuilt=True
     env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),num_envs=2)
     args=NS(validation_batch=False)
-    runner=NS(alg=NS(get_policy=lambda:torch.nn.Linear(3,2),train_mode=lambda:used.append('train')),get_inference_policy=lambda device:torch.nn.Linear(3,2))
-    trainer=NS(env=env,runner=runner,args=args,folder=tmp_path,approach_actor=None)
+    dock=torch.nn.Linear(3,2)
+    with torch.inference_mode():dock_inf=torch.nn.Linear(3,2)  # 6000 crash: inference-mode tensors cannot be deep-copied
+    runner=NS(alg=NS(get_policy=lambda:dock_inf,train_mode=lambda:used.append('train')),get_inference_policy=lambda device:dock)
+    trainer=NS(env=env,runner=runner,args=args,folder=tmp_path,approach_params=None)
     wf.Trainer.validate(trainer,6000)
     saved=json.loads((tmp_path/"validation-windows/validation-6000.json").read_text(encoding="utf-8"))
     assert used[0] is True and args.validation_batch is False and used[-1]=='train'

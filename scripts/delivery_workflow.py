@@ -1384,6 +1384,10 @@ class Trainer:
         torch.set_num_threads(fixed["profile"]["cpu_threads"])
         # A frozen boundary checkpoint this run continues from may still lack evidence; finish it before learning resumes.
         self.startup_evidence()
+        if goal_task(self.args) and goal_reach.DOCK_SKILL and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
+                not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
+                (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
+            self.validate(self.args.start_completed)  # a boundary whose validation was lost (crash) runs it before learning resumes
         self.env=EpisodeEnv(args,self.folder)
         self.write_manifest()
         upgrade=(getattr(args,"migration",None) or {}).get("kind")=="perception-upgrade"  # only a legacy source needs it; a perceptive one loads strictly
@@ -1811,13 +1815,17 @@ class Trainer:
         (frozen approach policy until the qualified stop, this docking policy after it); the first episode of each world is one validation
         mission. A world still running after VALIDATION_STEPS counts as not delivered. The rows go to validation-windows/validation-<N>.json,
         not to the training windows, and promotion_rule reads them for the checkpoint N. PPO does not learn from this batch."""
-        import copy,torch
+        import torch
         approach_path=ROOT/goal_reach.DOCK_SKILL_APPROACH
-        if getattr(self,"approach_actor",None) is None:
-            saved=torch.load(approach_path,map_location=self.env.device,weights_only=False)
-            self.approach_actor=copy.deepcopy(self.runner.alg.get_policy());self.approach_actor.load_state_dict(saved["actor_state_dict"],strict=True)
-            self.approach_actor.eval()
         dock=self.runner.get_inference_policy(self.env.device)
+        if getattr(self,"approach_params",None) is None:
+            # The approach policy runs through the same module with its own weights (torch.func.functional_call). deepcopy of the actor fails at
+            # 6000: tensors created under inference mode are not graph leaves (2026-10-15 crash).
+            saved=torch.load(approach_path,map_location=self.env.device,weights_only=False)
+            names=set(dict(dock.named_parameters()))|set(dict(dock.named_buffers()))
+            if set(saved["actor_state_dict"])!=names:raise ValueError("Approach policy does not match the docking policy network")
+            self.approach_params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
+        approach=lambda obs:torch.func.functional_call(dock,self.approach_params,(obs,))
         started=time.monotonic();self.args.validation_batch=True
         try:
             self.env.resume(self.env.suspend(collect=True))
@@ -1826,7 +1834,7 @@ class Trainer:
         with torch.inference_mode():
             for step in range(VALIDATION_STEPS):
                 obs=self.env.get_observations();docking=(self.env.env.dock.phase>=2)[:,None]
-                self.env.step(torch.where(docking,dock(obs),self.approach_actor(obs)))
+                self.env.step(torch.where(docking,dock(obs),approach(obs)))
                 if self.env.rebuilt:finished=True;break
         if not finished:self.env.resume(self.env.suspend(collect=True))
         rows=self.env.history[mark:];del self.env.history[mark:]
