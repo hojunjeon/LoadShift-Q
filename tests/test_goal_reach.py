@@ -1159,3 +1159,34 @@ def test_dock_skill_pays_keeping_still_once_the_belly_is_low():
     env=NS(dock_sample=s,dock=NS(phase=torch.tensor([2,2,2]),failed=torch.zeros(3,dtype=torch.bool)))
     moving,still,high=env_task.dock_still(env).tolist()
     assert moving<.01 and still>.9 and high==0.
+
+
+def test_dock_skill_boundary_validation_counts_the_first_full_mission_of_each_world(tmp_path,monkeypatch):
+    """2026-10-15: the boundary validation batch runs both policies deterministically and records one mission per world, out of the training rows."""
+    import importlib.util,sys
+    spec=importlib.util.spec_from_file_location('wf_validate',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
+    wf=importlib.util.module_from_spec(spec);sys.modules['wf_validate']=wf;spec.loader.exec_module(wf)
+    actor=torch.nn.Linear(3,2);approach=tmp_path/task.DOCK_SKILL_APPROACH;approach.parent.mkdir(parents=True)
+    torch.save({"actor_state_dict":actor.state_dict()},approach);monkeypatch.setattr(wf,"ROOT",tmp_path);monkeypatch.setattr(wf,"VALIDATION_STEPS",5)
+    used=[]
+    class Env:
+        def __init__(s):s.history=[{"env_index":9,"training_sample_kind":"goal0m"}];s.rebuilt=False;s.policy_updates=None;s.device="cpu";s.steps=0
+        s_env=None
+        def suspend(s,collect=False):return {}
+        def resume(s,state):used.append(bool(args.validation_batch));return None
+        def get_observations(s):return torch.zeros(2,3)
+        def step(s,actions):
+            s.steps+=1
+            if s.steps==2:s.history+= [{"env_index":0,"training_sample_kind":"full-mission","docked":True,"arrived":True},{"env_index":0,"training_sample_kind":"full-mission","docked":False}]
+            if s.steps==3:s.rebuilt=True
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),num_envs=2)
+    args=NS(validation_batch=False)
+    runner=NS(alg=NS(get_policy=lambda:torch.nn.Linear(3,2),train_mode=lambda:used.append('train')),get_inference_policy=lambda device:torch.nn.Linear(3,2))
+    trainer=NS(env=env,runner=runner,args=args,folder=tmp_path,approach_actor=None)
+    wf.Trainer.validate(trainer,6000)
+    saved=json.loads((tmp_path/"validation-windows/validation-6000.json").read_text(encoding="utf-8"))
+    assert used[0] is True and args.validation_batch is False and used[-1]=='train'
+    assert [r["env_index"] for r in saved["rows"]]==[0] and saved["unfinished"]==1 and env.history==[{"env_index":9,"training_sample_kind":"goal0m"}]
+    from loadshift_q import promotion_rule
+    rates=promotion_rule.validation_rates(tmp_path,6000)
+    stage=[k for k in rates if isinstance(k,int)][0];assert rates[stage]["episodes"]==2 and rates[stage]["success"]==1

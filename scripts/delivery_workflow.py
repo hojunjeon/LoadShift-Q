@@ -259,6 +259,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         # goal-reach-v6: the settle target of this world. A training batch gets the curriculum value (the trainer keeps args.settle_offset current, so a
         # rebuilt batch follows it); a formal mission gets the checkpoint's value (evaluate); anything else keeps the v5 reference.
         if getattr(args,'settle_offset',None) is not None:cfg.settle_offset=float(args.settle_offset)
+        if getattr(args,'validation_batch',False):cfg.zero_fraction=0.  # dock skill: the boundary validation batch runs full missions
     else:cfg=DeliveryCfg()
     cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)
     # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It
@@ -1115,6 +1116,9 @@ def annotate_video(video,rows,checkpoint,level,seed):
         labeled.close()
     return target
 
+VALIDATION_STEPS=1000  # dock-skill boundary validation: 20 s of simulated time per world
+
+
 def save_stop_bank(env,folder,completed):
     """Dock skill (2026-10-14): write the qualified full-mission stop poses the training env collected to stop-states.pt (no-op without any)."""
     import torch
@@ -1794,11 +1798,51 @@ class Trainer:
 
     def boundary(self,completed):
         scopes=self.schedule.scopes(completed)
+        if scopes and goal_task(self.args) and goal_reach.DOCK_SKILL and not self.schedule.smoke:self.validate(completed)
         if scopes:
             path,freeze_path=self.freeze(completed)
             for scope in scopes:self.queue.add(EvidenceJob(scope,str(freeze_path),str(path),completed,due_at=completed))
             self.refresh_index()
         self.drain(completed)
+
+    def validate(self,completed):
+        """Dock skill (2026-10-15): the training rows are 0 m docking practice only, so stage-gate-v2 has no full-mission training statistics.
+        At each 200n boundary one fresh batch runs full missions in every world with the deterministic two-policy pipeline of a formal mission
+        (frozen approach policy until the qualified stop, this docking policy after it); the first episode of each world is one validation
+        mission. A world still running after VALIDATION_STEPS counts as not delivered. The rows go to validation-windows/validation-<N>.json,
+        not to the training windows, and promotion_rule reads them for the checkpoint N. PPO does not learn from this batch."""
+        import copy,torch
+        approach_path=ROOT/goal_reach.DOCK_SKILL_APPROACH
+        if getattr(self,"approach_actor",None) is None:
+            saved=torch.load(approach_path,map_location=self.env.device,weights_only=False)
+            self.approach_actor=copy.deepcopy(self.runner.alg.get_policy());self.approach_actor.load_state_dict(saved["actor_state_dict"],strict=True)
+            self.approach_actor.eval()
+        dock=self.runner.get_inference_policy(self.env.device)
+        started=time.monotonic();self.args.validation_batch=True
+        try:
+            self.env.resume(self.env.suspend(collect=True))
+        finally:self.args.validation_batch=False  # the batch after this one trains again
+        mark=len(self.env.history);self.env.policy_updates=completed;finished=False
+        with torch.inference_mode():
+            for step in range(VALIDATION_STEPS):
+                obs=self.env.get_observations();docking=(self.env.env.dock.phase>=2)[:,None]
+                self.env.step(torch.where(docking,dock(obs),self.approach_actor(obs)))
+                if self.env.rebuilt:finished=True;break
+        if not finished:self.env.resume(self.env.suspend(collect=True))
+        rows=self.env.history[mark:];del self.env.history[mark:]
+        first,seen=[],set()
+        for row in rows:
+            key=row.get("env_index")
+            if key in seen or row.get("training_sample_kind")!="full-mission":continue
+            seen.add(key);row.update(validation=True,policy_completed_updates=completed);first.append(row)
+        worlds=self.env.env.num_envs;missing=worlds-len(first)
+        path=self.folder/"validation-windows"/f"validation-{completed}.json";path.parent.mkdir(parents=True,exist_ok=True)
+        write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":missing,"steps_cap":VALIDATION_STEPS,"finished":finished,
+                         "approach":goal_reach.DOCK_SKILL_APPROACH,"approach_sha256":digest(approach_path),"rows":first},indent=None,sanitize=True)
+        delivered=sum(bool(r.get("docked")) and not r.get("unsafe_body_contact") and not r.get("cargo_lost") for r in first)
+        print(json.dumps({"validation":{"completed_updates":completed,"missions":worlds,"recorded":len(first),"unfinished":missing,
+            "delivered_rate":delivered/max(worlds,1),"seconds":round(time.monotonic()-started,1)}}),flush=True)
+        self.runner.alg.train_mode()
 
     def promotion_problem(self,promotion):
         cert=promotion.get("certified") or {}

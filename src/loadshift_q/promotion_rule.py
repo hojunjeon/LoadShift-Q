@@ -141,6 +141,26 @@ def training_rates(execution, upto, stage, contracts, terrains=None, layouts=Non
     return rates
 
 
+def validation_rates(execution, completed):
+    """Dock skill (2026-10-15): the full-mission rates of the boundary validation batch of checkpoint `completed`
+    (validation-windows/validation-<N>.json; frozen approach policy plus this docking policy, deterministic, one mission per world). A world
+    that had not finished counts as an episode without success. None when the file does not exist (training rows are used)."""
+    from loadshift_q.run_paths import resolve_path
+    path = Path(resolve_path(execution))/"validation-windows"/f"validation-{completed}.json"
+    if not path.is_file():return None
+    data = json.loads(path.read_text(encoding="utf-8")); rates = {}
+    for x in data["rows"]:
+        stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
+        safety = bool(x.get("cargo_lost")) or bool(x.get("unsafe_body_contact")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
+        success = bool(x.get("arrived")) and bool(x.get("docked")) and not safety
+        r = rates.setdefault(stage, {"episodes": 0, "success": 0, "safety": 0}); r["episodes"] += 1; r["success"] += success; r["safety"] += safety
+    if data.get("unfinished") and rates:
+        main = max(rates, key=lambda s: rates[s]["episodes"]); rates[main]["episodes"] += data["unfinished"]
+    for r in rates.values():r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]
+    rates["source"] = str(path)
+    return rates
+
+
 def accepted_contracts(criteria=None):
     """The current contract and earlier ones the registry declares equivalent for the same gating clauses."""
     from loadshift_q.docking import CRITERIA
@@ -173,7 +193,7 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     else:contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     layouts = layouts or accepted_layouts(report)
     freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))
-    training = training_rates(freeze["run"], report["completed_updates"], stage, contracts, terrains, layouts)
+    training = validation_rates(freeze["run"], report["completed_updates"]) or training_rates(freeze["run"], report["completed_updates"], stage, contracts, terrains, layouts)
     current = training.get(stage, {"episodes": 0})
     if current["episodes"] < TRAIN_MIN_EPISODES:
         excluded = {**training.get("excluded_contracts", {}), **training.get("excluded_terrains", {}), **training.get("excluded_layouts", {}),
