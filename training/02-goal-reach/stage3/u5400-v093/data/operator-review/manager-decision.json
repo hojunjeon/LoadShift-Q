@@ -1,0 +1,52 @@
+{
+  "event_id": "s3-u5400-6b4abd55285aac9b",
+  "ready_sha256": "6b4abd55285aac9b7fe16e32edf16c1601cd29360fe16211ead7b4896ff9a7c9",
+  "contract": "goal-reach-v12",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-15",
+  "reason": "정지 6/6, 원 안 6/6, 접기 6/6(HFE 0.98~1.07, KFE 2.06~2.20), 배 간격 끝 0.079~0.099 m(기준 0.10 이하) 6/6, 넘어짐·화물 0. 배 유지 0/6: 몸이 3~4 Hz로 위아래·roll로 흔들리고 회전(속도 0.11~0.15 m/s, 회전 0.5~1.1 rad/s; 기준 0.05, 0.2). 영상 평가는 장면상 4/6 통과로 봤으나 수치상 끝 회전 0.55~0.62 rad/s로 0.5 s 간격 프레임이 움직임을 놓쳤다고 판단. 기준값은 실측 근거 있음(기준 4~5배 완화해도 0/6). 결정: 배가 낮을 때 가만히 있기 보상(dock_still 20/s)과 행동 진동 비용(dock_calm -2).",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "correct"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "recommendation": "correct",
+      "summary": "장면상 4/6 배 대고 거의 멈춤, 6/6 접은 뒤 yaw 회전, 정강이 X자"
+    },
+    "conductor_frames": [
+      "operator-review/conductor-frames/sheet-t0.png",
+      "sheet-t1.png",
+      "sheet-t2.png",
+      "sheet-t3.png",
+      "sheet-t4.png",
+      "sheet-t5.png"
+    ]
+  },
+  "disagreement": {
+    "video_pass": [
+      0,
+      2,
+      4,
+      5
+    ],
+    "numeric": "끝 2 s 회전 0.55~0.62 rad/s(trial 0, 2, 4), 몸 속도 0.12 m/s(trial 5); 기준 유지"
+  },
+  "open_items": [
+    "접근 정책 제동(0.2 s 최대 감속 2.8~4.5 m/s^2), 정지 발 거리 0.28~0.32 m: 도킹 성공 뒤 험지 학습에 함께 넣음",
+    "도킹 모드라 정식 5~8 m 학습 기록 0건: 승급 통계 재설계 필요"
+  ],
+  "correction": {
+    "commits": [
+      "f25918f2",
+      "aeb6c987"
+    ],
+    "trainlog": "093",
+    "resume_from": "interrupt_5410.pt",
+    "runtime": "44-continue-s3-u5410"
+  },
+  "promotion": false
+}

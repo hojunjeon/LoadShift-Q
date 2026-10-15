@@ -1,0 +1,39 @@
+{
+ "reviewer": "qh-video (Opus)",
+ "ready_sha256": "6b4abd55285aac9b7fe16e32edf16c1601cd29360fe16211ead7b4896ff9a7c9",
+ "method": "decoded frames (ffmpeg). 개요: fps=2 420px 6x4 타일(0~12 s, trial-3은 12 s 이후 b 타일 추가). 제동: 도착 1.5 s 전(trial 3은 2.0 s 전)~도착 뒤 1.0 s를 fps=10 원본 1280x720에서 로봇 주변을 잘라 확대해 5열로 배열(축소 아님). 정지 뒤: 도착 순간부터 영상 끝까지 0.5 s 간격 원본 잘라내기 4열. 끝: 마지막 프레임과 1 s 전 프레임 원본 잘라내기. 시각 v는 영상 시각(HUD 시각 = v + 약 0.24 s). 본 파일: operator-review/video-frames/trial-0-a.jpg, operator-review/video-frames/trial-1-a.jpg, operator-review/video-frames/trial-2-a.jpg, operator-review/video-frames/trial-3-a.jpg, operator-review/video-frames/trial-4-a.jpg, operator-review/video-frames/trial-5-a.jpg, operator-review/video-frames/trial-3-b.jpg, operator-review/video-frames/trial-0-brake-1.png, operator-review/video-frames/trial-0-brake-2.png, operator-review/video-frames/trial-0-post-1.png, operator-review/video-frames/trial-0-post-2.png, operator-review/video-frames/trial-1-brake-1.png, operator-review/video-frames/trial-1-brake-2.png, operator-review/video-frames/trial-1-post-1.png, operator-review/video-frames/trial-1-post-2.png, operator-review/video-frames/trial-2-brake-1.png, operator-review/video-frames/trial-2-brake-2.png, operator-review/video-frames/trial-2-post-1.png, operator-review/video-frames/trial-2-post-2.png, operator-review/video-frames/trial-3-brake-1.png, operator-review/video-frames/trial-3-brake-2.png, operator-review/video-frames/trial-3-post-1.png, operator-review/video-frames/trial-3-post-2.png, operator-review/video-frames/trial-4-brake-1.png, operator-review/video-frames/trial-4-brake-2.png, operator-review/video-frames/trial-4-post-1.png, operator-review/video-frames/trial-4-post-2.png, operator-review/video-frames/trial-5-brake-1.png, operator-review/video-frames/trial-5-brake-2.png, operator-review/video-frames/trial-5-post-1.png, operator-review/video-frames/trial-5-post-2.png, operator-review/video-frames/end-native-1s.png. 미확인: 출발~제동 전 구간은 0.5 s 타일로만 봤다(장애물 옆 통과 순간의 원본 프레임은 뽑지 않았다). 정지 뒤 구간은 0.5 s 간격만 봤다. raw-<k>/ 의 나머지 0.1 s 프레임은 열지 않았다. trial 0,1,2,4,5는 영상이 12.1 s 이하라 b 타일이 없다(빈 구간 아님).",
+ "trials": [
+  {
+   "trial": 0,
+   "verdict": "pass",
+   "observation": "정지, 다리 정리, 배 대기가 보인다. 접힌 뒤 처음 약 2 s 회전, 마지막 약 2 s는 거의 정지. 정강이가 몸 폭 밖으로 나온 비대칭 접기."
+  },
+  {
+   "trial": 1,
+   "verdict": "fail",
+   "observation": "배는 대지만 접힌 뒤 영상 끝까지 제자리 회전이 이어져 1 s 정지 유지를 장면으로 확인할 수 없다.",
+   "defect": "접힌 뒤 연속 yaw 회전(정지 유지 없음), 큐브가 상자 벽까지 미끄러짐."
+  },
+  {
+   "trial": 2,
+   "verdict": "pass",
+   "observation": "정지, 접기, 배 대기 뒤 마지막 약 2.5 s 정지 유지가 장면으로 보인다. 정강이가 몸 폭 밖으로 벌어짐."
+  },
+  {
+   "trial": 3,
+   "verdict": "fail",
+   "observation": "배는 대지만 접힌 뒤 5 s 동안 계속 회전해 1 s 정지 유지를 장면으로 확인할 수 없다.",
+   "defect": "원을 지나친 뒤 되돌아옴, 접힌 뒤 연속 yaw 회전, 큐브 미끄러짐."
+  },
+  {
+   "trial": 4,
+   "verdict": "pass",
+   "observation": "정지, 바로 서기, 배 대기 유지가 보인다. 마지막 2 s 작은 yaw 변화. 앞다리 비대칭, 약한 옆 기울기."
+  },
+  {
+   "trial": 5,
+   "verdict": "pass",
+   "observation": "정지, 접기, 배 대기 뒤 마지막 약 2 s 거의 정지. 정강이 벌어짐, 몸 중심이 원 가장자리 쪽."
+  }
+ ]
+}
