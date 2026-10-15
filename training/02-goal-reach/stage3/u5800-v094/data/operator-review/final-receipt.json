@@ -1,0 +1,36 @@
+{
+  "event_id": "s3-u5800-3886edde896267d3",
+  "ready_sha256": "3886edde896267d3318f9e7d908f124d520dcffee0f7579c50720e0d5ee9f6e4",
+  "contract": "goal-reach-v12",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-15",
+  "reason": "정식 4/6 배 유지 성공(5600 2/6), 넘어짐·화물 0, 현재 단계 1/2. 실패 2: trial 2 배 간격 0.8 mm 초과, trial 3 배 간격 3.1 mm 초과와 LF HFE 17 mrad 부족. 영상은 6/6 장면 통과(경계 판독 불가). 배 간격 0.10 m는 사용자 정의라 완화하지 않는다. 수치 maintain이나 학습 배 간격 0.10 이하 89 → 83 % 퇴보와 성공 2건 여유 1 mm 미만: 가만히 있기 보상 높이 0.12 → 0.10 m(좁은 수정). 승급: 학습 통계 없음 → 경계 검증 배치(d6c562e2)를 6000부터 실행. 승급 불가(전체 67 % < 75 %, 관용 적용 시 6/6이나 학습 통계 부재).",
+  "qh": {
+    "brief": "operator-review/qh-brief.md",
+    "numeric": {
+      "path": "operator-review/qh-numeric.json",
+      "recommendation": "maintain"
+    },
+    "video": {
+      "path": "operator-review/qh-video.json",
+      "recommendation": "correct",
+      "summary": "6/6 장면 통과, 하강 비대칭 5/6(정지 때 뻗은 앞다리 유지), 제동 다리 내딛기 6/6"
+    }
+  },
+  "open_items": [
+    "하강 비대칭: LF 다리 가장 덜 접힘(HAA 0.23~0.27 rad)",
+    "접근 정책 제동 3.06~4.15 m/s^2, 정지 발 거리 0.29~0.32 m"
+  ],
+  "correction": {
+    "commits": [
+      "d6c562e2",
+      "62b8aff5"
+    ],
+    "trainlog": "094",
+    "resume_from": "interrupt_5810.pt",
+    "runtime": "45-continue-s3-u5810"
+  },
+  "promotion": false,
+  "receipt": "QH 완료: 기준서, 두 평가 병렬, 결정 correct(좁은 수정), 5810에서 재개"
+}
