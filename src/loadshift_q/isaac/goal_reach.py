@@ -128,8 +128,7 @@ def stand_after_stop(env):
     """Approach skill (2026-10-16): per second after the qualified stop until the handover, 3+ feet down x exp(-(stance / 0.12)^2). Stepping is
     allowed: the stance alone pays, so moving the feet under the body is worth it."""
     feet=(env.dock_sample['feet_supported']>=3).float()
-    pose=torch.exp(-env.pose_error/task.APPROACH_POSE_SIGMA)  # user 2026-10-16: the standard pose, joints included
-    return (env.reach_arrived&~env.handover).float()*feet*torch.exp(-(env.stance_now/task.APPROACH_STANCE_WIDTH).square())*pose
+    return (env.reach_arrived&~env.handover).float()*feet*torch.exp(-(env.stance_now/task.APPROACH_STANCE_WIDTH).square())
 
 
 def approach_settled(env):
@@ -354,7 +353,7 @@ class GoalReachEnv(DeliveryEnv):
         self.stop_bank=torch.zeros(task.STOP_BANK_SIZE,self.dock_ref_start.shape[1],device=self.device);self.stop_bank_count=0
         # approach settle (2026-10-16): seconds of tidy, still stance after the stop, the settled flag and the handover to the docking policy
         self.settle_timer=torch.zeros_like(self.distance);self.approach_settled=torch.zeros_like(self.reach_arrived);self.previous_approach_settled=torch.zeros_like(self.reach_arrived)
-        self.handover=torch.zeros_like(self.reach_arrived);self.pose_error=torch.zeros_like(self.distance)
+        self.handover=torch.zeros_like(self.reach_arrived)
         self.dock_start_bank=self._load_start_bank() if task.DOCK_SKILL and not self.cfg.evaluation else None
         # Settle phase (goal-reach-v5): the policy keeps control after the supported stop. stance_now = mean foot offset from the nominal stance,
         # settle_stance_offset = that offset at the step the phase ended, scripted_step = the step just taken applied the scripted lowering.
@@ -421,8 +420,7 @@ class GoalReachEnv(DeliveryEnv):
         self.approach.time_s=self.reach_time.clone()
         self.stance_now=self.stance_offset()
         if hasattr(self,'handover'):
-            self.pose_error=(data.joint_pos.torch-data.default_joint_pos.torch).square().mean(-1)
-            tidy=self.reach_arrived&(self.stance_now<=task.APPROACH_STANCE_TARGET)&(self.pose_error<=task.APPROACH_POSE_TARGET)&(self.horizontal_speed<.05)&(self.dock_sample['feet_supported']>=3)
+            tidy=self.reach_arrived&(self.stance_now<=task.APPROACH_STANCE_TARGET)&(self.horizontal_speed<.05)&(self.dock_sample['feet_supported']>=3)
             self.settle_timer=torch.where(active,torch.where(tidy,self.settle_timer+self.step_dt,torch.zeros_like(self.settle_timer)),self.settle_timer)
             self.previous_approach_settled=self.approach_settled.clone()
             self.approach_settled=self.approach_settled|(self.settle_timer>=task.APPROACH_SETTLED_HOLD_S)
