@@ -259,7 +259,10 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         # goal-reach-v6: the settle target of this world. A training batch gets the curriculum value (the trainer keeps args.settle_offset current, so a
         # rebuilt batch follows it); a formal mission gets the checkpoint's value (evaluate); anything else keeps the v5 reference.
         if getattr(args,'settle_offset',None) is not None:cfg.settle_offset=float(args.settle_offset)
-        if getattr(args,'validation_batch',False):cfg.zero_fraction=0.  # dock skill: the boundary validation batch runs full missions
+        if getattr(args,'validation_batch',False):
+            cfg.zero_fraction=0.  # dock skill: the boundary validation batch runs full missions
+            # approach mode ends a training episode 1 s after the stop; a validation mission must run on into the docking (6200 pair re-check: 0 % docked)
+            if getattr(cfg.terminations,'approach_done',None) is not None:cfg.terminations.approach_done=None
     else:cfg=DeliveryCfg()
     cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)
     # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It
