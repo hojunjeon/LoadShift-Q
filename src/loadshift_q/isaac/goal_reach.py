@@ -118,10 +118,24 @@ def dock_calm(env):
     return low.float()*(env.action_manager.action-env.action_manager.prev_action).square().sum(-1)
 
 
+def pose_error(env):
+    """Mean squared joint error (rad^2) to the default standing pose."""
+    data=env.scene['robot'].data
+    return (data.joint_pos.torch-data.default_joint_pos.torch).square().mean(-1)
+
+
 def approach_arrival(env):
-    """Approach skill: one-off at the qualified stop, task.approach_quality of its place and stance; weight task.APPROACH_STOP_BONUS."""
+    """Approach skill: one-off at the qualified stop, task.approach_quality_pose of its place and standard pose; weight task.APPROACH_STOP_BONUS."""
     fresh=(env.reach_arrived & (env._reach_tick==env.episode_length_buf) & ~delivery_failure(env)).float()
-    return fresh*task.approach_quality(env.distance,env.stance_now)/env.step_dt
+    return fresh*task.approach_quality_pose(env.distance,env.stance_now,pose_error(env))/env.step_dt
+
+
+def goal_pose(env):
+    """Approach skill (2026-10-16): per second within GOAL_POSE_ZONE_M of the goal, standing in the default pose: 3+ feet down x
+    exp(-(speed / 0.1)^2) x task.standard_pose; weight task.GOAL_POSE_RATE."""
+    feet=(env.dock_sample['feet_supported']>=3).float()
+    near=(env.distance<task.GOAL_POSE_ZONE_M).float()
+    return near*feet*torch.exp(-(env.horizontal_speed/.1).square())*task.standard_pose(env.stance_now,pose_error(env))
 
 
 def stand_after_stop(env):
@@ -319,6 +333,7 @@ class GoalReachCfg(DeliveryCfg):
             for name in ('docking','docked','dock_imitation','dock_still','dock_calm','dock_ready'):setattr(self.rewards,name,None)
             self.rewards.arrival=RewardTermCfg(func=approach_arrival,weight=task.APPROACH_STOP_BONUS)
             self.rewards.stand_after_stop=RewardTermCfg(func=stand_after_stop,weight=task.APPROACH_STAND_RATE)
+            self.rewards.goal_pose=RewardTermCfg(func=goal_pose,weight=task.GOAL_POSE_RATE)  # 2026-10-16: stand in the default pose at the goal
             self.rewards.braking.weight=-task.APPROACH_BRAKING_WEIGHT
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
 

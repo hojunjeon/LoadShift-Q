@@ -224,6 +224,19 @@ APPROACH_STOP_BONUS=100.
 APPROACH_STAND_RATE=20.
 APPROACH_BRAKING_WEIGHT=60.
 APPROACH_STANCE_WIDTH=.12
+# Standard pose at the goal (user 2026-10-16: "make the stop pose the standard pose"; "why are you trapped in your own criteria"). The target
+# is the end state itself: at the goal the robot stands in the default pose. Within GOAL_POSE_ZONE_M of the goal the approach policy is paid
+# GOAL_POSE_RATE per second for standing there in the default pose: 3+ feet down x exp(-(speed / 0.1)^2) x standard_pose, where standard_pose =
+# exp(-(foot offset / 0.12)^2) x exp(-(mean squared joint error to the default / GOAL_POSE_SIGMA)). The stop bonus uses the same standard_pose.
+GOAL_POSE_ZONE_M=.5
+GOAL_POSE_RATE=20.
+GOAL_POSE_SIGMA=.02
+
+
+def standard_pose(stance_offset, pose_error):
+    """1 in the default standing pose, falling with the foot offset (m) and the mean squared joint error to the default (rad^2)."""
+    import torch
+    return torch.nan_to_num(torch.exp(-(stance_offset/APPROACH_STANCE_WIDTH).square())*torch.exp(-pose_error/GOAL_POSE_SIGMA), nan=0.)
 
 
 def approach_quality(distance, stance_offset):
@@ -232,6 +245,12 @@ def approach_quality(distance, stance_offset):
     import torch
     stance = torch.nan_to_num(torch.exp(-(stance_offset/APPROACH_STANCE_WIDTH).square()), nan=0.)
     return (.3+.7*stance)*(.6+.4*torch.exp(-(distance/ARRIVAL_QUALITY_SCALE).square()))
+
+
+def approach_quality_pose(distance, stance_offset, pose_error):
+    """Stop bonus multiplier with the full standard pose (2026-10-16): (0.3 + 0.7 standard_pose) x centring as approach_quality."""
+    import torch
+    return (.3+.7*standard_pose(stance_offset, pose_error))*(.6+.4*torch.exp(-(distance/ARRIVAL_QUALITY_SCALE).square()))
 FOLD_SCALE=2.9
 # v12k (conductor, 4490, user asked to see the taught pose): forward kinematics of the ANYmal-C USD (Newton, CPU) shows that 3.6 x default puts
 # the base 0.092 m below the feet and the thighs under the belly: on the ground the robot would rest on its thighs with the feet in the air, so

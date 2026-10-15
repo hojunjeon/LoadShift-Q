@@ -1285,3 +1285,15 @@ def test_approach_mode_reward_table_and_validation_roles(tmp_path,monkeypatch):
         assert torch.allclose(applied[0][0],learner(torch.ones(1,3))[0]) and torch.allclose(applied[0][1],partner(torch.ones(1,3))[0])
     saved=json.loads((tmp_path/"validation-windows/validation-6400.json").read_text(encoding="utf-8"))
     assert saved["learner_role"]=="approach" and saved["partner_sha256"]==wf.digest(dock)
+
+
+def test_goal_pose_pays_standing_in_the_default_pose_at_the_goal():
+    """User 2026-10-16: at the goal the robot stands in the standard pose; a splayed or bent stop earns little, walking or far away nothing."""
+    from loadshift_q.isaac import goal_reach as env_task
+    default=torch.tensor([[0.,.4,-.8]*4]*4);q=default.clone();q[1,0]+=.5;q[1,3]-=.5
+    data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default))
+    env=NS(scene={"robot":NS(data=data)},dock_sample={'feet_supported':torch.tensor([4.,4.,4.,4.])},distance=torch.tensor([.1,.1,.1,.8]),
+           horizontal_speed=torch.tensor([0.,0.,.4,0.]),stance_now=torch.tensor([.03,.03,.03,.03]))
+    standard,splayed,walking,far=env_task.goal_pose(env).tolist()
+    assert standard>.85 and splayed<.3 and walking<.01 and far==0.
+    assert task.approach_quality_pose(torch.tensor([.1]),torch.tensor([.28]),torch.tensor([0.]))<.4*task.approach_quality_pose(torch.tensor([.1]),torch.tensor([.03]),torch.tensor([0.]))
