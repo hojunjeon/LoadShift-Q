@@ -1384,10 +1384,6 @@ class Trainer:
         torch.set_num_threads(fixed["profile"]["cpu_threads"])
         # A frozen boundary checkpoint this run continues from may still lack evidence; finish it before learning resumes.
         self.startup_evidence()
-        if goal_task(self.args) and goal_reach.DOCK_SKILL and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
-                not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
-                (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
-            self.validate(self.args.start_completed)  # a boundary whose validation was lost (crash) runs it before learning resumes
         self.env=EpisodeEnv(args,self.folder)
         self.write_manifest()
         upgrade=(getattr(args,"migration",None) or {}).get("kind")=="perception-upgrade"  # only a legacy source needs it; a perceptive one loads strictly
@@ -1421,6 +1417,10 @@ class Trainer:
         for group in self.runner.alg.optimizer.param_groups:group["lr"]=args.learning_rate
         self.runner.logger.init_logging_writer()
         self.completed=self.window_from=self.runner.current_learning_iteration
+        if goal_task(self.args) and goal_reach.DOCK_SKILL and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
+                not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
+                (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
+            self.validate(self.args.start_completed)
         self.runner.alg.train_mode();self.obs=self.env.get_observations()
         self.snapshot_safe()
         if args.gui:

@@ -1007,6 +1007,37 @@ def saved_policy(tmp_path,count=1500):
         next_episode=215955,master_seed=7)},path)
     return path
 
+@pytest.mark.parametrize("start,existing,expected",[(6000,False,True),(6001,False,False),(6000,True,False)])
+def test_startup_validation_uses_the_restored_runner_before_collecting_observations(workflow,tmp_path,monkeypatch,start,existing,expected):
+    stubbed_native(workflow,monkeypatch)
+    source=saved_policy(tmp_path,start)
+    run=tmp_path/"runs/delivery/recovery";run.mkdir()
+    boundary=workflow.boundary_root(run,0,start);boundary.mkdir(parents=True,exist_ok=True)
+    (boundary/f"model_{start}.pt").write_bytes(source.read_bytes())
+    if existing:write_json(run/"validation-windows"/f"validation-{start}.json",{})
+    restored={key:{"weight":torch.ones(1)} for key in ("actor_state_dict","critic_state_dict","optimizer_state_dict")}
+    def load(runner,path,pretrained=False):
+        assert path==source and not pretrained
+        runner.current_learning_iteration=start
+        runner.alg.save=lambda:restored
+        return restored
+    monkeypatch.setattr(workflow,"load_policy",load)
+    monkeypatch.setattr(workflow.Trainer,"write_manifest",lambda self:None)
+    monkeypatch.setattr(workflow.goal_reach,"DOCK_SKILL",True)
+    calls=[]
+    def validate(trainer,completed):
+        assert completed==start==trainer.completed==trainer.runner.current_learning_iteration
+        assert read_json(run/"startup-preservation.json")["exact_tensor_and_optimizer_checks"]==dict.fromkeys(restored,True)
+        trainer.runner.get_inference_policy(trainer.env.device)
+        trainer.env.get_observations=lambda:{"rebuilt":True}
+        calls.append(completed)
+    monkeypatch.setattr(workflow.Trainer,"validate",validate)
+    trainer=workflow.Trainer(native_args(task=workflow.goal_reach.TASK,start_completed=start,mode="continue"),run,source)
+    trainer.prepare()
+    assert calls==([start] if expected else [])
+    if expected:assert trainer.obs=={"rebuilt":True}
+    assert trainer.safe_state.keys()==restored.keys()
+
 def test_prepare_publishes_the_pointer_only_for_production_and_records_the_captured_provenance(workflow,tmp_path,monkeypatch):
     stubbed_native(workflow,monkeypatch);source=saved_policy(tmp_path)
     pointer=tmp_path/"runs/delivery/active-run.json";captured=workflow.provenance()
