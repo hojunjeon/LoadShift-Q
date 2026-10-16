@@ -44,6 +44,7 @@
 | stage4 | [u0400-v098](stage4/u0400-v098/summary.md) | 3/8 | correct |
 | stage4 | [u0600-v099](stage4/u0600-v099/summary.md) | 6/8 | correct-measurement |
 | stage4 | [u0800-v100](stage4/u0800-v100/summary.md) | 3/8 | correct |
+| stage4 | [u1000-v101](stage4/u1000-v101/summary.md) | 4/8 | correct |
 
 ## 학습 버전 (docs/trainlog 번호)
 
@@ -92,3 +93,4 @@
 | v100 (체크포인트 있음) | 10-13 20:40 | goal-reach 학습의 배치 전체 재생 중지(4단계 800 QH 심사) |
 | v074 (체크포인트 있음) | 10-13 21:30 | 목적지 근처 표준 관절 자세 학습(계약 goal-reach-v9) |
 | v090 | 10-13 21:54 | 학습 방식 개편: 도킹 기술 정책 분리(DOCK_SKILL) |
+| v101 (체크포인트 있음) | 10-13 23:10 | 이동 정책 행동 std 상한 0.3(4단계 1000 QH 심사) |

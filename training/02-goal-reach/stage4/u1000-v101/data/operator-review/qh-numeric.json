@@ -1,0 +1,1304 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "8e97c06c7474659a1621291c19e2ea5f6a8044339548f2481af9f54e064b779b",
+ "checkpoint_sha256": "716a924ebcfc010c4afb448cfdd30090847c998021d7198573246477ae022cbb",
+ "freeze_sha256": "a820ef77f7fcf21cfa24a885be12fb2782f4590a552bce4971bf16332b8f2ef6",
+ "evaluation_sha256": "bda5677c88e833828f420e8d160388f8c4bbe75c119b59bc2833cb69c36b21c2",
+ "evaluation_file_sha256": "d516b1a749a88c57f7f2c994f3896bd5be7a1e5353b98e24f14b666c5a9f03a7",
+ "contract": "goal-reach-v12",
+ "observation_layout": "goal-reach-706-v3",
+ "terrain_contract": "mixed-natural-obstacles-v5",
+ "stage": 4,
+ "completed_updates": 1000,
+ "video_opened": false,
+ "policy_pair": "이동 정책 model_1000(716a924e, model_600 가중치에서 622부터 학습, 845부터 재생 끔) + 고정 도킹 정책 dock.pt(4cbece95)",
+ "method": "goal_reach.split_transport/stop_success/gate_success/numeric_success를 timeseries 행에 적용했다. 고착 = 목적지 0.5 m 밖에서 속도 < 0.05 m/s 1초 이상. 0.5 m 진입 = distance <= 0.5 첫 행. 감속 = 진입부터 정지 1초 뒤까지 0.2 s(10행) 속도 차의 최대값. 화물 이동 = 같은 구간 cargo_relative xy의 진입 값 대비 최대 변위. 관절 오차 = policy-io.npz actor_observation[정지 행, 12:24] 제곱 평균(rad^2). 표준 자세 계수 = goal_reach.standard_pose. 장애물 = goal_terrain.draw_obstacles로 다시 만들었다. 정식 타일 seed = np.random.seed(미션 seed) 뒤 첫 randint(4단계 두 미션의 측지 거리가 기록과 일치), 검증 타일 = mixed_terrain.batch_tile_seeds(배치 seed, 529)와 tile_route 대응(8,192/8,192 일치, 측지 거리 일치). 학습 통계 = promotion_rule.training_rates와 같은 행 정의, 맵(배치 seed) 단위로도 나눴다. 검증 비교 = 20 s 환산(600 배치의 20 s 상한과 같은 조건), 타일 특징 층화 보정, 타일 단위 부트스트랩(2,000회). 영상·프레임·visual-* 파일은 열지 않았다.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 20.77,
+   "mission_distance_m": 5.08,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "delivery_failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 17.25,
+    "max_speed_mps": 2.101,
+    "mean_speed_mps": 1.003,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.42,
+    "deadline_s": 22.32,
+    "path_length_over_straight": 1.098,
+    "geodesic_start_m": 5.511,
+    "max_lateral_from_line_m": 0.95,
+    "obstacles": "1단계: 상자·도랑·벽 없음(goal_terrain.obstacle_parameters)",
+    "obstacle_method": null
+   },
+   "stop": {
+    "distance_m": 0.116,
+    "entry_time_s": 4.16,
+    "entry_speed_mps": 0.764,
+    "peak_decel_mps2": 1.9,
+    "cargo_slide_m": 0.049,
+    "stance_offset_m": 0.112,
+    "joint_error_rad2": 0.089,
+    "joint_error_0_5s_before_rad2": 0.097,
+    "standard_pose_factor": 0.571,
+    "tilt_at_stop_deg": 6.86,
+    "tilt_after_deg": 6.61,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.26,
+    "qualified_stop_time_s": 5.42
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.035,
+    "min_clearance_m": 0.0754,
+    "end_clearance_m": 0.0857,
+    "time_clearance_le_0_10_s": 1.24,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 6.61,
+    "end_hfe_rad": 1.043,
+    "end_kfe_rad": 2.183,
+    "end_speed_mps": 0.0007,
+    "belly_goal_distance_end_m": 0.103,
+    "blocked_by": [],
+    "docking_s": 1.92
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 17.53,
+   "mission_distance_m": 5.5,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "delivery_failure": "배 1초 유지 실패(도킹 별도 트랙): 막은 조항 clearance 0.1004 > 0.10. 접힘·발 3개·속도·기울기·배 원 안 조항은 끝에서 충족. 도킹 6 s 시한 종료(dock_timeout).",
+   "termination": [
+    "dock_timeout"
+   ],
+   "terrain": {
+    "max_tilt_deg": 13.66,
+    "max_speed_mps": 2.21,
+    "mean_speed_mps": 1.125,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.44,
+    "deadline_s": 28.14,
+    "path_length_over_straight": 1.135,
+    "geodesic_start_m": 5.633,
+    "max_lateral_from_line_m": 1.3,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.77,
+       0.77
+      ],
+      "height_m": 0.14,
+      "min_distance_m": 0.181,
+      "at_time_s": 1.42,
+      "tilt_deg": 5.1,
+      "speed_mps": 1.59
+     }
+    ],
+    "obstacle_method": "우회(모든 장애물 최소 거리 > 0, 오르기·건너기 없음)"
+   },
+   "stop": {
+    "distance_m": 0.136,
+    "entry_time_s": 4.18,
+    "entry_speed_mps": 0.718,
+    "peak_decel_mps2": 1.73,
+    "cargo_slide_m": 0.058,
+    "stance_offset_m": 0.101,
+    "joint_error_rad2": 0.095,
+    "joint_error_0_5s_before_rad2": 0.096,
+    "standard_pose_factor": 0.581,
+    "tilt_at_stop_deg": 5.66,
+    "tilt_after_deg": 5.38,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.26,
+    "qualified_stop_time_s": 5.44
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.052,
+    "min_clearance_m": 0.1004,
+    "end_clearance_m": 0.1004,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 5.38,
+    "end_hfe_rad": 0.956,
+    "end_kfe_rad": 2.151,
+    "end_speed_mps": 0.0003,
+    "belly_goal_distance_end_m": 0.097,
+    "blocked_by": [
+     "clearance 0.1004 > 0.10"
+    ],
+    "docking_s": 6.02
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 18.98,
+   "mission_distance_m": 7.01,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "delivery_failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 15.16,
+    "max_speed_mps": 2.444,
+    "mean_speed_mps": 1.159,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 6.96,
+    "deadline_s": 40.54,
+    "path_length_over_straight": 1.163,
+    "geodesic_start_m": 7.543,
+    "max_lateral_from_line_m": 1.73,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.72,
+       0.72
+      ],
+      "height_m": 0.2,
+      "min_distance_m": 0.785,
+      "at_time_s": 2.38,
+      "tilt_deg": 11.9,
+      "speed_mps": 2.15
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.8,
+       0.8
+      ],
+      "height_m": 0.16,
+      "min_distance_m": 1.462,
+      "at_time_s": 3.98,
+      "tilt_deg": 10.9,
+      "speed_mps": 1.67
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.02,
+       0.25
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.452,
+      "at_time_s": 3.34,
+      "tilt_deg": 7.9,
+      "speed_mps": 2.23
+     }
+    ],
+    "obstacle_method": "우회(모든 장애물 최소 거리 > 0, 오르기·건너기 없음)"
+   },
+   "stop": {
+    "distance_m": 0.141,
+    "entry_time_s": 5.56,
+    "entry_speed_mps": 0.822,
+    "peak_decel_mps2": 2.32,
+    "cargo_slide_m": 0.054,
+    "stance_offset_m": 0.114,
+    "joint_error_rad2": 0.108,
+    "joint_error_0_5s_before_rad2": 0.104,
+    "standard_pose_factor": 0.526,
+    "tilt_at_stop_deg": 5.48,
+    "tilt_after_deg": 5.39,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.4,
+    "qualified_stop_time_s": 6.96
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.024,
+    "min_clearance_m": 0.0954,
+    "end_clearance_m": 0.0954,
+    "time_clearance_le_0_10_s": 1.06,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.39,
+    "end_hfe_rad": 0.959,
+    "end_kfe_rad": 2.143,
+    "end_speed_mps": 0.0008,
+    "belly_goal_distance_end_m": 0.14,
+    "blocked_by": [],
+    "docking_s": 1.7
+   }
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "cargo_kg": 11.54,
+   "mission_distance_m": 7.31,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "delivery_failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 18.34,
+    "max_speed_mps": 2.557,
+    "mean_speed_mps": 1.2,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 7.62,
+    "deadline_s": 47.69,
+    "path_length_over_straight": 1.267,
+    "geodesic_start_m": 7.898,
+    "max_lateral_from_line_m": 2.29,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.61,
+       0.61
+      ],
+      "height_m": 0.29,
+      "min_distance_m": 0.999,
+      "at_time_s": 5.18,
+      "tilt_deg": 10.3,
+      "speed_mps": 1.29
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.61,
+       0.61
+      ],
+      "height_m": 0.24,
+      "min_distance_m": 0.581,
+      "at_time_s": 2.26,
+      "tilt_deg": 3.0,
+      "speed_mps": 2.11
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.84,
+       0.27
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 1.016,
+      "at_time_s": 3.38,
+      "tilt_deg": 12.7,
+      "speed_mps": 2.31
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.24,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 1.44,
+      "at_time_s": 2.7,
+      "tilt_deg": 9.1,
+      "speed_mps": 2.12
+     }
+    ],
+    "obstacle_method": "우회(모든 장애물 최소 거리 > 0, 오르기·건너기 없음)"
+   },
+   "stop": {
+    "distance_m": 0.066,
+    "entry_time_s": 6.32,
+    "entry_speed_mps": 0.835,
+    "peak_decel_mps2": 2.49,
+    "cargo_slide_m": 0.052,
+    "stance_offset_m": 0.109,
+    "joint_error_rad2": 0.09,
+    "joint_error_0_5s_before_rad2": 0.088,
+    "standard_pose_factor": 0.577,
+    "tilt_at_stop_deg": 5.21,
+    "tilt_after_deg": 4.98,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.3,
+    "qualified_stop_time_s": 7.62
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.047,
+    "min_clearance_m": 0.0991,
+    "end_clearance_m": 0.0991,
+    "time_clearance_le_0_10_s": 1.0,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.98,
+    "end_hfe_rad": 0.929,
+    "end_kfe_rad": 2.005,
+    "end_speed_mps": 0.0005,
+    "belly_goal_distance_end_m": 0.031,
+    "blocked_by": [],
+    "docking_s": 2.12
+   }
+  },
+  {
+   "trial": 4,
+   "stage": 1,
+   "cargo_kg": 12.15,
+   "mission_distance_m": 6.14,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "delivery_failure": "배 1초 유지 실패(도킹 별도 트랙): 막은 조항 clearance 0.1018 > 0.10. 접힘·발 3개·속도·기울기·배 원 안 조항은 끝에서 충족. 도킹 6 s 시한 종료(dock_timeout).",
+   "termination": [
+    "dock_timeout"
+   ],
+   "terrain": {
+    "max_tilt_deg": 10.0,
+    "max_speed_mps": 2.426,
+    "mean_speed_mps": 1.281,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.46,
+    "deadline_s": 26.58,
+    "path_length_over_straight": 1.155,
+    "geodesic_start_m": 6.621,
+    "max_lateral_from_line_m": 1.55,
+    "obstacles": "1단계: 상자·도랑·벽 없음(goal_terrain.obstacle_parameters)",
+    "obstacle_method": null
+   },
+   "stop": {
+    "distance_m": 0.124,
+    "entry_time_s": 4.3,
+    "entry_speed_mps": 0.769,
+    "peak_decel_mps2": 2.62,
+    "cargo_slide_m": 0.062,
+    "stance_offset_m": 0.118,
+    "joint_error_rad2": 0.106,
+    "joint_error_0_5s_before_rad2": 0.107,
+    "standard_pose_factor": 0.524,
+    "tilt_at_stop_deg": 5.77,
+    "tilt_after_deg": 5.56,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.16,
+    "qualified_stop_time_s": 5.46
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.04,
+    "min_clearance_m": 0.1018,
+    "end_clearance_m": 0.1018,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 5.56,
+    "end_hfe_rad": 0.929,
+    "end_kfe_rad": 2.081,
+    "end_speed_mps": 0.0002,
+    "belly_goal_distance_end_m": 0.11,
+    "blocked_by": [
+     "clearance 0.1018 > 0.10"
+    ],
+    "docking_s": 6.0
+   }
+  },
+  {
+   "trial": 5,
+   "stage": 2,
+   "cargo_kg": 14.89,
+   "mission_distance_m": 6.92,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "delivery_failure": "배 1초 유지 실패(도킹 별도 트랙): 막은 조항 clearance 0.1034 > 0.10. 접힘·발 3개·속도·기울기·배 원 안 조항은 끝에서 충족. 도킹 6 s 시한 종료(dock_timeout).",
+   "termination": [
+    "dock_timeout"
+   ],
+   "terrain": {
+    "max_tilt_deg": 13.69,
+    "max_speed_mps": 2.563,
+    "mean_speed_mps": 1.304,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 6.02,
+    "deadline_s": 34.87,
+    "path_length_over_straight": 1.152,
+    "geodesic_start_m": 7.123,
+    "max_lateral_from_line_m": 1.71,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.89,
+       0.89
+      ],
+      "height_m": 0.13,
+      "min_distance_m": 1.078,
+      "at_time_s": 3.0,
+      "tilt_deg": 11.1,
+      "speed_mps": 1.77
+     }
+    ],
+    "obstacle_method": "우회(모든 장애물 최소 거리 > 0, 오르기·건너기 없음)"
+   },
+   "stop": {
+    "distance_m": 0.104,
+    "entry_time_s": 4.66,
+    "entry_speed_mps": 0.821,
+    "peak_decel_mps2": 1.72,
+    "cargo_slide_m": 0.031,
+    "stance_offset_m": 0.11,
+    "joint_error_rad2": 0.085,
+    "joint_error_0_5s_before_rad2": 0.094,
+    "standard_pose_factor": 0.587,
+    "tilt_at_stop_deg": 6.01,
+    "tilt_after_deg": 5.79,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.36,
+    "qualified_stop_time_s": 6.02
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.022,
+    "min_clearance_m": 0.1034,
+    "end_clearance_m": 0.1034,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 5.79,
+    "end_hfe_rad": 0.932,
+    "end_kfe_rad": 2.084,
+    "end_speed_mps": 0.0003,
+    "belly_goal_distance_end_m": 0.117,
+    "blocked_by": [
+     "clearance 0.1034 > 0.10"
+    ],
+    "docking_s": 6.02
+   }
+  },
+  {
+   "trial": 6,
+   "stage": 3,
+   "cargo_kg": 22.6,
+   "mission_distance_m": 6.76,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "delivery_failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 23.1,
+    "max_speed_mps": 2.211,
+    "mean_speed_mps": 1.212,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 6.34,
+    "deadline_s": 39.2,
+    "path_length_over_straight": 1.149,
+    "geodesic_start_m": 7.191,
+    "max_lateral_from_line_m": 1.61,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.84,
+       0.84
+      ],
+      "height_m": 0.17,
+      "min_distance_m": 0.862,
+      "at_time_s": 4.5,
+      "tilt_deg": 11.9,
+      "speed_mps": 1.1
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.01,
+       0.2
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.774,
+      "at_time_s": 2.72,
+      "tilt_deg": 10.7,
+      "speed_mps": 1.91
+     }
+    ],
+    "obstacle_method": "우회(모든 장애물 최소 거리 > 0, 오르기·건너기 없음)"
+   },
+   "stop": {
+    "distance_m": 0.107,
+    "entry_time_s": 5.04,
+    "entry_speed_mps": 0.799,
+    "peak_decel_mps2": 1.94,
+    "cargo_slide_m": 0.149,
+    "stance_offset_m": 0.109,
+    "joint_error_rad2": 0.103,
+    "joint_error_0_5s_before_rad2": 0.095,
+    "standard_pose_factor": 0.548,
+    "tilt_at_stop_deg": 7.41,
+    "tilt_after_deg": 7.12,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.3,
+    "qualified_stop_time_s": 6.34
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.025,
+    "min_clearance_m": 0.0914,
+    "end_clearance_m": 0.0914,
+    "time_clearance_le_0_10_s": 1.18,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 7.12,
+    "end_hfe_rad": 0.966,
+    "end_kfe_rad": 2.119,
+    "end_speed_mps": 0.0003,
+    "belly_goal_distance_end_m": 0.106,
+    "blocked_by": [],
+    "docking_s": 1.82
+   }
+  },
+  {
+   "trial": 7,
+   "stage": 4,
+   "cargo_kg": 6.35,
+   "mission_distance_m": 5.08,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "delivery_failure": "배 1초 유지 실패(도킹 별도 트랙): 막은 조항 clearance 0.1013 > 0.10. 접힘·발 3개·속도·기울기·배 원 안 조항은 끝에서 충족. 도킹 6 s 시한 종료(dock_timeout).",
+   "termination": [
+    "dock_timeout"
+   ],
+   "terrain": {
+    "max_tilt_deg": 15.07,
+    "max_speed_mps": 2.002,
+    "mean_speed_mps": 1.068,
+    "body_contact": null,
+    "base_contact_any_transport": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.78,
+    "deadline_s": 33.76,
+    "path_length_over_straight": 1.237,
+    "geodesic_start_m": 5.928,
+    "max_lateral_from_line_m": 1.51,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       1.13,
+       1.13
+      ],
+      "height_m": 0.25,
+      "min_distance_m": 0.279,
+      "at_time_s": 1.5,
+      "tilt_deg": 14.8,
+      "speed_mps": 1.42
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       1.09,
+       1.09
+      ],
+      "height_m": 0.23,
+      "min_distance_m": 0.348,
+      "at_time_s": 1.8,
+      "tilt_deg": 11.4,
+      "speed_mps": 1.74
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.02,
+       0.37
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.687,
+      "at_time_s": 2.88,
+      "tilt_deg": 12.0,
+      "speed_mps": 1.49
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.3,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.594,
+      "at_time_s": 3.54,
+      "tilt_deg": 9.5,
+      "speed_mps": 1.37
+     }
+    ],
+    "obstacle_method": "우회(모든 장애물 최소 거리 > 0, 오르기·건너기 없음)"
+   },
+   "stop": {
+    "distance_m": 0.059,
+    "entry_time_s": 4.42,
+    "entry_speed_mps": 0.812,
+    "peak_decel_mps2": 1.72,
+    "cargo_slide_m": 0.104,
+    "stance_offset_m": 0.127,
+    "joint_error_rad2": 0.084,
+    "joint_error_0_5s_before_rad2": 0.104,
+    "standard_pose_factor": 0.55,
+    "tilt_at_stop_deg": 4.95,
+    "tilt_after_deg": 4.67,
+    "feet_at_stop": 4.0,
+    "brake_to_stop_s": 1.36,
+    "qualified_stop_time_s": 5.78
+   },
+   "scripted_docking": {
+    "note": "v12에는 하드코딩 하강이 없다. 정지 뒤 고정 도킹 정책(dock.pt 4cbece95)이 제어한다. 같은 항목으로 기록한다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.039,
+    "min_clearance_m": 0.0995,
+    "end_clearance_m": 0.1013,
+    "time_clearance_le_0_10_s": 0.52,
+    "hold_s": 0.32,
+    "docking_verified": false,
+    "max_tilt_deg": 4.67,
+    "end_hfe_rad": 1.006,
+    "end_kfe_rad": 2.142,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.024,
+    "blocked_by": [
+     "clearance 0.1013 > 0.10"
+    ],
+    "docking_s": 6.0
+   }
+  }
+ ],
+ "summary": {
+  "formal": "정식 8/8 지지 정지, 넘어짐·화물 손실·몸 접촉 0, 고착 0 s. 4단계 2/2, 1~3단계 6/6(재생 끈 뒤 이전 단계 망각 없음, 등록 조건 2개 이상 실패에 해당하지 않음). 모든 장애물을 우회했다(최소 거리 0.18~1.46 m, 오르기·건너기 없음).",
+  "formal_stop_means": {
+   "n": 8,
+   "distance_m": 0.107,
+   "entry_speed_mps": 0.792,
+   "peak_decel_mps2": 2.055,
+   "cargo_slide_m": 0.07,
+   "stance_offset_m": 0.113,
+   "joint_error_rad2": 0.095,
+   "standard_pose_factor": 0.558,
+   "tilt_after_deg": 5.69,
+   "brake_to_stop_s": 1.3
+  },
+  "formal_stop_means_800": {
+   "distance_m": 0.139,
+   "entry_speed_mps": 0.812,
+   "peak_decel_mps2": 2.037,
+   "cargo_slide_m": 0.161,
+   "stance_offset_m": 0.159,
+   "joint_error_rad2": 0.158,
+   "standard_pose_factor": 0.356
+  },
+  "formal_docking": "배 1초 유지 4/8(trial 0, 2, 3, 6). 미유지 4건(1, 4, 5, 7)은 모두 배 간격 상한 0.10 m만 막았다(끝 0.1004, 0.1018, 0.1034, 0.1013 m). trial 7은 0.32 s 유지 뒤 0.10 m 위로 올라갔다. 도킹 중 넘어짐·화물 손실 0, 밀림 0.022~0.052 m.",
+  "formal_caveat": "정식 4단계 두 미션의 벽은 1.24 m, 1.30 m이고 벽 양 끝이 타일 가장자리에서 2.3 m 이상 떨어져 있다. 이 배치는 검증에서 성공 0.96~0.985인 쉬운 구성이다. 정식 2/2는 아래 어려운 구성(벽 끝이 가장자리 0.8 m 안)을 시험하지 않았다."
+ },
+ "validation_batch": {
+  "source": "runtime/56-continue-s4-u0844/validation-windows/validation-1000.json (promotion_rule.validation_rates가 고른 파일과 같다)",
+  "pair": "이동 정책 1000 + 도킹 dock.pt(4cbece95), 결정적, 월드당 미션 1개, 4단계 8,192건(529 타일), 스텝 상한 2,950(2,590 스텝에 모든 월드 종료, 미완료 0)",
+  "official": {
+   "episodes": 8192,
+   "success": 6814,
+   "safety": 252,
+   "docked": 4731,
+   "success_rate": 0.8318,
+   "safety_rate": 0.0308,
+   "docked_rate": 0.5775,
+   "timeout": 1124,
+   "other_unfinished": 2
+  },
+  "uncertainty": {
+   "tile_bootstrap_se_success": 0.0147,
+   "tile_bootstrap_se_safety": 0.0035,
+   "ci95_success": [
+    0.8018,
+    0.8601
+   ],
+   "ci95_safety": [
+    0.0245,
+    0.0378
+   ],
+   "p_safety_le_0_03": 0.44,
+   "note": "안전 0.0308은 기준 0.03보다 7건(0.0008) 많다. 맵 잡음 표준오차 0.0035의 0.2배다. 지지 정지 0.832는 0.85보다 1.2 표준오차 낮다."
+  },
+  "comparison": {
+   "stop": {
+    "v600": 0.8395,
+    "v800": 0.7749,
+    "v1000": 0.8318
+   },
+   "stop_20s": {
+    "v600": 0.8395,
+    "v800": 0.7699,
+    "v1000": 0.8295
+   },
+   "safety": {
+    "v600": 0.0262,
+    "v800": 0.0374,
+    "v1000": 0.0308
+   },
+   "safety_20s": {
+    "v600": 0.0262,
+    "v800": 0.0355,
+    "v1000": 0.0286
+   },
+   "docked": {
+    "v600": 0.5363,
+    "v800": 0.5214,
+    "v1000": 0.5775
+   },
+   "docked_given_stop": {
+    "v600": 0.639,
+    "v800": 0.673,
+    "v1000": 0.694
+   },
+   "stance_median_m": {
+    "v600": 0.167,
+    "v800": 0.152,
+    "v1000": 0.114
+   },
+   "stance_le_0_12": {
+    "v600": 0.003,
+    "v800": 0.01,
+    "v1000": 0.648
+   },
+   "final_distance_median_m": {
+    "v600": 0.111,
+    "v800": 0.1,
+    "v1000": 0.073
+   },
+   "not_arrived_within_0_5m": {
+    "v600": 72,
+    "v800": 139,
+    "v1000": 19
+   },
+   "map_adjusted_20s": "타일 특징(도랑 길이 3구간 x 벽 길이 2구간 x 상자 수) 층화 보정: 600 정책을 1000 맵에 옮기면 0.836/0.0251, 1000 정책을 600 맵에 옮기면 0.8375/0.0281. 600과 1000의 차이는 지지 정지 0.002~0.0065, 안전 0.002~0.0035로 모두 1 표준오차 안이다.",
+   "note": "600 배치는 20 s 상한(1,100 미완료)이라 20 s 환산으로만 같은 조건이다. 1000에서 20 s 뒤 결과가 바뀐 월드는 성공 19, 안전 18건이다."
+  },
+  "by_mass": {
+   "5-11": {
+    "n": 2417,
+    "success": 0.8494,
+    "safety": 0.0215,
+    "timeout": 0.1291,
+    "docked": 0.4621,
+    "tilt_gt45": 18,
+    "contact": 52,
+    "cargo_loss": 3
+   },
+   "11-18": {
+    "n": 2880,
+    "success": 0.8326,
+    "safety": 0.0243,
+    "timeout": 0.1431,
+    "docked": 0.5684,
+    "tilt_gt45": 35,
+    "contact": 70,
+    "cargo_loss": 1
+   },
+   "18-25": {
+    "n": 2895,
+    "success": 0.8162,
+    "safety": 0.0449,
+    "timeout": 0.1382,
+    "docked": 0.6829,
+    "tilt_gt45": 67,
+    "contact": 130,
+    "cargo_loss": 5
+   }
+  }
+ },
+ "safety_analysis": {
+  "question": "검증 안전 실패 252건의 원인(접근 단계, 장애물 종류, 화물 무게, 시점)",
+  "kinds": {
+   "unsafe_body_contact": 252,
+   "tilt_gt_45": 120,
+   "cargo_loss": 9,
+   "contact_only_tilt_le_45": 123,
+   "note": "종류는 겹친다. 모든 안전 실패가 unsafe_body_contact를 포함한다(docking.BatchedDockingState.failed가 기울기·화물·몸 접촉을 합친다)."
+  },
+  "phase": {
+   "approach": 252,
+   "after_stop": 0,
+   "note": "모두 지지 정지 전 이동 단계다. 도킹 단계 안전 실패 0."
+  },
+  "time_s_q10_25_50_75_90": [
+   2.0,
+   2.455,
+   3.43,
+   5.695,
+   14.164
+  ],
+  "time_bins": {
+   "lt2": 25,
+   "s2_4": 122,
+   "s4_8": 65,
+   "s8_15": 16,
+   "ge15": 24
+  },
+  "route_progress_q10_25_50_75_90": [
+   0.114,
+   0.249,
+   0.341,
+   0.448,
+   0.53
+  ],
+  "distance_to_goal_median_m": 4.07,
+  "location": {
+   "facing_wall_lt1_2m_within_span": 91,
+   "open_ground_gt1_2m_before_wall": 41,
+   "near_wall_end_outside_span": 33,
+   "in_trench": 31,
+   "past_wall": 25,
+   "box_lt0_4m": 15,
+   "trench_lt0_4m": 10,
+   "box_and_trench": 3,
+   "on_box": 3
+  },
+  "main_cause": "벽 끝이 타일 가장자리 가까이 있는 타일(가까운 벽 끝과 가장자리 거리 < 0.8 m, 131/529 타일, 2,037 월드)에서 160건(63 %)이 생겼다. 이 타일의 안전 실패율은 0.046(0~0.5 m), 0.091(0.5~0.8 m)이고 나머지는 0.009~0.033이다. 벽 앞에서 실패한 153건 중 133건이 막힌 쪽(가장자리 쪽 벽 끝)에 있다. 로봇이 막힌 쪽 틈(0.4~0.8 m)으로 가다가 벽이나 가장자리에 몸을 대거나 넘어진다.",
+  "contact_only": {
+   "n": 123,
+   "wall_lt0_6m": 58,
+   "box_lt0_3m": 48,
+   "trench_lt0_3m": 41,
+   "speed_q25_50_75": [
+    0.15,
+    0.27,
+    0.51
+   ],
+   "tilt_q25_50_75": [
+    9.6,
+    17.8,
+    27.1
+   ],
+   "note": "저속(중앙 0.27 m/s)에서 벽·상자·도랑 가장자리에 몸통이 닿았다. 에피소드가 접촉 순간 끝나서 넘어질지는 측정 불가."
+  },
+  "tilt_gt_45": {
+   "n": 120,
+   "no_obstacle_within_0_4m": 65,
+   "tile_edge_within_0_4m": 31,
+   "speed_q25_50_75": [
+    0.39,
+    0.73,
+    1.02
+   ],
+   "mass_q25_50_75": [
+    13.9,
+    19.4,
+    22.1
+   ],
+   "note": "장애물 없는 경사·잔돌 위 주행 중(0.73 m/s) 넘어짐과 타일 가장자리 낙하가 많다. 무거운 짐일수록 많다."
+  },
+  "cargo_loss": {
+   "n": 9,
+   "time_s": "1.7~5.4",
+   "speed_mps": "0.47~1.82",
+   "mass_kg": [
+    6.2,
+    6.8,
+    9.1,
+    12.8,
+    18.3,
+    22.2,
+    23.8,
+    23.9,
+    24.9
+   ],
+   "note": "모두 초반 주행 중이다. 검증은 학습과 같은 무작위 받침 마찰을 쓴다."
+  },
+  "by_mass": {
+   "tilt_gt45_rate": {
+    "5-11": 0.0074,
+    "11-18": 0.0122,
+    "18-25": 0.0231
+   },
+   "contact_only_rate": {
+    "5-11": 0.0128,
+    "11-18": 0.0118,
+    "18-25": 0.02
+   },
+   "safety_rate": {
+    "5-11": 0.0215,
+    "11-18": 0.0243,
+    "18-25": 0.0449
+   },
+   "note": "18~25 kg는 5~11 kg의 2.1배다. 차이는 주로 기울기 45도 초과(3.1배)다. 800은 18~25 kg 0.0475였다."
+  },
+  "vs_800": {
+   "near_trench": {
+    "600": 47,
+    "800": 117,
+    "1000": 87
+   },
+   "near_box": {
+    "600": 52,
+    "800": 60,
+    "1000": 78
+   },
+   "near_wall": {
+    "600": 83,
+    "800": 95,
+    "1000": 57
+   },
+   "note": "장애물 0.4 m 안 건수(겹침 허용). 도랑 근처 안전은 800보다 줄었지만 600의 1.9배다."
+  }
+ },
+ "stuck_analysis": {
+  "question": "고착(시간 초과) 1,126건의 위치·장애물 특징",
+  "counts": {
+   "timeout": 1124,
+   "other_unfinished": 2,
+   "within_0_5m_of_goal": 17,
+   "outside_0_5m": 1107
+  },
+  "still": {
+   "end_speed_q10_25_50_75_90": [
+    0.007,
+    0.013,
+    0.025,
+    0.048,
+    0.122
+   ],
+   "note": "대부분 0.05 m/s 미만으로 서 있다."
+  },
+  "route_progress_q10_25_50_75_90": [
+   0.127,
+   0.199,
+   0.259,
+   0.388,
+   0.49
+  ],
+  "distance_to_goal_median_m": 4.2,
+  "travelled_from_start_median_m": 1.63,
+  "wall": {
+   "before_wall": 1074,
+   "at_wall": 7,
+   "past_wall": 43,
+   "within_wall_span": 1000,
+   "distance_before_wall_q10_25_50_75_90": [
+    0.523,
+    0.667,
+    0.822,
+    2.076,
+    2.711
+   ],
+   "final_to_goal_line_crosses_wall": 1072,
+   "note": "95.6 %가 벽 앞(목적지 반대쪽)에 있다. 51 %는 벽 0.5~1.2 m 앞, 벽 폭 안에 서 있다."
+  },
+  "location": {
+   "facing_wall_lt1_2m_within_span": 572,
+   "open_ground_gt1_2m_before_wall": 259,
+   "box_lt0_4m": 95,
+   "trench_lt0_4m": 52,
+   "on_box": 43,
+   "past_wall": 43,
+   "in_trench": 27,
+   "near_wall_end_outside_span": 23,
+   "box_and_trench": 10
+  },
+  "main_cause": "가까운 벽 끝이 타일 가장자리에서 0.8 m 안인 131 타일이 0.5 m 밖 고착 1,107건 중 904건(82 %)을 만든다. 시간 초과율은 0~0.5 m 0.536, 0.5~0.8 m 0.410, 0.8~1.2 m 0.095, 1.2~2.0 m 0.027, 2.0 m 이상 0.004다. 이 타일의 벽 앞 고착 897건 중 769건(86 %)이 막힌 쪽(가장자리 쪽) 벽 끝에 서 있다. 고착 위치의 타일 가장자리 거리 중앙값은 0.67 m다. 로봇은 목적지 쪽으로 가까운 벽 끝을 고르고, 그 틈이 막혀 있으면 반대쪽으로 돌아가지 않고 선다. 이 틈은 측지 거리 계산(geodesic.BORDER 0.4 m + WALL_MARGIN 0.3 m)에서 닫혀 있고 반대쪽은 열려 있다(draw_obstacles가 도달 가능성을 보장).",
+  "same_cause_in_600_800": {
+   "600": "0.5~0.8 m 구간 시간 초과(20 s 미완료) 0.436, 전체의 54 %",
+   "800": "0.5~0.8 m 구간 0.483, 전체의 44 %",
+   "note": "이 고착은 재생 교정과 무관하게 600부터 있었다."
+  },
+  "high_timeout_tiles": {
+   "tiles_with_any": 153,
+   "tiles_rate_ge_0_5": 70,
+   "features_bad_vs_zero_timeout": {
+    "mission_distance_m": [
+     5.8,
+     6.69
+    ],
+    "wall_len_m": [
+     1.57,
+     1.79
+    ],
+    "near_wall_end_to_edge_m": [
+     0.63,
+     1.72
+    ],
+    "trench_wall_gap_m": [
+     0.99,
+     1.18
+    ]
+   }
+  },
+  "vs_800": {
+   "near_trench": {
+    "600": 164,
+    "800": 398,
+    "1000": 251
+   },
+   "past_wall": {
+    "600": 154,
+    "800": 214,
+    "1000": 43
+   },
+   "near_box": {
+    "600": 240,
+    "800": 149,
+    "1000": 242
+   },
+   "note": "0.5 m 밖 미완료 중 장애물 0.4 m 안(겹침 허용). 도랑 근처 고착은 800의 63 %로 줄었지만 600의 1.5배다. 벽 지난 뒤 고착(도랑 통과 실패)은 214 → 43건으로 줄었다."
+  },
+  "not_explained": "측지 최단 우회로 위에 도랑·상자가 있는지는 고착을 설명하지 못했다(우회로 위에 있는 타일이 오히려 성공률이 높다)."
+ },
+ "training": {
+  "window": "계보 꼬리(정책 750-999, promotion_rule.lineage_windows): runtime/56-continue-s4-u0844/training-windows/episodes-844-1000.json(845-999), runtime/55-correct-s4-u0622/training-windows/episodes-622-800.json·episodes-800-844.json(750-843). 600-621은 롤백으로 버림. v12, 706-v3, v5 지형, alpha 0, 4단계 full-mission 행만.",
+  "training_rates_official": {
+   "4": {
+    "episodes": 116748,
+    "success": 106964,
+    "safety": 4268,
+    "success_rate": 0.9162,
+    "safety_rate": 0.0366
+   }
+  },
+  "success": 0.9162,
+  "safety": 0.0366,
+  "safety_by_kind": {
+   "unsafe_body_contact": 0.0366,
+   "tilt_gt_45": 0.0177,
+   "cargo_loss": 0.0012,
+   "contact_only": 0.0176
+  },
+  "safety_by_mass": {
+   "5-11": {
+    "n": 34975,
+    "success": 0.9154,
+    "safety": 0.0243
+   },
+   "11-18": {
+    "n": 41098,
+    "success": 0.9283,
+    "safety": 0.0311
+   },
+   "18-25": {
+    "n": 40675,
+    "success": 0.9046,
+    "safety": 0.0526
+   }
+  },
+  "note_official": "공식 꼬리는 750-797의 망각 맵(717-797, 성공 0.751, 안전 0.156)을 포함한다. 재생을 끈 뒤(845-999)만 보면 아래와 같다. 검증 배치가 있으므로 evaluate는 검증 비율을 쓴다.",
+  "after_fix_845_999": {
+   "episodes": 77614,
+   "success": 0.9385,
+   "safety": 0.0274,
+   "timeout": 0.0226,
+   "safety_by_kind": {
+    "tilt_gt_45": 0.0146,
+    "unsafe_body_contact": 0.0274,
+    "cargo_loss": 0.0011,
+    "contact_only": 0.0117
+   },
+   "safety_by_mass": {
+    "5-11": 0.0175,
+    "11-18": 0.0223,
+    "18-25": 0.0411
+   }
+  },
+  "per_map": [
+   {
+    "policies": "431-510",
+    "episodes": 34756,
+    "success": 0.9155,
+    "safety": 0.0391,
+    "heavy_safety": 0.0539
+   },
+   {
+    "policies": "511-590",
+    "episodes": 36494,
+    "success": 0.9298,
+    "safety": 0.0333,
+    "heavy_safety": 0.0462
+   },
+   {
+    "policies": "624-716",
+    "stage": 1,
+    "episodes": 58502,
+    "note": "1단계 재생 배치(꼬리 밖)"
+   },
+   {
+    "policies": "717-797",
+    "episodes": 30979,
+    "success": 0.7506,
+    "safety": 0.1556,
+    "heavy_safety": 0.1908,
+    "note": "재생 뒤 망각"
+   },
+   {
+    "policies": "801-843",
+    "episodes": 19127,
+    "success": 0.95,
+    "safety": 0.04,
+    "heavy_safety": 0.058,
+    "note": "844 중단으로 긴 에피소드(시간 초과)가 기록되지 않은 부분 맵"
+   },
+   {
+    "policies": "845-924",
+    "episodes": 39929,
+    "success": 0.9389,
+    "safety": 0.0262,
+    "heavy_safety": 0.038
+   },
+   {
+    "policies": "926-999",
+    "episodes": 37685,
+    "success": 0.9381,
+    "safety": 0.0287,
+    "heavy_safety": 0.0443
+   }
+  ],
+  "hard_tiles_in_training": {
+   "definition": "가까운 벽 끝과 타일 가장자리 거리 < 0.8 m",
+   "map_845_924": {
+    "hard_tiles": 119,
+    "episode_share": 0.172,
+    "hard": {
+     "success": 0.819,
+     "safety": 0.063,
+     "timeout": 0.104
+    },
+    "easy": {
+     "success": 0.965,
+     "safety": 0.0183,
+     "timeout": 0.005
+    }
+   },
+   "map_926_999": {
+    "hard_tiles": 93,
+    "episode_share": 0.116,
+    "hard": {
+     "success": 0.732,
+     "safety": 0.0955,
+     "timeout": 0.156
+    },
+    "easy": {
+     "success": 0.965,
+     "safety": 0.0199,
+     "timeout": 0.005
+    }
+   }
+  },
+  "trend": "845-1000은 맵 두 개다. 맵 단위 성공 0.939 → 0.938, 안전 0.0262 → 0.0287로 평평하다(오르지 않는다). 재생 전 600 시기 맵(0.916~0.930, 0.033~0.039)보다는 좋다. 쉬운 타일은 두 맵 모두 0.965에 포화했고, 어려운 타일(벽 끝이 가장자리 0.8 m 안)은 0.819 → 0.732, 안전 0.063 → 0.096으로 나아지지 않았다(맵이 달라 추정). 학습 통계의 맵 교체 편향 때문에 업데이트 묶음 단위 추세는 쓰지 않았다."
+ },
+ "rollback_600": {
+  "question": "600 가중치 롤백이 정당한가",
+  "registered_condition": "1000 검증 안전 > 0.03 또는 지지 정지 < 0.80이면 600 롤백 검토. 안전 0.0308로 형식상 충족, 지지 정지 0.832로 미충족.",
+  "evidence": [
+   "같은 조건(20 s 환산): 600 0.8395/0.0262, 1000 0.8295/0.0286. 타일 특징 보정 뒤 차이 지지 정지 0.002~0.0065, 안전 0.002~0.0035. 타일 부트스트랩 표준오차(0.0147, 0.0035) 안이다.",
+   "1000의 정지 자세가 크게 좋다: 검증 발 거리 중앙 0.167 → 0.114 m, 0.12 m 이하 0.3 % → 64.8 %, 원 중심 거리 중앙 0.111 → 0.073 m. 정식 관절 오차 0.244 → 0.095 rad^2, 표준 자세 계수 0.21~0.31 → 0.52~0.59.",
+   "도킹 트랙: 검증 배 유지 0.536 → 0.578, 정지 뒤 유지율 0.639 → 0.694. 원 0.5 m 안 미완료 72 → 19건.",
+   "주 고착(벽 끝이 가장자리 가까운 타일)은 600에도 같은 비율로 있다(0.5~0.8 m 구간 600 0.436, 1000 0.410). 600으로 돌아가도 이 실패는 고쳐지지 않는다.",
+   "재생 망각의 흔적(벽 지난 뒤 도랑 고착)은 800 214 → 1000 43건(600 154)으로 회복했다."
+  ],
+  "verdict": "정당하지 않다. 0.0008 초과는 맵 잡음 범위이고, 600으로 돌아가면 정지 자세·도킹 개선을 잃고 험지 능력은 같다. 1000 가중치에서 이어 가는 것을 권한다."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "rule": "stage-gate-v2 (STAGE_GATE_DOCKING=False). promotion_rule.evaluate를 수치 판정만으로(gate_success를 agree_pass/agree_fail로) 실행했다.",
+  "problems": [
+   "검증 배치 지지 정지 0.832 < 0.85 (6,814/8,192, 부족 약 150건)",
+   "검증 배치 안전 실패 0.031 > 0.03 (252건, 기준보다 7건 많음, 맵 잡음 범위)"
+  ],
+  "passed_clauses": [
+   "정식 8/8 지지 정지(필요 6), 현재 단계 2/2, 정식 넘어짐·화물 손실 0",
+   "도킹·정리 단계 안전 사건 0"
+  ],
+  "formal": {
+   "passed": 8,
+   "total": 8,
+   "needed": 6,
+   "current_stage_passed": 2,
+   "safety_failures": 0
+  },
+  "brief_promotion_check": {
+   "validation_stop_ge_0_85": false,
+   "validation_safety_le_0_03": false,
+   "formal_no_fall_cargo": true,
+   "current_stage_ge_1_of_2": true,
+   "pooled_ge_0_75": true
+  }
+ },
+ "watch_items": {
+  "forgetting": "정식 1~3단계 6/6 지지 정지(배 유지 3/6). 등록 조건(2개 이상 실패) 미충족. 학습은 4단계만 하므로 이전 단계 학습 통계는 없다(측정 불가).",
+  "terrain_stuck": "검증 0.5 m 밖 고착 1,107건(800 1,399, 600 1,028). 82 %가 벽 끝이 가장자리 0.8 m 안인 타일이다. 도랑 근처 고착 398 → 251건(600 164).",
+  "safety": "검증 0.0308(800 0.0374), 18~25 kg 0.0449(800 0.0475). 학습 845-999 0.0274, 18~25 kg 0.0411.",
+  "stop_pose": "검증 정지 발 거리 중앙 0.114 m, 0.12 m 이하 64.8 %. 정식 0.101~0.127 m, 관절 오차 0.084~0.108 rad^2. 감속 최대 1.72~2.62 m/s^2(받침 마찰 곡선 0.78, 학습 보상 기준이며 판정 기준이 아님), 화물 이동 0.03~0.15 m.",
+  "docking": "검증 배 유지 0.578(정지 뒤 0.694). 미유지 2,083건 중 배 간격 > 0.10 m가 1,581건(76 %, 그중 0.10~0.11 m 1,497건), 접힘 미달만 342건, 순간 조항 모두 충족(시간 부족) 145건. 질량별 정지 뒤 유지율 0.544/0.683/0.837(가벼운 짐이 낮다, 배 간격 중앙 0.0989/0.0972/0.0928 m).",
+  "falsifiers": {
+   "safety_gt_0_03": "0.0308로 형식상 충족(맵 잡음 범위)",
+   "stop_lt_0_80": "0.832로 미충족",
+   "earlier_stage_ge_2_fail": "0/6 실패로 미충족",
+   "stop_lt_0_75": "미충족"
+  }
+ },
+ "issues": [
+  "[주 실패 원인, 실제 동작] 벽 끝 하나가 타일 가장자리에서 0.8 m 안인 타일(131/529, 월드 25 %)에서 성공 0.42~0.50, 시간 초과 0.41~0.54, 안전 0.046~0.091이다. 고착 82 %, 안전 실패 63 %가 여기서 나온다. 로봇은 막힌 쪽 틈(가장자리 쪽, 0.4~0.8 m)으로 가서 서거나(고착 769/897) 몸을 대거나 넘어진다(133/153). 600·800에도 같은 비율로 있었고 학습 845-999에서도 나아지지 않았다(어려운 타일 학습 성공 0.819 → 0.732). 원인 후보(추정, 미검증): 목표 입력이 직선 방향이라 열린 쪽을 알려 주지 않는다, 높이 지도 범위(goal_reach.scan_offsets: 정밀 x -0.8~0.8 m·y ±0.5 m, 거친 x -1.0~3.0 m·y ±1.5 m)로는 벽(길이 1~3 m, 경로 옆 ±0.35 m 배치)의 먼 끝이 좌우 1.5 m 밖에 있을 수 있다, 결정적 정책은 학습 행동 잡음 없이 국소 최소에 갇힌다(학습 시간 초과 0.023 vs 검증 0.137).",
+  "[측정, 정식 심사의 대표성] 정식 4단계 두 미션의 벽 양 끝은 타일 가장자리에서 2.3 m 이상이다(검증 성공 0.96~0.985 구성). 정식 2/2는 어려운 구성을 시험하지 않았다. 정식 미션 2개로 이 실패를 볼 확률은 미션당 약 25 %다.",
+  "[측정, 학습 통계 편향] 학습 통계는 에피소드 가중이다. 어려운 타일은 에피소드가 길고 적어 에피소드 비율 11.6~17.2 %로 타일 비율(17.6~22.5 %)보다 작게 잡힌다. 학습 행동 잡음도 있다. 학습 0.94와 검증 0.83의 차이는 대부분 이 두 가지로 설명된다(추정). 판정은 검증 배치가 맞다(evaluate가 이미 검증을 쓴다).",
+  "[측정, 공식 꼬리 오염] promotion_rule.training_rates의 꼬리 750-999는 망각 맵 717-797의 750-797을 포함한다(안전 0.0366). 재생을 끈 845-999만은 0.0274다. 공식 꼬리 안전 0.0366을 현재 정책의 안전으로 읽으면 안 된다.",
+  "[기준 근거, 반증 조건 잡음] 검증 안전 0.0308은 기준 0.03보다 7건 많다. 타일 부트스트랩 표준오차 0.0035, P(안전 <= 0.03) 0.44다. 600 롤백 반증 조건이 맵 잡음으로 발동했다. 반증·롤백 조건에 표준오차 여유(예: 기준 + 2 SE)나 같은 조건 비교를 넣는 것을 검토하라. 승급 기준 0.85·0.03은 사용자 승인 기준이므로 바꾸자는 뜻이 아니다.",
+  "[기준 근거, 몸 접촉 = 넘어짐] 안전 실패 252건 중 123건(49 %)은 기울기 45도 이하·화물 보존인 몸통 접촉(illegal_contact 1 N)이다. 58건은 벽 0.6 m 안 저속(중앙 0.27 m/s) 접촉이다. criteria.json gating no_fall과 phase_outcome이 몸 접촉을 넘어짐으로 센다. 검증·학습은 접촉 순간 끝나서 실제로 넘어졌는지 측정 불가다. 벽 충돌은 실제 사고이므로 근거 없는 기준은 아니라고 본다. 다만 넘어짐과 충돌을 나눠 기록하면(정식처럼 판정 뒤 몇 초 더 기록) 원인 교정이 정확해진다.",
+  "[지형 생성, 확인 요청] draw_obstacles는 벽 다각형을 가장자리 0.4 m까지 허용한다. 그 틈(0.4~0.8 m)은 측지 계산(BORDER 0.4 + WALL_MARGIN 0.3)에서 닫혀 있지만 로봇에게는 열려 보인다. 반대쪽이 열려 있어 우회로 규칙(AGENTS: 모든 타일은 우회로를 가진다)은 지킨다. 이 구성이 의도한 시험(막힌 쪽을 알아보고 반대쪽으로 우회)인지 지휘자가 확인하라. 타일 가장자리 0.4 m 안 기울기 45도 초과 31건은 가장자리 낙하다.",
+  "[도킹 트랙] 미유지의 76 %가 배 간격 0.10 m 상한이다(정식 4/4). 상한은 사용자 정의(AGENTS: -0.005~0.10 m)라 근거가 있다. 가벼운 짐(5~11 kg)일수록 배가 덜 내려간다(정지 뒤 유지 0.544 vs 18~25 kg 0.837). 도킹 정책 보완 학습 대상이며 단계 승급을 막지 않는다.",
+  "[무결성 참고] evaluation.json 안의 evaluation_sha256(bda5677c)은 파일 SHA(d516b1a7)와 다르다. READY.json의 files 목록은 파일 SHA d516b1a7과 일치한다. 내용 자체 해시 규약으로 보이며 무결성 결함은 아니다(추정)."
+ ],
+ "recommendation": "correct",
+ "reason": "승급 불가: 검증 지지 정지 0.832 < 0.85, 검증 안전 0.031 > 0.03이다(정식 8/8, 4단계 2/2, 1~3단계 6/6, 넘어짐·화물 0은 통과). 안전 초과는 7건으로 맵 잡음 안이지만, 지지 정지 부족(약 150건)은 하나의 실제 동작 실패로 설명된다: 벽 끝이 타일 가장자리 가까이 있는 타일(월드 25 %)에서 로봇이 막힌 쪽 틈으로 가서 서거나 부딪힌다. 이 타일이 고착의 82 %, 안전 실패의 63 %다. 나머지 타일은 성공 0.87~0.985로 이미 기준을 넘는다. 이 실패는 600부터 같은 비율로 있었고(재생 교정과 별개의 문제), 학습 845-1000에서 맵 단위 성공·안전이 평평하고 어려운 타일은 나아지지 않았다. 기다려서 해결된다는 수치 근거가 없다. 그래서 이 실패 하나를 겨냥한 교정을 권한다(결정은 지휘자): 막힌 쪽을 알아보고 열린 쪽으로 우회하는 능력. 후보는 (1) 관측: 측지 우회 방향 또는 더 넓은 거친 높이 지도, (2) 학습 분포: 어려운 구성 타일 비중 확대, (3) 결정적 정책 고착 감시. 재생 교정(trainlog 100)은 이전 단계 6/6, 벽 뒤 도랑 고착 214 → 43건으로 효과를 보였고, 다른 문제라서 겹치는 교정이 아니다. 시작 정책은 1000 가중치를 유지하라. 600 롤백은 정당하지 않다: 같은 조건 비교 차이가 1 표준오차 안이고, 1000은 정지 자세(발 거리 0.167 → 0.114 m, 관절 오차 0.244 → 0.095 rad^2)와 배 유지(0.536 → 0.578)가 더 좋다. 지휘자가 trainlog 100의 1,000 업데이트 관찰을 먼저 끝내기로 하면 maintain도 가능하다. 그때는 어려운 타일 비율·성공을 다음 검증에서 따로 보고, 0.85 도달은 기대하지 말라."
+}
