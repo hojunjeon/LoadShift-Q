@@ -271,6 +271,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     cfg.seed=seed;cfg.level=args.level;cfg.gui_training=bool(args.gui or getattr(args,"viewer",False))
     cfg.bridge_practice=getattr(args,"learning_strategy",None)=="phase-bridge-v1" and record_dir is None and not preview
     if goal_task(args):cfg.bridge_practice=False
+    if goal_task(args) and not baseline:cfg.learner_level=args.level  # the command scaffold follows the learner, not a replay batch
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None):
         replay_rng=random.Random(seed)
         if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)

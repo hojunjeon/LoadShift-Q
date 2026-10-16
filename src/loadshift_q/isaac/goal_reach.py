@@ -38,12 +38,18 @@ def history(env):
     return env.proprio_history.flatten(1).clone()
 
 
+def command_alpha(env):
+    """The command scaffold of this env: task.alpha of the learner's stage (cfg.learner_level), not of a replay batch's terrain stage."""
+    learner=getattr(env.cfg,"learner_level",-1);level=learner if learner>=0 else env.cfg.level
+    return task.alpha(env.completed_updates,env.cfg.evaluation,level)
+
+
 def privileged(env):
     if not hasattr(env,'payload_mass'):return torch.zeros(env.num_envs,task.PRIVILEGED,device=env.device)
     contacts=torch.linalg.vector_norm(env.scene['contact_forces'].data.net_normal_forces_w.torch[:,env.foot_sensor_ids],dim=-1)>1.
     return torch.cat((env.cargo_relative,env.cargo_relative_velocity,env.payload_mass[:,None],env.payload_friction[:,None],
                       env.base_com_offset,contacts.float(),torch.full((env.num_envs,1),env.cfg.level+1,device=env.device),
-                      torch.full((env.num_envs,1),task.alpha(env.completed_updates,env.cfg.evaluation,env.cfg.level),device=env.device)),1)
+                      torch.full((env.num_envs,1),command_alpha(env),device=env.device)),1)
 
 
 def reached(env):
@@ -293,6 +299,9 @@ class GoalReachCfg(DeliveryCfg):
     bridge_practice: bool = False
     full_missions_only: bool = True
     settle_offset: float = SETTLE_REFERENCE  # the settle target of this env (goal-reach-v6): the curriculum value in training, the checkpoint's in a formal mission
+    # The learner's stage (-1: cfg.level). A replay batch runs an earlier stage's terrain (cfg.level) but the command scaffold follows the learner
+    # (stage-4 400 review: a stage-1 replay at stage count 285 got alpha 0.915 and the policy a walking command it never sees at stage 4).
+    learner_level: int = -1
 
     def sync_perception(self):
         policy=self.observations.policy
@@ -400,7 +409,7 @@ class GoalReachEnv(DeliveryEnv):
         data=self.scene['robot'].data;delta=self.goal-data.root_link_pos_w.torch
         self.distance=torch.linalg.vector_norm(delta[:,:2],dim=-1)
         local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
-        self.command_manager.get_term('base_velocity').vel_command_b[:]=task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level)*goal_velocity(local[:,:2],self.distance,self.cfg.level)
+        self.command_manager.get_term('base_velocity').vel_command_b[:]=command_alpha(self)*goal_velocity(local[:,:2],self.distance,self.cfg.level)
         if not hasattr(self,'reach_arrived'):return
         self.horizontal_speed=torch.linalg.vector_norm(data.root_lin_vel_w.torch[:,:2],dim=-1)
         self.reach_limit=task.time_limit(self.cfg.level,self.episode_distance)
@@ -618,7 +627,7 @@ class GoalReachEnv(DeliveryEnv):
         result=ManagerBasedRLEnv.step(self,action)
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()
-        result[4].setdefault('log',{}).update({'GoalReach/alpha':task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level),'Curriculum/settle_offset':self.settle_offset})
+        result[4].setdefault('log',{}).update({'GoalReach/alpha':command_alpha(self),'Curriculum/settle_offset':self.settle_offset})
         return (self.obs_buf,*result[1:])
 
     def _settle_snapshot(self,index):
@@ -647,7 +656,7 @@ class GoalReachEnv(DeliveryEnv):
         row.update(task=task.TASK,schema=task.SCHEMA,observation_layout=task.LAYOUT,docking_contract=task.CONTRACT,arrived=bool(self.reach_arrived[index]),docked=bool((self.dock.phase[index]==4)&~self.dock.failed[index]),speed_verified=math.isfinite(t) and t<=limit,
                    approach_time_s=t if math.isfinite(t) else None,approach_deadline_s=limit,time_limit_s=limit,arrival_time_s=t if math.isfinite(t) else None,
                    remaining_time_s=max(0.,limit-float(self.episode_length_buf[index])*self.step_dt),geodesic_distance_m=float(self.geo_distance[index]),
-                   geodesic_start_m=float(self.geo_start[index]),geodesic_end_m=float(self.geo_distance[index]),alpha=task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level),
+                   geodesic_start_m=float(self.geo_start[index]),geodesic_end_m=float(self.geo_distance[index]),alpha=command_alpha(self),
                    path_length_over_straight=float(self.path_length[index]/self.episode_distance[index].clamp_min(.01)),
                    steps_per_foot_per_s=(self.contact_steps[index]/(self.metric_steps[index]*self.step_dt).clamp_min(self.step_dt)).tolist(),
                    one_or_no_contact_share=float(self.low_contact_steps[index]/self.metric_steps[index].clamp_min(1)),
@@ -668,7 +677,7 @@ class GoalReachEnv(DeliveryEnv):
             from imgui_bundle import imgui
             i=self.gui_env_index
             imgui.text(f"Goal reach | remaining {max(0.,float(self.reach_limit[i])-float(self.episode_length_buf[i])*self.step_dt):.2f}s")
-            imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {task.alpha(self.completed_updates,self.cfg.evaluation,self.cfg.level):.3f}")
+            imgui.text(f"Geodesic {float(self.geo_distance[i]):.2f}m | alpha {command_alpha(self):.3f}")
             phase='scripted lowering' if bool(self.scripted_step[i]) else ('settled' if bool(self.settle.settled[i]) else ('settling' if bool(self.reach_arrived[i]) else 'approach'))
             imgui.text(f"Settle: {phase} | stance offset {float(self.stance_now[i]):.2f}m (target {self.settle_offset:.2f}m, stop radius {self.stop_radius:.2f}m)")
             imgui.text('Scripted docking: diagnostic only')

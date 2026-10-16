@@ -1290,10 +1290,24 @@ def test_approach_mode_reward_table_and_validation_roles(tmp_path,monkeypatch):
 def test_goal_pose_pays_standing_in_the_default_pose_at_the_goal():
     """User 2026-10-16: at the goal the robot stands in the standard pose; a splayed or bent stop earns little, walking or far away nothing."""
     from loadshift_q.isaac import goal_reach as env_task
-    default=torch.tensor([[0.,.4,-.8]*4]*4);q=default.clone();q[1,0]+=.5;q[1,3]-=.5
+    # stage-4 400 formal stops: about 0.52 rad RMS joint error (0.27 rad^2) and a 0.23 m foot offset
+    default=torch.tensor([[0.,.4,-.8]*4]*4);q=default.clone();q[1]+=torch.tensor([.52,-.52]*6)
     data=NS(joint_pos=NS(torch=q),default_joint_pos=NS(torch=default))
-    env=NS(scene={"robot":NS(data=data)},dock_sample={'feet_supported':torch.tensor([4.,4.,4.,4.])},distance=torch.tensor([.1,.1,.1,.8]),
-           horizontal_speed=torch.tensor([0.,0.,.4,0.]),stance_now=torch.tensor([.03,.03,.03,.03]))
+    env=NS(scene={"robot":NS(data=data)},dock_sample={'feet_supported':torch.tensor([4.,4.,4.,4.])},distance=torch.tensor([.1,.1,.1,.3]),
+           horizontal_speed=torch.tensor([0.,0.,.4,0.]),stance_now=torch.tensor([.03,.23,.03,.03]))
     standard,splayed,walking,far=env_task.goal_pose(env).tolist()
-    assert standard>.85 and splayed<.3 and walking<.01 and far==0.
-    assert task.approach_quality_pose(torch.tensor([.1]),torch.tensor([.28]),torch.tensor([0.]))<.4*task.approach_quality_pose(torch.tensor([.1]),torch.tensor([.03]),torch.tensor([0.]))
+    assert standard>.95 and .08<splayed<.25 and walking<.01 and far==0.
+    # the signal is graded at the measured stops: halving the joint error and the offset pays clearly more
+    half=task.standard_pose(torch.tensor([.115]),torch.tensor([.07]));stop=task.standard_pose(torch.tensor([.23]),torch.tensor([.27]))
+    assert half>3*stop
+    assert task.approach_quality_pose(torch.tensor([.1]),torch.tensor([.23]),torch.tensor([.27]))<.5*task.approach_quality_pose(torch.tensor([.1]),torch.tensor([.03]),torch.tensor([0.]))
+
+
+
+def test_replay_batch_keeps_the_learner_command_scaffold():
+    """Stage-4 400 review: a stage-1 replay batch at stage count 285 got alpha 0.915; the scaffold follows the learner's stage."""
+    from loadshift_q.isaac import goal_reach as env_task
+    replay=NS(completed_updates=285,cfg=NS(evaluation=False,level=0,learner_level=3))
+    first=NS(completed_updates=285,cfg=NS(evaluation=False,level=0,learner_level=0))
+    legacy=NS(completed_updates=285,cfg=NS(evaluation=False,level=0,learner_level=-1))
+    assert env_task.command_alpha(replay)==0. and env_task.command_alpha(first)==env_task.command_alpha(legacy)==task.alpha(285)>.9

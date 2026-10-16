@@ -227,16 +227,22 @@ APPROACH_STANCE_WIDTH=.12
 # Standard pose at the goal (user 2026-10-16: "make the stop pose the standard pose"; "why are you trapped in your own criteria"). The target
 # is the end state itself: at the goal the robot stands in the default pose. Within GOAL_POSE_ZONE_M of the goal the approach policy is paid
 # GOAL_POSE_RATE per second for standing there in the default pose: 3+ feet down x exp(-(speed / 0.1)^2) x standard_pose, where standard_pose =
-# exp(-(foot offset / 0.12)^2) x exp(-(mean squared joint error to the default / GOAL_POSE_SIGMA)). The stop bonus uses the same standard_pose.
-GOAL_POSE_ZONE_M=.5
+# exp(-(foot offset / GOAL_POSE_OFFSET_SCALE)^2) x exp(-(mean squared joint error to the default / GOAL_POSE_SIGMA)). The stop bonus uses the same
+# standard_pose.
+# Stage-4 400 review (2026-10-16): the first widths (0.12 m, 0.02 rad^2) gave no signal. The 8 formal stops had a foot offset of 0.20-0.26 m and a
+# joint error of 0.235-0.315 rad^2 (about 0.5 rad RMS per joint), where the kernel was 1e-9 to 3e-7, so no pose was better than another. The widths
+# are now set from those stops: the stops measured score about 0.15, the default pose 1, and every step toward it pays. The zone is the stop
+# circle: a wide kernel paid outside it could pay loitering next to the circle instead of stopping.
+GOAL_POSE_ZONE_M=RADIUS
 GOAL_POSE_RATE=20.
-GOAL_POSE_SIGMA=.02
+GOAL_POSE_OFFSET_SCALE=.25
+GOAL_POSE_SIGMA=.25
 
 
 def standard_pose(stance_offset, pose_error):
     """1 in the default standing pose, falling with the foot offset (m) and the mean squared joint error to the default (rad^2)."""
     import torch
-    return torch.nan_to_num(torch.exp(-(stance_offset/APPROACH_STANCE_WIDTH).square())*torch.exp(-pose_error/GOAL_POSE_SIGMA), nan=0.)
+    return torch.nan_to_num(torch.exp(-(stance_offset/GOAL_POSE_OFFSET_SCALE).square())*torch.exp(-pose_error/GOAL_POSE_SIGMA), nan=0.)
 
 
 def approach_quality(distance, stance_offset):
