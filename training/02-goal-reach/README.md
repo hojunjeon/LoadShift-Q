@@ -45,6 +45,7 @@
 | stage4 | [u0600-v099](stage4/u0600-v099/summary.md) | 6/8 | correct-measurement |
 | stage4 | [u0800-v100](stage4/u0800-v100/summary.md) | 3/8 | correct |
 | stage4 | [u1000-v101](stage4/u1000-v101/summary.md) | 4/8 | correct |
+| stage4 | [u1200-v101](stage4/u1200-v101/summary.md) | 3/8 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
