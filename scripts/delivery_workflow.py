@@ -1124,10 +1124,12 @@ def annotate_video(video,rows,checkpoint,level,seed):
     return target
 
 def clamp_dock_std(runner):
-    """Dock skill (6112): keep the docking policy's action std at or under goal_reach.DOCK_SKILL_STD_MAX (no-op otherwise)."""
-    if not goal_reach.DOCK_SKILL:return
+    """Skill policies: keep the action std at or under goal_reach.DOCK_SKILL_STD_MAX (dock skill, 6112) or goal_reach.APPROACH_STD_MAX
+    (approach skill, stage-4 1000); no-op otherwise."""
+    limit=goal_reach.DOCK_SKILL_STD_MAX if goal_reach.DOCK_SKILL else goal_reach.APPROACH_STD_MAX if goal_reach.APPROACH_SKILL else None
+    if limit is None:return
     import torch
-    with torch.no_grad():runner.alg.actor.distribution.std_param.clamp_(max=goal_reach.DOCK_SKILL_STD_MAX)
+    with torch.no_grad():runner.alg.actor.distribution.std_param.clamp_(max=limit)
 
 
 VALIDATION_STEPS=1000  # dock-skill boundary validation: the step cap until the first step sets the mission time limits (validation_steps)

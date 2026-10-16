@@ -194,6 +194,12 @@ DOCK_READY_RATE=10.
 # episodes 4837-6112 while the deterministic formal missions held 2-4 of 6. The +300 hold bonus never reached PPO. The docking policy's
 # action std is clamped to DOCK_SKILL_STD_MAX before every update, so the hold can happen in training and its bonus trains the policy.
 DOCK_SKILL_STD_MAX=.1
+# Approach skill, exploration noise (stage-4 1000 review, 2026-10-16): 82 % of the validation stalls and 63 % of the safety failures come from
+# tiles whose near wall end is within 0.8 m of the tile edge (131 of 529). The deterministic policy walks to the blocked gap and stands
+# (validation success 0.42-0.50 on those tiles), while the noisy training policy (action std 0.32-0.60) gets out of it (training success
+# 0.73-0.82 on the same tile class): PPO rarely sees the stall the deployed policy makes. The approach policy's action std is clamped to
+# APPROACH_STD_MAX before every update so that training meets the deterministic behaviour more closely, as DOCK_SKILL_STD_MAX did for docking.
+APPROACH_STD_MAX=.3
 # Stage gate (user decision 2026-10-15, after "this training looks like it is only about the belly"): the terrain is the first priority, and
 # requiring the 1 s belly hold for every stage promotion had stopped all terrain learning since 4836 (docking-only training 4837-6200). Stage
 # promotion is judged on the transport: the supported stop inside the circle with no fall or cargo loss (stop_success). The belly hold is a

@@ -1329,3 +1329,15 @@ def test_goal_reach_training_does_not_replay_whole_earlier_stage_batches():
     assert task.REPLAY_SHARE==0.
     source=(ROOT/"scripts"/"delivery_workflow.py").read_text(encoding="utf-8")
     assert 'replay_share=goal_reach.REPLAY_SHARE if goal_task(args) else .2' in source and 'not getattr(args,"validation_batch",False)' in source
+
+
+
+def test_approach_skill_clamps_the_action_std():
+    """Stage-4 1000 review: the deterministic approach policy stalls where the noisy training policy escapes; its std is clamped to 0.3."""
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("wf_astd",ROOT/"scripts"/"delivery_workflow.py");wf=importlib.util.module_from_spec(spec);spec.loader.exec_module(wf)
+    param=torch.nn.Parameter(torch.tensor([.6,.45,.2]))
+    runner=NS(alg=NS(actor=NS(distribution=NS(std_param=param))))
+    assert task.APPROACH_SKILL and not task.DOCK_SKILL
+    wf.clamp_dock_std(runner)
+    assert param.tolist()==pytest.approx([task.APPROACH_STD_MAX,task.APPROACH_STD_MAX,.2])
