@@ -272,9 +272,10 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     cfg.bridge_practice=getattr(args,"learning_strategy",None)=="phase-bridge-v1" and record_dir is None and not preview
     if goal_task(args):cfg.bridge_practice=False
     if goal_task(args) and not baseline:cfg.learner_level=args.level  # the command scaffold follows the learner, not a replay batch
-    if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None):
+    replay_share=goal_reach.REPLAY_SHARE if goal_task(args) else .2
+    if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None) and not getattr(args,"validation_batch",False):
         replay_rng=random.Random(seed)
-        if replay_rng.random()<.2:cfg.level=replay_rng.randrange(args.level)
+        if replay_rng.random()<replay_share:cfg.level=replay_rng.randrange(args.level)
     cfg.evaluation=record_dir is not None or preview
     if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'approach_done',None) is not None:
         cfg.terminations.approach_done=None  # 6400: the approach-mode stop+1 s end was set before evaluation was known and cut every formal docking

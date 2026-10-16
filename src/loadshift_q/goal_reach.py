@@ -234,6 +234,11 @@ APPROACH_STANCE_WIDTH=.12
 # are now set from those stops: the stops measured score about 0.15, the default pose 1, and every step toward it pays. The zone is the stop
 # circle: a wide kernel paid outside it could pay loitering next to the circle instead of stopping.
 GOAL_POSE_ZONE_M=RADIUS
+# Earlier-stage replay (stage-4 800 review, 2026-10-16): a replay batch switches the whole batch to an earlier stage, and a map lives until every
+# world has ended its first mission (about 50-80 updates). 622-715 trained about 90 updates on stage-1 batches only (no obstacles); back on
+# stage 4 the training safety failure rose to 0.585 and the validation supported stop fell 0.839 -> 0.775 (trench crossings collapsed). The
+# goal-reach training keeps the learner's stage; the formal sweeps still test every earlier stage at each 200n review.
+REPLAY_SHARE=0.
 GOAL_POSE_RATE=20.
 GOAL_POSE_OFFSET_SCALE=.25
 GOAL_POSE_SIGMA=.25

@@ -1321,3 +1321,11 @@ def test_validation_cap_follows_the_formal_time_limit():
     env=NS(reach_limit=torch.tensor([30.,52.]),step_dt=.02)
     assert abs(dw.validation_steps(env)-(52.+task.DOCK_TIME_S+1.)/.02)<=1 and dw.validation_steps(env)>1000
     assert dw.validation_steps(NS(step_dt=.02))==dw.VALIDATION_STEPS
+
+
+
+def test_goal_reach_training_does_not_replay_whole_earlier_stage_batches():
+    """Stage-4 800 review: whole-batch replay of stage 1 for ~90 updates made the stage-4 policy forget trench crossings."""
+    assert task.REPLAY_SHARE==0.
+    source=(ROOT/"scripts"/"delivery_workflow.py").read_text(encoding="utf-8")
+    assert 'replay_share=goal_reach.REPLAY_SHARE if goal_task(args) else .2' in source and 'not getattr(args,"validation_batch",False)' in source
