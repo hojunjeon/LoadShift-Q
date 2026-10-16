@@ -1,0 +1,42 @@
+{
+ "event_id": "s4-u400",
+ "ready_sha256": "c472637e311d80a1220c1fdec857d000c85d712ec4048f2689772f8ed81b390f",
+ "contract": "goal-reach-v12",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-16",
+ "reason": "정식 지지 정지 8/8(4단계 2/2 우회), 넘어짐·화물 0. 검증(8,192): 지지 정지 0.766(< 0.85, 200은 0.786), 안전 0.028, 배 유지 0.392. 승급 불가. 측정으로 확인한 결함 두 개를 고친다. (1) 이전 단계 재생 배치가 cfg.level을 바꾸어 명령 비계 alpha가 학습자 단계가 아닌 재생 단계로 계산됐다: 업데이트 285~335의 31,116건에 alpha 0.87~0.91, 4단계 복귀 직후 학습 성공 0.762, 안전 실패 0.174. (2) 097의 standard_pose 폭(발 거리 0.12 m, 관절 0.02 rad^2)이 실제 정지 자세(발 0.20~0.26 m, 관절 0.235~0.315 rad^2)에서 1e-9~3e-7이라 학습 신호가 없었다(영상 표준 자세 0/8, 발 거리 0.259 → 0.229 m는 신호 없는 변동 범위).",
+ "hypotheses": [
+  {"h": "보상 신호 0(커널 폭이 현재 자세보다 좁음)", "check": "정식 8개 정지 순간 관절 오차·발 거리로 커널 값 계산", "result": "1e-9~3e-7, 확인"},
+  {"h": "노출 부족(184 업데이트 중 4단계 약 70)", "check": "신호가 0이면 노출과 무관", "result": "부차 원인. 수정 뒤 노출로 판단"},
+  {"h": "재생 alpha 오염이 4단계 정책을 흔듦", "check": "delivery_workflow.py make_cfg와 goal_reach.alpha 코드 확인, 수치 평가의 alpha 기록", "result": "확인"},
+  {"h": "물리적으로 표준 자세 정지 불가", "check": "표준 자세는 출발 자세이고 공식 정책이 명령 0에서 그 자세로 선다", "result": "기각"}
+ ],
+ "changes": [
+  {"what": "명령 비계 alpha", "before": "task.alpha(completed, evaluation, cfg.level) (재생 배치는 재생 단계)", "after": "command_alpha(env): cfg.learner_level(학습자 단계) 기준, make_cfg가 args.level로 설정"},
+  {"what": "standard_pose 폭", "before": "exp(-(발 거리/0.12)^2) x exp(-관절오차/0.02)", "after": "exp(-(발 거리/0.25)^2) x exp(-관절오차/0.25): 실측 정지 약 0.15, 표준 자세 1"},
+  {"what": "goal_pose 구역", "before": "목적지 0.5 m 안", "after": "정지 원(0.25 m) 안: 넓은 커널이 원 밖 서성임을 보상하지 않도록"}
+ ],
+ "unchanged": ["정지 판정·도킹 넘김(정지 확정 즉시)", "GOAL_POSE_RATE 20", "정지 보너스 100", "제동 비용 60", "도킹 정책 6200 고정"],
+ "resume": {"checkpoint": "runtime/53-continue-s4-u0216/interrupt_430.pt"},
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "correct (재생 alpha 결함)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "maintain (승급 조항 8/8 충족, 정지 자세 표준 0/8)"}
+ },
+ "disagreement": "없음. 영상은 정식 8개로 승급 조항 충족을 봤고, 수치는 큰 표본 검증 0.766으로 승급 불가를 봤다. 표본 크기 차이이며 기준 오류가 아니다.",
+ "conductor_frames": "trial-3-brake-021.png, trial-7-stopzoom-20.png: 다리가 앞뒤로 벌어진 걸음 도중 자세로 정지(영상 평가와 일치).",
+ "watch": [
+  "정지 순간 발 거리·관절 오차(목표 발 거리 0.12 m 이하): 4단계 600·800",
+  "검증 지지 정지(4단계 400 0.766)와 원 0.5 m 안 미완료(400: 519건, 6.3 %)",
+  "무거운 짐 안전(18~25 kg 검증 0.0387, 학습 0.061)",
+  "4단계 고착(0.5 m 밖 미완료 1,169건, 14.3 %)",
+  "도킹 배 간격 0.10 경계(별도 트랙)"
+ ],
+ "falsifiers": [
+  "검증 지지 정지가 0.75 미만이면 GOAL_POSE_RATE를 낮춘다",
+  "원 0.5 m 안 미완료가 6 %를 넘어 4단계 800까지 지속되면 goal_pose를 다시 검토한다",
+  "학습 안전 실패가 0.03을 넘어 지속되면 즉시 처리한다"
+ ],
+ "promotion": false
+}
