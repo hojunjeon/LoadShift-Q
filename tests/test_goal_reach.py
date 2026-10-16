@@ -1311,3 +1311,13 @@ def test_replay_batch_keeps_the_learner_command_scaffold():
     first=NS(completed_updates=285,cfg=NS(evaluation=False,level=0,learner_level=0))
     legacy=NS(completed_updates=285,cfg=NS(evaluation=False,level=0,learner_level=-1))
     assert env_task.command_alpha(replay)==0. and env_task.command_alpha(first)==env_task.command_alpha(legacy)==task.alpha(285)>.9
+
+
+
+def test_validation_cap_follows_the_formal_time_limit():
+    """Stage-4 600 review: the boundary validation runs each world to its formal time limit + docking, not a fixed 20 s."""
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("dw",ROOT/"scripts"/"delivery_workflow.py");dw=importlib.util.module_from_spec(spec);spec.loader.exec_module(dw)
+    env=NS(reach_limit=torch.tensor([30.,52.]),step_dt=.02)
+    assert abs(dw.validation_steps(env)-(52.+task.DOCK_TIME_S+1.)/.02)<=1 and dw.validation_steps(env)>1000
+    assert dw.validation_steps(NS(step_dt=.02))==dw.VALIDATION_STEPS

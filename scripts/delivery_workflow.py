@@ -1129,7 +1129,17 @@ def clamp_dock_std(runner):
     with torch.no_grad():runner.alg.actor.distribution.std_param.clamp_(max=goal_reach.DOCK_SKILL_STD_MAX)
 
 
-VALIDATION_STEPS=1000  # dock-skill boundary validation: 20 s of simulated time per world
+VALIDATION_STEPS=1000  # dock-skill boundary validation: the step cap until the first step sets the mission time limits (validation_steps)
+
+
+def validation_steps(env):
+    """Step cap of a boundary validation batch (stage-4 600 review, 2026-10-16): the longest formal time limit in the batch (reach_limit: the
+    approach deadline + margin of the criteria) + the docking time + 1 s. The earlier 20 s cap was not a criterion and stopped missions whose
+    formal deadline was 33-52 s. The loop still ends early when every world has finished its first mission (env.rebuilt)."""
+    import math
+    limit=getattr(env,'reach_limit',None)
+    if limit is None:return VALIDATION_STEPS
+    return int(math.ceil((float(limit.max())+goal_reach.DOCK_TIME_S+1.)/env.step_dt))
 
 
 def save_stop_bank(env,folder,completed):
@@ -1862,11 +1872,12 @@ class Trainer:
         try:
             self.env.resume(self.env.suspend(collect=True))
         finally:self.args.validation_batch=False  # the batch after this one trains again
-        mark=len(self.env.history);self.env.policy_updates=completed;finished=False
+        mark=len(self.env.history);self.env.policy_updates=completed;finished=False;cap=VALIDATION_STEPS;step=0
         with torch.inference_mode():
-            for step in range(VALIDATION_STEPS):
+            while step<cap:
                 obs=self.env.get_observations();docking=(self.env.env.dock.phase>=2)[:,None]
-                self.env.step(torch.where(docking,dock(obs),approach(obs)))
+                self.env.step(torch.where(docking,dock(obs),approach(obs)));step+=1
+                if step==1:cap=validation_steps(self.env.env)  # the formal time limits are set once the batch has stepped
                 if self.env.rebuilt:finished=True;break
         rows=self.env.history[mark:];del self.env.history[mark:]
         first,seen=[],set()
@@ -1887,7 +1898,7 @@ class Trainer:
         missing=worlds-len(first)
         path=self.folder/"validation-windows"/f"validation-{completed}.json";path.parent.mkdir(parents=True,exist_ok=True)
         startup=completed==(getattr(self.args,"start_completed",None) or 0)  # the learner still holds exactly the checkpoint this run started from
-        write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":running,"missing":missing,"steps_cap":VALIDATION_STEPS,"finished":finished,
+        write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":running,"missing":missing,"steps_cap":cap,"steps":step,"finished":finished,
                          "learner_checkpoint_sha256":digest(self.checkpoint) if startup and getattr(self,"checkpoint",None) else None,
                          "learner_role":"approach" if approach_mode else "dock","partner":str(approach_path.relative_to(ROOT)).replace("\\","/"),
                          "partner_sha256":digest(approach_path),"rows":first},indent=None,sanitize=True)
