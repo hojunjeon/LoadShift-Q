@@ -1,0 +1,32 @@
+{
+ "event_id": "s4-u1400",
+ "ready_sha256": "b982bcf88b380295290bbf202d6f50275364182bfccc7a7048b5e63443c4ae6d",
+ "contract": "goal-reach-v12",
+ "decision": "promote",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-17",
+ "reason": "stage-gate-v2 전 조항 통과. 검증(8,192): 지지 정지 0.8767(P(>=0.85) 0.973), 안전 0.0172(141건, P(<=0.03) 1.0), 배 유지 0.557. 정식 8/8 지지 정지, 4단계 2/2, 1~3단계 6/6, 넘어짐·화물 0. 무결성(READY·freeze·pt·evaluation SHA, 1→4→1→4, 새 seed) 일치. calibrate required_action promote. 안전 개선(-0.0136, 95 % 구간 -0.022~-0.006)은 잡음보다 크고, 벽 정면 접촉 46 → 8건, 18~25 kg 안전 0.042 → 0.025. 두 평가 모두 promote.",
+ "open_problem": {
+  "what": "어려운 타일(가까운 벽 끝이 타일 가장자리 0.8 m 안)에서 결정적 정책이 막힌 쪽 벽 앞에서 선다",
+  "measure": "검증 성공 1000 0.476, 1200 0.574, 1400 0.463(목표 0.6 미달, 반증 조건 발동). 99 타일 중 45개 성공 0. 학습(잡음)은 0.78~0.81.",
+  "why_promote_anyway": "승급 조항이 아니고 1000~1400 동안 0.5 근처에서 오르지 않아 4단계 유지의 이득이 작다. 5단계에서도 벽이 있으므로 같은 문제를 5단계에서 조사·교정한다.",
+  "next": "인식 범위(높이 지도 x -1.0~3.0 m, y ±1.5 m)로 벽 먼 끝과 타일 가장자리를 볼 수 있는지, 막힌 쪽 판단에 필요한 정보가 입력에 있는지 조사한다."
+ },
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "promote (어려운 타일 조사 병행)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "promote (8/8)"}
+ },
+ "disagreement": "없음.",
+ "conductor_frames": "trial-5-brake-019.png: 원 안 정지, 뒷다리 하나 들고 섬(roll 6.8도). trial-7-brake-019.png: 네 발 지지 정지.",
+ "watch": [
+  "5단계 어려운 타일(막힌 틈) 성공과 고착",
+  "5단계 안전·무거운 짐",
+  "정지 자세: 최악 다리 RF 0.130~0.197 m, 발 하나 든 정지(영상 4/8)",
+  "도킹 배 간격 0.10 m 경계(정식 미유지 6건 모두 0.1~5 mm 초과): 도킹 보완 학습 대상",
+  "검증 맵 의존성(1000 맵 구성이면 0.844)",
+  "지형 작업자 풀 WinError 6(학습 속도 저하)",
+  "검증 파일 learner_checkpoint_sha256 null"
+ ],
+ "promotion": true
+}

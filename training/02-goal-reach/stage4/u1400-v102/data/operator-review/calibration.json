@@ -1,0 +1,401 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "goal-reach-v12",
+  "evaluation_sha256": "de236db31e9c24f2717646c06eeaaf4cf947fd0edc309a883da23112d8700ac3",
+  "checkpoint_sha256": "db8e52f0c542a74a0b573595af0aff5e9c30b1598f35629575ec7c4734321b44",
+  "completed_updates": 1400,
+  "required_action": "promote",
+  "training_change_allowed": false,
+  "lenient": false,
+  "visual_reviewer": "qh-video (Opus)",
+  "visual_method": "decoded frames from full-sweep/trial-<k>/mission-labeled.mp4 (mission_0000.mp4와 같은 장면에 HUD를 더한 파일). 전체 구간: 0.5 s 간격 420 px 타일(-a, 12 s 넘으면 -b). 정지 구간: HUD 정지 시각 -1.8~+2.2 s를 0.1 s 간격 원본 1280x720으로 뽑고, 로봇 중심 원본 300x200 px를 2배로 키운 시트(brakesheet)로 모두 봄. 정지 순간 프레임은 trial-<k>-brake-019.png. 접근 구간: 0.25 s 간격 원본 잘라냄 시트(apprsheet). trial 3 벽 구간: 2.9~4.4 s 0.1 s 간격(wallsheet). 보지 못한 범위: 정지 +2.2 s 뒤부터 영상 끝까지는 0.5 s 타일로만 봄. trial 6의 12.0~12.12 s(3 프레임)는 타일에 없음. apprsheet 일부(trial 0의 00·02, trial 1의 00·03, trial 4의 00·02)는 열지 않았고 그 구간은 -a 타일로 봄. 다리 이름은 화면 기준(화면 왼쪽/오른쪽, 화면 쪽/반대쪽)이며 LF/RF 등 몸 기준 이름은 확정하지 못함. timeseries.json, evaluation.json, policy-io, calibration, qh-numeric은 열지 않음. 단계는 화면 HUD Stage 표시로 확인. 본 파일: operator-review/video-frames/trial-0-a.jpg, operator-review/video-frames/trial-1-a.jpg, operator-review/video-frames/trial-2-a.jpg, operator-review/video-frames/trial-3-a.jpg, operator-review/video-frames/trial-4-a.jpg, operator-review/video-frames/trial-5-a.jpg, operator-review/video-frames/trial-6-a.jpg, operator-review/video-frames/trial-7-a.jpg, operator-review/video-frames/trial-1-b.jpg, operator-review/video-frames/trial-5-b.jpg, operator-review/video-frames/trial-7-b.jpg, operator-review/video-frames/trial-0-brakesheet-00.png, operator-review/video-frames/trial-0-brakesheet-01.png, operator-review/video-frames/trial-0-brakesheet-02.png, operator-review/video-frames/trial-0-brakesheet-03.png, operator-review/video-frames/trial-0-brakesheet-04.png, operator-review/video-frames/trial-0-brakesheet-05.png, operator-review/video-frames/trial-0-brakesheet-06.png, operator-review/video-frames/trial-0-end-full.png, operator-review/video-frames/trial-1-brakesheet-00.png, operator-review/video-frames/trial-1-brakesheet-01.png, operator-review/video-frames/trial-1-brakesheet-02.png, operator-review/video-frames/trial-1-brakesheet-03.png, operator-review/video-frames/trial-1-brakesheet-04.png, operator-review/video-frames/trial-1-brakesheet-05.png, operator-review/video-frames/trial-1-brakesheet-06.png, operator-review/video-frames/trial-1-end-full.png, operator-review/video-frames/trial-2-brakesheet-00.png, operator-review/video-frames/trial-2-brakesheet-01.png, operator-review/video-frames/trial-2-brakesheet-02.png, operator-review/video-frames/trial-2-brakesheet-03.png, operator-review/video-frames/trial-2-brakesheet-04.png, operator-review/video-frames/trial-2-brakesheet-05.png, operator-review/video-frames/trial-2-end-full.png, operator-review/video-frames/trial-3-brakesheet-00.png, operator-review/video-frames/trial-3-brakesheet-01.png, operator-review/video-frames/trial-3-brakesheet-02.png, operator-review/video-frames/trial-3-brakesheet-03.png, operator-review/video-frames/trial-3-brakesheet-04.png, operator-review/video-frames/trial-3-brakesheet-05.png, operator-review/video-frames/trial-3-end-full.png, operator-review/video-frames/trial-4-brakesheet-00.png, operator-review/video-frames/trial-4-brakesheet-01.png, operator-review/video-frames/trial-4-brakesheet-02.png, operator-review/video-frames/trial-4-brakesheet-03.png, operator-review/video-frames/trial-4-brakesheet-04.png, operator-review/video-frames/trial-4-brakesheet-05.png, operator-review/video-frames/trial-4-brakesheet-06.png, operator-review/video-frames/trial-4-end-full.png, operator-review/video-frames/trial-5-brakesheet-00.png, operator-review/video-frames/trial-5-brakesheet-01.png, operator-review/video-frames/trial-5-brakesheet-02.png, operator-review/video-frames/trial-5-brakesheet-03.png, operator-review/video-frames/trial-5-brakesheet-04.png, operator-review/video-frames/trial-5-brakesheet-05.png, operator-review/video-frames/trial-5-brakesheet-06.png, operator-review/video-frames/trial-5-end-full.png, operator-review/video-frames/trial-6-brakesheet-00.png, operator-review/video-frames/trial-6-brakesheet-01.png, operator-review/video-frames/trial-6-brakesheet-02.png, operator-review/video-frames/trial-6-brakesheet-03.png, operator-review/video-frames/trial-6-brakesheet-04.png, operator-review/video-frames/trial-6-brakesheet-05.png, operator-review/video-frames/trial-6-brakesheet-06.png, operator-review/video-frames/trial-6-end-full.png, operator-review/video-frames/trial-7-brakesheet-00.png, operator-review/video-frames/trial-7-brakesheet-01.png, operator-review/video-frames/trial-7-brakesheet-02.png, operator-review/video-frames/trial-7-brakesheet-03.png, operator-review/video-frames/trial-7-brakesheet-04.png, operator-review/video-frames/trial-7-brakesheet-05.png, operator-review/video-frames/trial-7-brakesheet-06.png, operator-review/video-frames/trial-7-end-full.png, operator-review/video-frames/trial-0-brake-019.png, operator-review/video-frames/trial-1-arrive-full.png, operator-review/video-frames/trial-1-stop-zoom.png, operator-review/video-frames/trial-3-wallsheet-00.png, operator-review/video-frames/trial-3-wallsheet-01.png, operator-review/video-frames/trial-3-wallsheet-02.png, operator-review/video-frames/trial-0-apprsheet-01.png, operator-review/video-frames/trial-1-apprsheet-01.png, operator-review/video-frames/trial-1-apprsheet-02.png, operator-review/video-frames/trial-2-apprsheet-00.png, operator-review/video-frames/trial-2-apprsheet-01.png, operator-review/video-frames/trial-2-apprsheet-02.png, operator-review/video-frames/trial-3-apprsheet-00.png, operator-review/video-frames/trial-3-apprsheet-01.png, operator-review/video-frames/trial-3-apprsheet-02.png, operator-review/video-frames/trial-3-apprsheet-03.png, operator-review/video-frames/trial-4-apprsheet-01.png, operator-review/video-frames/trial-5-apprsheet-00.png, operator-review/video-frames/trial-5-apprsheet-01.png, operator-review/video-frames/trial-5-apprsheet-02.png, operator-review/video-frames/trial-5-apprsheet-03.png, operator-review/video-frames/trial-6-apprsheet-00.png, operator-review/video-frames/trial-6-apprsheet-01.png, operator-review/video-frames/trial-6-apprsheet-02.png, operator-review/video-frames/trial-7-apprsheet-00.png, operator-review/video-frames/trial-7-apprsheet-01.png, operator-review/video-frames/trial-7-apprsheet-02.png, operator-review/video-frames/trial-7-apprsheet-03.png",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "pass",
+      "observation": "단계 1. 험지: 1단계 모래 평지와 작은 돌. 장애물 없이 목표로 곧게 걸었다. 넘어짐 없음. 화물: 화물이 받침 안에 남았다. 하강 중 받침 앞쪽으로 조금 밀렸다. 정지: 4.9~5.4초 원 위에 다리 넷을 몸 밑에 두고 서서히 섰다. 몸이 원 안이다. 급제동과 튐은 없다. 정지 자세: 1) 발이 몸 폭 밖: 아니오(정지 순간 5.46초). 2) 다리 앞뒤 뻗음: 화면 쪽 앞다리가 조금 앞, 화면 쪽 뒷다리가 조금 뒤. 3) 들린 발: 5.46초 화면 쪽 앞발이 내려오는 중, 5.56초에 접지. 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 11.44 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "pass",
+      "observation": "단계 2. 험지: 2단계 경사면. 넓은 바위판을 위쪽(능선 쪽)으로 돌아 우회했다. 접촉과 넘어짐은 없다. 화물: 화물이 받침 안에 남았다. 큰 미끄러짐은 없다. 정지: 6.4~6.9초 원 안에서 카메라를 마주 보고 섰다. 7.0~7.1초 앞발 하나를 들어 옮긴 뒤 7.2초부터 하강했다. 급제동은 보이지 않는다. 정지 자세: 1) 발이 몸 폭 밖: 정지 순간(7.02초) 앞발 둘은 몸 폭 안. 2) 다리 앞뒤 뻗음: 없음. 3) 들린 발: 6.4~6.9초 화면 오른쪽 뒷다리가 접혀 발이 들림, 7.02초 화면 왼쪽 앞발 들림. 4) 몸 옆 기울기: 화면상 오른쪽으로 조금. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 13.04 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 2,
+      "stage": 3,
+      "round": 0,
+      "video": "pass",
+      "observation": "단계 3. 험지: 3단계. 출발 직후 낮은 상자와 높은 벽 블록 두 개가 길옆에 있다. 블록 옆을 따라 지나 우회했다. 1.0~1.5초 낮은 상자에 몸이 바짝 붙어 지나갔다. 접촉 여부는 카메라 각도 때문에 확인하지 못했다. 넘어짐은 없다. 화물: 화물이 받침 앞 오른쪽 모서리까지 미끄러졌으나 받침 안에 남았다. 정지: 5.3~5.8초 원 위에 섰다. 몸이 원 안이다. 급제동과 튐은 없다. 정지 자세: 1) 발이 몸 폭 밖: 화면 왼쪽 앞발이 몸 앞쪽 바깥으로 비스듬히 나감. 2) 다리 앞뒤 뻗음: 화면 왼쪽 앞다리가 앞으로 뻗음(5.3~5.8초 유지). 3) 들린 발: 정지 순간 없음. 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 7.52 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 3,
+      "stage": 4,
+      "round": 0,
+      "video": "pass",
+      "observation": "단계 4. 험지: 4단계. 출발점과 목표 사이에 높은 벽이 있다. 벽 끝(지도 가장자리 쪽)을 돌아 우회했다. 3.5~4.0초 몸이 벽 끝에 바짝 붙어 지났다. 이 구간에서 몸 일부가 벽에 가려 접촉 여부는 확인하지 못했다. 고착과 넘어짐은 없다. 화물: 화물이 받침 안에 남았다. 정지: 6.9~7.4초 원 위에 섰다. 7.5초 앞발 하나를 옮긴 뒤 7.8초부터 하강했다. 급제동은 보이지 않는다. 정지 자세: 1) 발이 몸 폭 밖: 아니오. 2) 다리 앞뒤 뻗음: 없음. 3) 들린 발: 6.9~7.4초 화면 오른쪽 뒷다리가 접혀 발이 들림, 7.5초 화면 왼쪽 앞발 들림. 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 9.24 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 4,
+      "stage": 1,
+      "round": 1,
+      "video": "pass",
+      "observation": "단계 1. 험지: 1단계 모래 평지, 지도 가장자리 근처. 장애물 없이 곧게 걸었다. 넘어짐은 없다. 화물: 화물이 받침 안에 남았다. 정지: 3.9~4.4초 원 가장자리에서 짧은 걸음으로 들어갔다. 4.5~5.6초 넓은 자세로 섰다. 몸이 원 안이다. 큰 튐은 없다. 정지 자세: 1) 발이 몸 폭 밖: 예, 화면 왼쪽 앞발과 화면 왼쪽 뒷발. 2) 다리 앞뒤 뻗음: 화면 왼쪽 앞다리 앞으로, 화면 왼쪽 뒷다리 뒤로. 3) 들린 발: 4.5~5.6초 화면 오른쪽 앞다리가 높이 접혀 들린 것으로 보임(가려져 확정 못함). 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 11.64 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 5,
+      "stage": 2,
+      "round": 1,
+      "video": "pass",
+      "observation": "단계 2. 험지: 2단계 경사면. 넓은 바위판을 위쪽으로 돌아 우회했다. 접촉과 넘어짐은 없다. 화물: 화물이 받침 안에 남았다. 정지: 5.1~5.6초 긴 걸음으로 원에 들어갔다. 5.7~6.8초 원 위에 섰다. 몸이 원 안이다. 급제동은 보이지 않는다. 정지 자세: 1) 발이 몸 폭 밖: 아니오. 2) 다리 앞뒤 뻗음: 없음. 3) 들린 발: 5.8~6.8초 화면 오른쪽 뒷다리가 접혀 발이 몸 뒤 공중에 있음(약 1초). 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 12.84 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 6,
+      "stage": 3,
+      "round": 1,
+      "video": "pass",
+      "observation": "단계 3. 험지: 3단계 경사면. 도랑이 있는 상자 블록 옆(위쪽)을 지나 우회했다. 접촉과 넘어짐은 없다. 화물: 화물이 받침 안에서 흔들렸으나 받침 안에 남았다. 정지: 4.9~6.0초 원 위에 섰다. 몸이 원 안이다. 급제동은 보이지 않는다. 정지 자세: 1) 발이 몸 폭 밖: 아니오. 2) 다리 앞뒤 뻗음: 없음. 3) 들린 발: 5.0~6.0초 화면 오른쪽 뒷다리가 접혀 발이 들림(약 1초). 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 12.12 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 7,
+      "stage": 4,
+      "round": 1,
+      "video": "pass",
+      "observation": "단계 4. 험지: 4단계. 출발 직후 앞의 높은 벽을 오른쪽 끝(벽과 지도 가장자리 사이)으로 돌아 우회했다. 1.0~1.5초 벽과 몸 사이에 틈이 보여 접촉은 없다. 도랑 상자 블록도 옆으로 지났다. 넘어짐은 없다. 화물: 화물이 받침 안에 남았다. 정지: 5.4~6.0초 원 위에서 발을 옮겼다. 6.1~6.9초 섰다. 몸이 원 안이다. 급제동은 보이지 않는다. 정지 자세: 1) 발이 몸 폭 밖: 아니오. 2) 다리 앞뒤 뻗음: 없음, 6.96초 화면 쪽 앞다리가 무릎을 앞으로 굽힘. 3) 들린 발: 정지 순간 확인하지 못함. 4) 몸 옆 기울기: 보이지 않음. 5) 정지 직전 튐/쏠림: 없음. 넘어짐 장면이 없어 판정 뒤 녹화 구간은 해당 없음(영상 12.96 s 전체에서 서 있거나 낮춘 자세).",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_200",
+      "completed_updates": 200,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_400",
+      "completed_updates": 400,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_600",
+      "completed_updates": 600,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_800",
+      "completed_updates": 800,
+      "numeric_now": [
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "needs_visual"
+    },
+    {
+      "model": "model_1200",
+      "completed_updates": 1200,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    },
+    {
+      "model": "model_1400",
+      "completed_updates": 1400,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "promotion_candidate"
+    }
+  ],
+  "promotion_candidates": [
+    "model_200",
+    "model_400",
+    "model_600",
+    "model_1200",
+    "model_1400"
+  ],
+  "needs_visual": [
+    "model_1000"
+  ],
+  "training_health": {
+    "change_update": 0,
+    "success_before": null,
+    "success_after": 0.7147801734355032,
+    "updates_before": 0,
+    "updates_after": 245,
+    "docking_reward_after": null,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-v2",
+    "passed": true,
+    "problems": [],
+    "training": {
+      "4": {
+        "episodes": 8192,
+        "success": 7182,
+        "safety": 141,
+        "docked": 4560,
+        "success_rate": 0.876708984375,
+        "safety_rate": 0.0172119140625,
+        "docked_rate": 0.556640625
+      },
+      "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\57-continue-s4-u1041\\validation-windows\\validation-1400.json"
+    },
+    "layouts": [
+      "goal-reach-706-v3"
+    ],
+    "docking_safety_events": [],
+    "settle_safety_events": [],
+    "formal": {
+      "passed": 8,
+      "total": 8,
+      "needed": 6,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.85,
+      "train_safety_max": 0.03,
+      "earlier_stage_success_min": 0.8,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}
