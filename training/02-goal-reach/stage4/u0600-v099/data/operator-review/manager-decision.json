@@ -1,0 +1,46 @@
+{
+ "event_id": "s4-u600",
+ "ready_sha256": "368a11c40ccf693045bbe6803a70be273c2e6f6a71619be893cf6341ff15a9e4",
+ "contract": "goal-reach-v12",
+ "decision": "correct-measurement",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-16",
+ "reason": "정식 지지 정지 8/8(4단계 2/2 우회), 넘어짐·화물 0, 배 유지 6/8. 검증(8,192): 지지 정지 0.839(400은 0.766), 안전 0.026, 배 유지 0.536, 정지 순간 발 거리 중앙 0.167 m(0.246 m), 원 0.5 m 안 미완료 72건(519건). 098 교정은 효과를 보였다. 승급을 막는 조건은 검증 지지 정지 0.839 < 0.85 하나다. 그런데 검증 배치의 20초 스텝 상한은 판정 기준이 아니다: 정식 기한(approach_deadline + 2 s)은 4단계 5~8 m에서 33~52 s이고, 20 s에 멈춘 미완료 월드를 실패로 센다(AGENTS.md: 근거 없는 기준으로 실패 판정하지 않는다). 상한을 배치의 가장 긴 정식 기한 + 도킹 시간 + 1 s로 고치고, model_600을 같은 규칙으로 다시 잰다. 재측정이 지지 정지 0.85 이상, 안전 0.03 이하면 승급하고, 아니면 유지한다.",
+ "measurement_fix": {
+  "what": "검증 배치 스텝 상한",
+  "before": "VALIDATION_STEPS 1000(20 s)",
+  "after": "validation_steps(env): max(reach_limit) + DOCK_TIME_S + 1 s(4단계 약 59 s). 모든 월드가 첫 미션을 끝내면 일찍 끝난다."
+ },
+ "remeasure": {
+  "how": "correct --checkpoint stage_4/model_600/model_600.pt: 새 runtime의 시작 검증이 model_600 + 도킹 6200으로 validation-600.json을 쓴다(learner_checkpoint_sha256 기록)",
+  "rollback": "업데이트 601~622(interrupt_622.pt)을 버린다. 22 업데이트, 저소음 모드 약 19분",
+  "outcome": "실행되지 않음. correct는 model_600.pt 가중치(sha 78761678)를 불러왔지만 업데이트 수를 622부터 이어 세었다(runtime/55-correct-s4-u0622). 시작 검증은 model_622.pt 경계 파일을 찾으므로 돌지 않았다. 대신 다음 경계(800)를 새 상한 규칙으로 판정한다. 가중치 기준으로는 601~622가 버려졌다."
+ },
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain (검증 0.839 < 0.85, 20 s 상한 근거 없음 지적)"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "promote (승급 조항 8/8, 표준 자세 1/8)"
+  }
+ },
+ "disagreement": "영상 승급 / 수치 유지. 정식 8개는 둘 다 통과로 본다. 차이는 큰 표본 검증 0.839이며, 그 측정의 상한에 근거가 없어 측정을 먼저 고친다.",
+ "conductor_frames": "trial-3-brake-014.png(원 위 정지, 원거리), trial-5-brake-017.png(다리가 몸 아래에 더 모임, 앞뒤 약간 벌림): 400보다 나아짐.",
+ "watch": [
+  "재측정 검증 지지 정지·안전",
+  "정지 자세: 발 거리(목표 0.12 m), 관절 오차 0.194~0.270 rad^2",
+  "4단계 고착(0.5 m 밖 미완료 1,028건 12.5 %, 경로 27 % 지점에서 서 있음)",
+  "무거운 짐 안전(18~25 kg 검증 0.035, 학습 0.054)",
+  "학습 꼬리 안전 0.0399(맵 재생성 직후 묶음 제외 약 0.030)",
+  "재생 배치 alpha 0(431~600에는 재생 배치가 없었다)",
+  "도킹 배 간격 0.10 경계(정식 미유지 2건 0.1003, 0.1011 m)"
+ ],
+ "falsifiers": [
+  "검증 지지 정지가 0.75 미만이면 GOAL_POSE_RATE를 낮춘다",
+  "학습 안전 실패가 0.03을 넘어 지속되면 즉시 처리한다"
+ ],
+ "promotion": "800 경계에서 새 상한 규칙으로 판정"
+}
