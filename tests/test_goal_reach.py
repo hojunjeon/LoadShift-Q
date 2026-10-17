@@ -1385,3 +1385,15 @@ def test_stuck_end_gives_another_attempt_without_making_giving_up_cheaper():
         env.cfg.evaluation=True
         assert not env_task.stuck_end(env).any()
     finally:env_task.delivery_failure=monkey
+
+
+
+def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
+    """Stage-5 800 review: set_geodesic resets the stuck baseline, so a first episode is not ended for a straight-line baseline it can never beat."""
+    from loadshift_q.isaac import goal_reach as env_task
+    import numpy as np
+    env=NS(device='cpu',step_dt=.02,episode_length_buf=torch.tensor([0,0]),stuck_best=torch.tensor([3.,3.]),stuck_since=torch.tensor([0.,0.]))
+    env._command=lambda:setattr(env,'geo_distance',torch.tensor([6.5,4.]))
+    tiles=[{'geodesic':np.zeros((81,81),np.float32),'origin_xy':[0.,0.]}]*2
+    env_task.GoalReachEnv.set_geodesic(env,tiles,torch.zeros(2,3))
+    assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
