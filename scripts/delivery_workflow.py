@@ -1458,7 +1458,11 @@ class Trainer:
                 not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
                 (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
             self.validate(self.args.start_completed)
-        if goal_task(self.args) and goal_reach.APPROACH_SKILL and getattr(self.args,"validate_pair_at",None):
+        if goal_task(self.args) and goal_reach.APPROACH_SKILL and getattr(self.args,"validate_pair_at",None) and getattr(self.args,"validation_noise",None):
+            # 2026-10-17 (stage-5 400 review): action-noise diagnostic. The same batch type runs with the approach policy's mean action plus
+            # Gaussian noise of each std; each writes validation-<N>-noise<std>.json, which promotion_rule never reads.
+            for noise in self.args.validation_noise:self.validate(self.args.validate_pair_at,noise=noise)
+        elif goal_task(self.args) and goal_reach.APPROACH_SKILL and getattr(self.args,"validate_pair_at",None):
             # 2026-10-15: re-measure a docking boundary's pair (this approach checkpoint + the frozen docking policy) before learning starts
             self.validate(self.args.validate_pair_at)
         self.runner.alg.train_mode();self.obs=self.env.get_observations()
@@ -1851,7 +1855,7 @@ class Trainer:
             self.refresh_index()
         self.drain(completed)
 
-    def validate(self,completed):
+    def validate(self,completed,noise=0.):
         """Skill pair (2026-10-15; approach mode: the learner approaches, the frozen docking policy docks). Dock skill: the training rows are 0 m docking practice only, so stage-gate-v2 has no full-mission training statistics.
         At each 200n boundary one fresh batch runs full missions in every world with the deterministic two-policy pipeline of a formal mission
         (frozen approach policy until the qualified stop, this docking policy after it); the first episode of each world is one validation
@@ -1871,6 +1875,8 @@ class Trainer:
             self.approach_params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
         partner=lambda obs:torch.func.functional_call(learner,self.approach_params,(obs,))
         approach,dock=(learner,partner) if approach_mode else (partner,learner)
+        if noise>0:
+            mean=approach;approach=lambda obs:(lambda a:a+noise*torch.randn_like(a))(mean(obs))  # diagnostic only: noisy approach actions
         started=time.monotonic();self.args.validation_batch=True
         try:
             self.env.resume(self.env.suspend(collect=True))
@@ -1899,7 +1905,7 @@ class Trainer:
                 running+=1
             self.env.resume(self.env.suspend(collect=True))
         missing=worlds-len(first)
-        path=self.folder/"validation-windows"/f"validation-{completed}.json";path.parent.mkdir(parents=True,exist_ok=True)
+        path=self.folder/"validation-windows"/(f"validation-{completed}-noise{noise:g}.json" if noise>0 else f"validation-{completed}.json");path.parent.mkdir(parents=True,exist_ok=True)
         startup=completed==(getattr(self.args,"start_completed",None) or 0)  # the learner still holds exactly the checkpoint this run started from
         write_json(path,{"completed_updates":completed,"worlds":worlds,"unfinished":running,"missing":missing,"steps_cap":cap,"steps":step,"finished":finished,
                          "learner_checkpoint_sha256":digest(self.checkpoint) if startup and getattr(self,"checkpoint",None) else None,
@@ -2202,6 +2208,7 @@ def _main():
     p.add_argument("--resume-user-stop",action="store_true",help="Only use after an explicit user request to resume a user-stopped run")
     p.add_argument("--perception-upgrade",action="store_true",help=f"continue/correct only, once: migrate a legacy {LEGACY_SCHEMA} policy to the {ACTOR_INPUTS}-input perceptive layout "
         "(zero input columns keep its behaviour; Adam moments padded, the second at its row mean; count, lineage and seeds continue as in a normal continue)")
+    p.add_argument("--validation-noise",type=float,nargs="+",help="with --validate-pair-at: diagnostic validation batches with the approach policy's mean action plus Gaussian noise of each std (validation-N-noise<std>.json, not read by the promotion rule)")
     p.add_argument("--validate-pair-at",type=int,help="correct/continue in approach mode only: before learning, run the boundary validation batch for count N with this checkpoint and the frozen docking policy")
     p.add_argument("--power-mode",default=os.environ.get("LOADSHIFT_POWER_MODE"),help="고성능모드 or 저소음모드 (configs/power-modes.json): tile workers only; the PPO profile never changes")
     args=p.parse_args();args.run=resolve_path(args.run)

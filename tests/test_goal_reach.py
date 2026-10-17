@@ -1341,3 +1341,26 @@ def test_approach_skill_clamps_the_action_std():
     assert task.APPROACH_SKILL and not task.DOCK_SKILL
     wf.clamp_dock_std(runner)
     assert param.tolist()==pytest.approx([task.APPROACH_STD_MAX,task.APPROACH_STD_MAX,.2])
+
+
+def test_noise_diagnostic_validation_writes_a_separate_file(tmp_path,monkeypatch):
+    """Stage-5 400 review: the action-noise diagnostic adds noise to the approach actions only and never overwrites the boundary validation."""
+    monkeypatch.setattr(task,"APPROACH_SKILL",True)
+    import importlib.util,sys
+    spec=importlib.util.spec_from_file_location('wf_noise',Path(__file__).parents[1]/'scripts/delivery_workflow.py')
+    wf=importlib.util.module_from_spec(spec);sys.modules['wf_noise']=wf;spec.loader.exec_module(wf)
+    dock=tmp_path/task.DOCK_SKILL_POLICY;dock.parent.mkdir(parents=True,exist_ok=True);partner=torch.nn.Linear(3,2);torch.save({"actor_state_dict":partner.state_dict()},dock)
+    monkeypatch.setattr(wf,"ROOT",tmp_path);monkeypatch.setattr(wf,"VALIDATION_STEPS",1)
+    applied=[]
+    class Env:
+        history=[];rebuilt=False;policy_updates=None;device="cpu";scenario={}
+        def suspend(s,collect=False):return {}
+        def resume(s,state):return None
+        def get_observations(s):return torch.ones(2,3)
+        def step(s,actions):applied.append(actions.clone())
+    env=Env();env.env=NS(dock=NS(phase=torch.tensor([0,2])),num_envs=2,snapshots=lambda ids:[])
+    learner=torch.nn.Linear(3,2)
+    wf.Trainer.validate(NS(env=env,runner=NS(alg=NS(train_mode=lambda:None),get_inference_policy=lambda device:learner),args=NS(validation_batch=False),folder=tmp_path,approach_params=None),600,noise=.3)
+    with torch.no_grad():
+        assert not torch.allclose(applied[0][0],learner(torch.ones(1,3))[0]) and torch.allclose(applied[0][1],partner(torch.ones(1,3))[0])
+    assert (tmp_path/"validation-windows/validation-600-noise0.3.json").exists() and not (tmp_path/"validation-windows/validation-600.json").exists()
