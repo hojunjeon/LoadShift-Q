@@ -1,0 +1,32 @@
+{
+ "event_id": "s5-u800",
+ "ready_sha256": "35b0d4560878b0f1",
+ "contract": "goal-reach-v12",
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-18",
+ "reason": "정식 10/10(5단계 2/2, 넘어짐·화물 0, 어려운 타일 없음). 검증(8,192): 지지 정지 0.836(< 0.85, 112건 부족), 안전 0.0305(> 0.03, 5건 초과), 배 유지 0.469. 고착 종료(trainlog 103)의 반증 조건 세 개 미발동: 어려운 타일 0.5067(95 % 0.424~0.591), 쉬운 타일 0.933, 지지 정지 0.836. 학습 규칙은 유지한다. 수치 평가가 찾은 구현 결함(맵 첫 에피소드의 고착 기준이 직선 거리로 시작)만 고친다(set_geodesic에서 측지 거리로 재설정).",
+ "findings": {
+  "core_problem": "막힌 쪽 벽 끝 앞 고착 470 → 512건(94 %가 막힌 쪽 끝을 향해 섬). 줄어든 것은 빈 땅 고착(348 → 149)뿐. 학습에서 첫 에피소드에 실패한 어려운 월드의 다음 시도 성공 0.06~0.10: 시도를 늘려도 같은 쪽을 다시 고른다.",
+  "safety": "250건: 기울기 45도 초과 147, 몸 접촉만 100, 화물 3. 18~25 kg 0.048.",
+  "stuck_bug": "맵 첫 에피소드 stuck_best가 직선 거리로 시작해, 8 s 넘는 첫 에피소드가 개선 없음으로 종료될 수 있었다(전체 에피소드의 1.7 %). 검증에는 고착 종료가 없어 판정 영향 없음."
+ },
+ "changes": [
+  {"what": "고착 종료 기준값 초기화(결함 수정)", "before": "맵 재생성 뒤 첫 에피소드 stuck_best = 직선 거리", "after": "set_geodesic에서 측지 거리로, stuck_since = 현재 시각"}
+ ],
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "maintain"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "promote (수치 조건 충족 시), 10/10"}
+ },
+ "disagreement": "없음(영상은 수치 조건부).",
+ "watch": [
+  "막힌 쪽 벽 끝 고착 건수(512)와 어려운 타일 성공",
+  "같은 월드 재시도 성공(0.06~0.10)",
+  "안전 0.0305, 18~25 kg 0.048"
+ ],
+ "falsifiers": [
+  "5단계 1000에서 막힌 쪽 벽 끝 고착이 줄지 않고 어려운 타일 성공이 0.55 미만이면, 학습만으로는 해결되지 않는 것으로 보고 원인 후보(타일 가장자리 인공 낭떠러지와 좁은 틈의 통과 가능성 불일치, 측지 계산 여유 0.3/0.4 m와 로봇 폭)를 검토하고 사용자에게 지형 구성 결정을 요청한다"
+ ],
+ "promotion": false
+}
