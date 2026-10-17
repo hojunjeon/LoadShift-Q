@@ -48,6 +48,7 @@
 | stage4 | [u1200-v101](stage4/u1200-v101/summary.md) | 3/8 | maintain |
 | stage4 | [u1400-v102](stage4/u1400-v102/summary.md) | 2/8 | promote |
 | stage5 | [u0200-v102](stage5/u0200-v102/summary.md) | 1/10 | maintain |
+| stage5 | [u0400-v102](stage5/u0400-v102/summary.md) | 4/10 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
