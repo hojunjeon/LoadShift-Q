@@ -1364,3 +1364,24 @@ def test_noise_diagnostic_validation_writes_a_separate_file(tmp_path,monkeypatch
     with torch.no_grad():
         assert not torch.allclose(applied[0][0],learner(torch.ones(1,3))[0]) and torch.allclose(applied[0][1],partner(torch.ones(1,3))[0])
     assert (tmp_path/"validation-windows/validation-600-noise0.3.json").exists() and not (tmp_path/"validation-windows/validation-600.json").exists()
+
+
+def test_stuck_end_gives_another_attempt_without_making_giving_up_cheaper():
+    """Stage-5 600 review: training ends an episode whose geodesic distance has not improved by 0.3 m for 8 s; the end costs the timeout
+    penalty plus the time and stall costs left until the deadline, and a world that keeps improving is never ended."""
+    from loadshift_q.isaac import goal_reach as env_task
+    env=NS(cfg=NS(evaluation=False),_command=lambda:None,step_dt=.02,episode_length_buf=torch.tensor([500,500,500]),
+           geo_distance=torch.tensor([4.,3.,4.]),distance=torch.tensor([3.,2.,.3]),reach_arrived=torch.tensor([False,False,False]),
+           stuck_best=torch.tensor([4.1,4.,4.1]),stuck_since=torch.tensor([1.,1.,1.]),reach_limit=torch.tensor([40.,40.,40.]),
+           delivery_failure=None)
+    import types
+    monkey=env_task.delivery_failure;env_task.delivery_failure=lambda e:torch.zeros(3,dtype=torch.bool)
+    try:
+        stuck=env_task.stuck_end(env).tolist()
+        assert stuck==[True,False,False]  # no 0.3 m gain for 9 s / improved now / inside 0.5 m of the goal
+        assert env.stuck_since.tolist()==[1.,10.,1.] and env.stuck_best[1]==3.
+        cost=env_task.stuck_reward(env)[0]*env.step_dt*-task.TIMEOUT_PENALTY
+        assert abs(float(cost)-(-task.TIMEOUT_PENALTY-task.STUCK_COST_RATE*30.))<1e-3  # 30 s left at 2/s on top of -50
+        env.cfg.evaluation=True
+        assert not env_task.stuck_end(env).any()
+    finally:env_task.delivery_failure=monkey

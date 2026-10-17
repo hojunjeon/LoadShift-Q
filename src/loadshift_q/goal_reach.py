@@ -245,6 +245,16 @@ GOAL_POSE_ZONE_M=RADIUS
 # stage 4 the training safety failure rose to 0.585 and the validation supported stop fell 0.839 -> 0.775 (trench crossings collapsed). The
 # goal-reach training keeps the learner's stage; the formal sweeps still test every earlier stage at each 200n review.
 REPLAY_SHARE=0.
+# Stuck end (stage-5 600 review, 2026-10-17): on tiles whose near wall end is within 0.8 m of the tile edge the policy walks to the blocked end
+# and stands (validation success 0.45; training first-episode success the same, 0.45-0.50; the 0.77 training figure was episode-weighted).
+# A stuck world uses up to its whole deadline (37-58 s) for one attempt, about one map lifetime, so the hard tiles get few attempts. Training
+# only: the episode ends when the geodesic distance has not improved by STUCK_PROGRESS_M for STUCK_WINDOW_S (outside 0.5 m of the goal, before
+# the stop). The end costs the timeout penalty plus the time and stall costs the world would have paid until its deadline (STUCK_COST_RATE per
+# second), so giving up early is never cheaper than standing; the restart gives the tile another attempt.
+STUCK_WINDOW_S=8.
+STUCK_PROGRESS_M=.3
+STUCK_COST_RATE=2.
+TIMEOUT_PENALTY=50.
 GOAL_POSE_RATE=20.
 GOAL_POSE_OFFSET_SCALE=.25
 GOAL_POSE_SIGMA=.25

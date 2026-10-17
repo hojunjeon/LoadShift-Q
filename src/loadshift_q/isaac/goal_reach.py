@@ -205,6 +205,26 @@ def cargo_end(env):
     return _recorded_end(env,cargo_lost(env),'cargo_lost_time')
 
 
+def stuck_end(env):
+    """Training only (stage-5 600): the geodesic distance has not improved by task.STUCK_PROGRESS_M for task.STUCK_WINDOW_S, outside 0.5 m
+    of the goal and before the stop. Tracks the best distance (idempotent within a step)."""
+    env._command()
+    if env.cfg.evaluation or not hasattr(env,'stuck_best'):return torch.zeros_like(env.reach_arrived)
+    now=env.episode_length_buf*env.step_dt
+    better=torch.isfinite(env.geo_distance)&(env.geo_distance<env.stuck_best-task.STUCK_PROGRESS_M)
+    env.stuck_best=torch.where(better,env.geo_distance,env.stuck_best);env.stuck_since=torch.where(better,now,env.stuck_since)
+    return ~env.reach_arrived&(env.distance>.5)&((now-env.stuck_since)>=task.STUCK_WINDOW_S)
+
+
+def stuck_reward(env):
+    """One-off at the stuck end, weight -task.TIMEOUT_PENALTY: 1 + the time and stall costs left until the deadline, in timeout-penalty units."""
+    if not hasattr(env,'stuck_best'):return torch.zeros_like(env.distance)
+    now=env.episode_length_buf*env.step_dt
+    left=(env.reach_limit-now).clamp_min(0.)
+    hit=~env.reach_arrived&(env.distance>.5)&((now-env.stuck_since)>=task.STUCK_WINDOW_S)&~delivery_failure(env)
+    return hit.float()*(1.+task.STUCK_COST_RATE*left/task.TIMEOUT_PENALTY)/env.step_dt
+
+
 def dwelled(env):
     """Training only: DWELL_S after the first entry into the goal circle without a qualified stop the episode ends (terminal, no bonus)."""
     env._command()
@@ -345,6 +365,8 @@ class GoalReachCfg(DeliveryCfg):
             self.rewards.goal_pose=RewardTermCfg(func=goal_pose,weight=task.GOAL_POSE_RATE)  # 2026-10-16: stand in the default pose at the goal
             self.rewards.braking.weight=-task.APPROACH_BRAKING_WEIGHT
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
+            self.terminations.stuck=TerminationTermCfg(func=stuck_end)  # stage-5 600: training only, another attempt instead of standing to the deadline
+            self.rewards.stuck=RewardTermCfg(func=stuck_reward,weight=-task.TIMEOUT_PENALTY)
 
 
 class GoalReachEnv(DeliveryEnv):
@@ -357,6 +379,7 @@ class GoalReachEnv(DeliveryEnv):
         self.geodesic_grid=None;self.geo_distance=zeros();self.previous_geo=zeros();self.geo_start=zeros()
         self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
         self.circle_time=torch.full_like(self.distance,float('nan'));self.velocity_avg=zeros(2)
+        self.stuck_best=torch.full_like(self.distance,float('inf'));self.stuck_since=zeros()  # stuck end (stage-5 600): best geodesic and its time
         self.fall_time=torch.full_like(self.distance,float('nan'));self.cargo_lost_time=self.fall_time.clone()
         self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
@@ -595,6 +618,7 @@ class GoalReachEnv(DeliveryEnv):
                 self.goal[skill,0]+=radius*angle.cos();self.goal[skill,1]+=radius*angle.sin()  # real stops qualify off the goal centre
         if not self.cfg.evaluation:self._randomize_payload(ids)
         self._command();self.geo_start[ids]=self.geo_distance[ids];self.previous_geo[ids]=self.geo_distance[ids]
+        if hasattr(self,'stuck_best'):self.stuck_best[ids]=self.geo_distance[ids];self.stuck_since[ids]=0.
         if not self.cfg.evaluation and task.LEARNED_DOCKING and task.DOCK_PRACTICE_PHASE:
             # v12f: a 0 m practice start begins in the docking phase, stop qualified at t=0 (no stop bonus: _reach_tick 0 never matches a stepped buffer)
             zero=ids[self.episode_sample_kind[ids]==0]
