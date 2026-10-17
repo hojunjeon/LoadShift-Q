@@ -1,0 +1,635 @@
+{
+ "evaluator": "qh-numeric",
+ "kind": "noise-diagnostic",
+ "video_opened": false,
+ "sources": {
+  "det": "runtime/58-stage-s5-u0000/validation-windows/validation-600.json (결정적, 배치 seed 1178062965)",
+  "n0.1": "runtime/59-continue-s5-u0601/validation-windows/validation-600-noise0.1.json (sha256 5bc2b49208b20e8227ce973511acffe425537ce9e49da2e0283514bfc939dbd0, 배치 seed 2036716766, 8,192 월드, 미완료 0, 2,895 스텝)",
+  "n0.3": "runtime/59-continue-s5-u0601/validation-windows/validation-600-noise0.3.json (sha256 d6a934c50651aa57c1eaa41d3293ae3723b80c79692d5a880e4b916648274b4a, 배치 seed 1072897112, 8,192 월드, 미완료 0, 2,854 스텝)"
+ },
+ "policy_note": "지휘자 설명: 이동 정책 interrupt_601(model_600 뒤 1 업데이트) + 도킹 dock.pt(4cbece95). 파일 행의 policy_completed_updates는 600이고, 파일 메타에 잡음 std 필드가 없어 std 값은 파일명으로만 확인했다. 잡음 적용의 간접 증거: 안전 0.033 -> 0.048, 쉬운 타일 성공 0.938 -> 0.923으로 결과가 바뀌었다.",
+ "training_std": "model_600.pt actor distribution.std_param = 0.262~0.300(12개 중 11개가 0.298~0.300). 학습 롤아웃 잡음은 약 0.3이다. 따라서 잡음 0.3 검증이 학습 조건과 같은 잡음이다.",
+ "method": "5단계 600 qh-numeric와 같은 방법(valfeat): 각 파일의 배치 seed로 batch_tile_seeds(529)와 tile_route 최근접 대응, draw_obstacles 재생성(측지 시작 거리 불일치 0). 어려운 타일 = 가까운 벽 끝-가장자리 < 0.8 m. 고착 = 시간 초과(도착 없음, 안전 실패 없음), 위치는 끝 행 기준 facing_wall(벽 앞 1.3 m 안, 벽 길이 범위 안)과 그 밖, toward_blocked = 가까운 벽 끝 쪽. 구간 = 타일 단위 부트스트랩 2,000회, 차이 구간 = 두 파일의 독립 부트스트랩 차(타일 집합이 달라 짝 비교 불가). validation-600-noise*.json 외의 진단 파일, 영상, 프레임은 열지 않았다.",
+ "results": {
+  "det": {
+   "all": {
+    "n": 8192,
+    "success": 0.8168,
+    "safety": 0.0328,
+    "tilt45": 0.0179,
+    "contact_only": 0.014,
+    "timeout": 0.1504,
+    "docked": 0.4532,
+    "ci95_success": [
+     0.7861,
+     0.8452
+    ],
+    "ci95_safety": [
+     0.0271,
+     0.0389
+    ]
+   },
+   "hard": {
+    "n": 2044,
+    "success": 0.4535,
+    "safety": 0.0685,
+    "tilt45": 0.0377,
+    "contact_only": 0.0298,
+    "timeout": 0.478,
+    "docked": 0.2177,
+    "ci95_success": [
+     0.3775,
+     0.5353
+    ],
+    "ci95_safety": [
+     0.0518,
+     0.0857
+    ]
+   },
+   "easy": {
+    "n": 6148,
+    "success": 0.9375,
+    "safety": 0.021,
+    "tilt45": 0.0114,
+    "contact_only": 0.0088,
+    "timeout": 0.0415,
+    "docked": 0.5316,
+    "ci95_success": [
+     0.9204,
+     0.9523
+    ],
+    "ci95_safety": [
+     0.0159,
+     0.0264
+    ]
+   },
+   "hard_tiles": 132,
+   "hard_share": 0.2495,
+   "hard_per_tile": {
+    "tiles": 132,
+    "zero": 65,
+    "ge0_8": 58,
+    "median": 0.229
+   },
+   "stuck": {
+    "hard": {
+     "n": 977,
+     "facing_wall": 480,
+     "facing_wall_toward_blocked": 429,
+     "other": 497,
+     "open_ground": 348,
+     "still": 689,
+     "geo_inf": 101
+    },
+    "easy": {
+     "n": 255,
+     "facing_wall": 46,
+     "facing_wall_toward_blocked": 36,
+     "other": 209,
+     "open_ground": 120,
+     "still": 218,
+     "geo_inf": 33
+    }
+   },
+   "stuck_rate_facing_wall_hard": 0.2348,
+   "safety_kinds": {
+    "total": 269,
+    "tilt45": 147,
+    "contact_only": 115,
+    "cargo": 7,
+    "hard": 140,
+    "easy": 129,
+    "edge_lt0_4": 52,
+    "outside_tile": 14
+   },
+   "stance_median": 0.0984,
+   "arrival_time_median": 7.48,
+   "batch_seed": 1178062965
+  },
+  "n0.1": {
+   "all": {
+    "n": 8192,
+    "success": 0.8088,
+    "safety": 0.0482,
+    "tilt45": 0.024,
+    "contact_only": 0.0228,
+    "timeout": 0.1429,
+    "docked": 0.4402,
+    "ci95_success": [
+     0.779,
+     0.8367
+    ],
+    "ci95_safety": [
+     0.0392,
+     0.0579
+    ]
+   },
+   "hard": {
+    "n": 2000,
+    "success": 0.455,
+    "safety": 0.099,
+    "tilt45": 0.0425,
+    "contact_only": 0.0555,
+    "timeout": 0.446,
+    "docked": 0.292,
+    "ci95_success": [
+     0.3771,
+     0.5369
+    ],
+    "ci95_safety": [
+     0.0699,
+     0.1299
+    ]
+   },
+   "easy": {
+    "n": 6192,
+    "success": 0.9231,
+    "safety": 0.0318,
+    "tilt45": 0.0181,
+    "contact_only": 0.0123,
+    "timeout": 0.0451,
+    "docked": 0.488,
+    "ci95_success": [
+     0.9048,
+     0.9396
+    ],
+    "ci95_safety": [
+     0.025,
+     0.0397
+    ]
+   },
+   "hard_tiles": 129,
+   "hard_share": 0.2441,
+   "hard_per_tile": {
+    "tiles": 129,
+    "zero": 62,
+    "ge0_8": 53,
+    "median": 0.25
+   },
+   "stuck": {
+    "hard": {
+     "n": 892,
+     "facing_wall": 443,
+     "facing_wall_toward_blocked": 377,
+     "other": 449,
+     "open_ground": 301,
+     "still": 522,
+     "geo_inf": 82
+    },
+    "easy": {
+     "n": 279,
+     "facing_wall": 51,
+     "facing_wall_toward_blocked": 41,
+     "other": 228,
+     "open_ground": 90,
+     "still": 169,
+     "geo_inf": 42
+    }
+   },
+   "stuck_rate_facing_wall_hard": 0.2215,
+   "safety_kinds": {
+    "total": 395,
+    "tilt45": 197,
+    "contact_only": 187,
+    "cargo": 11,
+    "hard": 198,
+    "easy": 197,
+    "edge_lt0_4": 64,
+    "outside_tile": 6
+   },
+   "stance_median": 0.0972,
+   "arrival_time_median": 7.52,
+   "vs_det": {
+    "all": {
+     "success_diff": -0.008,
+     "success_diff_ci95": [
+      -0.048,
+      0.0327
+     ],
+     "p_diff_gt0": 0.3525,
+     "safety_diff": 0.0154,
+     "safety_diff_ci95": [
+      0.0043,
+      0.0264
+     ]
+    },
+    "hard": {
+     "success_diff": 0.0015,
+     "success_diff_ci95": [
+      -0.109,
+      0.1118
+     ],
+     "p_diff_gt0": 0.5165,
+     "safety_diff": 0.0305,
+     "safety_diff_ci95": [
+      -0.0048,
+      0.0653
+     ]
+    },
+    "easy": {
+     "success_diff": -0.0144,
+     "success_diff_ci95": [
+      -0.0377,
+      0.0087
+     ],
+     "p_diff_gt0": 0.115,
+     "safety_diff": 0.0108,
+     "safety_diff_ci95": [
+      0.0018,
+      0.0198
+     ]
+    }
+   },
+   "batch_seed": 2036716766
+  },
+  "n0.3": {
+   "all": {
+    "n": 8192,
+    "success": 0.8395,
+    "safety": 0.0618,
+    "tilt45": 0.0353,
+    "contact_only": 0.0248,
+    "timeout": 0.0988,
+    "docked": 0.4863,
+    "ci95_success": [
+     0.8121,
+     0.8671
+    ],
+    "ci95_safety": [
+     0.0504,
+     0.0737
+    ]
+   },
+   "hard": {
+    "n": 1946,
+    "success": 0.5488,
+    "safety": 0.1454,
+    "tilt45": 0.0879,
+    "contact_only": 0.0545,
+    "timeout": 0.3058,
+    "docked": 0.3361,
+    "ci95_success": [
+     0.4631,
+     0.6277
+    ],
+    "ci95_safety": [
+     0.1091,
+     0.1877
+    ]
+   },
+   "easy": {
+    "n": 6246,
+    "success": 0.93,
+    "safety": 0.0357,
+    "tilt45": 0.0189,
+    "contact_only": 0.0155,
+    "timeout": 0.0343,
+    "docked": 0.5331,
+    "ci95_success": [
+     0.9138,
+     0.9458
+    ],
+    "ci95_safety": [
+     0.0285,
+     0.0444
+    ]
+   },
+   "hard_tiles": 126,
+   "hard_share": 0.2375,
+   "hard_per_tile": {
+    "tiles": 126,
+    "zero": 50,
+    "ge0_8": 67,
+    "median": 0.867
+   },
+   "stuck": {
+    "hard": {
+     "n": 595,
+     "facing_wall": 282,
+     "facing_wall_toward_blocked": 248,
+     "other": 313,
+     "open_ground": 244,
+     "still": 107,
+     "geo_inf": 68
+    },
+    "easy": {
+     "n": 214,
+     "facing_wall": 29,
+     "facing_wall_toward_blocked": 20,
+     "other": 185,
+     "open_ground": 107,
+     "still": 51,
+     "geo_inf": 31
+    }
+   },
+   "stuck_rate_facing_wall_hard": 0.1449,
+   "safety_kinds": {
+    "total": 506,
+    "tilt45": 289,
+    "contact_only": 203,
+    "cargo": 16,
+    "hard": 283,
+    "easy": 223,
+    "edge_lt0_4": 118,
+    "outside_tile": 26
+   },
+   "stance_median": 0.0991,
+   "arrival_time_median": 7.66,
+   "vs_det": {
+    "all": {
+     "success_diff": 0.0227,
+     "success_diff_ci95": [
+      -0.0169,
+      0.0626
+     ],
+     "p_diff_gt0": 0.8635,
+     "safety_diff": 0.029,
+     "safety_diff_ci95": [
+      0.0157,
+      0.0428
+     ]
+    },
+    "hard": {
+     "success_diff": 0.0953,
+     "success_diff_ci95": [
+      -0.0216,
+      0.2026
+     ],
+     "p_diff_gt0": 0.948,
+     "safety_diff": 0.0769,
+     "safety_diff_ci95": [
+      0.0366,
+      0.1225
+     ]
+    },
+    "easy": {
+     "success_diff": -0.0075,
+     "success_diff_ci95": [
+      -0.0304,
+      0.0163
+     ],
+     "p_diff_gt0": 0.271,
+     "safety_diff": 0.0147,
+     "safety_diff_ci95": [
+      0.0059,
+      0.0243
+     ]
+    }
+   },
+   "batch_seed": 1072897112
+  }
+ },
+ "answer": {
+  "n0.1": "오르지 않는다. 어려운 타일 0.4535 -> 0.4550(차 +0.0015, 95 % -0.109~+0.112, P(차>0)=0.52). 타일별 성공 0인 어려운 타일 65/132 -> 62/129, 벽 앞 고착 비율 0.235 -> 0.222(막힌 쪽 429 -> 377). 쉬운 타일은 0.9375 -> 0.9231로 조금 내려갔고, 안전은 전체 0.0328 -> 0.0482(차 95 % +0.004~+0.026), 어려운 타일 0.069 -> 0.099(몸 접촉만 0.030 -> 0.056)로 올랐다.",
+  "n0.3": "조금 오르지만 학습 통계 수준에는 못 미친다. 어려운 타일 0.4535 -> 0.5488(차 +0.095, 95 % -0.022~+0.203, P(차>0)=0.95). 시간 초과 0.478 -> 0.306으로 줄었으나 안전 실패가 0.069 -> 0.145(기울기 45도 초과 0.038 -> 0.088)로 늘어 빠져나온 몫의 상당 부분이 넘어짐으로 바뀌었다. 타일별 성공 0인 타일 65/132 -> 50/126. 쉬운 타일 0.9375 -> 0.9300, 전체 0.8168 -> 0.8395, 전체 안전 0.0328 -> 0.0618(차 95 % +0.016~+0.043). 가장자리 0.4 m 안 안전 실패 52 -> 118건.",
+  "hypothesis": "잡음 0.1은 효과가 없고 0.3(학습 잡음)은 +0.095(경계 유의)다. 모드 평균 가설로 설명할 수 있는 몫은 작다. 그리고 아래 training_weighting이 보이듯, 비교 대상이던 학습 어려운 타일 0.77~0.79는 에피소드 가중 산출물이다. 월드마다 첫 에피소드만 세면 학습(잡음 약 0.3) 어려운 타일 성공은 0.451/0.503으로 결정적 검증 0.454, 잡음 0.3 검증 0.549와 같은 범위다. 학습-검증 차이 0.32~0.34는 실제 동작 차이가 아니라 측정 차이였다. 어려운 타일 문제는 잡음 유무와 무관한 실제 능력 부족(약 0.45~0.55)이다."
+ },
+ "caveats": [
+  "맵(배치 seed)이 파일마다 달라 타일 집합이 다르다. 맵 사이 분산이 커서 어려운 타일 차이 구간이 ±0.11로 넓다. 0.1의 효과가 0.1 이상이면 드러났을 크기다.",
+  "잡음 std가 파일 메타에 기록되지 않았다. 다음 진단 파일에는 std를 메타에 기록하기를 권한다.",
+  "이동 정책이 model_600이 아니라 interrupt_601이다(1 업데이트 차이). 결정적 기준선은 model_600이다."
+ ],
+ "training_weighting": {
+  "question": "학습 어려운 타일 성공 0.77~0.79가 에피소드 가중 때문에 부풀려졌는가",
+  "source": "runtime/58-stage-s5-u0000/training-windows/episodes-400-600.json, 5단계 full-mission alpha 0, 맵(배치 seed)별 타일 재구성(valfeat과 같은 어려운 타일 정의). 월드마다 경로(타일)는 맵 안에서 고정이다(8,192/8,192 월드가 경로 1개). 완료 맵 두 개 모두 8,192 월드가 최소 1개 에피소드를 남겼다.",
+  "mechanism": "성공한 월드는 같은 타일에서 다시 출발해 맵 한 장(90 업데이트) 동안 약 6개 에피소드를 남긴다. 첫 에피소드에서 실패한 월드는 약 1.5개만 남긴다(시간 초과 37~58 s가 맵 수명을 거의 다 쓰고, 끝나지 않은 에피소드는 기록되지 않는다). 그래서 에피소드 단위 비율은 잘 되는 타일을 크게 가중한다.",
+  "maps": {
+   "67830196": {
+    "updates": [
+     401,
+     490
+    ],
+    "complete_map": true,
+    "hard": {
+     "worlds": 1867,
+     "tiles": 120,
+     "episodes": 6665,
+     "episodes_per_world": 3.57,
+     "episode_weighted": {
+      "success": 0.7703,
+      "safety": 0.0858,
+      "timeout": 0.1439
+     },
+     "first_episode": {
+      "success": 0.451,
+      "safety": 0.1044,
+      "timeout": 0.4446,
+      "ci95_success": [
+       0.3654,
+       0.5326
+      ]
+     },
+     "world_equal_success": 0.4502,
+     "time_weighted_success": 0.4971,
+     "episodes_per_world_success_first": 6.1,
+     "episodes_per_world_fail_first": 1.49,
+     "later_success_given_first_fail": 0.4294,
+     "later_n_given_first_fail": 503,
+     "first_time_s_median": 12.08
+    },
+    "easy": {
+     "worlds": 6325,
+     "tiles": 409,
+     "episodes": 35725,
+     "episodes_per_world": 5.65,
+     "episode_weighted": {
+      "success": 0.9465,
+      "safety": 0.043,
+      "timeout": 0.0106
+     },
+     "first_episode": {
+      "success": 0.9285,
+      "safety": 0.0406,
+      "timeout": 0.0308,
+      "ci95_success": [
+       0.9136,
+       0.9426
+      ]
+     },
+     "world_equal_success": 0.9247,
+     "time_weighted_success": 0.9375,
+     "episodes_per_world_success_first": 5.78,
+     "episodes_per_world_fail_first": 3.88,
+     "later_success_given_first_fail": 0.8463,
+     "later_n_given_first_fail": 1301,
+     "first_time_s_median": 9.0
+    }
+   },
+   "1158267329": {
+    "updates": [
+     492,
+     580
+    ],
+    "complete_map": true,
+    "hard": {
+     "worlds": 2058,
+     "tiles": 133,
+     "episodes": 7890,
+     "episodes_per_world": 3.83,
+     "episode_weighted": {
+      "success": 0.7947,
+      "safety": 0.0901,
+      "timeout": 0.1152
+     },
+     "first_episode": {
+      "success": 0.5029,
+      "safety": 0.1176,
+      "timeout": 0.3795,
+      "ci95_success": [
+       0.4214,
+       0.5865
+      ]
+     },
+     "world_equal_success": 0.5013,
+     "time_weighted_success": 0.5456,
+     "episodes_per_world_success_first": 6.08,
+     "episodes_per_world_fail_first": 1.56,
+     "later_success_given_first_fail": 0.4049,
+     "later_n_given_first_fail": 573,
+     "first_time_s_median": 9.71
+    },
+    "easy": {
+     "worlds": 6134,
+     "tiles": 396,
+     "episodes": 34551,
+     "episodes_per_world": 5.63,
+     "episode_weighted": {
+      "success": 0.9494,
+      "safety": 0.0401,
+      "timeout": 0.0106
+     },
+     "first_episode": {
+      "success": 0.9154,
+      "safety": 0.0474,
+      "timeout": 0.0372,
+      "ci95_success": [
+       0.8939,
+       0.9333
+      ]
+     },
+     "world_equal_success": 0.919,
+     "time_weighted_success": 0.9329,
+     "episodes_per_world_success_first": 5.82,
+     "episodes_per_world_fail_first": 3.63,
+     "later_success_given_first_fail": 0.7716,
+     "later_n_given_first_fail": 1366,
+     "first_time_s_median": 8.78
+    }
+   },
+   "2039831597": {
+    "updates": [
+     581,
+     599
+    ],
+    "complete_map": false,
+    "hard": {
+     "worlds": 1122,
+     "tiles": 104,
+     "episodes": 1174,
+     "episodes_per_world": 1.05,
+     "episode_weighted": {
+      "success": 0.8015,
+      "safety": 0.1968,
+      "timeout": 0.0017
+     },
+     "first_episode": {
+      "success": 0.8244,
+      "safety": 0.1738,
+      "timeout": 0.0018,
+      "ci95_success": [
+       0.7666,
+       0.8736
+      ]
+     },
+     "world_equal_success": 0.8275,
+     "time_weighted_success": 0.8695,
+     "episodes_per_world_success_first": 1.01,
+     "episodes_per_world_fail_first": 1.22,
+     "later_success_given_first_fail": 0.3721,
+     "later_n_given_first_fail": 43,
+     "first_time_s_median": 7.84
+    },
+    "easy": {
+     "worlds": 6077,
+     "tiles": 410,
+     "episodes": 6303,
+     "episodes_per_world": 1.04,
+     "episode_weighted": {
+      "success": 0.9429,
+      "safety": 0.0557,
+      "timeout": 0.0014
+     },
+     "first_episode": {
+      "success": 0.9631,
+      "safety": 0.0354,
+      "timeout": 0.0015,
+      "ci95_success": [
+       0.9556,
+       0.9703
+      ]
+     },
+     "world_equal_success": 0.9625,
+     "time_weighted_success": 0.9744,
+     "episodes_per_world_success_first": 1.02,
+     "episodes_per_world_fail_first": 1.57,
+     "later_success_given_first_fail": 0.7031,
+     "later_n_given_first_fail": 128,
+     "first_time_s_median": 8.7
+    }
+   }
+  },
+  "summary": {
+   "hard": {
+    "episode_weighted": [
+     0.7703,
+     0.7947
+    ],
+    "first_episode": [
+     0.451,
+     0.5029
+    ],
+    "world_equal": [
+     0.4502,
+     0.5013
+    ],
+    "time_weighted": [
+     0.4971,
+     0.5456
+    ]
+   },
+   "easy": {
+    "episode_weighted": [
+     0.9465,
+     0.9494
+    ],
+    "first_episode": [
+     0.9285,
+     0.9154
+    ],
+    "world_equal": [
+     0.9247,
+     0.919
+    ],
+    "time_weighted": [
+     0.9375,
+     0.9329
+    ]
+   },
+   "overall_first_episode_estimate": [
+    0.82,
+    0.812
+   ],
+   "validation_det": {
+    "hard": 0.4535,
+    "easy": 0.9375,
+    "all": 0.8168
+   },
+   "note": "두 완료 맵(67830196: 401~490, 1158267329: 492~580)의 값이다. 부분 맵 2039831597(581~599)은 월드당 약 1개 에피소드만 기록됐고 짧은 성공 에피소드만 끝나 있어(시간 초과 0.002) 쓰지 않는다. 시간 가중은 에피소드 길이로 가중한 성공 비율이며, 첫 에피소드 값이 가장 직접적인 비교값이다."
+  },
+  "implication": [
+   "5단계 400과 600 qh-numeric의 \"학습(잡음) 0.74~0.79와 검증(결정적) 0.41~0.45의 차이\"는 측정 차이다. 해당 issue와 모드 평균 가설의 근거를 철회한다.",
+   "promotion_rule.training_rates(에피소드 단위)는 같은 이유로 성공률을 부풀린다. 검증 배치가 있으면 evaluate는 검증 값을 쓰므로 현재 판정에는 영향이 없다. 검증 파일이 없는 경로와 학습 통계를 쓰는 보고는 같은 편향을 가진다(첫 에피소드 기준 학습 전체 0.81~0.82는 검증 0.817과 같다).",
+   "실패 뒤 같은 월드의 다음 에피소드 성공률은 어려운 타일 0.43/0.40이다. 같은 타일에서도 시작 조건(무작위 yaw·속도·충격)에 따라 결과가 바뀐다."
+  ]
+ }
+}
