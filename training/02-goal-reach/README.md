@@ -55,6 +55,7 @@
 | stage5 | [u1200-v106](stage5/u1200-v106/summary.md) | 5/10 | correct |
 | stage5 | [u1400-v106](stage5/u1400-v106/summary.md) | 4/10 | maintain |
 | stage5 | [u1600-v106](stage5/u1600-v106/summary.md) | 7/10 | maintain |
+| stage5 | [u1800-v106](stage5/u1800-v106/summary.md) | 8/10 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
