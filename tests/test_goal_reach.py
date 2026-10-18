@@ -1397,3 +1397,26 @@ def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     tiles=[{'geodesic':np.zeros((81,81),np.float32),'origin_xy':[0.,0.]}]*2
     env_task.GoalReachEnv.set_geodesic(env,tiles,torch.zeros(2,3))
     assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
+
+
+def test_v7_candidate_widens_only_narrow_edge_strips_and_is_off_by_default():
+    """Stage-5 2200 review: v7 (diagnostic) keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m; without the variant it is v5."""
+    import math
+    import numpy as np
+    from loadshift_q import goal_terrain as gt
+    from loadshift_q.goals import corner_mission
+    assert gt.TERRAIN_VARIANT=='' and task.TERRAIN=='mixed-natural-obstacles-v5'
+    same=0
+    for seed in range(30):
+        m=corner_mission(seed*7919+5,8.);start=np.asarray(m['start_xy'],float)
+        goal=start+m['distance']*np.array([math.cos(m['heading']),math.sin(m['heading'])])
+        v5,_,_=gt.draw_obstacles(5,seed,start,goal)
+        gt.TERRAIN_VARIANT='v7'
+        try:v7,field,_=gt.draw_obstacles(5,seed,start,goal)
+        finally:gt.TERRAIN_VARIANT=''
+        same+=v5==v7
+        i,j=np.rint(start/.1).astype(int);assert np.isfinite(field[i,j])
+        for o in v7:
+            p=gt.rectangle(o)
+            assert all(not(.4<=v<gt.EDGE_STRIP_M-1e-6) for v in (p[:,0].min(),p[:,1].min(),8-p[:,0].max(),8-p[:,1].max()))
+    assert 10<same<30

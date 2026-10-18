@@ -8,7 +8,8 @@ import trimesh
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
 
 CONTRACT = "mixed-natural-initial-v4"
-OBSTACLE_CONTRACT = "mixed-natural-obstacles-v5"
+import os as _os
+OBSTACLE_CONTRACT = "mixed-natural-obstacles-v7" if _os.environ.get('LOADSHIFT_TERRAIN_VARIANT')=='v7' else "mixed-natural-obstacles-v5"  # v7: diagnostic candidate
 SPACING = .2
 SPAWN_BENCH = .65  # radius of the flat spawn disk (m)
 GOAL_HALF = .7     # half side of the flat goal square under the landing pad (m)

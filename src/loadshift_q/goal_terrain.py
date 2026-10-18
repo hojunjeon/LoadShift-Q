@@ -6,6 +6,26 @@ from scipy.ndimage import map_coordinates
 from loadshift_q.geodesic import distance_field, wall_mask
 
 
+# v7 candidate (stage-5 2200 review, 2026-10-19), diagnostic only until a frozen policy has been validated on it: in v5 the 0.4-0.8 m strips
+# between an obstacle and the tile edge (the artificial cliff between 8 x 8 m islands) carried most failures, while 0.8-1.2 m strips were
+# harmless (success 0.95-0.98). v6 (snap onto the edge, 1.2 m) was worse and was reverted. v7 keeps every v5 rule and only moves an obstacle
+# that leaves a 0.4-0.8 m strip inward until the strip is EDGE_STRIP_M wide. Selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v7.
+import os as _os
+TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','')
+EDGE_STRIP_M=.8
+
+
+def widen_edge_strip(o):
+    """v7: move obstacle o inward so that a 0.4-0.8 m strip against a tile edge becomes EDGE_STRIP_M wide. Returns True when it moved."""
+    poly=rectangle(o);shift=np.zeros(2)
+    for axis in (0,1):
+        low,high=poly[:,axis].min(),8.-poly[:,axis].max()
+        if .4<=low<EDGE_STRIP_M:shift[axis]=EDGE_STRIP_M-low
+        elif .4<=high<EDGE_STRIP_M:shift[axis]=-(EDGE_STRIP_M-high)
+    if not shift.any():return False
+    o['xy']=(np.asarray(o['xy'])+shift).tolist();return True
+
+
 def obstacle_parameters(stage):
     if not 1<=stage<=9:raise ValueError('stage must be 1..9')
     return ((0,0,0,0,0,0,0,0,0,0) if stage==1 else
@@ -38,6 +58,9 @@ def draw_obstacles(stage, seed, start, goal):
                     o=dict(component=kind,xy=point.tolist(),length=float(length),width=float(width),height_m=float(height),yaw=heading+math.pi/2)
                     poly=rectangle(o);radius=np.hypot(length,width)/2
                     if (poly<.4).any() or (poly>7.6).any():continue
+                    if TERRAIN_VARIANT=='v7' and widen_edge_strip(o):
+                        point=np.asarray(o['xy']);poly=rectangle(o)
+                        if (poly<.4).any() or (poly>7.6).any():continue
                     if np.linalg.norm(point-start)<radius+.65 or np.max(np.abs(point-goal))<radius+.7:continue
                     if any(np.linalg.norm(point-np.asarray(q['xy']))<.35 for q in objects):continue
                     if kind=='trenches' and any(q['component']=='trenches' and abs((point-np.asarray(q['xy']))@direction)<(width+q['width'])/2+.05 for q in objects):continue

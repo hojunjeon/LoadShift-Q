@@ -32,7 +32,8 @@ LAYOUT_704 = 'goal-reach-704-v2'
 LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
-TERRAIN = 'mixed-natural-obstacles-v5'
+import os as _os
+TERRAIN = 'mixed-natural-obstacles-v7' if _os.environ.get('LOADSHIFT_TERRAIN_VARIANT')=='v7' else 'mixed-natural-obstacles-v5'  # v7: diagnostic candidate (goal_terrain.widen_edge_strip)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
 INPUTS_704 = 704
