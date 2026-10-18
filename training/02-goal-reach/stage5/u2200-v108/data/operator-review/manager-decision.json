@@ -1,0 +1,24 @@
+{
+ "event_id": "s5-u2200",
+ "ready_sha256": "da64166e54927a50",
+ "contract": "goal-reach-v12",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-19",
+ "reason": "지형 v6(107) 100 업데이트 뒤 검증 지지 정지 0.849 → 0.683, 안전 0.0546 → 0.1355, 학습 넘어짐 종료 0.04 → 0.12, 정식 8/10(넘어짐 1). 안전 붕괴로 v6를 즉시 되돌리고 interrupt_2100으로 correct(trainlog 108). 두 평가 모두 철회를 지지.",
+ "cause_record": {
+  "implementation_defect": "v6는 '그 밖의 타일은 이전과 같다'고 기록했으나 실제로 타일의 64 %를 바꿨다. 붙이기 전에 0.4 m 미만 후보를 버리던 v5 규칙을 빼서 45 %가 다시 뽑혔다(지휘자 구현 오류).",
+  "threshold_error": "v5에서 0.8~1.2 m 띠는 성공 0.95~0.98, 안전 0.02~0.04로 무해했다. 위험한 띠는 0.8 m 미만이었고, 1.2 m 기준은 무해한 띠까지 닫았다.",
+  "where_safety_grew": "가장자리에 붙은 상자 옆 57 %(막힌 띠를 따라가다 상자 면에 몸 접촉), 끝이 낭떠러지로 열린 도랑 28 %, 출발 띠 앞 상자 7 %",
+  "where_timeouts_grew": "가장자리에 붙은 벽 앞 929건(안쪽 끝으로 돌아가지 못함: 지형과 별개인 우회 능력 부족, 추정)",
+  "unchanged_tiles": "바뀌지 않은 타일은 학습 안전 0.018 → 0.014로 정책 퇴화 없음"
+ },
+ "next_candidate": "v7 후보: v5의 0.4 m 거절 규칙을 그대로 두고, 가장자리와 0.4~0.8 m 띠를 남기는 후보만 안쪽으로 옮겨 띠를 0.8 m로 만든다(배치만 검사: 타일 63 %가 v5와 같고 생성 실패 0). 적용 전에 동결 정책으로 검증 배치를 v5와 v7에서 돌려 비교한 뒤에만 학습에 넣는다.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "correct (v6 철회 지지, v7 후보는 사전 검증 뒤)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "correct (v6 철회 지지)"}
+ },
+ "disagreement": "없음.",
+ "promotion": false
+}
