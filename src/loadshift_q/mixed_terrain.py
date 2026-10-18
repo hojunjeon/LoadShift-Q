@@ -8,7 +8,7 @@ import trimesh
 from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_edt
 
 CONTRACT = "mixed-natural-initial-v4"
-OBSTACLE_CONTRACT = "mixed-natural-obstacles-v5"
+OBSTACLE_CONTRACT = "mixed-natural-obstacles-v6"  # v6 2026-10-18: no narrow strip between an obstacle and the tile edge (goal_terrain.EDGE_GAP_M)
 SPACING = .2
 SPAWN_BENCH = .65  # radius of the flat spawn disk (m)
 GOAL_HALF = .7     # half side of the flat goal square under the landing pad (m)
