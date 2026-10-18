@@ -202,8 +202,7 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
         # v6 rows only: v2 and v3 training stopped inside 0.12 m, v4 inside the 0.25 m circle but ended at the stop; v5 adds the settle phase
         # (the policy tidies its stance after the stop) inside that circle; v6 trains the stop inside 0.15 m and counts that stop (arrived) as it is,
         # which is stricter than the 0.25 m formal rule; a v1 arrival was a 0.3 m/s pass.
-        from loadshift_q.goal_reach import TERRAIN as GOAL_TERRAIN
-        contracts={GOAL_CONTRACT};terrains={GOAL_TERRAIN};layouts={report.get('observation_layout') or 'goal-reach-706-v3'}
+        contracts={GOAL_CONTRACT};terrains={'mixed-natural-obstacles-v5'};layouts={report.get('observation_layout') or 'goal-reach-706-v3'}
     else:contracts = contracts or accepted_contracts(); terrains = terrains or accepted_terrains()
     layouts = layouts or accepted_layouts(report)
     freeze = json.loads((Path(base).parent/"freeze.json").read_text(encoding="utf-8"))

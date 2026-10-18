@@ -1397,22 +1397,3 @@ def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     tiles=[{'geodesic':np.zeros((81,81),np.float32),'origin_xy':[0.,0.]}]*2
     env_task.GoalReachEnv.set_geodesic(env,tiles,torch.zeros(2,3))
     assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
-
-
-def test_v6_obstacles_leave_no_narrow_strip_along_the_tile_edge():
-    """Stage-5 2000 review: an obstacle either touches a tile edge or stays EDGE_GAP_M away from it, and every tile stays reachable."""
-    import math
-    import numpy as np
-    from loadshift_q import goal_terrain as gt
-    from loadshift_q.goals import corner_mission
-    assert task.TERRAIN=='mixed-natural-obstacles-v6' and gt.EDGE_GAP_M==1.2
-    for stage in (4,5,9):
-        for seed in range(40):
-            m=corner_mission(seed*7919+stage,8.);start=np.asarray(m['start_xy'],float)
-            goal=start+m['distance']*np.array([math.cos(m['heading']),math.sin(m['heading'])])
-            objects,field,_=gt.draw_obstacles(stage,seed,start,goal)
-            i,j=np.rint(start/.1).astype(int);assert np.isfinite(field[i,j])
-            for o in objects:
-                poly=gt.rectangle(o)
-                for gap in (poly[:,0].min(),poly[:,1].min(),8-poly[:,0].max(),8-poly[:,1].max()):
-                    assert gap>-1e-9 and (gap<1e-6 or gap>gt.EDGE_GAP_M-1e-6)

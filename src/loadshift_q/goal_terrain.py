@@ -6,27 +6,6 @@ from scipy.ndimage import map_coordinates
 from loadshift_q.geodesic import distance_field, wall_mask
 
 
-# v6 (stage-5 2000 review, 2026-10-18): the training tiles are 8 x 8 m islands with a 1 m void between them, an artificial cliff that real
-# terrain does not have. An obstacle 0.4-1.2 m from that edge left a narrow strip along the cliff that looked passable: 86 % of the stage-5
-# validation failures and 72-81 % of the safety failures came from these tiles (30 % of the worlds), while the other tiles passed the stage
-# gate (success 0.97-0.98, safety 0.013-0.019). An obstacle that would leave a strip narrower than EDGE_GAP_M along an edge is moved onto
-# that edge, so the blocked side is plainly blocked; every tile still needs a detour around the obstacles. Tiles without such a strip are
-# drawn exactly as before (the random draws are unchanged).
-EDGE_GAP_M = 1.2
-TILE_M = 8.
-
-
-def snap_to_edges(o):
-    """Move obstacle o onto a tile edge it would leave a strip narrower than EDGE_GAP_M against (v6). Returns True when it moved."""
-    poly=rectangle(o);shift=np.zeros(2)
-    for axis in (0,1):
-        low,high=poly[:,axis].min(),TILE_M-poly[:,axis].max()
-        if 0.<low<EDGE_GAP_M:shift[axis]=-low
-        elif 0.<high<EDGE_GAP_M:shift[axis]=high
-    if not shift.any():return False
-    o['xy']=(np.asarray(o['xy'])+shift).tolist();return True
-
-
 def obstacle_parameters(stage):
     if not 1<=stage<=9:raise ValueError('stage must be 1..9')
     return ((0,0,0,0,0,0,0,0,0,0) if stage==1 else
@@ -57,8 +36,8 @@ def draw_obstacles(stage, seed, start, goal):
                     else:length=rng.uniform(1.,2.5 if kind=='trenches' else 3.);width=rng.uniform(p[6],p[7]) if kind=='trenches' else .2;height=-.4 if kind=='trenches' else 1.
                     point=start+(goal-start)*rng.uniform(.25,.75)+side*rng.uniform(-.35,.35)
                     o=dict(component=kind,xy=point.tolist(),length=float(length),width=float(width),height_m=float(height),yaw=heading+math.pi/2)
-                    snap_to_edges(o);point=np.asarray(o['xy']);poly=rectangle(o);radius=np.hypot(length,width)/2
-                    if (poly<-1e-9).any() or (poly>TILE_M+1e-9).any():continue
+                    poly=rectangle(o);radius=np.hypot(length,width)/2
+                    if (poly<.4).any() or (poly>7.6).any():continue
                     if np.linalg.norm(point-start)<radius+.65 or np.max(np.abs(point-goal))<radius+.7:continue
                     if any(np.linalg.norm(point-np.asarray(q['xy']))<.35 for q in objects):continue
                     if kind=='trenches' and any(q['component']=='trenches' and abs((point-np.asarray(q['xy']))@direction)<(width+q['width'])/2+.05 for q in objects):continue
