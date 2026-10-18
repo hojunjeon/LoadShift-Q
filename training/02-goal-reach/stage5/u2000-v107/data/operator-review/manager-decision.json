@@ -1,0 +1,26 @@
+{
+ "event_id": "s5-u2000",
+ "ready_sha256": "a08483cb7484a8a1",
+ "contract": "goal-reach-v12",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy (user 2026-10-13: design the training method, decide and fix without asking)",
+ "decided_at": "2026-10-19",
+ "reason": "정식 9/10(5단계 1/2): trial 4(5단계, 틈 타일)는 출발 모서리 옆 큰 상자와 낭떠러지 사이에서 머뭇거리다 남쪽 가장자리 0.57~0.75 m 통로로 들어가 타일 밖으로 떨어지고 화물을 잃음. 검증(8,192): 지지 정지 0.8485, 안전 0.0546. 안전 악화는 맵 차이가 아닌 정책 쪽(P 0.98, 맵 효과 +0.002): 틈 타일 안전 0.134로 1000~1800 범위(0.100~0.111)를 처음 벗어남, 타일 밖 안전 실패 33 → 48 → 73건, 학습 첫 에피소드 안전 0.042 → 0.054, 화물 손실 3 → 8 → 13 → 19건(모두 몸 접촉 동반). 틈 없는 타일(67 %)은 0.977/0.016으로 변화 없음. 같은 지형에서 학습을 계속하면 틈 타일에서 서서히 나빠진다. 학습 교정 세 가지(std 상한, 고착 종료, 넘어짐 비용)는 이 실패를 줄이지 못했다. 지형 결정을 1000·1200·1400·1600·1800에 요청했으나 약 19시간 답이 없었다. 타일 사이 1 m 빈 공간은 시뮬레이션 배치의 인공 낭떠러지이며 사용자 목표(험지 극복)의 일부가 아니므로, 지휘자 권한의 내부 교정으로 지형 생성 규칙을 고친다.",
+ "changes": [
+  {"what": "장애물 배치(지형 계약 mixed-natural-obstacles-v5 → v6)", "before": "장애물은 타일 가장자리에서 0.4 m 이상이면 어디든 놓임(0.4~1.2 m 좁은 띠가 낭떠러지 옆에 생김)", "after": "가장자리와 1.2 m(EDGE_GAP_M) 미만 띠를 남기는 장애물은 그 가장자리에 붙인다. 그 밖의 타일은 난수 순서가 같아 이전과 똑같다. 도달 가능성 검사는 그대로"},
+  {"what": "계약 이름", "before": "goal_reach.TERRAIN, mixed_terrain.OBSTACLE_CONTRACT, criteria.json goal-reach-v12, promotion_rule: v5", "after": "v6. 학습 통계는 v6 기록만 센다(승급 판정은 검증 배치를 쓴다)"}
+ ],
+ "verification": "단계 2·4·5·6·9 × 400 타일: 생성 실패 0, 0~1.2 m 띠 0, 가장자리에 붙은 장애물이 있는 타일 5단계 55 %. 테스트 107 통과, 전체 실패 52건 기존과 같음.",
+ "unchanged": ["보상", "판정", "고착 종료", "std 상한", "도킹 정책", "단계 장애물 수·크기"],
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "correct (정책 악화, 지형 결정 재요청, 짝 검증 권고)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "correct (trial 4 실제 넘어짐·화물 손실)"}
+ },
+ "disagreement": "없음.",
+ "falsifiers": [
+  "v6에서 400 업데이트(5단계 2400) 뒤 검증 안전이 0.03 이하로 내려가지 않고 가장자리에 붙은 장애물 옆에서 새 고착·충돌이 늘면, 붙이기 대신 떼어 놓기(1.2 m 이상)를 검토한다",
+  "틈 없는 타일 성공이 0.95 아래로 떨어지면 원인을 조사한다"
+ ],
+ "promotion": false
+}
