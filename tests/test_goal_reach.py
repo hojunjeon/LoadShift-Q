@@ -1397,18 +1397,3 @@ def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     tiles=[{'geodesic':np.zeros((81,81),np.float32),'origin_xy':[0.,0.]}]*2
     env_task.GoalReachEnv.set_geodesic(env,tiles,torch.zeros(2,3))
     assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
-
-
-
-def test_approach_fall_costs_the_time_left_so_falling_is_never_cheaper_than_standing():
-    """Stage-5 1000 review: before the stop a fall costs 200 + 2/s x the time left; after the stop only 200."""
-    from loadshift_q.isaac import goal_reach as env_task
-    env=NS(step_dt=.02,episode_length_buf=torch.tensor([250,250]),reach_limit=torch.tensor([45.,45.]),reach_arrived=torch.tensor([False,True]))
-    keep=env_task.delivery_failure;env_task.delivery_failure=lambda e:torch.tensor([True,True])
-    try:cost=(env_task.approach_failure(env)*env.step_dt*-task.FAILURE_PENALTY).tolist()
-    finally:env_task.delivery_failure=keep
-    assert abs(cost[0]-(-200.-2.*40.))<1e-3 and abs(cost[1]+200.)<1e-3
-    stuck=-task.TIMEOUT_PENALTY-task.STUCK_COST_RATE*40.
-    assert cost[0]<stuck-100.
-    from loadshift_q.isaac.goal_reach import GoalReachCfg
-    assert GoalReachCfg().rewards.failure.func is env_task.approach_failure

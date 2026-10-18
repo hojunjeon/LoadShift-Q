@@ -255,11 +255,6 @@ STUCK_WINDOW_S=8.
 STUCK_PROGRESS_M=.3
 STUCK_COST_RATE=2.
 TIMEOUT_PENALTY=50.
-# Fall cost (stage-5 1000 review, 2026-10-18): the fall and cargo-loss penalty was a flat 200, so an early fall saved the time and stall costs
-# of the rest of the deadline. Standing stuck cost 50 + 2/s x the time left; falling was only 50-90 worse, and on the hard tiles the policy
-# pushed into the wall ends and fell more (validation safety 0.063 -> 0.110 there: body contact at the wall 44 -> 108, falls by the wall end
-# 28 -> 70). Before the stop, the approach policy's fall also costs STUCK_COST_RATE x the time left, so a fall is always worse than standing.
-FAILURE_PENALTY=200.
 GOAL_POSE_RATE=20.
 GOAL_POSE_OFFSET_SCALE=.25
 GOAL_POSE_SIGMA=.25

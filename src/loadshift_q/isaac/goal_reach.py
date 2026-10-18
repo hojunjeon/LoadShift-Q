@@ -271,13 +271,6 @@ def settle_pose(env):
 
 
 def failure_reward(env):return delivery_failure(env).float()/env.step_dt
-
-
-def approach_failure(env):
-    """Approach skill (stage-5 1000): the fall/cargo-loss penalty plus, before the stop, the time and stall costs left until the deadline,
-    in failure-penalty units (weight -task.FAILURE_PENALTY), so an early fall is never cheaper than standing to the deadline."""
-    left=(env.reach_limit-env.episode_length_buf*env.step_dt).clamp_min(0.)*(~env.reach_arrived).float()
-    return delivery_failure(env).float()*(1.+task.STUCK_COST_RATE*left/task.FAILURE_PENALTY)/env.step_dt
 def timeout_reward(env):return (expired(env)&~delivery_failure(env)).float()/env.step_dt
 def undelivered_reward(env):
     """goal-reach-v12b: one-off when the episode ends in the circle without a delivery (dwell, or dock_timeout after the stop); weight -50."""
@@ -374,7 +367,6 @@ class GoalReachCfg(DeliveryCfg):
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
             self.terminations.stuck=TerminationTermCfg(func=stuck_end)  # stage-5 600: training only, another attempt instead of standing to the deadline
             self.rewards.stuck=RewardTermCfg(func=stuck_reward,weight=-task.TIMEOUT_PENALTY)
-            self.rewards.failure=RewardTermCfg(func=approach_failure,weight=-task.FAILURE_PENALTY)  # stage-5 1000: a fall is never cheaper than standing
 
 
 class GoalReachEnv(DeliveryEnv):
