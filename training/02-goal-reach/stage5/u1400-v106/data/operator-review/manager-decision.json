@@ -1,0 +1,19 @@
+{
+ "event_id": "s5-u1400",
+ "ready_sha256": "ad0345360ad94559",
+ "contract": "goal-reach-v12",
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-18",
+ "reason": "정식 7/10(5단계 1/2, 넘어짐·화물 0): 실패 3건 모두 시간 초과. trial 3은 상자·도랑과 가장자리 사이 0.44~0.48 m 틈 앞 맴돎, trial 4는 상자와 가장자리 사이 0.51 m 틈에 롤 38.4도로 끼임(45도 미만이라 안전 실패 아님), trial 7은 모서리 (7.2, 7.2) 출발에서 목적지가 오른쪽 뒤 약 −135도일 때 정지(1200 trial 0과 같은 고정점). 검증(8,192): 지지 정지 0.8647, 안전 0.0452(95 % 0.036~0.055). 106 반증 조건 미발동(어려운 타일 안전 0.114 ≈ 1000의 0.110). 학습 추세 평평. 새 보상 교정 근거 없음. 유지하고 지형 구성 결정을 사용자에게 다시 요청한다.",
+ "terrain_evidence": "어려운 타일 정의를 상자·도랑 옆 좁은 틈까지 넓히면: 틈 없는 타일(월드 67 %) 성공 0.975(95 % 0.967~0.981), 안전 0.0165(0.012~0.022)로 기준 통과. 실패의 88 %, 안전 실패의 76 %가 가장자리 옆 좁은 틈 타일(33 %)에 있다. 학습 교정 세 가지(std 상한, 고착 종료, 넘어짐 비용)로 이 실패가 줄지 않았다.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "maintain (지형 결정 재요청, 출발 정지 진단 재생)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "maintain (7/10)"}
+ },
+ "disagreement": "trial 4: 영상은 넘어짐으로 보았으나 수치는 롤 38.4도로 45도 미만이라 안전 실패가 아니다. 규칙상 수치 판정이 맞고, 둘 다 실패(시간 초과)다.",
+ "watch": ["출발 정지 고정점(모서리 출발, 목적지 뒤쪽 −135~−152도)", "정지 자세 악화(발 거리 0.12 m 이하 95 → 82 %)", "18~25 kg 안전 0.067"],
+ "falsifiers": ["학습 안전 실패가 0.03을 넘어 지속적으로 나빠지면 즉시 처리한다"],
+ "promotion": false
+}
