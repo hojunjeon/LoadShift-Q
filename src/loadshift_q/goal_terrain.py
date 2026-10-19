@@ -6,13 +6,29 @@ from scipy.ndimage import map_coordinates
 from loadshift_q.geodesic import distance_field, wall_mask
 
 
-# v7 candidate (stage-5 2200 review, 2026-10-19), diagnostic only until a frozen policy has been validated on it: in v5 the 0.4-0.8 m strips
-# between an obstacle and the tile edge (the artificial cliff between 8 x 8 m islands) carried most failures, while 0.8-1.2 m strips were
-# harmless (success 0.95-0.98). v6 (snap onto the edge, 1.2 m) was worse and was reverted. v7 keeps every v5 rule and only moves an obstacle
-# that leaves a 0.4-0.8 m strip inward until the strip is EDGE_STRIP_M wide. Selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v7.
+# v8 (user 2026-10-19: "no falling off the world, like reality"): each 8 x 8 m tile is an island with a 1 m void around it, an artificial
+# cliff. v8 closes it with a perimeter fence just outside the walkable tile (FENCE_WIDTH_M wide, FENCE_HEIGHT_M above the highest ground of
+# each FENCE_SEGMENT_M piece), so the robot cannot leave its tile and the height scan shows the boundary as a wall. v8 also keeps every v5
+# rule and moves an obstacle that leaves a 0.4-0.8 m strip against the edge inward until the strip is EDGE_STRIP_M wide (stage-5 v5 data:
+# strips under 0.8 m carried most failures, 0.8-1.2 m strips were harmless; v6 snapped obstacles onto the edge and was reverted).
+# Until a frozen policy has been validated on it, v8 is selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v8.
 import os as _os
 TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','')
 EDGE_STRIP_M=.8
+FENCE_WIDTH_M=.2
+FENCE_HEIGHT_M=1.
+FENCE_SEGMENT_M=1.
+
+
+def fence_polygons():
+    """Perimeter fence pieces of an 8 x 8 m tile, just outside it; the bottom and top runs cover the corners."""
+    w,s,n=FENCE_WIDTH_M,FENCE_SEGMENT_M,int(round(8./FENCE_SEGMENT_M))
+    box=lambda x0,x1,y0,y1:np.array([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],float)
+    pieces=[]
+    for k in range(n):
+        a,b=k*s,(k+1)*s;a0=a-w if k==0 else a;b1=b+w if k==n-1 else b
+        pieces+= [box(a0,b1,-w,0.),box(a0,b1,8.,8.+w),box(-w,0.,a,b),box(8.,8.+w,a,b)]
+    return pieces
 
 
 def widen_edge_strip(o):
@@ -58,7 +74,7 @@ def draw_obstacles(stage, seed, start, goal):
                     o=dict(component=kind,xy=point.tolist(),length=float(length),width=float(width),height_m=float(height),yaw=heading+math.pi/2)
                     poly=rectangle(o);radius=np.hypot(length,width)/2
                     if (poly<.4).any() or (poly>7.6).any():continue
-                    if TERRAIN_VARIANT=='v7' and widen_edge_strip(o):
+                    if TERRAIN_VARIANT=='v8' and widen_edge_strip(o):
                         point=np.asarray(o['xy']);poly=rectangle(o)
                         if (poly<.4).any() or (poly>7.6).any():continue
                     if np.linalg.norm(point-start)<radius+.65 or np.max(np.abs(point-goal))<radius+.7:continue
@@ -128,6 +144,11 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
+    if TERRAIN_VARIANT=='v8':
+        for polygon in fence_polygons():
+            inner=np.clip(polygon,0.,8.);edge=np.linspace(inner.min(0),inner.max(0),5);ground=heights(edge)
+            mesh=_prism(polygon,float(ground.min())-.2,float(ground.max())+FENCE_HEIGHT_M);mesh.metadata['component']='fence'
+            mesh.visual.face_colors=(96,92,84,255);meshes.append(mesh)
     metadata.update(contract=OBSTACLE_CONTRACT,triangles=sum(len(m.faces) for m in meshes),
                     counts={k:sum(m.metadata['component']==k for m in meshes) for k in (*COLORS,'boxes','walls') if k!='ground'},
                     obstacles=objects,wall_footprints=[o for o in objects if o['component']=='walls'],geodesic=field,

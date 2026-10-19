@@ -1399,8 +1399,8 @@ def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
 
 
-def test_v7_candidate_widens_only_narrow_edge_strips_and_is_off_by_default():
-    """Stage-5 2200 review: v7 (diagnostic) keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m; without the variant it is v5."""
+def test_v8_widens_only_narrow_edge_strips_and_is_off_by_default():
+    """Stage-5 2200 review: v8 keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m; without the variant it is v5."""
     import math
     import numpy as np
     from loadshift_q import goal_terrain as gt
@@ -1411,7 +1411,7 @@ def test_v7_candidate_widens_only_narrow_edge_strips_and_is_off_by_default():
         m=corner_mission(seed*7919+5,8.);start=np.asarray(m['start_xy'],float)
         goal=start+m['distance']*np.array([math.cos(m['heading']),math.sin(m['heading'])])
         v5,_,_=gt.draw_obstacles(5,seed,start,goal)
-        gt.TERRAIN_VARIANT='v7'
+        gt.TERRAIN_VARIANT='v8'
         try:v7,field,_=gt.draw_obstacles(5,seed,start,goal)
         finally:gt.TERRAIN_VARIANT=''
         same+=v5==v7
@@ -1420,3 +1420,19 @@ def test_v7_candidate_widens_only_narrow_edge_strips_and_is_off_by_default():
             p=gt.rectangle(o)
             assert all(not(.4<=v<gt.EDGE_STRIP_M-1e-6) for v in (p[:,0].min(),p[:,1].min(),8-p[:,0].max(),8-p[:,1].max()))
     assert 10<same<30
+
+
+
+def test_v8_fence_closes_the_tile_boundary_without_touching_the_walkable_tile():
+    """User 2026-10-19: the robot must not fall off the world. The fence pieces cover all four sides and the corners, outside 0..8 m."""
+    import numpy as np
+    from loadshift_q import goal_terrain as gt
+    pieces=gt.fence_polygons()
+    assert len(pieces)==32
+    for p in pieces:
+        inside=(p[:,0].min()>=0.) and (p[:,0].max()<=8.) and (p[:,1].min()>=0.) and (p[:,1].max()<=8.)
+        assert not inside and (p[:,0].max()-p[:,0].min()>=gt.FENCE_WIDTH_M-1e-9) and (p[:,1].max()-p[:,1].min()>=gt.FENCE_WIDTH_M-1e-9)
+    w=gt.FENCE_WIDTH_M;ts=np.arange(-w,8.+w+1e-9,.05)
+    ring=[(x,-w/2) for x in ts]+[(x,8.+w/2) for x in ts]+[(-w/2,y) for y in ts]+[(8.+w/2,y) for y in ts]
+    for x,y in ring:
+        assert any(p[:,0].min()-1e-9<=x<=p[:,0].max()+1e-9 and p[:,1].min()-1e-9<=y<=p[:,1].max()+1e-9 for p in pieces),(x,y)
