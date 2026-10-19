@@ -1399,21 +1399,21 @@ def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
 
 
-def test_v8_widens_only_narrow_edge_strips_and_is_off_by_default():
-    """Stage-5 2200 review: v8 keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m; without the variant it is v5."""
+def test_v8_widens_only_narrow_edge_strips_and_is_the_default():
+    """Stage-5 2200 review: v8 keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m; it is the default since 2026-10-19."""
     import math
     import numpy as np
     from loadshift_q import goal_terrain as gt
     from loadshift_q.goals import corner_mission
-    assert gt.TERRAIN_VARIANT=='' and task.TERRAIN=='mixed-natural-obstacles-v5'
+    assert gt.TERRAIN_VARIANT=='v8' and task.TERRAIN=='mixed-natural-obstacles-v8'
     same=0
     for seed in range(30):
         m=corner_mission(seed*7919+5,8.);start=np.asarray(m['start_xy'],float)
         goal=start+m['distance']*np.array([math.cos(m['heading']),math.sin(m['heading'])])
-        v5,_,_=gt.draw_obstacles(5,seed,start,goal)
-        gt.TERRAIN_VARIANT='v8'
-        try:v7,field,_=gt.draw_obstacles(5,seed,start,goal)
-        finally:gt.TERRAIN_VARIANT=''
+        gt.TERRAIN_VARIANT=''
+        try:v5,_,_=gt.draw_obstacles(5,seed,start,goal)
+        finally:gt.TERRAIN_VARIANT='v8'
+        v7,field,_=gt.draw_obstacles(5,seed,start,goal)
         same+=v5==v7
         i,j=np.rint(start/.1).astype(int);assert np.isfinite(field[i,j])
         for o in v7:

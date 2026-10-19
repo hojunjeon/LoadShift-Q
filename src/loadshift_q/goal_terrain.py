@@ -13,7 +13,8 @@ from loadshift_q.geodesic import distance_field, wall_mask
 # strips under 0.8 m carried most failures, 0.8-1.2 m strips were harmless; v6 snapped obstacles onto the edge and was reverted).
 # Until a frozen policy has been validated on it, v8 is selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v8.
 import os as _os
-TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','')
+TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v8')  # default v8 since 2026-10-19 (trainlog 109); 'v5' = no fence
+if TERRAIN_VARIANT=='v5':TERRAIN_VARIANT=''
 EDGE_STRIP_M=.8
 FENCE_WIDTH_M=.2
 FENCE_HEIGHT_M=1.
