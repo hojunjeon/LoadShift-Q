@@ -1399,13 +1399,13 @@ def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     assert env.stuck_best.tolist()==[6.5,4.] and env.stuck_since.tolist()==[0.,0.]
 
 
-def test_v8_widens_only_narrow_edge_strips_and_is_the_default():
-    """Stage-5 2200 review: v8 keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m; it is the default since 2026-10-19."""
+def test_v8_widens_only_narrow_edge_strips():
+    """Stage-5 2200 review: v8 keeps every v5 rule and widens 0.4-0.8 m edge strips to 0.8 m (v8 was the default until v11)."""
     import math
     import numpy as np
     from loadshift_q import goal_terrain as gt
     from loadshift_q.goals import corner_mission
-    assert gt.TERRAIN_VARIANT=='v8' and task.TERRAIN=='mixed-natural-obstacles-v8'
+    assert gt.TERRAIN_VARIANT=='v11' and task.TERRAIN=='mixed-natural-obstacles-v11'
     same=0
     for seed in range(30):
         m=corner_mission(seed*7919+5,8.);start=np.asarray(m['start_xy'],float)
@@ -1413,7 +1413,8 @@ def test_v8_widens_only_narrow_edge_strips_and_is_the_default():
         gt.TERRAIN_VARIANT=''
         try:v5,_,_=gt.draw_obstacles(5,seed,start,goal)
         finally:gt.TERRAIN_VARIANT='v8'
-        v7,field,_=gt.draw_obstacles(5,seed,start,goal)
+        try:v7,field,_=gt.draw_obstacles(5,seed,start,goal)
+        finally:gt.TERRAIN_VARIANT='v11'
         same+=v5==v7
         i,j=np.rint(start/.1).astype(int);assert np.isfinite(field[i,j])
         for o in v7:
@@ -1468,3 +1469,27 @@ def test_v10_fence_stands_at_the_outer_edge_of_the_apron():
         # no fence piece reaches into the tile or the apron
         a=gt.V10_APRON_M
         assert p[:,0].max()<=-a+1e-9 or p[:,0].min()>=8.+a-1e-9 or p[:,1].max()<=-a+1e-9 or p[:,1].min()>=8.+a-1e-9
+
+
+
+def test_v11_has_no_wall_and_ground_continues_three_metres():
+    """User 2026-10-19 evening: no outer wall; the ground goes on past the tile edge and training tiles leave room for both aprons."""
+    import math
+    import numpy as np
+    from loadshift_q import goal_terrain as gt, mixed_terrain as mt
+    from loadshift_q.goals import corner_mission
+    assert gt.TERRAIN_VARIANT=='v11' and gt.V11_APRON_M==3. and gt.tile_gap_m()==6.
+    r=mt.tile_route(816014444,8.)
+    meshes,_,meta=mt.build_scene(5,816014444,r['heading'],r['distance'],(8.,8.),r['start_xy'],mt.OBSTACLE_CONTRACT)
+    kinds=[m.metadata.get('component') for m in meshes]
+    assert meta['contract']=='mixed-natural-obstacles-v11' and 'fence' not in kinds and kinds.count('apron')==1
+    apron=meshes[kinds.index('apron')]
+    assert np.allclose(apron.bounds[0][:2],-3.) and np.allclose(apron.bounds[1][:2],11.)
+    # obstacles are drawn exactly as in v5 (no strip widening)
+    m=corner_mission(5*7919+5,8.);start=np.asarray(m['start_xy'],float)
+    goal=start+m['distance']*np.array([math.cos(m['heading']),math.sin(m['heading'])])
+    a,_,_=gt.draw_obstacles(5,5,start,goal)
+    gt.TERRAIN_VARIANT=''
+    try:b,_,_=gt.draw_obstacles(5,5,start,goal)
+    finally:gt.TERRAIN_VARIANT='v11'
+    assert a==b

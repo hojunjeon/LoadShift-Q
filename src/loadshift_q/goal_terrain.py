@@ -13,7 +13,7 @@ from loadshift_q.geodesic import distance_field, wall_mask
 # strips under 0.8 m carried most failures, 0.8-1.2 m strips were harmless; v6 snapped obstacles onto the edge and was reverted).
 # Until a frozen policy has been validated on it, v8 is selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v8.
 import os as _os
-TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v8')  # default v8 since 2026-10-19 (trainlog 109); 'v5' = no fence
+TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v11')  # default v11 since 2026-10-19 evening (trainlog 110); 'v5' = island tiles
 if TERRAIN_VARIANT=='v5':TERRAIN_VARIANT=''
 EDGE_STRIP_M=.8
 FENCE_WIDTH_M=.2
@@ -25,6 +25,16 @@ FENCE_SEGMENT_M=1.
 APRON_M=.5
 # v10: the 1 m gap between tiles holds both neighbours' apron and fence, so each side gets V10_APRON_M of ground + the fence (0.3 + 0.2 m)
 V10_APRON_M=.3
+# v11 (user 2026-10-19 evening: "remove the outer walls; the robot must go around obstacles by itself, the other way when one side is narrow;
+# being wedged against a wall is absurd"). No wall. The ground goes on V11_APRON_M past every tile edge at the edge height, so there is no
+# cliff within reach of a mission and no strip beside an obstacle is closed by the tile edge. Training tiles are spaced 2 x V11_APRON_M
+# apart (isolated_terrain.IsolatedTerrainGenerator.tile_gap_m) so neighbouring aprons never overlap. Obstacles are drawn as in v5.
+V11_APRON_M=3.
+
+
+def tile_gap_m():
+    """Gap between training tiles for the current variant: room for both neighbours' aprons in v11, 1 m otherwise."""
+    return 2.*V11_APRON_M if TERRAIN_VARIANT=='v11' else 1.
 
 
 def apron_mesh(ground, width=None):
@@ -171,7 +181,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
-    if TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,V10_APRON_M if TERRAIN_VARIANT=='v10' else APRON_M))
+    if TERRAIN_VARIANT in ('v9','v10','v11'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M,'v11':V11_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
         # can leave the world (v8: fence at the edge, frozen-policy safety 0.222; v9: apron only, 0.155 with falls off the apron edge)

@@ -379,7 +379,12 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         if rows*cols>1:
             from loadshift_q.isolated_terrain import IsolatedTerrainGenerator
             cfg.scene.terrain.terrain_generator.class_type=IsolatedTerrainGenerator
-            cfg.terrain_batch_layout={"version":"isolated-8m-gap1-v1","tile_size_m":[8.,8.],"gap_m":1.,"pitch_m":[9.,9.],"tiles":[rows,cols]}
+            gap=1.
+            if goal_task(args):
+                from loadshift_q.goal_terrain import tile_gap_m
+                gap=tile_gap_m()  # v11: room for both neighbours' 3 m aprons
+            IsolatedTerrainGenerator.tile_gap_m=gap
+            cfg.terrain_batch_layout={"version":"isolated-8m-gap1-v1" if gap==1. else f"isolated-8m-gap{gap:g}-v1","tile_size_m":[8.,8.],"gap_m":gap,"pitch_m":[8.+gap,8.+gap],"tiles":[rows,cols]}
     if args.gui or record_dir:
         cfg.sim.visualizer_cfgs=[NewtonGLVisualizerCfg(headless=not args.gui,streaming_view=False,
             visible_env_indices=[0],randomly_sample_visible_envs=False,
