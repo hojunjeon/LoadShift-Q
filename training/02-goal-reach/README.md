@@ -61,6 +61,8 @@
 | stage5 | [u2400-v108](stage5/u2400-v108/summary.md) | 7/10 | correct |
 | stage5 | [u2600-v109](stage5/u2600-v109/summary.md) | 7/10 | maintain |
 | stage5 | [u2800-v110](stage5/u2800-v110/summary.md) | 7/10 | correct-measurement |
+| stage5 | [u3000-v110](stage5/u3000-v110/summary.md) | 7/10 | maintain |
+| stage5 | [u3200-v110](stage5/u3200-v110/summary.md) | 6/10 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
