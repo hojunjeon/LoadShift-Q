@@ -1,0 +1,22 @@
+{
+ "event_id": "s5-u2400",
+ "ready_sha256": "92539ac66f81f0bf",
+ "contract": "goal-reach-v12",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), user 2026-10-19: no falling off the world, like reality; the rest is the conductor's call",
+ "decided_at": "2026-10-19",
+ "reason": "정식 9/10(5단계 1/2, 넘어짐·화물·맵 밖 추락 0): trial 4(5단계, 16.1 kg, 틈 타일)는 가장자리 띠로 들어가 벽 0.70 m 앞에서 멈춰 시간 초과. 검증 v5 두 번: runtime/65 0.857/0.0508, runtime/66(같은 model_2400 재측정) 0.844/0.0599. 안전은 1200부터 0.040~0.060에서 정체. 틈 없는 타일 0.972/0.020, 틈 타일 0.602/0.119(안전 실패 73 %, 시간 초과 94 %). 타일 밖 추락 검증 43건, 학습 창 1,123건(안전 실패의 21 %). 경계벽만으로는 상한 0.0455라 기준 미달(추정), 띠 넓히기까지 더하면 약 0.02(추정). 사용자 지시대로 맵 밖 추락을 없애는 v8(타일 둘레 경계벽 + 0.4~0.8 m 띠를 0.8 m로)을 같은 정책으로 먼저 검증한 뒤 적용한다.",
+ "pre_validation": {
+  "policy": "runtime/66-continue-s5-u2400/interrupt_2401.pt (model_2400 + 1 업데이트)",
+  "run": "scripts/run_terrain_variant.py v8 continue --validate-pair-at 902400(승급 규칙이 읽지 않는 번호), 검증 파일이 생기면 repair 정지",
+  "baseline_v5": "0.857/0.0508, 0.844/0.0599(평균 0.851/0.055)",
+  "adopt_if": "v8 안전이 v5 기준선보다 맵 흔들림(약 ±0.01)을 넘어 낮고, 지지 정지가 v5보다 낮지 않으며, 경계벽 옆에서 새 실패(몸 접촉)가 늘지 않을 때"
+ },
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "correct (v8을 동결 정책으로 먼저 검증)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "maintain (9/10, 맵 밖 추락 0)"}
+ },
+ "disagreement": "없음(영상 maintain은 검증 안전을 영상 범위 밖으로 둔 것).",
+ "promotion": false
+}
