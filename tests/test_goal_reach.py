@@ -1493,3 +1493,19 @@ def test_v11_has_no_wall_and_ground_continues_three_metres():
     try:b,_,_=gt.draw_obstacles(5,5,start,goal)
     finally:gt.TERRAIN_VARIANT='v11'
     assert a==b
+
+
+
+def test_v11_apron_is_drawn_with_its_tile_and_not_the_neighbour():
+    """Stage-5 2800 review: the display keeps the 3 m apron around the shown tile and none of the neighbouring tile 14 m away."""
+    import numpy as np
+    from scipy.spatial import cKDTree
+    from loadshift_q.terrain_visual import tile_faces, display_margin
+    assert display_margin()==3.
+    tri=lambda x,y:[[x,y,0.],[x+.1,y,0.],[x,y+.1,0.]]
+    pts=[tri(4.,4.),tri(-2.5,4.),tri(10.5,4.),tri(14.5,4.),tri(-4.,4.)]
+    vertices=np.asarray([p for t in pts for p in t],float);faces=np.arange(len(vertices)).reshape(-1,3)
+    tree=cKDTree(vertices[faces].mean(1)[:,:2])
+    kept=sorted(tile_faces(vertices,faces,tree,np.array([0.,0.]),display_margin())[:,0].tolist())
+    assert kept==[0,3,6]
+    assert sorted(tile_faces(vertices,faces,tree,np.array([0.,0.]))[:,0].tolist())==[0]

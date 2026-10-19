@@ -3,12 +3,20 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 
-def tile_faces(vertices,faces,tree,lower):
-    lower=np.asarray(lower);upper=lower+8.
-    ids=np.asarray(tree.query_ball_point(lower+4.,4.001,p=np.inf),dtype=np.int64)
+def tile_faces(vertices,faces,tree,lower,margin=0.):
+    """Triangles of one tile, plus margin m around it (terrain v11: the ground apron past the tile edge, 2026-10-20 stage-5 2800 review:
+    the apron was in the collision mesh but not drawn, so the robot seemed to stand on the blue background)."""
+    lower=np.asarray(lower)-margin;upper=lower+8.+2.*margin
+    ids=np.asarray(tree.query_ball_point(lower+4.+margin,4.+margin+.001,p=np.inf),dtype=np.int64)
     triangles=vertices[faces[ids]]
     keep=((triangles>=np.r_[lower-.001,-np.inf])&(triangles<=np.r_[upper+.001,np.inf])).all((1,2))
     return faces[ids[keep]]
+
+
+def display_margin():
+    """The ground apron drawn around a tile: V11_APRON_M for terrain v11, else 0 (v9/v10 aprons were never trained on)."""
+    from loadshift_q import goal_terrain as gt
+    return gt.V11_APRON_M if gt.TERRAIN_VARIANT=='v11' else 0.
 
 
 class TerrainView:
@@ -39,7 +47,7 @@ class TerrainView:
         import warp as wp
         start=self.start_xy[index] if self.start_xy.ndim==2 else self.start_xy  # per-world routes: one start per world
         self.index=index;lower=self.origins[index,:2]-start
-        faces=tile_faces(self.vertices,self.faces,self.tree,lower)
+        faces=tile_faces(self.vertices,self.faces,self.tree,lower,display_margin())
         if not len(faces):raise ValueError('Selected tile has no actual terrain triangles')
         colors=np.rint(self.colors[faces].mean(1)*255).astype(np.uint8)
         for name in self.names:self.viewer.objects.pop(self.viewer._qualify(name),None)

@@ -800,7 +800,10 @@ class DeliveryEnv(ManagerBasedRLEnv):
             roll_deg=math.degrees(math.atan2(-g[1],-g[2])),
             pitch_deg=math.degrees(math.atan2(g[0],math.hypot(g[1],g[2]))),
             body_contact=bool(mdp.illegal_contact(self,1.,self.base_sensor_cfg)[index]),
-            unsafe_body_contact=bool(self.termination_manager.get_term("base_contact")[index]),
+            # stage-5 2800 review: a formal mission ends FALL_RECORD_S after the first unsafe contact (goal_reach._recorded_end), so the
+            # termination term turned on 5 s late and the evaluation missed a contact the robot recovered from. The flag is now set from
+            # the first trigger (fall_time), as in training, where the episode ends at the trigger.
+            unsafe_body_contact=bool(self.termination_manager.get_term("base_contact")[index]) or (getattr(self,'fall_time',None) is not None and math.isfinite(float(self.fall_time[index]))),
             cargo_relative=self.cargo_relative[index].tolist(),arrived=bool(self.arrival_steps[index]>=50),
             cargo_lost=bool(cargo_lost(self)[index]))
         sample.update(docking_required=self.cfg.docking_required,docking_contract=DOCKING_CONTRACT,dock_phase=("approach","brake","lower","hold","done")[int(self.dock.phase[index])],

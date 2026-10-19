@@ -7,7 +7,10 @@ from loadshift_q.goals import corner_mission
 from loadshift_q.terrain_visual import TerrainView
 
 
-def test_selected_tile_and_colors_match_collision_geometry():
+def test_selected_tile_and_colors_match_collision_geometry(monkeypatch):
+    # this layout packs tiles at an 8 m pitch with no apron; the v11 3 m apron margin applies only to the 14 m training pitch
+    import loadshift_q.terrain_visual as tv
+    monkeypatch.setattr(tv,'display_margin',lambda:0.)
     route=corner_mission(42)
     mesh=trimesh.util.concatenate(build_scene(2,7,route['heading'],route['distance'],start_xy=route['start_xy'])[0])
     neighbor=mesh.copy();neighbor.apply_translation((8.,0,0))

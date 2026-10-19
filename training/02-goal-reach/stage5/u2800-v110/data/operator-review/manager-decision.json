@@ -1,0 +1,25 @@
+{
+ "event_id": "s5-u2800",
+ "ready_sha256": "5d48e40f167fb6a6",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "decision": "correct-measurement",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-20",
+ "reason": "지형 v11(경계벽 없음, 타일 밖 3 m 땅) 25 업데이트 뒤 검증 지지 정지 0.9412(95 % 0.933~0.949), 안전 0.0219(P(<=0.03) 0.995)로 처음 기준을 넘었다. 그러나 정식 trial 3(4단계)이 6.90 s에 몸통 접촉(2,374 N) 뒤 회복해 10.8 s에 도착했고, 시계열 unsafe_body_contact가 FALL_RECORD_S 때문에 11.9 s에야 켜져 평가가 이를 놓쳤다. 학습·검증과 같은 정의로 다시 세면 정식 8/10, 안전 실패 1로 '정식 넘어짐 0' 조항 미달. 승급하지 않는다.",
+ "measurement_fix": [
+  {"what": "정식 시계열 unsafe_body_contact", "before": "종료 항(base_contact) 값: 정식 미션에서는 첫 접촉 5 s 뒤에 켜짐", "after": "종료 항 또는 fall_time이 기록된 순간부터 참(학습과 같은 정의)", "file": "src/loadshift_q/isaac/delivery.py"},
+  {"what": "영상의 덧댄 땅", "before": "화면에 타일 0~8 m 삼각형만 그려 v11의 3 m 땅이 보이지 않음(로봇이 파란 배경 위에 서 있는 것처럼 보임)", "after": "terrain_visual.tile_faces가 display_margin(v11 3 m)까지 그림, 물리 불변", "file": "src/loadshift_q/terrain_visual.py"}
+ ],
+ "rescore": "2026-10-13 이후 정식 심사 46회를 도착 전 body_contact·기울기 45도 초과·화물 손실로 다시 채점: 놓친 사건은 5단계 2800 trial 3 하나. 과거 승급(3단계 6400, 4단계 1400)은 영향 없음.",
+ "terrain_effect": "v5 대비 이득은 대부분 좁은 띠 타일(28 %, 0.60/0.12 → 0.93/0.03). 그 밖 0.947/0.018로 v5 수준. 정식 4/10이 타일 밖 땅을 지났으나(몸 최대 0.65 m) 네 경로 모두 타일 안 최단 경로보다 0.30~0.76 m 길어 지름길이 아니다.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "correct (평가 기록 결함, 승급 아님)"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "promote 조건부(덧댄 땅 우회를 설계 의도로 인정할 때), 9/10, 벽 끼임 0"}
+ },
+ "disagreement": "영상은 trial 3을 통과로 보았다(접촉 구간이 가려짐). 수치가 6.90 s 접촉(2,374 N)을 찾았고 평가 기록 결함이 원인이다. 실제 안전 실패로 본다.",
+ "watch": ["출발 고착 2.6 %(213건, 212건이 목적지 반대쪽을 봄), 정식 trial 2", "18~25 kg 안전 0.037", "타일 밖 땅 이음부의 접촉·기울기", "v11 학습 노출 25 업데이트뿐"],
+ "falsifiers": ["trainlog 110: 3000까지 검증 0.80/0.06"],
+ "promotion": false
+}
