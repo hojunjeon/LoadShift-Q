@@ -1453,3 +1453,18 @@ def test_v9_apron_extends_the_tile_ground_at_its_edge_height():
     for px,py,pz in apron.vertices:
         ex,ey=min(max(px,0.),8.),min(max(py,0.),8.)
         assert abs(pz-(.3*ex+.1*ey))<1e-9
+
+
+
+def test_v10_fence_stands_at_the_outer_edge_of_the_apron():
+    """v10: the fence encloses the tile and its apron, so the walkable ground reaches APRON_M past the tile edge before the fence."""
+    from loadshift_q import goal_terrain as gt
+    pieces=gt.fence_polygons(gt.V10_APRON_M)
+    assert gt.V10_APRON_M+gt.FENCE_WIDTH_M<=.5  # both neighbours fit in the 1 m gap
+    inner=[p for p in pieces]
+    xs=[c for p in pieces for c in p[:,0]];ys=[c for p in pieces for c in p[:,1]]
+    assert abs(min(xs)+gt.V10_APRON_M+gt.FENCE_WIDTH_M)<1e-9 and abs(max(xs)-8.-gt.V10_APRON_M-gt.FENCE_WIDTH_M)<1e-9
+    for p in pieces:
+        # no fence piece reaches into the tile or the apron
+        a=gt.V10_APRON_M
+        assert p[:,0].max()<=-a+1e-9 or p[:,0].min()>=8.+a-1e-9 or p[:,1].max()<=-a+1e-9 or p[:,1].min()>=8.+a-1e-9

@@ -22,11 +22,13 @@ FENCE_SEGMENT_M=1.
 # "like reality" means the ground goes on. v9 keeps every v5 obstacle and extends the ground APRON_M beyond each tile edge at the edge
 # height, so a foot or a body past the edge stands on ground instead of falling into the 1 m void between tiles. No wall is added.
 APRON_M=.5
+# v10: the 1 m gap between tiles holds both neighbours' apron and fence, so each side gets V10_APRON_M of ground + the fence (0.3 + 0.2 m)
+V10_APRON_M=.3
 
 
-def apron_mesh(ground):
+def apron_mesh(ground, width=None):
     """v9: flat ground strips and corner squares APRON_M wide around a 41 x 41 (0.2 m) tile ground mesh, at the height of its edge."""
-    raw=ground.vertices[:,2].reshape(41,41);a=APRON_M;axis=np.arange(41)*.2
+    raw=ground.vertices[:,2].reshape(41,41);a=APRON_M if width is None else width;axis=np.arange(41)*.2
     vertices=[];faces=[]
     def quad(p):
         k=len(vertices);vertices.extend(p);faces.extend([[k,k+1,k+2],[k,k+2,k+3]])
@@ -44,14 +46,14 @@ def apron_mesh(ground):
     mesh.metadata['component']='apron';mesh.visual.face_colors=ground.visual.face_colors[0];return mesh
 
 
-def fence_polygons():
-    """Perimeter fence pieces of an 8 x 8 m tile, just outside it; the bottom and top runs cover the corners."""
-    w,s,n=FENCE_WIDTH_M,FENCE_SEGMENT_M,int(round(8./FENCE_SEGMENT_M))
+def fence_polygons(offset=0.):
+    """Perimeter fence pieces of an 8 x 8 m tile, offset m outside its edge (0: just outside); the bottom and top runs cover the corners."""
+    w,o=FENCE_WIDTH_M,offset;lo,hi=-o,8.+o;n=int(round((hi-lo)/FENCE_SEGMENT_M));s=(hi-lo)/n
     box=lambda x0,x1,y0,y1:np.array([[x0,y0],[x1,y0],[x1,y1],[x0,y1]],float)
     pieces=[]
     for k in range(n):
-        a,b=k*s,(k+1)*s;a0=a-w if k==0 else a;b1=b+w if k==n-1 else b
-        pieces+= [box(a0,b1,-w,0.),box(a0,b1,8.,8.+w),box(-w,0.,a,b),box(8.,8.+w,a,b)]
+        a,b=lo+k*s,lo+(k+1)*s;a0=a-w if k==0 else a;b1=b+w if k==n-1 else b
+        pieces+= [box(a0,b1,lo-w,lo),box(a0,b1,hi,hi+w),box(lo-w,lo,a,b),box(hi,hi+w,a,b)]
     return pieces
 
 
@@ -168,9 +170,11 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
-    if TERRAIN_VARIANT=='v9':meshes.append(apron_mesh(ground))
-    if TERRAIN_VARIANT=='v8':
-        for polygon in fence_polygons():
+    if TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,V10_APRON_M if TERRAIN_VARIANT=='v10' else APRON_M))
+    if TERRAIN_VARIANT in ('v8','v10'):
+        # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
+        # can leave the world (v8: fence at the edge, frozen-policy safety 0.222; v9: apron only, 0.155 with falls off the apron edge)
+        for polygon in fence_polygons(V10_APRON_M if TERRAIN_VARIANT=='v10' else 0.):
             inner=np.clip(polygon,0.,8.);edge=np.linspace(inner.min(0),inner.max(0),5);ground=heights(edge)
             mesh=_prism(polygon,float(ground.min())-.2,float(ground.max())+FENCE_HEIGHT_M);mesh.metadata['component']='fence'
             mesh.visual.face_colors=(96,92,84,255);meshes.append(mesh)
