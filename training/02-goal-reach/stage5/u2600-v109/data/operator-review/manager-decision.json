@@ -1,0 +1,28 @@
+{
+ "event_id": "s5-u2600",
+ "ready_sha256": "b8c0ec3a70cd1b37",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v8",
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-19",
+ "reason": "지형 v8 첫 심사(196 업데이트). 정식 9/10(5단계 1/2), 넘어짐·화물 손실·맵 밖 추락 0. 검증 0.809/0.0602로 사전 검증 0.633/0.222에서 회복, 안전은 v5 두 측정(0.051, 0.060) 범위. 타일 밖 추락 43 → 2건(몸이 밖으로 나간 경우 0). 학습 안전 0.339 → 약 0.10. 안전 악화·붕괴 아님, 교정 196 업데이트로 관찰 중. trainlog 109 반증 조건(2800까지 0.80/0.06)은 지지 정지 충족, 안전 0.0002 초과(구간상 구분 불가).",
+ "new_failures": {
+  "start_stall": "시간 초과 1,074건 중 608건(검증 7.4 %, v5 0.46 %)이 출발 모서리에서 0.13 m만 움직이고 끝까지 섬, 92 %가 바깥 모서리 경계벽 쪽을 봄. 학습 0.014 → 약 0.04. 지지 정지 미달의 주원인. 추정 원인: 벽 쪽 회전 중 접촉(−200)이 서 있기(고착 종료 약 −130)보다 비싸 위험 회피 국소 최적.",
+  "band_stall": "경계벽 띠(몸 0.4 m 안) 시간 초과 264건. 띠 안은 측지 거리 무한대라 진행 보상 0(geodesic BORDER 0.4 m). 정식 trial 9가 이 형태(49.6 s).",
+  "cargo_loss": "11 → 40건"
+ },
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {"path": "operator-review/qh-numeric.json", "recommendation": "maintain"},
+  "video": {"path": "operator-review/qh-video.json", "recommendation": "maintain (9/10, 맵 밖 추락 0, 경계벽 비빔 4건)"}
+ },
+ "disagreement": "없음.",
+ "watch": ["출발 고착 비율(검증 7.4 %, 학습 0.04)", "경계벽 띠 정지와 측지 무한대 구역", "경계벽 접촉 안전 실패(발 0.1 m 안 216, 몸 0.4 m 안 110)", "화물 손실 40건"],
+ "falsifiers": [
+  "2800에서 출발 고착이 줄지 않으면 출발 고착부터 교정을 설계한다(하나씩)",
+  "2800에서 경계벽 띠 정지가 줄지 않으면 띠의 측지 거리 처리(무한대 → 가장 가까운 열린 칸 값 + 거리 비용)를 검토한다",
+  "trainlog 109: 2800까지 검증 지지 정지 0.80 이상, 안전 0.06 이하"
+ ],
+ "promotion": false
+}

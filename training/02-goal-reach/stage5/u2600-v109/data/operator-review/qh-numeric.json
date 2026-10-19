@@ -1,0 +1,3008 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "b8c0ec3a70cd1b3781921d9eb8b88bd56ef0e64bb7c4c131f97d0c4c12f969e1",
+ "checkpoint_sha256": "5a8ab39d6da9359ffaa3356d4c674a75c95955609bdcf9132b928608d390ed60",
+ "freeze_sha256": "497572160749cc77868f547c0c3595d404158bcb71de927512ac627bfa0a8d00",
+ "evaluation_file_sha256": "0b4a678e770040d75569aff68fd94cbe2ca06d1d368ffb1229b3e23f2e721e09",
+ "validation_file_sha256": "054939ae1c4698e6f5b66607dba9795741de1262516a5e3ed9c39bf43931f513",
+ "validation_v8_pre_sha256": "51ece3e5d731c97094eb465081a680815040adf5eeed7b8af8818c70b64f97a2",
+ "training_window_sha256": "895000163fb06aa6c9b594f6a93e8ee69b21bd44d769b15f7a14478040d9cdd0",
+ "contract": "goal-reach-v12",
+ "observation_layout": "goal-reach-706-v3",
+ "terrain_contract": "mixed-natural-obstacles-v8",
+ "stage": 5,
+ "completed_updates": 2600,
+ "video_opened": false,
+ "policy_pair": "이동 정책 model_2600(5a8ab39d, runtime 70 correct, model_2400(91482801) 가중치에서 2405~2600을 v8 지형으로 학습) + 고정 도킹 정책 dock.pt(4cbece95)",
+ "method": "5단계 2400 qh-numeric와 같은 방법(scratchpad s5u2400 스크립트를 s5u2600으로 옮김). 정식: goal_reach.split_transport/stop_success/gate_success/numeric_success, 고착 = 목적지 0.5 m 밖 0.05 m/s 미만 1초 이상, 감속 = 0.5 m 진입부터 정지 1초 뒤까지 0.2 s 속도 차 최대, 화물 이동 = 같은 구간 cargo_relative xy 최대 변위. 정식 타일 = 미션 seed로 현재 코드(v8 기본, widen_edge_strip 포함) draw_obstacles 재생성(측지 시작 거리 8/8 일치). 검증 = batch_tile_seeds + tile_route 최근접 대응, v8 재구성(2600: 8,192/8,192, 측지 불일치 0, 띠 넓힘 타일 174/529, 사전 검증 902400: 측지 불일치 0, 193/529). v5 기준선은 2400 심사의 v5 재구성(v24.pkl)을 다시 쓰고, v5의 틈 타일(장애물-가장자리 0.4~0.8 m)을 v8 띠 넓힘 타일의 짝으로 둔다. 학습 = episodes-2404-2600 112,103건(전부 v8, full-mission, alpha 0), 맵 3개 v8 재구성(경로 불일치 0, 측지 불일치 0). 경계벽 근처 = 끝 시점 몸 중심-가장자리 거리(edge_d)와 min_foot_tile_edge_distance_m(발). 기준서의 366/127 분해는 발-가장자리 < 0.4 m 정의로 재현된다. 출발 고착 = 시간 초과이면서 출발점에서 0.5 m 미만 이동. 부트스트랩은 타일 단위 4,000회. stage-gate-v2 = promotion_rule.evaluate(gate_success를 agree_pass/agree_fail로). 영상, 프레임, visual-* 파일은 열지 않았다. GPU 명령은 실행하지 않았다.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "seed": 1850134787,
+   "cargo_kg": 18.88,
+   "mission_distance_m": 7.15,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 11.14,
+    "max_speed_mps": 2.349,
+    "mean_speed_mps": 1.362,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 6.12,
+    "deadline_s": 30.6,
+    "path_length_over_straight": 1.186,
+    "geodesic_start_m": 7.171,
+    "geodesic_check": null,
+    "end_distance_m": 0.13,
+    "end_geodesic_m": 0.118,
+    "obstacles": "1단계: 장애물 없음",
+    "fence": {
+     "min_body_edge_m": 0.715,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.224,
+     "foot_edge_lt0_1_s": 0.0,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 0.0,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.13,
+    "entry_time_s": 4.92,
+    "entry_speed_mps": 0.849,
+    "peak_decel_mps2": 2.06,
+    "cargo_slide_m": 0.11,
+    "stance_offset_m": 0.077,
+    "stance_offset_recorded_m": 0.077,
+    "leg_offset_m": {
+     "LF": 0.01,
+     "LH": 0.107,
+     "RF": 0.016,
+     "RH": 0.176
+    },
+    "leg_offset_max_m": 0.176,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.185,
+    "leg_max_1s_after_m": 0.066,
+    "joint_error_rad2": 0.031,
+    "tilt_at_stop_deg": 4.49,
+    "tilt_after_deg": 0.64,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.12,
+    "deadline_s": 30.6
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.097,
+    "min_clearance_m": 0.0894,
+    "end_clearance_m": 0.0931,
+    "time_clearance_le_0_10_s": 1.24,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.99,
+    "end_speed_mps": 0.0002,
+    "belly_goal_distance_end_m": 0.111,
+    "blocked_by": [],
+    "docking_s": 1.74
+   },
+   "tile_class": "1단계(장애물 없음)"
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "seed": 2138399830,
+   "cargo_kg": 20.17,
+   "mission_distance_m": 5.8,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 12.78,
+    "max_speed_mps": 2.255,
+    "mean_speed_mps": 1.105,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.78,
+    "deadline_s": 29.57,
+    "path_length_over_straight": 1.119,
+    "geodesic_start_m": 6.201,
+    "geodesic_check": [
+     6.201,
+     6.201
+    ],
+    "end_distance_m": 0.143,
+    "end_geodesic_m": 0.122,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.82,
+       0.82
+      ],
+      "height_m": 0.11,
+      "min_distance_m": 0.868,
+      "at_time_s": 2.92,
+      "tilt_deg": 7.1,
+      "speed_mps": 1.75
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.67,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.201,
+     "foot_edge_lt0_1_s": 0.0,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 0.0,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.143,
+    "entry_time_s": 4.56,
+    "entry_speed_mps": 0.805,
+    "peak_decel_mps2": 1.93,
+    "cargo_slide_m": 0.071,
+    "stance_offset_m": 0.081,
+    "stance_offset_recorded_m": 0.081,
+    "leg_offset_m": {
+     "LF": 0.02,
+     "LH": 0.058,
+     "RF": 0.052,
+     "RH": 0.195
+    },
+    "leg_offset_max_m": 0.195,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.197,
+    "leg_max_1s_after_m": 0.054,
+    "joint_error_rad2": 0.03,
+    "tilt_at_stop_deg": 5.2,
+    "tilt_after_deg": 2.24,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 5.78,
+    "deadline_s": 29.57
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.07,
+    "min_clearance_m": 0.0928,
+    "end_clearance_m": 0.0934,
+    "time_clearance_le_0_10_s": 1.06,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.11,
+    "end_speed_mps": 0.0002,
+    "belly_goal_distance_end_m": 0.121,
+    "blocked_by": [],
+    "docking_s": 1.58
+   },
+   "tile_class": "v8 변경 없는 타일"
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "seed": 1912396693,
+   "cargo_kg": 14.24,
+   "mission_distance_m": 5.72,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 12.4,
+    "max_speed_mps": 2.075,
+    "mean_speed_mps": 1.129,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.74,
+    "deadline_s": 33.48,
+    "path_length_over_straight": 1.161,
+    "geodesic_start_m": 5.874,
+    "geodesic_check": [
+     5.874,
+     5.874
+    ],
+    "end_distance_m": 0.139,
+    "end_geodesic_m": 0.126,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.72,
+       0.72
+      ],
+      "height_m": 0.22,
+      "min_distance_m": 0.482,
+      "at_time_s": 3.8,
+      "tilt_deg": 6.2,
+      "speed_mps": 1.37
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.67,
+       0.67
+      ],
+      "height_m": 0.17,
+      "min_distance_m": 0.976,
+      "at_time_s": 3.5,
+      "tilt_deg": 5.0,
+      "speed_mps": 1.18
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.24,
+       0.2
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.329,
+      "at_time_s": 1.74,
+      "tilt_deg": 7.2,
+      "speed_mps": 1.81
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.801,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.041,
+     "foot_edge_lt0_1_s": 0.1,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 0.0,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.139,
+    "entry_time_s": 4.58,
+    "entry_speed_mps": 0.863,
+    "peak_decel_mps2": 2.33,
+    "cargo_slide_m": 0.156,
+    "stance_offset_m": 0.076,
+    "stance_offset_recorded_m": 0.075,
+    "leg_offset_m": {
+     "LF": 0.028,
+     "LH": 0.015,
+     "RF": 0.05,
+     "RH": 0.209
+    },
+    "leg_offset_max_m": 0.209,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.205,
+    "leg_max_1s_after_m": 0.039,
+    "joint_error_rad2": 0.027,
+    "tilt_at_stop_deg": 5.61,
+    "tilt_after_deg": 3.58,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 5.74,
+    "deadline_s": 33.48
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.104,
+    "min_clearance_m": 0.0839,
+    "end_clearance_m": 0.0898,
+    "time_clearance_le_0_10_s": 1.72,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.51,
+    "end_speed_mps": 0.0003,
+    "belly_goal_distance_end_m": 0.071,
+    "blocked_by": [],
+    "docking_s": 2.26
+   },
+   "tile_class": "v8 변경 없는 타일"
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "seed": 355852383,
+   "cargo_kg": 20.93,
+   "mission_distance_m": 5.5,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 27.81,
+    "max_speed_mps": 1.822,
+    "mean_speed_mps": 0.892,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 7.46,
+    "deadline_s": 36.38,
+    "path_length_over_straight": 1.226,
+    "geodesic_start_m": 6.004,
+    "geodesic_check": [
+     6.004,
+     6.004
+    ],
+    "end_distance_m": 0.153,
+    "end_geodesic_m": 0.168,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.9,
+       0.9
+      ],
+      "height_m": 0.27,
+      "min_distance_m": 0.922,
+      "at_time_s": 3.98,
+      "tilt_deg": 21.2,
+      "speed_mps": 1.2
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       1.2,
+       1.2
+      ],
+      "height_m": 0.24,
+      "min_distance_m": 0.537,
+      "at_time_s": 3.22,
+      "tilt_deg": 14.3,
+      "speed_mps": 0.21
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.42,
+       0.26
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.573,
+      "at_time_s": 2.72,
+      "tilt_deg": 4.0,
+      "speed_mps": 0.72
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.09,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.428,
+      "at_time_s": 3.98,
+      "tilt_deg": 21.2,
+      "speed_mps": 1.2,
+      "wall_end_edge_m": [
+       0.94,
+       1.98
+      ]
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.279,
+     "body_edge_lt0_4_s": 1.68,
+     "min_foot_edge_m": 0.017,
+     "foot_edge_lt0_1_s": 3.28,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 3.8,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.153,
+    "entry_time_s": 6.32,
+    "entry_speed_mps": 1.044,
+    "peak_decel_mps2": 2.3,
+    "cargo_slide_m": 0.093,
+    "stance_offset_m": 0.084,
+    "stance_offset_recorded_m": 0.084,
+    "leg_offset_m": {
+     "LF": 0.029,
+     "LH": 0.065,
+     "RF": 0.025,
+     "RH": 0.219
+    },
+    "leg_offset_max_m": 0.219,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.228,
+    "leg_max_1s_after_m": 0.047,
+    "joint_error_rad2": 0.042,
+    "tilt_at_stop_deg": 4.83,
+    "tilt_after_deg": 1.81,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 7.46,
+    "deadline_s": 36.38
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.058,
+    "min_clearance_m": 0.0797,
+    "end_clearance_m": 0.0808,
+    "time_clearance_le_0_10_s": 1.2,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.71,
+    "end_speed_mps": 0.0002,
+    "belly_goal_distance_end_m": 0.101,
+    "blocked_by": [],
+    "docking_s": 1.7
+   },
+   "tile_class": "v8 변경 없는 타일"
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "seed": 1861000758,
+   "cargo_kg": 18.82,
+   "mission_distance_m": 6.39,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 17.13,
+    "max_speed_mps": 2.055,
+    "mean_speed_mps": 1.025,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 8.06,
+    "deadline_s": 46.73,
+    "path_length_over_straight": 1.309,
+    "geodesic_start_m": 7.504,
+    "geodesic_check": [
+     7.504,
+     7.504
+    ],
+    "end_distance_m": 0.155,
+    "end_geodesic_m": 0.207,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.87,
+       0.87
+      ],
+      "height_m": 0.31,
+      "min_distance_m": 1.726,
+      "at_time_s": 5.96,
+      "tilt_deg": 14.4,
+      "speed_mps": 1.59
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.69,
+       0.69
+      ],
+      "height_m": 0.26,
+      "min_distance_m": 1.171,
+      "at_time_s": 5.94,
+      "tilt_deg": 13.3,
+      "speed_mps": 1.56
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.28,
+       0.39
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.332,
+      "at_time_s": 2.62,
+      "tilt_deg": 12.8,
+      "speed_mps": 1.95
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       3.0,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.286,
+      "at_time_s": 3.94,
+      "tilt_deg": 13.2,
+      "speed_mps": 0.05,
+      "wall_end_edge_m": [
+       1.4,
+       3.53
+      ]
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.784,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.129,
+     "foot_edge_lt0_1_s": 0.0,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 1.18,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.155,
+    "entry_time_s": 6.92,
+    "entry_speed_mps": 0.796,
+    "peak_decel_mps2": 2.06,
+    "cargo_slide_m": 0.042,
+    "stance_offset_m": 0.072,
+    "stance_offset_recorded_m": 0.072,
+    "leg_offset_m": {
+     "LF": 0.012,
+     "LH": 0.038,
+     "RF": 0.044,
+     "RH": 0.195
+    },
+    "leg_offset_max_m": 0.195,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.2,
+    "leg_max_1s_after_m": 0.058,
+    "joint_error_rad2": 0.039,
+    "tilt_at_stop_deg": 3.66,
+    "tilt_after_deg": 1.76,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 8.06,
+    "deadline_s": 46.73
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.04,
+    "min_clearance_m": 0.0882,
+    "end_clearance_m": 0.0882,
+    "time_clearance_le_0_10_s": 1.14,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.24,
+    "end_speed_mps": 0.0006,
+    "belly_goal_distance_end_m": 0.123,
+    "blocked_by": [],
+    "docking_s": 1.68
+   },
+   "tile_class": "v8 변경 없는 타일"
+  },
+  {
+   "trial": 5,
+   "stage": 1,
+   "seed": 292170110,
+   "cargo_kg": 19.3,
+   "mission_distance_m": 5.46,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 19.38,
+    "max_speed_mps": 2.171,
+    "mean_speed_mps": 1.139,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 5.36,
+    "deadline_s": 23.85,
+    "path_length_over_straight": 1.136,
+    "geodesic_start_m": 5.87,
+    "geodesic_check": null,
+    "end_distance_m": 0.142,
+    "end_geodesic_m": 0.116,
+    "obstacles": "1단계: 장애물 없음",
+    "fence": {
+     "min_body_edge_m": 0.474,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.016,
+     "foot_edge_lt0_1_s": 0.66,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 0.34,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.142,
+    "entry_time_s": 4.2,
+    "entry_speed_mps": 0.86,
+    "peak_decel_mps2": 2.2,
+    "cargo_slide_m": 0.15,
+    "stance_offset_m": 0.076,
+    "stance_offset_recorded_m": 0.076,
+    "leg_offset_m": {
+     "LF": 0.006,
+     "LH": 0.031,
+     "RF": 0.056,
+     "RH": 0.211
+    },
+    "leg_offset_max_m": 0.211,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.212,
+    "leg_max_1s_after_m": 0.042,
+    "joint_error_rad2": 0.03,
+    "tilt_at_stop_deg": 5.32,
+    "tilt_after_deg": 1.67,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 5.36,
+    "deadline_s": 23.85
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.06,
+    "min_clearance_m": 0.094,
+    "end_clearance_m": 0.094,
+    "time_clearance_le_0_10_s": 1.12,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.24,
+    "end_speed_mps": 0.0002,
+    "belly_goal_distance_end_m": 0.133,
+    "blocked_by": [],
+    "docking_s": 1.64
+   },
+   "tile_class": "1단계(장애물 없음)"
+  },
+  {
+   "trial": 6,
+   "stage": 2,
+   "seed": 418841705,
+   "cargo_kg": 14.21,
+   "mission_distance_m": 7.74,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "termination": [
+    "dock_timeout"
+   ],
+   "terrain": {
+    "max_tilt_deg": 12.08,
+    "max_speed_mps": 2.429,
+    "mean_speed_mps": 1.409,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 6.38,
+    "deadline_s": 38.79,
+    "path_length_over_straight": 1.176,
+    "geodesic_start_m": 8.03,
+    "geodesic_check": [
+     8.03,
+     8.03
+    ],
+    "end_distance_m": 0.112,
+    "end_geodesic_m": 0.131,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.83,
+       0.83
+      ],
+      "height_m": 0.12,
+      "min_distance_m": 1.266,
+      "at_time_s": 1.32,
+      "tilt_deg": 3.7,
+      "speed_mps": 1.96
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.626,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.132,
+     "foot_edge_lt0_1_s": 0.0,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 0.0,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.112,
+    "entry_time_s": 5.08,
+    "entry_speed_mps": 0.908,
+    "peak_decel_mps2": 1.99,
+    "cargo_slide_m": 0.235,
+    "stance_offset_m": 0.067,
+    "stance_offset_recorded_m": 0.067,
+    "leg_offset_m": {
+     "LF": 0.012,
+     "LH": 0.077,
+     "RF": 0.027,
+     "RH": 0.152
+    },
+    "leg_offset_max_m": 0.152,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.154,
+    "leg_max_1s_after_m": 0.065,
+    "joint_error_rad2": 0.03,
+    "tilt_at_stop_deg": 4.93,
+    "tilt_after_deg": 0.43,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.38,
+    "deadline_s": 38.79
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.069,
+    "min_clearance_m": 0.1001,
+    "end_clearance_m": 0.1008,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 5.45,
+    "end_speed_mps": 0.0,
+    "belly_goal_distance_end_m": 0.114,
+    "blocked_by": [
+     "clearance 0.1008 > 0.10"
+    ],
+    "docking_s": 6.0
+   },
+   "tile_class": "v8 변경 없는 타일"
+  },
+  {
+   "trial": 7,
+   "stage": 3,
+   "seed": 180575073,
+   "cargo_kg": 15.49,
+   "mission_distance_m": 5.72,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "termination": [
+    "dock_timeout"
+   ],
+   "terrain": {
+    "max_tilt_deg": 16.3,
+    "max_speed_mps": 1.644,
+    "mean_speed_mps": 0.839,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 7.06,
+    "deadline_s": 33.44,
+    "path_length_over_straight": 1.056,
+    "geodesic_start_m": 5.741,
+    "geodesic_check": [
+     5.741,
+     5.741
+    ],
+    "end_distance_m": 0.221,
+    "end_geodesic_m": 0.231,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.62,
+       0.62
+      ],
+      "height_m": 0.23,
+      "min_distance_m": 0.09,
+      "at_time_s": 2.2,
+      "tilt_deg": 1.6,
+      "speed_mps": 1.24
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.11,
+       0.17
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.335,
+      "at_time_s": 2.5,
+      "tilt_deg": 3.0,
+      "speed_mps": 1.42
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.281,
+     "body_edge_lt0_4_s": 0.78,
+     "min_foot_edge_m": 0.011,
+     "foot_edge_lt0_1_s": 2.36,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 1.28,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.221,
+    "entry_time_s": 5.96,
+    "entry_speed_mps": 0.859,
+    "peak_decel_mps2": 2.36,
+    "cargo_slide_m": 0.081,
+    "stance_offset_m": 0.07,
+    "stance_offset_recorded_m": 0.07,
+    "leg_offset_m": {
+     "LF": 0.009,
+     "LH": 0.008,
+     "RF": 0.081,
+     "RH": 0.183
+    },
+    "leg_offset_max_m": 0.183,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.195,
+    "leg_max_1s_after_m": 0.059,
+    "joint_error_rad2": 0.039,
+    "tilt_at_stop_deg": 4.18,
+    "tilt_after_deg": 1.26,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 7.06,
+    "deadline_s": 33.44
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.058,
+    "min_clearance_m": 0.1023,
+    "end_clearance_m": 0.1023,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 4.15,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.168,
+    "blocked_by": [
+     "clearance 0.1023 > 0.10"
+    ],
+    "docking_s": 6.02
+   },
+   "tile_class": "v8 띠 넓힘 타일(장애물을 가장자리 0.8 m로 옮김)"
+  },
+  {
+   "trial": 8,
+   "stage": 4,
+   "seed": 36211052,
+   "cargo_kg": 8.41,
+   "mission_distance_m": 5.62,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "termination": [
+    "arrived"
+   ],
+   "terrain": {
+    "max_tilt_deg": 22.37,
+    "max_speed_mps": 2.11,
+    "mean_speed_mps": 1.081,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "arrival_time_s": 6.04,
+    "deadline_s": 37.1,
+    "path_length_over_straight": 1.193,
+    "geodesic_start_m": 6.346,
+    "geodesic_check": [
+     6.346,
+     6.346
+    ],
+    "end_distance_m": 0.117,
+    "end_geodesic_m": 0.084,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       1.18,
+       1.18
+      ],
+      "height_m": 0.22,
+      "min_distance_m": 0.446,
+      "at_time_s": 3.52,
+      "tilt_deg": 7.8,
+      "speed_mps": 1.46
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.73,
+       0.73
+      ],
+      "height_m": 0.26,
+      "min_distance_m": 1.142,
+      "at_time_s": 3.64,
+      "tilt_deg": 7.8,
+      "speed_mps": 1.45
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.49,
+       0.38
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.047,
+      "at_time_s": 2.76,
+      "tilt_deg": 5.7,
+      "speed_mps": 1.09
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.23,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.527,
+      "at_time_s": 3.64,
+      "tilt_deg": 7.8,
+      "speed_mps": 1.45,
+      "wall_end_edge_m": [
+       1.88,
+       3.01
+      ]
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.8,
+     "body_edge_lt0_4_s": 0.0,
+     "min_foot_edge_m": 0.224,
+     "foot_edge_lt0_1_s": 0.0,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 0.0,
+     "off_tile": false
+    }
+   },
+   "stop": {
+    "distance_m": 0.117,
+    "entry_time_s": 4.84,
+    "entry_speed_mps": 0.987,
+    "peak_decel_mps2": 1.98,
+    "cargo_slide_m": 0.206,
+    "stance_offset_m": 0.071,
+    "stance_offset_recorded_m": 0.071,
+    "leg_offset_m": {
+     "LF": 0.007,
+     "LH": 0.033,
+     "RF": 0.055,
+     "RH": 0.191
+    },
+    "leg_offset_max_m": 0.191,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.198,
+    "leg_max_1s_after_m": 0.031,
+    "joint_error_rad2": 0.034,
+    "tilt_at_stop_deg": 3.83,
+    "tilt_after_deg": 2.98,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.04,
+    "deadline_s": 37.1
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt) 진단. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.094,
+    "min_clearance_m": 0.093,
+    "end_clearance_m": 0.0982,
+    "time_clearance_le_0_10_s": 1.26,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.21,
+    "end_speed_mps": 0.0003,
+    "belly_goal_distance_end_m": 0.073,
+    "blocked_by": [],
+    "docking_s": 1.92
+   },
+   "tile_class": "v8 띠 넓힘 타일(장애물을 가장자리 0.8 m로 옮김)"
+  },
+  {
+   "trial": 9,
+   "stage": 5,
+   "seed": 1446294438,
+   "cargo_kg": 13.72,
+   "mission_distance_m": 7.08,
+   "numeric_pass": false,
+   "stop_success": false,
+   "delivery_numeric_success": false,
+   "failure": "시간 초과(도착 실패): 경계벽 띠(몸-가장자리 0.21~0.25 m)에서 49.6 s 고착",
+   "termination": [
+    "time_out"
+   ],
+   "terrain": {
+    "max_tilt_deg": 18.89,
+    "max_speed_mps": 2.059,
+    "mean_speed_mps": 0.093,
+    "body_contact": null,
+    "stuck_s": 32.16,
+    "stuck_intervals_s": [
+     [
+      19.4,
+      20.78
+     ],
+     [
+      20.82,
+      22.8
+     ],
+     [
+      22.84,
+      24.78
+     ],
+     [
+      24.82,
+      51.6
+     ]
+    ],
+    "arrival_time_s": null,
+    "deadline_s": 51.59,
+    "path_length_over_straight": 0.676,
+    "geodesic_start_m": 7.615,
+    "geodesic_check": [
+     7.615,
+     7.615
+    ],
+    "end_distance_m": 6.081,
+    "end_geodesic_m": null,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.74,
+       0.74
+      ],
+      "height_m": 0.28,
+      "min_distance_m": 1.968,
+      "at_time_s": 1.46,
+      "tilt_deg": 18.2,
+      "speed_mps": 1.25
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.76,
+       0.76
+      ],
+      "height_m": 0.32,
+      "min_distance_m": 2.645,
+      "at_time_s": 1.52,
+      "tilt_deg": 15.5,
+      "speed_mps": 0.79
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.05,
+       0.43
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 2.824,
+      "at_time_s": 2.14,
+      "tilt_deg": 9.9,
+      "speed_mps": 0.11
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.4,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 3.869,
+      "at_time_s": 2.14,
+      "tilt_deg": 9.9,
+      "speed_mps": 0.11,
+      "wall_end_edge_m": [
+       2.49,
+       3.32
+      ]
+     }
+    ],
+    "fence": {
+     "min_body_edge_m": 0.211,
+     "body_edge_lt0_4_s": 50.04,
+     "min_foot_edge_m": 0.027,
+     "foot_edge_lt0_1_s": 49.3,
+     "body_contact_rows": 0,
+     "max_base_contact_force_n": 0.0,
+     "geodesic_undefined_s": 50.28,
+     "off_tile": false
+    },
+    "timeline": "출발 (7.2, 0.8), yaw 0(동쪽 경계벽 0.8 m 앞). 0~1.0 s 왼쪽(북)으로 돌며 1.73 m/s까지 가속, 동쪽으로 밀려 x 7.2 -> 7.46. 1.46 s 몸이 가장자리 0.4 m 띠에 들어감(측지 거리 정의 안 됨). 1.6~1.9 s 경계벽 앞에서 1.25 -> 0.2 m/s로 감속(발-가장자리 0.034 m, 몸 접촉 없음). 2~13 s (7.76, 2.7)에서 0.1~0.3 m/s 제자리 동작, 13 s부터 51.6 s까지 0.01~0.05 m/s 정지. 몸 방향 82도, 목적지 방위 141도(59도 차이)로 끝까지 돌지 않음. 목적지 직선 6.08 m 남음. 장애물(최소 2.15 m)과 무관하다."
+   },
+   "stop": null,
+   "scripted_docking": {
+    "note": "정지하지 못해 도킹을 실행하지 않았다.",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": null,
+    "min_clearance_m": null,
+    "docking_verified": false
+   },
+   "tile_class": "v8 변경 없는 타일"
+  }
+ ],
+ "summary": {
+  "formal": "정식 9/10 지지 정지(5단계 1/2: trial 4 성공, trial 9 시간 초과). 넘어짐 0, 화물 손실 0, 몸 접촉 0, 타일 밖 추락 0(몸·발 모두 가장자리 안, 최소 발-가장자리 0.011 m).",
+  "formal_fence": "경계벽 근처 통과: trial 3(몸-가장자리 최소 0.28 m, 발 0.1 m 안 3.28 s), trial 7(0.28 m, 2.36 s), trial 5(발 0.1 m 안 0.66 s). 이 미션들은 몸 접촉 없이 도착했다. trial 9만 경계벽 띠에서 49.6 s 고착했다.",
+  "formal_stop_means": {
+   "distance_m": 0.146,
+   "entry_speed_mps": 0.886,
+   "peak_decel_mps2": 2.134,
+   "cargo_slide_m": 0.127,
+   "stance_offset_m": 0.075,
+   "leg_offset_max_m": 0.192,
+   "joint_error_rad2": 0.034,
+   "tilt_after_deg": 1.819,
+   "n": 9
+  },
+  "formal_stop_means_5_2400": {
+   "distance_m": 0.121,
+   "entry_speed_mps": 0.903,
+   "peak_decel_mps2": 2.067,
+   "cargo_slide_m": 0.185,
+   "stance_offset_m": 0.087,
+   "leg_offset_max_m": 0.215,
+   "joint_error_rad2": 0.043,
+   "tilt_after_deg": 1.834,
+   "n": 9
+  },
+  "stop_note": "정지 품질은 2400과 같은 범위다. 화물 받침 위 이동 평균 0.185 -> 0.127 m(최대 0.235 m, trial 6), 발 거리 0.087 -> 0.075 m. 최대 감속 2.36 m/s2.",
+  "formal_docking": "배 1초 유지 7/9(정지 9건 중). trial 6 배 간격 0.1008 m, trial 7 0.1023 m로 상한 0.10 m를 넘었다. 도킹 중 넘어짐·화물 손실 0, 밀림 0.040~0.104 m. 단계 승급 조항이 아니다.",
+  "validation": "검증(v8, 8,192월드): 지지 정지 0.8087(95 % 0.788~0.829), 안전 0.0602(493건, 95 % 0.051~0.070), 시간 초과 0.1311(1,074건). 사전 검증(동결 2400, v8) 0.633/0.222에서 크게 회복했다. v5 기준선 0.857/0.051보다 지지 정지는 낮고(−0.049, 95 % −0.081~−0.015) 안전은 같은 수준이다(+0.009, 95 % −0.005~+0.023, P(>0) 0.91)."
+ },
+ "training": {
+  "window": "promotion_rule.training_rates(goal-reach-v12, mixed-natural-obstacles-v8, goal-reach-706-v3, 마지막 250 업데이트): runtime/70 episodes-2404-2600 112,103건(89500016, freeze training_window와 일치). runtime 66~69의 1 업데이트 창은 v8 기록이 아니거나 rollback으로 빠졌다. 승급 판정은 promotion_rule.validation_rates가 고른 검증 배치(runtime/70 validation-2600.json, 054939ae)를 쓴다.",
+  "success": 0.8087,
+  "safety": 0.0602,
+  "validation_episodes": 8192,
+  "validation_ci95": {
+   "success": [
+    0.7879,
+    0.8292
+   ],
+   "safety": [
+    0.0508,
+    0.0703
+   ],
+   "p_success_ge_0_85": 0.0,
+   "p_safety_le_0_03": 0.0
+  },
+  "training_rates_v8": {
+   "success": 0.6997,
+   "safety": 0.1718,
+   "episodes": 112103,
+   "note": "학습 창 전체. 첫 20 업데이트(2404~2423) 0.554/0.339에서 마지막(2584~2599) 0.793/0.102로 올라왔다. 학습은 마찰·충격·무게중심 무작위가 있어 검증보다 나쁘다. v5 학습 창(2201~2399)은 0.865/0.049였다."
+  },
+  "safety_by_kind": {
+   "validation_2600": {
+    "total": 493,
+    "tilt45": 214,
+    "contact_only": 241,
+    "cargo": 40,
+    "rate": 0.0602,
+    "n": 8192
+   },
+   "validation_v8_pre2400": {
+    "total": 1817,
+    "tilt45": 867,
+    "contact_only": 846,
+    "cargo": 111,
+    "rate": 0.2218,
+    "n": 8192
+   },
+   "validation_v5_2400": {
+    "total": 416,
+    "tilt45": 196,
+    "contact_only": 209,
+    "cargo": 11,
+    "rate": 0.0508,
+    "n": 8192
+   },
+   "window_2404_2599": {
+    "total": 19255,
+    "tilt45": 9561,
+    "contact_only": 8606,
+    "cargo": 1146,
+    "off_tile": 65,
+    "by_band": {
+     "lt0_4": {
+      "n": 4062,
+      "tilt45": 508,
+      "contact_only": 3378,
+      "cargo": 178
+     },
+     "0_4to0_8": {
+      "n": 7766,
+      "tilt45": 5123,
+      "contact_only": 1999,
+      "cargo": 683
+     },
+     "ge0_8": {
+      "n": 7427,
+      "tilt45": 3930,
+      "contact_only": 3229,
+      "cargo": 285
+     }
+    },
+    "rate": 0.1718,
+    "n": 112103
+   },
+   "note": "검증 안전 실패 493건: 기울기 45도 214, 몸 접촉만 241, 화물 손실 40. v5(416건: 196/209/11) 대비 화물 손실이 11 -> 40건으로 늘었다(1200 이후 최대). 기울기·몸 접촉은 v5와 같은 수준이다(각 P(>0) 0.73, 0.81)."
+  },
+  "safety_by_mass": {
+   "validation_2600": {
+    "5-11": {
+     "n": 2439,
+     "success": 0.8257,
+     "safety": 0.0492,
+     "tilt45_n": 41,
+     "contact_only_n": 66,
+     "cargo_n": 14,
+     "fence_band_safety_n": 30,
+     "other_safety_n": 90,
+     "unchanged": [
+      0.0189,
+      0.8941
+     ],
+     "widened": [
+      0.1118,
+      0.6847
+     ]
+    },
+    "11-18": {
+     "n": 2818,
+     "success": 0.8116,
+     "safety": 0.0504,
+     "tilt45_n": 54,
+     "contact_only_n": 78,
+     "cargo_n": 10,
+     "fence_band_safety_n": 34,
+     "other_safety_n": 108,
+     "unchanged": [
+      0.0231,
+      0.8713
+     ],
+     "widened": [
+      0.1039,
+      0.6946
+     ]
+    },
+    "18-25": {
+     "n": 2935,
+     "success": 0.7918,
+     "safety": 0.0787,
+     "tilt45_n": 119,
+     "contact_only_n": 97,
+     "cargo_n": 16,
+     "fence_band_safety_n": 46,
+     "other_safety_n": 185,
+     "unchanged": [
+      0.0401,
+      0.8615
+     ],
+     "widened": [
+      0.1603,
+      0.6444
+     ]
+    }
+   },
+   "validation_v8_pre2400": {
+    "5-11": {
+     "n": 2332,
+     "success": 0.6591,
+     "safety": 0.1887,
+     "tilt45_n": 162,
+     "contact_only_n": 219,
+     "cargo_n": 62,
+     "fence_band_safety_n": 167,
+     "other_safety_n": 273,
+     "unchanged": [
+      0.1523,
+      0.724
+     ],
+     "widened": [
+      0.25,
+      0.5495
+     ]
+    },
+    "11-18": {
+     "n": 2905,
+     "success": 0.6441,
+     "safety": 0.2103,
+     "tilt45_n": 283,
+     "contact_only_n": 303,
+     "cargo_n": 27,
+     "fence_band_safety_n": 172,
+     "other_safety_n": 439,
+     "unchanged": [
+      0.1693,
+      0.714
+     ],
+     "widened": [
+      0.2842,
+      0.5183
+     ]
+    },
+    "18-25": {
+     "n": 2955,
+     "success": 0.6014,
+     "safety": 0.2592,
+     "tilt45_n": 422,
+     "contact_only_n": 324,
+     "cargo_n": 22,
+     "fence_band_safety_n": 155,
+     "other_safety_n": 611,
+     "unchanged": [
+      0.2173,
+      0.6824
+     ],
+     "widened": [
+      0.3309,
+      0.4629
+     ]
+    }
+   },
+   "validation_v5_2400": {
+    "5-11": {
+     "n": 2459,
+     "success": 0.8678,
+     "safety": 0.0374,
+     "tilt45_n": 38,
+     "contact_only_n": 50,
+     "cargo_n": 4,
+     "fence_band_safety_n": 17,
+     "other_safety_n": 75,
+     "unchanged": [
+      0.011,
+      0.982
+     ],
+     "widened": [
+      0.0989,
+      0.6016
+     ]
+    },
+    "11-18": {
+     "n": 2834,
+     "success": 0.8673,
+     "safety": 0.0434,
+     "tilt45_n": 50,
+     "contact_only_n": 68,
+     "cargo_n": 5,
+     "fence_band_safety_n": 16,
+     "other_safety_n": 107,
+     "unchanged": [
+      0.0129,
+      0.9834
+     ],
+     "widened": [
+      0.1085,
+      0.619
+     ]
+    },
+    "18-25": {
+     "n": 2899,
+     "success": 0.8382,
+     "safety": 0.0693,
+     "tilt45_n": 108,
+     "contact_only_n": 91,
+     "cargo_n": 2,
+     "fence_band_safety_n": 29,
+     "other_safety_n": 172,
+     "unchanged": [
+      0.035,
+      0.953
+     ],
+     "widened": [
+      0.1454,
+      0.5838
+     ]
+    }
+   },
+   "window_2404_2599": {
+    "5-11": {
+     "all": {
+      "n": 33211,
+      "success": 0.7342,
+      "safety": 0.1307,
+      "timeout": 0.135,
+      "start_freeze": 0.0303,
+      "tilt45": 0.0533,
+      "contact_only": 0.0641,
+      "cargo": 0.014,
+      "fence_band_safety": 0.0374,
+      "off_tile_safety": 0.0006
+     },
+     "unchanged": {
+      "n": 21345,
+      "success": 0.8229,
+      "safety": 0.0839,
+      "timeout": 0.0932,
+      "start_freeze": 0.0222,
+      "tilt45": 0.0397,
+      "contact_only": 0.0379,
+      "cargo": 0.0067,
+      "fence_band_safety": 0.0196,
+      "off_tile_safety": 0.0003
+     },
+     "widened": {
+      "n": 11866,
+      "success": 0.5748,
+      "safety": 0.2149,
+      "timeout": 0.2103,
+      "start_freeze": 0.0449,
+      "tilt45": 0.0778,
+      "contact_only": 0.1113,
+      "cargo": 0.0271,
+      "fence_band_safety": 0.0695,
+      "off_tile_safety": 0.0012
+     }
+    },
+    "11-18": {
+     "all": {
+      "n": 39467,
+      "success": 0.7125,
+      "safety": 0.1593,
+      "timeout": 0.1281,
+      "start_freeze": 0.0272,
+      "tilt45": 0.0754,
+      "contact_only": 0.0743,
+      "cargo": 0.0101,
+      "fence_band_safety": 0.0349,
+      "off_tile_safety": 0.0007
+     },
+     "unchanged": {
+      "n": 25277,
+      "success": 0.8081,
+      "safety": 0.1084,
+      "timeout": 0.0835,
+      "start_freeze": 0.0207,
+      "tilt45": 0.0589,
+      "contact_only": 0.0445,
+      "cargo": 0.0052,
+      "fence_band_safety": 0.0171,
+      "off_tile_safety": 0.0002
+     },
+     "widened": {
+      "n": 14190,
+      "success": 0.5422,
+      "safety": 0.2502,
+      "timeout": 0.2076,
+      "start_freeze": 0.0388,
+      "tilt45": 0.1049,
+      "contact_only": 0.1273,
+      "cargo": 0.0189,
+      "fence_band_safety": 0.0666,
+      "off_tile_safety": 0.0014
+     }
+    },
+    "18-25": {
+     "all": {
+      "n": 39425,
+      "success": 0.6578,
+      "safety": 0.2188,
+      "timeout": 0.1234,
+      "start_freeze": 0.0296,
+      "tilt45": 0.1221,
+      "contact_only": 0.0899,
+      "cargo": 0.0072,
+      "fence_band_safety": 0.0366,
+      "off_tile_safety": 0.0005
+     },
+     "unchanged": {
+      "n": 24996,
+      "success": 0.7558,
+      "safety": 0.1595,
+      "timeout": 0.0846,
+      "start_freeze": 0.0235,
+      "tilt45": 0.0957,
+      "contact_only": 0.0601,
+      "cargo": 0.0041,
+      "fence_band_safety": 0.0196,
+      "off_tile_safety": 0.0003
+     },
+     "widened": {
+      "n": 14429,
+      "success": 0.488,
+      "safety": 0.3214,
+      "timeout": 0.1907,
+      "start_freeze": 0.0403,
+      "tilt45": 0.1678,
+      "contact_only": 0.1416,
+      "cargo": 0.0125,
+      "fence_band_safety": 0.0659,
+      "off_tile_safety": 0.0008
+     }
+    }
+   },
+   "note": "[안전, 성공]. 18~25 kg 검증 안전 0.0787(v5 0.0693, 사전 0.259). 변경 없는 타일 18~25 kg 0.040(v5 0.035), 띠 넓힘 타일 0.160(v5 틈 타일 0.145). 5~11 kg 0.049, 11~18 kg 0.050. 무거운 짐의 안전 실패는 경계벽에서 먼 곳(185건)이 경계벽 띠(46건)보다 많다."
+  },
+  "first_episode": {
+   "maps": {
+    "2147359172_2404-2494": {
+     "first": {
+      "n": 8192,
+      "success": 0.6364,
+      "safety": 0.2366,
+      "timeout": 0.1271,
+      "start_freeze": 0.016,
+      "tilt45": 0.1204,
+      "contact_only": 0.1036,
+      "cargo": 0.0134,
+      "fence_band_safety": 0.0491,
+      "off_tile_safety": 0.0017
+     },
+     "first_unchanged": {
+      "n": 5409,
+      "success": 0.7164,
+      "safety": 0.191,
+      "timeout": 0.0926,
+      "start_freeze": 0.0076,
+      "tilt45": 0.1015,
+      "contact_only": 0.0817,
+      "cargo": 0.0085,
+      "fence_band_safety": 0.0344,
+      "off_tile_safety": 0.0006
+     },
+     "first_widened": {
+      "n": 2783,
+      "success": 0.4808,
+      "safety": 0.3252,
+      "timeout": 0.194,
+      "start_freeze": 0.0323,
+      "tilt45": 0.157,
+      "contact_only": 0.1462,
+      "cargo": 0.023,
+      "fence_band_safety": 0.0776,
+      "off_tile_safety": 0.004
+     },
+     "worlds": 8192
+    },
+    "1123855377_2495-2581": {
+     "first": {
+      "n": 8192,
+      "success": 0.7341,
+      "safety": 0.1389,
+      "timeout": 0.127,
+      "start_freeze": 0.0259,
+      "tilt45": 0.0675,
+      "contact_only": 0.0641,
+      "cargo": 0.0076,
+      "fence_band_safety": 0.0267,
+      "off_tile_safety": 0.0004
+     },
+     "first_unchanged": {
+      "n": 5369,
+      "success": 0.8102,
+      "safety": 0.0959,
+      "timeout": 0.0939,
+      "start_freeze": 0.0214,
+      "tilt45": 0.0535,
+      "contact_only": 0.0374,
+      "cargo": 0.005,
+      "fence_band_safety": 0.013,
+      "off_tile_safety": 0.0002
+     },
+     "first_widened": {
+      "n": 2823,
+      "success": 0.5894,
+      "safety": 0.2207,
+      "timeout": 0.1899,
+      "start_freeze": 0.0344,
+      "tilt45": 0.0942,
+      "contact_only": 0.1148,
+      "cargo": 0.0124,
+      "fence_band_safety": 0.0528,
+      "off_tile_safety": 0.0007
+     },
+     "worlds": 8192
+    },
+    "355830035_2582-2599": {
+     "first": {
+      "n": 7603,
+      "success": 0.8165,
+      "safety": 0.0798,
+      "timeout": 0.1036,
+      "start_freeze": 0.0362,
+      "tilt45": 0.0337,
+      "contact_only": 0.0406,
+      "cargo": 0.0061,
+      "fence_band_safety": 0.0203,
+      "off_tile_safety": 0.0003
+     },
+     "first_unchanged": {
+      "n": 5204,
+      "success": 0.9016,
+      "safety": 0.0382,
+      "timeout": 0.0601,
+      "start_freeze": 0.0298,
+      "tilt45": 0.0188,
+      "contact_only": 0.0175,
+      "cargo": 0.0023,
+      "fence_band_safety": 0.0065,
+      "off_tile_safety": 0.0
+     },
+     "first_widened": {
+      "n": 2399,
+      "success": 0.6319,
+      "safety": 0.1701,
+      "timeout": 0.198,
+      "start_freeze": 0.05,
+      "tilt45": 0.0659,
+      "contact_only": 0.0909,
+      "cargo": 0.0142,
+      "fence_band_safety": 0.05,
+      "off_tile_safety": 0.0008
+     },
+     "worlds": 7603
+    }
+   },
+   "pooled": {
+    "all": {
+     "n": 23987,
+     "success": 0.7269,
+     "safety": 0.1535,
+     "timeout": 0.1196,
+     "start_freeze": 0.0258,
+     "tilt45": 0.0748,
+     "contact_only": 0.0702,
+     "cargo": 0.0091,
+     "fence_band_safety": 0.0323,
+     "off_tile_safety": 0.0008
+    },
+    "unchanged": {
+     "n": 15982,
+     "success": 0.8082,
+     "safety": 0.1093,
+     "timeout": 0.0825,
+     "start_freeze": 0.0195,
+     "tilt45": 0.0584,
+     "contact_only": 0.0459,
+     "cargo": 0.0053,
+     "fence_band_safety": 0.0181,
+     "off_tile_safety": 0.0003
+    },
+    "widened": {
+     "n": 8005,
+     "success": 0.5644,
+     "safety": 0.2418,
+     "timeout": 0.1938,
+     "start_freeze": 0.0384,
+     "tilt45": 0.1076,
+     "contact_only": 0.1186,
+     "cargo": 0.0166,
+     "fence_band_safety": 0.0606,
+     "off_tile_safety": 0.0019
+    },
+    "mass18_25": {
+     "n": 8462,
+     "success": 0.689,
+     "safety": 0.1917,
+     "timeout": 0.1194,
+     "start_freeze": 0.0288,
+     "tilt45": 0.1045,
+     "contact_only": 0.0808,
+     "cargo": 0.0071,
+     "fence_band_safety": 0.0318,
+     "off_tile_safety": 0.0006
+    }
+   },
+   "note": "월드마다 첫 에피소드. 맵 1(2404~2494) 0.636/0.237, 맵 2(2495~2581) 0.734/0.139, 맵 3(2582~2599, 18 업데이트, 7,603월드만 첫 에피소드 완료) 0.817/0.080. 같은 조건에서 맵마다 안전이 크게 내려간다. 변경 없는 타일 첫 에피소드 안전 0.191 -> 0.096 -> 0.038."
+  },
+  "steady_state": {
+   "pooled": {
+    "all": {
+     "n": 85355,
+     "success": 0.7108,
+     "safety": 0.1552,
+     "timeout": 0.134,
+     "start_freeze": 0.0303,
+     "tilt45": 0.0775,
+     "contact_only": 0.0694,
+     "cargo": 0.0087,
+     "fence_band_safety": 0.0317,
+     "off_tile_safety": 0.0004
+    },
+    "unchanged": {
+     "n": 54571,
+     "success": 0.8032,
+     "safety": 0.107,
+     "timeout": 0.0898,
+     "start_freeze": 0.0232,
+     "tilt45": 0.06,
+     "contact_only": 0.043,
+     "cargo": 0.0043,
+     "fence_band_safety": 0.0164,
+     "off_tile_safety": 0.0002
+    },
+    "widened": {
+     "n": 30784,
+     "success": 0.5471,
+     "safety": 0.2407,
+     "timeout": 0.2123,
+     "start_freeze": 0.043,
+     "tilt45": 0.1087,
+     "contact_only": 0.1162,
+     "cargo": 0.0165,
+     "fence_band_safety": 0.0587,
+     "off_tile_safety": 0.0007
+    }
+   },
+   "maps": {
+    "2147359172_2404-2494": {
+     "n": 44925,
+     "success": 0.6693,
+     "safety": 0.1983,
+     "timeout": 0.1324,
+     "start_freeze": 0.0211,
+     "tilt45": 0.101,
+     "contact_only": 0.0865,
+     "cargo": 0.0114,
+     "fence_band_safety": 0.0388,
+     "off_tile_safety": 0.0007
+    },
+    "1123855377_2495-2581": {
+     "n": 40430,
+     "success": 0.7569,
+     "safety": 0.1073,
+     "timeout": 0.1358,
+     "start_freeze": 0.0406,
+     "tilt45": 0.0515,
+     "contact_only": 0.0503,
+     "cargo": 0.0057,
+     "fence_band_safety": 0.0237,
+     "off_tile_safety": 0.0001
+    },
+    "355830035_2582-2599": null
+   },
+   "note": "맵 교체 20 업데이트 뒤. 맵 1 0.669/0.198, 맵 2 0.757/0.107."
+  },
+  "trend_20_updates": {
+   "2404-2423": {
+    "all": {
+     "n": 9859,
+     "success": 0.5538,
+     "safety": 0.3389,
+     "timeout": 0.1073,
+     "start_freeze": 0.0141,
+     "tilt45": 0.1722,
+     "contact_only": 0.1457,
+     "cargo": 0.0226,
+     "fence_band_safety": 0.0751,
+     "off_tile_safety": 0.002
+    },
+    "unchanged": {
+     "n": 6167,
+     "success": 0.651,
+     "safety": 0.2693,
+     "timeout": 0.0796,
+     "start_freeze": 0.0066,
+     "tilt45": 0.1442,
+     "contact_only": 0.1127,
+     "cargo": 0.0139,
+     "fence_band_safety": 0.0475,
+     "off_tile_safety": 0.0008
+    },
+    "maps": 1
+   },
+   "2424-2443": {
+    "all": {
+     "n": 12903,
+     "success": 0.6479,
+     "safety": 0.2256,
+     "timeout": 0.1265,
+     "start_freeze": 0.0176,
+     "tilt45": 0.1156,
+     "contact_only": 0.0983,
+     "cargo": 0.0124,
+     "fence_band_safety": 0.041,
+     "off_tile_safety": 0.0007
+    },
+    "unchanged": {
+     "n": 8123,
+     "success": 0.739,
+     "safety": 0.1751,
+     "timeout": 0.0859,
+     "start_freeze": 0.0108,
+     "tilt45": 0.0982,
+     "contact_only": 0.0708,
+     "cargo": 0.0064,
+     "fence_band_safety": 0.0256,
+     "off_tile_safety": 0.0001
+    },
+    "maps": 1
+   },
+   "2444-2463": {
+    "all": {
+     "n": 12896,
+     "success": 0.6694,
+     "safety": 0.2023,
+     "timeout": 0.1283,
+     "start_freeze": 0.02,
+     "tilt45": 0.1029,
+     "contact_only": 0.0887,
+     "cargo": 0.0112,
+     "fence_band_safety": 0.0414,
+     "off_tile_safety": 0.0006
+    },
+    "unchanged": {
+     "n": 8339,
+     "success": 0.7708,
+     "safety": 0.1441,
+     "timeout": 0.085,
+     "start_freeze": 0.0134,
+     "tilt45": 0.0802,
+     "contact_only": 0.0576,
+     "cargo": 0.0067,
+     "fence_band_safety": 0.021,
+     "off_tile_safety": 0.0004
+    },
+    "maps": 1
+   },
+   "2464-2483": {
+    "all": {
+     "n": 12541,
+     "success": 0.6741,
+     "safety": 0.1863,
+     "timeout": 0.1396,
+     "start_freeze": 0.0254,
+     "tilt45": 0.0931,
+     "contact_only": 0.0819,
+     "cargo": 0.0116,
+     "fence_band_safety": 0.0394,
+     "off_tile_safety": 0.0006
+    },
+    "unchanged": {
+     "n": 7980,
+     "success": 0.7717,
+     "safety": 0.1375,
+     "timeout": 0.0909,
+     "start_freeze": 0.0172,
+     "tilt45": 0.0776,
+     "contact_only": 0.0544,
+     "cargo": 0.0056,
+     "fence_band_safety": 0.0221,
+     "off_tile_safety": 0.0003
+    },
+    "maps": 1
+   },
+   "2484-2503": {
+    "all": {
+     "n": 7492,
+     "success": 0.6171,
+     "safety": 0.2616,
+     "timeout": 0.1213,
+     "start_freeze": 0.0192,
+     "tilt45": 0.1343,
+     "contact_only": 0.1129,
+     "cargo": 0.0153,
+     "fence_band_safety": 0.0511,
+     "off_tile_safety": 0.0012
+    },
+    "unchanged": {
+     "n": 4632,
+     "success": 0.7288,
+     "safety": 0.1889,
+     "timeout": 0.0823,
+     "start_freeze": 0.013,
+     "tilt45": 0.1142,
+     "contact_only": 0.0665,
+     "cargo": 0.0089,
+     "fence_band_safety": 0.0227,
+     "off_tile_safety": 0.0011
+    },
+    "maps": 2
+   },
+   "2504-2523": {
+    "all": {
+     "n": 14233,
+     "success": 0.7589,
+     "safety": 0.1123,
+     "timeout": 0.1288,
+     "start_freeze": 0.0337,
+     "tilt45": 0.0535,
+     "contact_only": 0.0528,
+     "cargo": 0.0063,
+     "fence_band_safety": 0.0237,
+     "off_tile_safety": 0.0003
+    },
+    "unchanged": {
+     "n": 9230,
+     "success": 0.8404,
+     "safety": 0.0706,
+     "timeout": 0.0889,
+     "start_freeze": 0.0262,
+     "tilt45": 0.0384,
+     "contact_only": 0.0304,
+     "cargo": 0.0018,
+     "fence_band_safety": 0.0122,
+     "off_tile_safety": 0.0002
+    },
+    "maps": 1
+   },
+   "2524-2543": {
+    "all": {
+     "n": 11396,
+     "success": 0.7429,
+     "safety": 0.1246,
+     "timeout": 0.1325,
+     "start_freeze": 0.032,
+     "tilt45": 0.0593,
+     "contact_only": 0.059,
+     "cargo": 0.0063,
+     "fence_band_safety": 0.0256,
+     "off_tile_safety": 0.0003
+    },
+    "unchanged": {
+     "n": 7207,
+     "success": 0.8296,
+     "safety": 0.0784,
+     "timeout": 0.092,
+     "start_freeze": 0.0272,
+     "tilt45": 0.0419,
+     "contact_only": 0.0332,
+     "cargo": 0.0033,
+     "fence_band_safety": 0.0126,
+     "off_tile_safety": 0.0001
+    },
+    "maps": 1
+   },
+   "2544-2563": {
+    "all": {
+     "n": 12323,
+     "success": 0.7549,
+     "safety": 0.1018,
+     "timeout": 0.1433,
+     "start_freeze": 0.0473,
+     "tilt45": 0.0493,
+     "contact_only": 0.0469,
+     "cargo": 0.0057,
+     "fence_band_safety": 0.0228,
+     "off_tile_safety": 0.0001
+    },
+    "unchanged": {
+     "n": 7929,
+     "success": 0.8453,
+     "safety": 0.0575,
+     "timeout": 0.0972,
+     "start_freeze": 0.0401,
+     "tilt45": 0.0322,
+     "contact_only": 0.0226,
+     "cargo": 0.0028,
+     "fence_band_safety": 0.0096,
+     "off_tile_safety": 0.0001
+    },
+    "maps": 1
+   },
+   "2564-2583": {
+    "all": {
+     "n": 10482,
+     "success": 0.7647,
+     "safety": 0.0965,
+     "timeout": 0.1388,
+     "start_freeze": 0.0428,
+     "tilt45": 0.0438,
+     "contact_only": 0.0476,
+     "cargo": 0.0052,
+     "fence_band_safety": 0.0264,
+     "off_tile_safety": 0.0001
+    },
+    "unchanged": {
+     "n": 6683,
+     "success": 0.8562,
+     "safety": 0.0488,
+     "timeout": 0.095,
+     "start_freeze": 0.0349,
+     "tilt45": 0.026,
+     "contact_only": 0.0208,
+     "cargo": 0.0021,
+     "fence_band_safety": 0.0096,
+     "off_tile_safety": 0.0
+    },
+    "maps": 2
+   },
+   "2584-2599": {
+    "all": {
+     "n": 7978,
+     "success": 0.7926,
+     "safety": 0.1022,
+     "timeout": 0.1053,
+     "start_freeze": 0.036,
+     "tilt45": 0.0459,
+     "contact_only": 0.0481,
+     "cargo": 0.009,
+     "fence_band_safety": 0.0244,
+     "off_tile_safety": 0.0004
+    },
+    "unchanged": {
+     "n": 5328,
+     "success": 0.8904,
+     "safety": 0.0492,
+     "timeout": 0.0604,
+     "start_freeze": 0.0297,
+     "tilt45": 0.0261,
+     "contact_only": 0.0199,
+     "cargo": 0.0036,
+     "fence_band_safety": 0.0075,
+     "off_tile_safety": 0.0
+    },
+    "maps": 1
+   }
+  },
+  "trend": "v8 적응은 빠르게 진행 중이다. 학습 20 업데이트 묶음 안전 0.339 -> 0.226 -> 0.202 -> 0.186 -> (맵 교체 0.262) -> 0.112 -> 0.125 -> 0.102 -> 0.097 -> 0.102, 성공 0.554 -> 0.793. 경계벽 띠(몸 0.4 m 안) 안전 0.075 -> 0.024, 기울기 45도 0.172 -> 0.046, 몸 접촉만 0.146 -> 0.048. 2504 이후 안전 하락은 완만하다(0.097~0.125). 반대로 출발 고착(시간 초과·출발점 0.5 m 미만 이동, 학습은 8 s 고착 종료)은 0.014 -> 0.018 -> 0.020 -> 0.025 -> (맵 교체 0.019) -> 0.034 -> 0.032 -> 0.047 -> 0.043 -> 0.036으로 늘었다. 학습 창 전체 0.700/0.172는 v5 창(0.865/0.049)보다 아직 나쁘다. 검증 0.809/0.060은 v5 두 측정(0.857/0.051, 0.844/0.060)의 안전 범위에 들어왔다.",
+  "previous_reviews": {
+   "s5_1400": [
+    0.8647,
+    0.0452
+   ],
+   "s5_1600": [
+    0.8647,
+    0.0472
+   ],
+   "s5_1800": [
+    0.8853,
+    0.0403
+   ],
+   "s5_2000": [
+    0.8485,
+    0.0546
+   ],
+   "s5_2200_v6": [
+    0.683,
+    0.1355
+   ],
+   "s5_2400_v5": [
+    0.8572,
+    0.0508
+   ],
+   "s5_2400_v5_runtime66": [
+    0.844,
+    0.0599
+   ],
+   "s5_v8_pre_2400": [
+    0.6329,
+    0.2218
+   ],
+   "s5_2600_v8": [
+    0.8087,
+    0.0602
+   ],
+   "note": "[검증 지지 정지, 검증 안전]. 결정: 1400·1600·1800 유지, 2000 수정, 2200 수정(v6 철회), 2400 수정(v8 적용). 안전은 v8 사전 검증 0.222에서 200 업데이트 만에 v5 범위(0.040~0.060)의 위쪽 끝으로 돌아왔다. 지지 정지는 v5 범위(0.844~0.885) 아래다."
+  }
+ },
+ "validation_batch": {
+  "file": "runtime/70-correct-s5-u2404/validation-windows/validation-2600.json(054939ae): 8,192월드, 미완료 0, 배치 seed 1557847992(사전 검증 2069759593, v5 2400은 752587754로 맵이 모두 다르다), policy_completed_updates 2600, 도킹 짝 4cbece95, terrain v8. learner_checkpoint_sha256 null.",
+  "by_tile": {
+   "v8_2600": {
+    "all": {
+     "n": 8192,
+     "share": 1.0,
+     "success": 0.8087,
+     "safety": 0.0602,
+     "timeout": 0.1311,
+     "tilt45": 0.0261,
+     "contact_only": 0.0294,
+     "cargo": 0.0049,
+     "safety_n": 493,
+     "timeout_n": 1074
+    },
+    "unchanged": {
+     "n": 5501,
+     "share": 0.6715,
+     "success": 0.8746,
+     "safety": 0.028,
+     "timeout": 0.0974,
+     "tilt45": 0.0142,
+     "contact_only": 0.0115,
+     "cargo": 0.0024,
+     "safety_n": 154,
+     "timeout_n": 536
+    },
+    "widened": {
+     "n": 2691,
+     "share": 0.3285,
+     "success": 0.6741,
+     "safety": 0.126,
+     "timeout": 0.1999,
+     "tilt45": 0.0505,
+     "contact_only": 0.0661,
+     "cargo": 0.01,
+     "safety_n": 339,
+     "timeout_n": 538
+    }
+   },
+   "v8_pre2400": {
+    "all": {
+     "n": 8192,
+     "share": 1.0,
+     "success": 0.6329,
+     "safety": 0.2218,
+     "timeout": 0.1453,
+     "tilt45": 0.1058,
+     "contact_only": 0.1033,
+     "cargo": 0.0135,
+     "safety_n": 1817,
+     "timeout_n": 1190
+    },
+    "unchanged": {
+     "n": 5195,
+     "share": 0.6342,
+     "success": 0.7055,
+     "safety": 0.1817,
+     "timeout": 0.1128,
+     "tilt45": 0.0922,
+     "contact_only": 0.0803,
+     "cargo": 0.0098,
+     "safety_n": 944,
+     "timeout_n": 586
+    },
+    "widened": {
+     "n": 2997,
+     "share": 0.3658,
+     "success": 0.5072,
+     "safety": 0.2913,
+     "timeout": 0.2015,
+     "tilt45": 0.1295,
+     "contact_only": 0.1431,
+     "cargo": 0.02,
+     "safety_n": 873,
+     "timeout_n": 604
+    }
+   },
+   "v5_2400": {
+    "all": {
+     "n": 8192,
+     "share": 1.0,
+     "success": 0.8572,
+     "safety": 0.0508,
+     "timeout": 0.092,
+     "tilt45": 0.0239,
+     "contact_only": 0.0255,
+     "cargo": 0.0013,
+     "safety_n": 416,
+     "timeout_n": 754
+    },
+    "unchanged": {
+     "n": 5650,
+     "share": 0.6897,
+     "success": 0.9722,
+     "safety": 0.0202,
+     "timeout": 0.0076,
+     "tilt45": 0.0115,
+     "contact_only": 0.0073,
+     "cargo": 0.0014,
+     "safety_n": 114,
+     "timeout_n": 43
+    },
+    "widened": {
+     "n": 2542,
+     "share": 0.3103,
+     "success": 0.6015,
+     "safety": 0.1188,
+     "timeout": 0.2797,
+     "tilt45": 0.0515,
+     "contact_only": 0.0661,
+     "cargo": 0.0012,
+     "safety_n": 302,
+     "timeout_n": 711
+    }
+   }
+  },
+  "by_tile_note": "v5의 widened = 틈 타일(장애물-가장자리 0.4~0.8 m, v8이 넓히는 타일). v8 2600: 변경 없는 타일(67 %) 0.875/0.028, 띠 넓힘 타일(33 %) 0.674/0.126. v5: 0.972/0.020, 0.602/0.119. 띠 넓힘 타일의 안전은 v5 틈 타일과 같다(+0.007, 95 % −0.026~+0.043). 변경 없는 타일의 지지 정지는 −0.098(95 % −0.117~−0.080)로 크게 낮고 원인은 출발 고착이다.",
+  "diff": {
+   "v8_2600_minus_v8_pre2400": {
+    "all_success": {
+     "a": 0.8087,
+     "b": 0.6329,
+     "diff_ci95": [
+      0.1454,
+      0.2074
+     ],
+     "p_gt0": 1.0
+    },
+    "all_safety": {
+     "a": 0.0602,
+     "b": 0.2218,
+     "diff_ci95": [
+      -0.1824,
+      -0.1413
+     ],
+     "p_gt0": 0.0
+    },
+    "all_tilt45": {
+     "a": 0.0261,
+     "b": 0.1058,
+     "diff_ci95": [
+      -0.0907,
+      -0.0688
+     ],
+     "p_gt0": 0.0
+    },
+    "all_contact_only": {
+     "a": 0.0294,
+     "b": 0.1033,
+     "diff_ci95": [
+      -0.0882,
+      -0.0601
+     ],
+     "p_gt0": 0.0
+    },
+    "all_timeout": {
+     "a": 0.1311,
+     "b": 0.1453,
+     "diff_ci95": [
+      -0.0313,
+      0.0038
+     ],
+     "p_gt0": 0.063
+    },
+    "all_fence_band_safety": {
+     "a": 0.0134,
+     "b": 0.0603,
+     "diff_ci95": [
+      -0.0587,
+      -0.0356
+     ],
+     "p_gt0": 0.0
+    },
+    "all_other_safety": {
+     "a": 0.0468,
+     "b": 0.1615,
+     "diff_ci95": [
+      -0.1295,
+      -0.0993
+     ],
+     "p_gt0": 0.0
+    },
+    "unchanged_success": {
+     "a": 0.8746,
+     "b": 0.7055,
+     "diff_ci95": [
+      0.139,
+      0.1989
+     ],
+     "p_gt0": 1.0
+    },
+    "unchanged_safety": {
+     "a": 0.028,
+     "b": 0.1817,
+     "diff_ci95": [
+      -0.175,
+      -0.1333
+     ],
+     "p_gt0": 0.0
+    },
+    "unchanged_tilt45": {
+     "a": 0.0142,
+     "b": 0.0922,
+     "diff_ci95": [
+      -0.0892,
+      -0.0667
+     ],
+     "p_gt0": 0.0
+    },
+    "unchanged_contact_only": {
+     "a": 0.0115,
+     "b": 0.0803,
+     "diff_ci95": [
+      -0.0838,
+      -0.0547
+     ],
+     "p_gt0": 0.0
+    },
+    "unchanged_timeout": {
+     "a": 0.0974,
+     "b": 0.1128,
+     "diff_ci95": [
+      -0.0327,
+      0.0024
+     ],
+     "p_gt0": 0.046
+    },
+    "unchanged_fence_band_safety": {
+     "a": 0.0076,
+     "b": 0.0508,
+     "diff_ci95": [
+      -0.0562,
+      -0.0312
+     ],
+     "p_gt0": 0.0
+    },
+    "unchanged_other_safety": {
+     "a": 0.0204,
+     "b": 0.1309,
+     "diff_ci95": [
+      -0.1244,
+      -0.0967
+     ],
+     "p_gt0": 0.0
+    },
+    "widened_success": {
+     "a": 0.6741,
+     "b": 0.5072,
+     "diff_ci95": [
+      0.1015,
+      0.231
+     ],
+     "p_gt0": 1.0
+    },
+    "widened_safety": {
+     "a": 0.126,
+     "b": 0.2913,
+     "diff_ci95": [
+      -0.208,
+      -0.1223
+     ],
+     "p_gt0": 0.0
+    },
+    "widened_tilt45": {
+     "a": 0.0505,
+     "b": 0.1295,
+     "diff_ci95": [
+      -0.1014,
+      -0.0575
+     ],
+     "p_gt0": 0.0
+    },
+    "widened_contact_only": {
+     "a": 0.0661,
+     "b": 0.1431,
+     "diff_ci95": [
+      -0.1064,
+      -0.0496
+     ],
+     "p_gt0": 0.0
+    },
+    "widened_timeout": {
+     "a": 0.1999,
+     "b": 0.2015,
+     "diff_ci95": [
+      -0.0379,
+      0.0339
+     ],
+     "p_gt0": 0.4597
+    },
+    "widened_fence_band_safety": {
+     "a": 0.0253,
+     "b": 0.0767,
+     "diff_ci95": [
+      -0.0751,
+      -0.0292
+     ],
+     "p_gt0": 0.0
+    },
+    "widened_other_safety": {
+     "a": 0.1007,
+     "b": 0.2145,
+     "diff_ci95": [
+      -0.1456,
+      -0.0813
+     ],
+     "p_gt0": 0.0
+    }
+   },
+   "v8_2600_minus_v5_2400": {
+    "all_success": {
+     "a": 0.8087,
+     "b": 0.8572,
+     "diff_ci95": [
+      -0.0811,
+      -0.0154
+     ],
+     "p_gt0": 0.0018
+    },
+    "all_safety": {
+     "a": 0.0602,
+     "b": 0.0508,
+     "diff_ci95": [
+      -0.0049,
+      0.0233
+     ],
+     "p_gt0": 0.91
+    },
+    "all_tilt45": {
+     "a": 0.0261,
+     "b": 0.0239,
+     "diff_ci95": [
+      -0.005,
+      0.0094
+     ],
+     "p_gt0": 0.7278
+    },
+    "all_contact_only": {
+     "a": 0.0294,
+     "b": 0.0255,
+     "diff_ci95": [
+      -0.0054,
+      0.0129
+     ],
+     "p_gt0": 0.8077
+    },
+    "all_timeout": {
+     "a": 0.1311,
+     "b": 0.092,
+     "diff_ci95": [
+      0.0145,
+      0.0631
+     ],
+     "p_gt0": 0.9988
+    },
+    "all_fence_band_safety": {
+     "a": 0.0134,
+     "b": 0.0076,
+     "diff_ci95": [
+      0.0011,
+      0.0108
+     ],
+     "p_gt0": 0.9922
+    },
+    "all_other_safety": {
+     "a": 0.0468,
+     "b": 0.0432,
+     "diff_ci95": [
+      -0.0082,
+      0.0153
+     ],
+     "p_gt0": 0.7312
+    },
+    "unchanged_success": {
+     "a": 0.8746,
+     "b": 0.9722,
+     "diff_ci95": [
+      -0.1165,
+      -0.0796
+     ],
+     "p_gt0": 0.0
+    },
+    "unchanged_safety": {
+     "a": 0.028,
+     "b": 0.0202,
+     "diff_ci95": [
+      -0.0002,
+      0.0163
+     ],
+     "p_gt0": 0.9708
+    },
+    "unchanged_tilt45": {
+     "a": 0.0142,
+     "b": 0.0115,
+     "diff_ci95": [
+      -0.0027,
+      0.0081
+     ],
+     "p_gt0": 0.8333
+    },
+    "unchanged_contact_only": {
+     "a": 0.0115,
+     "b": 0.0073,
+     "diff_ci95": [
+      -0.0005,
+      0.0092
+     ],
+     "p_gt0": 0.9623
+    },
+    "unchanged_timeout": {
+     "a": 0.0974,
+     "b": 0.0076,
+     "diff_ci95": [
+      0.077,
+      0.1045
+     ],
+     "p_gt0": 1.0
+    },
+    "unchanged_fence_band_safety": {
+     "a": 0.0076,
+     "b": 0.0023,
+     "diff_ci95": [
+      0.0019,
+      0.0093
+     ],
+     "p_gt0": 0.998
+    },
+    "unchanged_other_safety": {
+     "a": 0.0204,
+     "b": 0.0179,
+     "diff_ci95": [
+      -0.0042,
+      0.0097
+     ],
+     "p_gt0": 0.7622
+    },
+    "widened_success": {
+     "a": 0.6741,
+     "b": 0.6015,
+     "diff_ci95": [
+      -0.0051,
+      0.1532
+     ],
+     "p_gt0": 0.9673
+    },
+    "widened_safety": {
+     "a": 0.126,
+     "b": 0.1188,
+     "diff_ci95": [
+      -0.026,
+      0.0427
+     ],
+     "p_gt0": 0.6567
+    },
+    "widened_tilt45": {
+     "a": 0.0505,
+     "b": 0.0515,
+     "diff_ci95": [
+      -0.0195,
+      0.0169
+     ],
+     "p_gt0": 0.456
+    },
+    "widened_contact_only": {
+     "a": 0.0661,
+     "b": 0.0661,
+     "diff_ci95": [
+      -0.0259,
+      0.0245
+     ],
+     "p_gt0": 0.5008
+    },
+    "widened_timeout": {
+     "a": 0.1999,
+     "b": 0.2797,
+     "diff_ci95": [
+      -0.1441,
+      -0.0175
+     ],
+     "p_gt0": 0.0073
+    },
+    "widened_fence_band_safety": {
+     "a": 0.0253,
+     "b": 0.0193,
+     "diff_ci95": [
+      -0.0066,
+      0.0187
+     ],
+     "p_gt0": 0.8297
+    },
+    "widened_other_safety": {
+     "a": 0.1007,
+     "b": 0.0995,
+     "diff_ci95": [
+      -0.0283,
+      0.0305
+     ],
+     "p_gt0": 0.5355
+    }
+   }
+  }
+ },
+ "fence": {
+  "definition": "경계벽은 가장자리 바로 밖(0~−0.2 m)에 있다. 기준서의 \"가장자리 0.4 m 안 366건\"은 끝 시점 발-가장자리 < 0.4 m로 재현된다. 이 정의는 출발점(가장자리 0.8 m, 발 0.22~0.39 m)에 선 로봇도 포함하므로 접촉 추정으로는 넓다. 그래서 발 < 0.1 m(접촉 가능성 높음)와 몸 중심 < 0.4 m도 함께 쓴다. 몸 접촉 센서는 경계벽과 다른 물체를 구분하지 않는다.",
+  "validation_safety_split": {
+   "v8_2600": {
+    "total": 493,
+    "foot_edge_lt0_4": {
+     "n": 366,
+     "tilt45": 160,
+     "contact_only": 175,
+     "cargo": 33,
+     "within_1m_of_start": 94,
+     "beyond_start": 272
+    },
+    "foot_edge_lt0_1": {
+     "n": 216,
+     "tilt45": 84,
+     "contact_only": 118,
+     "cargo": 16
+    },
+    "body_edge_lt0_4": {
+     "n": 110,
+     "tilt45": 13,
+     "contact_only": 94,
+     "cargo": 3
+    },
+    "elsewhere": {
+     "n": 127,
+     "tilt45": 54,
+     "contact_only": 66,
+     "cargo": 7,
+     "widened_tiles": 87
+    },
+    "off_tile": 2,
+    "body_outside": 0
+   },
+   "v8_pre2400": {
+    "total": 1817,
+    "foot_edge_lt0_4": {
+     "n": 1247,
+     "tilt45": 554,
+     "contact_only": 610,
+     "cargo": 88,
+     "within_1m_of_start": 493
+    },
+    "foot_edge_lt0_1": 745,
+    "body_edge_lt0_4": 494,
+    "elsewhere": {
+     "n": 570,
+     "tilt45": 313,
+     "contact_only": 236,
+     "cargo": 23
+    },
+    "off_tile": 3
+   },
+   "v5_2400": {
+    "total": 416,
+    "foot_edge_lt0_4": {
+     "n": 210,
+     "tilt45": 104,
+     "contact_only": 101,
+     "cargo": 5,
+     "within_1m_of_start": 20
+    },
+    "foot_edge_lt0_1": 86,
+    "body_edge_lt0_4": 62,
+    "elsewhere": {
+     "n": 206,
+     "tilt45": 92,
+     "contact_only": 108,
+     "cargo": 6
+    },
+    "off_tile": 43,
+    "body_outside": 16
+   }
+  },
+  "by_end_body_edge_band": {
+   "v8_2600": {
+    "lt0_4": {
+     "n": 110,
+     "tilt45": 13,
+     "contact_only": 94,
+     "cargo": 3,
+     "off_tile": 1,
+     "widened": 68,
+     "mass18_25": 46,
+     "early_lt1_5s": 5
+    },
+    "0_4to0_8": {
+     "n": 241,
+     "tilt45": 131,
+     "contact_only": 84,
+     "cargo": 28,
+     "off_tile": 1,
+     "widened": 176,
+     "mass18_25": 107,
+     "early_lt1_5s": 0
+    },
+    "ge0_8": {
+     "n": 142,
+     "tilt45": 70,
+     "contact_only": 63,
+     "cargo": 9,
+     "off_tile": 0,
+     "widened": 95,
+     "mass18_25": 78,
+     "early_lt1_5s": 0
+    }
+   },
+   "v8_pre2400": {
+    "lt0_4": {
+     "n": 494,
+     "tilt45": 47,
+     "contact_only": 434,
+     "cargo": 13,
+     "off_tile": 1,
+     "widened": 230,
+     "mass18_25": 155,
+     "early_lt1_5s": 62
+    },
+    "0_4to0_8": {
+     "n": 687,
+     "tilt45": 475,
+     "contact_only": 149,
+     "cargo": 68,
+     "off_tile": 2,
+     "widened": 373,
+     "mass18_25": 301,
+     "early_lt1_5s": 22
+    },
+    "ge0_8": {
+     "n": 636,
+     "tilt45": 345,
+     "contact_only": 263,
+     "cargo": 30,
+     "off_tile": 0,
+     "widened": 270,
+     "mass18_25": 310,
+     "early_lt1_5s": 3
+    }
+   },
+   "v5_2400": {
+    "lt0_4": {
+     "n": 62,
+     "tilt45": 46,
+     "contact_only": 13,
+     "cargo": 3,
+     "off_tile": 31,
+     "widened": 49,
+     "mass18_25": 29,
+     "early_lt1_5s": 1
+    },
+    "0_4to0_8": {
+     "n": 147,
+     "tilt45": 52,
+     "contact_only": 93,
+     "cargo": 2,
+     "off_tile": 12,
+     "widened": 138,
+     "mass18_25": 60,
+     "early_lt1_5s": 1
+    },
+    "ge0_8": {
+     "n": 207,
+     "tilt45": 98,
+     "contact_only": 103,
+     "cargo": 6,
+     "off_tile": 0,
+     "widened": 115,
+     "mass18_25": 112,
+     "early_lt1_5s": 2
+    }
+   }
+  },
+  "note": "경계벽 근처(발 < 0.4 m) 안전 실패 1,247 -> 366건(사전 -> 2600), 그 밖 570 -> 127건. 경계벽에서 먼 곳은 v5(206건)보다 적고, 경계벽 근처는 v5 같은 위치(210건, 그때는 낭떠러지)보다 많다. 몸 0.4 m 띠 안 안전 실패(110건)는 몸 접촉만 94건이 대부분이다(경계벽에 몸을 비빈 것으로 추정). 몸 0.4~0.8 m(241건)는 기울기 45도 131, 화물 손실 28건으로 화물 손실의 70 %가 여기서 났다. 타일 밖 추락은 v5 43건(몸 밖 16) -> 2건(발 끝만 가장자리 밖, 몸 밖 0)이다. 경계벽이 추락을 막는다.",
+  "training": {
+   "by_band": {
+    "lt0_4": {
+     "n": 4062,
+     "tilt45": 508,
+     "contact_only": 3378,
+     "cargo": 178
+    },
+    "0_4to0_8": {
+     "n": 7766,
+     "tilt45": 5123,
+     "contact_only": 1999,
+     "cargo": 683
+    },
+    "ge0_8": {
+     "n": 7427,
+     "tilt45": 3930,
+     "contact_only": 3229,
+     "cargo": 285
+    }
+   },
+   "fence_band_safety_trend": "몸 0.4 m 띠 안 안전 0.075(2404~2423) -> 0.041 -> 0.041 -> 0.039 -> 0.051 -> 0.024 -> 0.026 -> 0.023 -> 0.026 -> 0.024",
+   "off_tile_safety": 0.0006,
+   "v5_window_off_tile_safety": 0.0104
+  },
+  "formal": "정식 10건 모두 몸 접촉 0, 타일 밖 0. 발이 경계벽 0.1 m 안에 머문 시간: trial 2 0.1 s, trial 3 3.28 s, trial 5 0.66 s, trial 7 2.36 s, trial 9 49.3 s. 경계벽을 따라 비비며 지나간 미션은 trial 3, 7(도착)과 trial 9(고착)이다."
+ },
+ "timeouts": {
+  "v8_2600": {
+   "n": 1074,
+   "cat": {
+    "open_ground": 633,
+    "fence_band_lt0_4": 269,
+    "near_wall_end_outside_span": 92,
+    "facing_wall_lt1_2": 40,
+    "trench_lt0_4": 14,
+    "goal_lt0_5": 11,
+    "past_walls": 7,
+    "box_lt0_4": 6,
+    "in_trench": 2
+   },
+   "widened": 538,
+   "still": 952,
+   "disp_lt0_5": 608,
+   "geo_inf": 352,
+   "edge_lt0_4": 269,
+   "with_walls": 1074,
+   "start_freeze": 608,
+   "moved_ge_0_5m": {
+    "n": 466,
+    "body_edge_lt0_4": 264,
+    "foot_edge_lt0_1": 335,
+    "geodesic_undefined": 346,
+    "near_wall_end": 146,
+    "facing_wall": 35,
+    "goal_lt0_5": 11
+   }
+  },
+  "v8_pre2400": {
+   "n": 1190,
+   "cat": {
+    "open_ground": 832,
+    "fence_band_lt0_4": 217,
+    "near_wall_end_outside_span": 61,
+    "facing_wall_lt1_2": 47,
+    "trench_lt0_4": 10,
+    "goal_lt0_5": 8,
+    "past_walls": 8,
+    "in_trench": 4,
+    "box_lt0_4": 2,
+    "on_box": 1
+   },
+   "widened": 604,
+   "still": 1058,
+   "disp_lt0_5": 776,
+   "geo_inf": 310,
+   "edge_lt0_4": 217,
+   "with_walls": 1190,
+   "start_freeze": 776,
+   "moved_ge_0_5m": {
+    "n": 414,
+    "body_edge_lt0_4": 210,
+    "geodesic_undefined": 287,
+    "near_wall_end": 89,
+    "facing_wall": 44
+   }
+  },
+  "v5_2400": {
+   "n": 754,
+   "cat": {
+    "facing_wall_lt1_2": 419,
+    "open_ground": 151,
+    "near_wall_end_outside_span": 76,
+    "fence_band_lt0_4": 34,
+    "trench_lt0_4": 25,
+    "box_lt0_4": 19,
+    "in_trench": 12,
+    "on_box": 9,
+    "goal_lt0_5": 6,
+    "past_walls": 3
+   },
+   "widened": 711,
+   "still": 339,
+   "disp_lt0_5": 38,
+   "geo_inf": 175,
+   "edge_lt0_4": 34,
+   "with_walls": 754,
+   "start_freeze": 38,
+   "moved_ge_0_5m": {
+    "n": 716,
+    "body_edge_lt0_4": 34,
+    "geodesic_undefined": 173,
+    "near_wall_end": 113,
+    "facing_wall": 424
+   }
+  },
+  "start_freeze": {
+   "definition": "시간 초과이면서 끝 위치가 출발점에서 0.5 m 미만",
+   "v8_2600": {
+    "n": 608,
+    "rate": 0.0742,
+    "median_disp_m": 0.13,
+    "end_speed_median_mps": 0.011,
+    "unchanged_tiles": 352,
+    "widened_tiles": 256,
+    "tiles": 337,
+    "tiles_ge_50pct": 0,
+    "heading_vs_outward_corner_deg": {
+     "lt45": 375,
+     "d45_90": 183,
+     "d90_135": 42,
+     "d135_180": 8
+    }
+   },
+   "v8_pre2400": {
+    "n": 776,
+    "rate": 0.0947
+   },
+   "v5_2400": {
+    "n": 38,
+    "rate": 0.0046
+   },
+   "training_trend": "학습 출발 고착 0.014 -> 0.047(2544~2563) -> 0.036(2584~2599). 학습에서는 8 s 고착 종료와 벌점이 있다."
+  },
+  "location_note": "시간 초과 1,074건(v5 754건). (1) 출발 고착 608건(7.4 %): 출발 모서리(가장자리 0.85 m)에서 0.13 m만 움직이고 제한 시간 끝(38.6~54.9 s)까지 서 있다. 92 %가 바깥 모서리(두 경계벽) 쪽을 보고 있다(45도 안 375건). 타일 고유 문제가 아니다(337타일, 50 % 이상인 타일 0). v5에서는 38건이었다. (2) 경계벽 띠 264건: 몸이 가장자리 0.4 m 안에서 멈춤, 측지 거리 정의 안 됨(geodesic BORDER 0.4 m). (3) 벽 끝 옆 92~146건, 벽 정면 35~40건, 목적지 0.5 m 안 11건. v5의 벽 정면 시간 초과 419건은 40건으로 줄었다. 상자·도랑 앞은 22건이다."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "rule": "stage-gate-v2(STAGE_GATE_DOCKING=False). promotion_rule.evaluate를 수치 판정만으로(gate_success를 agree_pass/agree_fail로) 실행했다. validation_rates가 runtime/70 validation-2600.json을 골랐다.",
+  "problems": [
+   "training success 0.809 < 0.85 (6,625/8,192, 타일 부트스트랩 95 % 0.788~0.829, P(>=0.85) 0.000). 부족분 339건 중 출발 고착 608건이 가장 큰 원인",
+   "training safety failures 0.060 > 0.03 (493/8,192, 허용 245건, 초과 248건, 95 % 0.051~0.070, P(<=0.03) 0.000)"
+  ],
+  "passed_clauses": [
+   "정식 넘어짐·화물 손실 0(trial 9는 시간 초과)",
+   "정식 9/10 >= 8(75 %)",
+   "현재 단계 1/2(trial 4) >= 1",
+   "도킹·정리 단계 안전 사건 0"
+  ],
+  "formal": {
+   "passed": 9,
+   "total": 10,
+   "needed": 8,
+   "current_stage_passed": 1,
+   "safety_failures": 0
+  },
+  "integrity": {
+   "ready_sha256": "b8c0ec3a70cd1b37(기준서와 일치)",
+   "checkpoint": "model_2600.pt 5a8ab39d = READY = freeze = evaluation",
+   "freeze": "49757216 = READY = evaluation",
+   "files": "READY files 216개 SHA 전부 일치",
+   "sweep_order": "1, 2, 3, 4, 5, 1, 2, 3, 4, 5",
+   "new_seeds": "10개 seed 모두 이 세션의 이전 정식 심사 368개 seed와 겹치지 않음",
+   "contract": "goal-reach-v12, goal-reach-706-v3, mixed-natural-obstacles-v8, alpha 0, critic_warmup false(READY, freeze, evaluation)",
+   "code": "freeze code_drift 없음. 2000 freeze와 다른 해시 5개(mixed_terrain, goal_reach, goal_terrain, promotion_rule, criteria)는 v8 적용 변경이다.",
+   "training_window": "episodes-2404-2600.json 112,103건 89500016(freeze training_window와 일치), 전부 v8",
+   "validation_file": "054939ae, 8,192월드, 미완료 0, policy_completed_updates 2600, partner 4cbece95, learner_checkpoint_sha256 null(2600 가중치 사용을 SHA로 확인할 수 없음, 이전과 같음)"
+  },
+  "brief_promotion_check": {
+   "validation_stop_ge_0_85": false,
+   "validation_safety_le_0_03": false,
+   "formal_no_fall_cargo": true,
+   "current_stage_ge_1_of_2": true,
+   "pooled_ge_0_75": true,
+   "video_gate": "수치 게이트 범위 밖"
+  },
+  "trainlog_109_falsifier": {
+   "condition": "2800까지 검증 지지 정지 >= 0.80, 안전 <= 0.06, 정식 맵 밖 추락 0",
+   "at_2600": {
+    "stop": 0.8087,
+    "safety": 0.0602,
+    "formal_off_map": 0
+   },
+   "status": "지지 정지 충족, 안전 0.0602는 0.06을 0.0002(약 2건) 넘는다(95 % 0.051~0.070, 통계로 구분되지 않음). 맵 밖 추락 0 충족. 2800이 판정 시점이다."
+  }
+ },
+ "issues": [
+  "[승급 미달 2조항] 검증 지지 정지 0.809 < 0.85(P(>=0.85) 0.000), 안전 0.060 > 0.03(P(<=0.03) 0.000). 정식 조항(넘어짐·화물 0, 9/10, 5단계 1/2)은 통과한다.",
+  "[v8 적응] 사전 검증(동결 2400, v8) 0.633/0.222 -> 2600 0.809/0.060. 안전 −0.162(95 % −0.182~−0.141), 지지 정지 +0.176. 학습 20 업데이트 묶음 안전 0.339 -> 0.10 근처로 내려왔고 2504 이후 하락이 완만하다(0.097~0.125). 검증 안전은 v5 두 측정(0.051, 0.060)의 범위에 들어왔다.",
+  "[새 실패: 출발 고착] 시간 초과 1,074건 중 608건(검증 7.4 %, v5 0.46 %)이 출발 모서리에서 0.13 m만 움직이고 제한 시간 끝까지 서 있다. 92 %가 바깥 모서리(두 경계벽) 쪽을 본다. 학습에서는 0.014 -> 0.036~0.047로 늘고 있다. 변경 없는 타일 지지 정지 0.972 -> 0.875의 주원인이다. 출발 고착이 모두 성공이 되면 지지 정지 상한은 약 0.883이다(추정). v5의 벽 정면 정지(419건)와 같은 \"벽 앞에서 서기\" 동작이 출발 때 보이는 경계벽에서 나타난 것으로 추정한다.",
+  "[경계벽 띠 정지] 이동한 뒤 시간 초과 466건 중 264건이 몸 0.4 m 띠 안에서 끝났고, 346건은 끝 시점 측지 거리가 정의되지 않는다. geodesic.distance_field의 BORDER 0.4 m 밖 칸은 inf라서 띠 안에서는 진행 보상이 0(nan -> 0)이고 정지 비용은 최대(1)이며, 학습의 고착 종료는 측지 거리가 유한할 때만 최선값을 갱신한다. v5에서는 띠에 들어간 로봇이 대부분 떨어졌으나 v8에서는 띠에 머문다. 이 학습 신호 공백이 경계벽 띠 정지에 기여하는지 확인이 필요하다(추정). 정식 trial 9가 이 경우다(49.6 s 측지 거리 없음).",
+  "[안전 분해] 경계벽 근처(발-가장자리 < 0.4 m) 366건(기울기 160, 몸 접촉만 175, 화물 33), 그 밖 127건(54, 66, 7). 몸 0.4 m 띠 안 110건은 몸 접촉만 94건이다. 경계벽 근처 366건 중 94건은 출발점 1 m 안이다. v5 같은 정의 210/206건. v8은 경계벽에서 먼 곳의 실패를 줄였고(206 -> 127) 경계벽 근처 실패를 늘렸다(210 -> 366).",
+  "[띠 넓힘 가설] 띠 넓힘 타일(33 %)의 안전 0.126은 v5 틈 타일 0.119와 같다(95 % −0.026~+0.043). 장애물을 0.8 m로 옮겨도 장애물-경계벽 사이 통로는 여전히 어렵다. 안전 실패 339/493이 이 타일이고 벽 끝 옆이 가장 많다(131건). 2400 심사의 반증 조건(v8에서 전체 안전 0.035 미만)은 충족되지 않았다.",
+  "[화물 손실] 검증 11(v5) -> 40건(0.0049), 1200 이후 최대. 28건이 몸-가장자리 0.4~0.8 m에서 났다(경계벽 옆 통과 중으로 추정). 학습 화물 손실 0.023(2404~2423) -> 0.005~0.009.",
+  "[무게] 18~25 kg 검증 안전 0.079(v5 0.069), 변경 없는 타일 18~25 kg 0.040(v5 0.035). 무거운 짐 실패는 경계벽에서 먼 곳(185건)이 많다.",
+  "[정식] trial 9(5단계, 13.7 kg, 변경 없는 타일)는 출발 직후 북쪽으로 1.7 m/s까지 가속하며 동쪽 경계벽 쪽으로 밀려 1.46 s 경계벽 띠에 들어갔고, 1.6~1.9 s 경계벽 앞에서 급감속한 뒤 51.6 s까지 몸 방향 82도(목적지 141도)로 서 있었다. 몸 접촉 없음, 장애물과 무관. trial 3, 7은 발이 경계벽 0.1 m 안에서 2~3 s 비비며 지나가 도착했다. 맵 밖 추락 0.",
+  "[근거 확인] 실패를 만든 값: 검증 안전 0.03·지지 정지 0.85(stage-gate-v2, 사용자 위임 설계 2026-10-06), 기울기 45도·몸 접촉·화물 손실(criteria.json), 접근 기한 (8+1.5(단계−1))×(거리/2) s(AGENTS 사용자 기준). trial 9는 기한 51.6 s 중 49.6 s를 띠 안에 있었고 38 s 이상 정지했으므로 기한 근거를 의심할 사건이 아니다. 출발 고착도 제한 시간(38.6~54.9 s) 내내 0.01 m/s로 서 있어 기한 값의 문제가 아니다. 경계벽 접촉을 안전 실패로 세는 근거는 몸 접촉 조항(criteria.json)이며, 몸 접촉 센서가 경계벽과 다른 물체를 구분하지 않는다는 점만 측정 한계로 남는다.",
+  "[측정 메모] 기준서의 \"가장자리 0.4 m 안\"은 발 기준이라 출발점에 선 로봇(발 0.22~0.39 m)을 포함한다. 경계벽 접촉 추정에는 발 < 0.1 m(216건) 또는 몸 < 0.4 m(110건)가 더 좁다. 검증 파일의 learner_checkpoint_sha256는 null이다(이전과 같음).",
+  "[도킹 트랙] 정식 7/9, 검증 정지 뒤 유지 0.690(v5 0.690). 미유지 정식 2건은 배 간격 0.1008·0.1023 m(상한 0.10 m). 단계 승급 조항이 아니다."
+ ],
+ "falsifiers": [
+  "2800 검증에서 출발 고착이 7.4 %(608건)보다 줄지 않거나 학습 출발 고착이 0.05를 넘으면, 학습만으로 풀린다는 가정을 기각하고 출발 고착을 따로 교정한다(후보: 출발 방향과 경계벽의 관계, 경계벽 높이 지도 표현).",
+  "2800에서 경계벽 띠(몸 0.4 m 안) 시간 초과가 264건보다 줄지 않으면 측지 거리 BORDER 0.4 m 띠의 학습 신호 공백을 원인 후보로 확인한다.",
+  "2800까지 검증 안전이 0.06 아래로 내려가지 않거나 학습 안전 하락(0.10 근처)이 멈추면 trainlog 109 반증 조건대로 v8을 다시 검토한다.",
+  "화물 손실이 2800 검증에서 40건 이상이면 경계벽 옆 통과 중 화물 손실을 따로 분석한다."
+ ],
+ "recommendation": "maintain",
+ "minimal_correction": "지금 보상·관측 교정은 권하지 않는다. v8 교정은 196 업데이트만 지났고(AGENTS 8항: 1000 업데이트 기준), 안전은 빠르게 회복 중이며 trainlog 109의 2800 확인 시점이 남아 있다. 2800 심사에서 출발 고착(검증 608건, 학습 0.036~0.047)과 경계벽 띠 정지(264건)를 첫 확인 항목으로 둔다. 두 항목이 줄지 않으면 출발 고착 교정과 측지 거리 띠 처리를 각각 하나씩 검토한다.",
+ "reason": "stage-gate-v2는 검증 지지 정지 0.809 < 0.85와 안전 0.060 > 0.03 두 조항으로 승급 불가다. 정식 조항은 통과한다(9/10, 넘어짐·화물 0, 5단계 1/2, 맵 밖 추락 0). v8 적응은 진행 중이다: 사전 검증 0.633/0.222 -> 0.809/0.060, 학습 안전 0.339 -> 0.10. 안전은 v5 범위 위쪽 끝으로 돌아왔고 타일 밖 추락은 43 -> 2건(몸 밖 0)이다. 지지 정지 부족의 주원인은 새 실패인 출발 고착(7.4 %, 학습에서 증가)이고, 그다음은 경계벽 띠 정지(264건)다. 안전 실패는 경계벽 근처 366건, 그 밖 127건이며 띠 넓힘 타일 안전은 v5 틈 타일과 같다. 교정 노출이 196 업데이트뿐이고 안전 악화·학습 붕괴가 아니므로 유지하고 2800에서 반증 조건으로 판단하기를 권한다. 결정은 지휘자가 한다."
+}
