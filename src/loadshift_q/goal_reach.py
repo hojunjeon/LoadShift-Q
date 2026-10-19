@@ -33,7 +33,7 @@ LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 import os as _os
-TERRAIN = 'mixed-natural-obstacles-v8' if _os.environ.get('LOADSHIFT_TERRAIN_VARIANT')=='v8' else 'mixed-natural-obstacles-v5'  # v8: perimeter fence + edge strips widened (goal_terrain)
+TERRAIN = f"mixed-natural-obstacles-{_os.environ.get('LOADSHIFT_TERRAIN_VARIANT')}" if _os.environ.get('LOADSHIFT_TERRAIN_VARIANT') in ('v8','v9') else 'mixed-natural-obstacles-v5'  # v8 fence (rejected), v9 ground apron (goal_terrain)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
 INPUTS_704 = 704

@@ -18,6 +18,30 @@ EDGE_STRIP_M=.8
 FENCE_WIDTH_M=.2
 FENCE_HEIGHT_M=1.
 FENCE_SEGMENT_M=1.
+# v9 (2026-10-19, after the v8 pre-validation: the frozen policy walks the edge bands and hit the v8 fence, validation safety 0.055 -> 0.222):
+# "like reality" means the ground goes on. v9 keeps every v5 obstacle and extends the ground APRON_M beyond each tile edge at the edge
+# height, so a foot or a body past the edge stands on ground instead of falling into the 1 m void between tiles. No wall is added.
+APRON_M=.5
+
+
+def apron_mesh(ground):
+    """v9: flat ground strips and corner squares APRON_M wide around a 41 x 41 (0.2 m) tile ground mesh, at the height of its edge."""
+    raw=ground.vertices[:,2].reshape(41,41);a=APRON_M;axis=np.arange(41)*.2
+    vertices=[];faces=[]
+    def quad(p):
+        k=len(vertices);vertices.extend(p);faces.extend([[k,k+1,k+2],[k,k+2,k+3]])
+    for i in range(40):
+        x0,x1=axis[i],axis[i+1]
+        quad([[x0,-a,raw[i,0]],[x1,-a,raw[i+1,0]],[x1,0.,raw[i+1,0]],[x0,0.,raw[i,0]]])
+        quad([[x0,8.,raw[i,40]],[x1,8.,raw[i+1,40]],[x1,8.+a,raw[i+1,40]],[x0,8.+a,raw[i,40]]])
+        y0,y1=axis[i],axis[i+1]
+        quad([[-a,y0,raw[0,i]],[0.,y0,raw[0,i]],[0.,y1,raw[0,i+1]],[-a,y1,raw[0,i+1]]])
+        quad([[8.,y0,raw[40,i]],[8.+a,y0,raw[40,i]],[8.+a,y1,raw[40,i+1]],[8.,y1,raw[40,i+1]]])
+    for (cx,cy,z) in ((0.,0.,raw[0,0]),(8.,0.,raw[40,0]),(0.,8.,raw[0,40]),(8.,8.,raw[40,40])):
+        x0,x1=(cx-a,cx) if cx==0. else (cx,cx+a);y0,y1=(cy-a,cy) if cy==0. else (cy,cy+a)
+        quad([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]])
+    mesh=trimesh.Trimesh(vertices=np.asarray(vertices,float),faces=np.asarray(faces),process=False)
+    mesh.metadata['component']='apron';mesh.visual.face_colors=ground.visual.face_colors[0];return mesh
 
 
 def fence_polygons():
@@ -144,6 +168,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
+    if TERRAIN_VARIANT=='v9':meshes.append(apron_mesh(ground))
     if TERRAIN_VARIANT=='v8':
         for polygon in fence_polygons():
             inner=np.clip(polygon,0.,8.);edge=np.linspace(inner.min(0),inner.max(0),5);ground=heights(edge)

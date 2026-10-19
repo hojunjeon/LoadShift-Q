@@ -1436,3 +1436,20 @@ def test_v8_fence_closes_the_tile_boundary_without_touching_the_walkable_tile():
     ring=[(x,-w/2) for x in ts]+[(x,8.+w/2) for x in ts]+[(-w/2,y) for y in ts]+[(8.+w/2,y) for y in ts]
     for x,y in ring:
         assert any(p[:,0].min()-1e-9<=x<=p[:,0].max()+1e-9 and p[:,1].min()-1e-9<=y<=p[:,1].max()+1e-9 for p in pieces),(x,y)
+
+
+
+def test_v9_apron_extends_the_tile_ground_at_its_edge_height():
+    """User 2026-10-19: no falling off the world. The apron covers APRON_M beyond every edge and corner at the height of the tile edge."""
+    import numpy as np
+    import trimesh
+    from loadshift_q import goal_terrain as gt
+    axis=np.arange(41)*.2;x,y=np.meshgrid(axis,axis,indexing='ij');z=.3*x+.1*y
+    v=np.column_stack([x.ravel(),y.ravel(),z.ravel()]);ground=trimesh.Trimesh(vertices=v,faces=[[0,1,41]],process=False)
+    apron=gt.apron_mesh(ground)
+    lo,hi=apron.bounds
+    assert np.allclose(lo[:2],-gt.APRON_M) and np.allclose(hi[:2],8.+gt.APRON_M)
+    # each apron vertex sits at the height of the nearest tile-edge vertex
+    for px,py,pz in apron.vertices:
+        ex,ey=min(max(px,0.),8.),min(max(py,0.),8.)
+        assert abs(pz-(.3*ex+.1*ey))<1e-9
