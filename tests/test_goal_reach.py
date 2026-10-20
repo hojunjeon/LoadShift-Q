@@ -199,15 +199,17 @@ def test_scripted_docking_after_a_valid_arrival_cannot_cancel_the_delivery_but_s
     import loadshift_q.promotion_rule as rule
     arrive=dict(arrived=True,arrival_time_s=10.,time_limit_s=24.,time_s=10.,distance=.2,speed=.1,unsafe_body_contact=False,cargo_lost=False,roll_deg=0.,pitch_deg=0.,docking_contract='goal-reach-v1')
     walk={**arrive,'arrived':False,'arrival_time_s':None,'time_s':9.98,'distance':.4,'speed':.5}
-    dock={**arrive,'time_s':10.02,'unsafe_body_contact':True}
+    dock={**arrive,'time_s':10.02,'unsafe_body_contact':True,'roll_deg':60.}  # 2026-10-20: a fall is a tilt past 45 deg, not a body contact
     trial=dict(docking_contract='goal-reach-v1',scenario={'level':0})
     transport,docking=task.split_transport([walk,arrive,dock])
     assert transport==[walk,arrive] and docking==[dock]
     assert task.phase_outcome(docking)['fall'] and not task.phase_outcome(transport)['fall']
     assert task.numeric_success(trial,[walk,arrive,dock]) and not trial_numeric(trial,[walk,arrive,dock])['safety_failure']
-    for bad in ({'unsafe_body_contact':True},{'roll_deg':46.},{'cargo_lost':True}):  # the same events before the arrival still fail it
+    for bad in ({'roll_deg':46.},{'cargo_lost':True}):  # the same events before the arrival still fail it
         rows=[{**walk,**bad},arrive]
         assert not task.numeric_success(trial,rows) and trial_numeric(trial,rows)['safety_failure']
+    bump=[{**walk,'unsafe_body_contact':True,'body_contact':True},arrive]  # user 2026-10-20: a recovered body bump is recorded, not a fall
+    assert task.numeric_success(trial,bump) and not trial_numeric(trial,bump)['safety_failure'] and task.phase_outcome(bump[:1])['body_contact']
     assert not task.numeric_success(trial,[walk,dock])  # no arrival step: everything is transport
     # Promotion: the docking fall is reported for the operator, not counted as a transport safety failure.
     (tmp_path/'sweep').mkdir();(tmp_path/'freeze.json').write_text(json.dumps({'run':str(tmp_path)}))
@@ -1509,3 +1511,15 @@ def test_v11_apron_is_drawn_with_its_tile_and_not_the_neighbour():
     kept=sorted(tile_faces(vertices,faces,tree,np.array([0.,0.]),display_margin())[:,0].tolist())
     assert kept==[0,3,6]
     assert sorted(tile_faces(vertices,faces,tree,np.array([0.,0.]))[:,0].tolist())==[0]
+
+
+
+def test_formal_fall_is_a_tilt_not_a_recovered_body_bump():
+    """User 2026-10-20 (devlog 218): a body bump the robot recovers from is recorded but is not a fall; a tilt past 45 deg or a cargo loss is."""
+    from loadshift_q import goal_reach as task
+    bump=[{'roll_deg':5.,'pitch_deg':10.,'unsafe_body_contact':True,'body_contact':True},{'roll_deg':2.,'pitch_deg':3.}]
+    out=task.phase_outcome(bump)
+    assert out['fall'] is False and out['body_contact'] is True and out['cargo_loss'] is False
+    assert task.phase_outcome([{'roll_deg':50.,'pitch_deg':0.}])['fall'] is True
+    assert task.phase_outcome([{'roll_deg':0.,'pitch_deg':0.,'cargo_lost':True}])['cargo_loss'] is True
+    assert task.FALL_TILT_DEG==45.

@@ -1,0 +1,40 @@
+{
+ "event_id": "s5-u3400",
+ "ready_sha256": "8e937906c279e9c1",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "observation_layout": "goal-reach-706-v3",
+ "decision": "promote",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-20",
+ "reason": "stage-gate-v2 전 조항 통과. 검증 8,192: 지지 정지 0.979(95 % 0.974~0.983), 안전 0.0166, 출발 고착 0(2800 213건). 학습 창 147,003건 0.976/0.019. 정식 10/10 지지 정지(5단계 2/2), 넘어짐·화물 손실·몸 접촉·맵 밖 추락 0, 배 유지 10/10(별도 트랙). 두 평가 모두 promote, calibrate 10/10 agree_pass.",
+ "conductor_frames": "trial 4(5단계, 21 kg): 벽을 넓은 오른쪽으로 돌아 도착, 정리·하강·배 대기 표준 자세. trial 9(5단계): 벽 오른쪽 끝을 돌아 도착, 6.1 s 이후 도킹 카메라가 언덕·벽에 가려 하강을 볼 수 없음(녹화 결함).",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "promote",
+   "routing": "claude-opus-5-5 (subagent jsonl 72/72)"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "recommendation": "promote, 10/10",
+   "routing": "claude-opus-5-5 (subagent jsonl 120/120)"
+  }
+ },
+ "stage_gate": "calibrate: 10/10 agree_pass, training_health none",
+ "disagreements": "없음.",
+ "watch": [
+  "코드-기준 불일치: goal_reach.phase_outcome은 unsafe_body_contact를 trial fall로 셈(8e948d3c 이후). 기준(devlog 218)은 넘어짐=기울기 45° 초과·화물 손실. 다음 심사 전에 맞춘다(3400 영향 없음, 몸 접촉 0).",
+  "무거운 짐 기울기 넘어짐 증가: 검증 45° 초과 0.0063→0.0074→0.0096(3000→3400), 18~25 kg 안전 0.029(학습 창 0.033)",
+  "벽 끝 선택: 폭이 다른 벽 4회 중 3회가 좁은 끝(모두 더 짧은 길). 벽 끝이 가장자리 0.8 m 미만인 타일의 안전 0.031(그 밖 0.011~0.012). 사용자 지시 '좁으면 반대쪽'.",
+  "타일 밖에서 끝난 월드 5건(모두 안전 실패)",
+  "도킹 카메라 가림(trial 9), HUD 'belly hold not yet' 표기 오류",
+  "trial 4 출발 2.7 s 제자리걸음, 최대 감속 2.55 m/s²(2800 2.24), 화물 받침 위 0.16 m 미끄러짐"
+ ],
+ "falsification": [
+  "6단계 첫 400 업데이트에서 학습 안전이 0.05를 넘으면 무거운 짐·벽 끝 원인부터 교정한다"
+ ],
+ "promotion": true
+}

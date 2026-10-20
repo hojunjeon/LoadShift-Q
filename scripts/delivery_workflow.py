@@ -1265,7 +1265,7 @@ def run_trial(local,trial,checkpoint,pretrained,baseline,round_index,abort=None)
         # goal-reach-v5: between the arrival and the scripted lowering the policy runs the settle phase. Its fall and cargo loss are recorded
         # apart (settle_*, a diagnostic; the success rule stays v4's), so they are not mistaken for a scripted-lowering fall (docking_fall).
         transport,settle,docking=(goal_reach.phase_outcome(part) for part in goal_reach.split_phases(rows))
-        record.update(fall=transport['fall'],cargo_loss=transport['cargo_loss'],max_tilt_deg=transport['max_tilt_deg'])
+        record.update(fall=transport['fall'],cargo_loss=transport['cargo_loss'],max_tilt_deg=transport['max_tilt_deg'],body_contact=transport['body_contact'])
         record.update({key:outcome.get(key) for key in (*goal_reach.METRICS,'arrived','time_limit_s','alpha')})
         record['docking_diagnostic']={**(outcome.get('docking_diagnostic') or {}),'post_arrival':docking,'settle':settle}
         record.update(goal_reach.settle_summary(rows))

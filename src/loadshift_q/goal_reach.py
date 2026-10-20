@@ -307,6 +307,9 @@ def stop_stance_target(completed):
 # Formal missions only (user 2026-10-13): after the fall or cargo-loss trigger the episode keeps running and recording this long.
 # 2400 trial 5 ended at the first body contact (1.9 s), so the video could not show whether the robot fell or climbed the box.
 FALL_RECORD_S=5.
+# A fall in a formal mission (user 2026-10-20, devlog 218): the body tilts past this angle, as promotion_rule.FALL_TILT_DEG. A body bump the
+# robot recovers from is recorded (body_contact) but is not a fall. Training still ends at any unsafe body contact (dock.failed).
+FALL_TILT_DEG=45.
 # Training only (2026-10-12, stage 3 1000): the supported stop is judged on the horizontal velocity averaged over STOP_SPEED_TAU. The
 # deterministic policy stood at 0.001 m/s in the formal sweep, but with action std 0.5 no training world ever kept the instantaneous
 # speed under 0.05 m/s for 0.5 s (0 stops in 699..1000). Formal missions keep the instantaneous clause.
@@ -672,10 +675,11 @@ def split_transport(rows):
 
 
 def phase_outcome(rows):
-    """Fall (unsafe body contact or tilt > 45 deg), cargo loss and the largest tilt over one phase's rows."""
+    """Fall (tilt > FALL_TILT_DEG), cargo loss, the largest tilt and any body contact (a diagnostic, not a fall: user 2026-10-20) over one phase's rows."""
     tilt = lambda r:max(abs(r.get('roll_deg') or 0.), abs(r.get('pitch_deg') or 0.))
-    return dict(rows=len(rows), fall=any(r.get('unsafe_body_contact') or tilt(r)>45 for r in rows),
-                cargo_loss=any(r.get('cargo_lost') for r in rows), max_tilt_deg=max((tilt(r) for r in rows), default=None))
+    return dict(rows=len(rows), fall=any(tilt(r)>FALL_TILT_DEG for r in rows), cargo_loss=any(r.get('cargo_lost') for r in rows),
+                max_tilt_deg=max((tilt(r) for r in rows), default=None),
+                body_contact=any(r.get('body_contact') or r.get('unsafe_body_contact') for r in rows))
 
 
 def split_phases(rows):
@@ -706,7 +710,7 @@ def transport_safety_failure(trial, rows=()):
     if rows:
         outcome = phase_outcome(split_transport(rows)[0])
         return outcome['fall'] or outcome['cargo_loss']
-    return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>45)
+    return bool(trial.get('fall') or trial.get('cargo_loss') or (trial.get('max_tilt_deg') or 0.)>FALL_TILT_DEG)
 
 
 def docking_success(trial, rows=()):

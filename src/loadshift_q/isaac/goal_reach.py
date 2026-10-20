@@ -198,7 +198,12 @@ def _recorded_end(env, triggered, name):
 
 
 def fall_end(env):
-    return _recorded_end(env,unsafe_contact(env),'fall_time')
+    """Training ends at any unsafe body contact (dock.failed). A formal mission (user 2026-10-20, devlog 218) ends only after a fall, a tilt past
+    task.FALL_TILT_DEG: a body bump the robot recovers from no longer cuts the clip 5 s later (3200 trial 8 stopped 0.48 m short)."""
+    if not env.cfg.evaluation:return unsafe_contact(env)
+    g=env.scene["robot"].data.projected_gravity_b.torch
+    fallen=torch.rad2deg(torch.acos((-g[:,2]).clamp(-1.,1.)))>task.FALL_TILT_DEG
+    return _recorded_end(env,fallen,'fall_time')
 
 
 def cargo_end(env):
