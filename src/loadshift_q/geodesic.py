@@ -17,14 +17,18 @@ def wall_mask(xy, wall, margin=0.):
     return (np.abs(u)<=wall['length']/2+margin)&(np.abs(v)<=wall['width']/2+margin)
 
 
-def distance_field(goal, walls=(), resolution=RESOLUTION):
-    """8-connected Euclidean Dijkstra; diagonal moves cannot cut wall corners (2026-10-11)."""
+def distance_field(goal, walls=(), resolution=RESOLUTION, cost=None):
+    """8-connected Euclidean Dijkstra; diagonal moves cannot cut wall corners (2026-10-11). cost: optional per-cell factor >= 1 on the
+    (n, n) grid (stage-6 400: tall rocks); an edge costs its length times the mean factor of its two cells. A factor never blocks a cell."""
     if not 0 < resolution <= .4:raise ValueError('resolution must be 0..0.4m')
     axis = np.arange(round(8/resolution)+1)*resolution
     x, y = np.meshgrid(axis, axis, indexing='ij');xy = np.stack((x, y), -1)
     free = (x>BORDER+1e-8)&(x<8-BORDER-1e-8)&(y>BORDER+1e-8)&(y<8-BORDER-1e-8)
     for wall in walls:free &= ~wall_mask(xy, wall, WALL_MARGIN)
     n = len(axis);node = np.arange(n*n).reshape(n, n);rows, cols, costs = [], [], []
+    if cost is not None:
+        cost = np.asarray(cost, dtype=float)
+        if cost.shape != (n, n) or not np.isfinite(cost).all() or (cost < 1.).any():raise ValueError('cost must be a finite (n, n) grid >= 1')
     for dx, dy in ((1, 0), (0, 1), (1, 1), (1, -1)):
         a = (slice(0, n-dx), slice(max(0, -dy), min(n, n-dy)))
         b = (slice(dx, n), slice(max(0, dy), min(n, n+dy)))
@@ -32,7 +36,9 @@ def distance_field(goal, walls=(), resolution=RESOLUTION):
         if dx and dy:
             ok &= free[(b[0], a[1])]&free[(a[0], b[1])]
         src, dst = node[a][ok], node[b][ok]
-        rows.extend((src, dst));cols.extend((dst, src));costs.extend((np.full(len(src), resolution*np.hypot(dx, dy)),)*2)
+        step = np.full(len(src), resolution*np.hypot(dx, dy))
+        if cost is not None:step = step*(cost[a][ok]+cost[b][ok])/2
+        rows.extend((src, dst));cols.extend((dst, src));costs.extend((step,)*2)
     graph = coo_matrix((np.concatenate(costs), (np.concatenate(rows), np.concatenate(cols))), shape=(n*n, n*n)).tocsr()
     goal = np.asarray(goal, dtype=float)
     if goal.shape != (2,) or not np.isfinite(goal).all() or (goal < BORDER).any() or (goal > 8-BORDER).any():raise ValueError('goal outside the safe tile')

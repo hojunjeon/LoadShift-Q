@@ -1523,3 +1523,32 @@ def test_formal_fall_is_a_tilt_not_a_recovered_body_bump():
     assert task.phase_outcome([{'roll_deg':50.,'pitch_deg':0.}])['fall'] is True
     assert task.phase_outcome([{'roll_deg':0.,'pitch_deg':0.,'cargo_lost':True}])['cargo_loss'] is True
     assert task.FALL_TILT_DEG==45.
+
+
+
+def test_rock_cost_raises_the_field_through_tall_rocks_without_blocking():
+    """Stage-6 400: tall rocks cost 1 + c inside radius + 0.3 m (c = 2.5 at 0.24..0.32 m, 8 above); low rocks cost nothing; nothing is blocked."""
+    import numpy as np, trimesh
+    from loadshift_q import goal_terrain as gt
+    from loadshift_q.geodesic import distance_field
+    def rock(x,y,h,r=.2):
+        m=trimesh.creation.cylinder(radius=r,height=h);m.apply_translation([x,y,h/2]);m.metadata['component']='rocks';return m
+    flat=lambda points:np.zeros(len(points))
+    cost,counted=gt.rock_cost([rock(4.,4.,.4),rock(2.,6.,.28),rock(6.,2.,.2)],flat)
+    assert [c['c'] for c in counted]==[8.,2.5] and cost.min()==1. and cost.max()==9.
+    assert cost[40,40]==9. and cost[20,60]==3.5 and cost[60,20]==1. and cost[40,44]==9. and cost[40,46]==1.
+    plain=distance_field((7.,4.),());costly=distance_field((7.,4.),(),cost=cost)
+    assert np.isfinite(costly[np.isfinite(plain)]).all()
+    assert costly[10,40]>plain[10,40]+.2 and abs(costly[70,60]-plain[70,60])<1e-5
+    assert costly[36,40]>costly[33,40]-.15  # walking 0.3 m straight into the rock gains almost nothing: the best path goes around it
+
+
+def test_build_scene_uses_the_rock_cost_field():
+    import numpy as np
+    from loadshift_q import mixed_terrain as mt
+    from loadshift_q.geodesic import distance_field
+    r=mt.tile_route(816014444,8.)
+    meshes,_,meta=mt.build_scene(6,816014444,r['heading'],r['distance'],(8.,8.),r['start_xy'],mt.OBSTACLE_CONTRACT)
+    assert meta['geodesic_cost']=='rock-cost-v1' and meta['costly_rocks']>0
+    plain=distance_field(meta['goal_xy'],meta['wall_footprints'])
+    assert np.isfinite(meta['geodesic']).sum()==np.isfinite(plain).sum() and (meta['geodesic'][np.isfinite(plain)]>=plain[np.isfinite(plain)]-1e-4).all()

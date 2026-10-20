@@ -1,0 +1,36 @@
+{
+ "event_id": "s6-u400",
+ "ready_sha256": "625c8b42613109d7",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-20",
+ "reason": "200에서 정한 교정 조건 발동: 검증 안전 0.115 > 0.08, 학습 마지막 50 업데이트 0.161 > 0.10. 지지 정지 0.857. 정식 12/12, 넘어짐·화물 손실·몸 접촉 0. 학습 안전 0.13~0.22 정체(업데이트 175 이후).",
+ "cause": "측지 지도에 벽만 있어 바위 우회가 진행 보상·시간에서 손해. H1 높은 바위 지지(위험비 0.24~0.32 m 2.82배, 0.32 m 이상 7.86배, 몸 접촉은 짐 무게와 무관하고 줄지 않음). H2 무거운 짐·H3 내리막 과속은 부분, H4 기각, H5 기울기만 감소. 영상: 벽·상자·도랑은 모두 넓은 쪽 우회, trial 11은 큰 바위 기둥을 넘음.",
+ "change": "trainlog 112: 측지 칸 비용 1 → 높은 바위(0.24~0.32 m) 3.5배, 0.32 m 이상 9배(반경 + 0.3 m), 막지 않음",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "correct (H1 rock cost)"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "correct (trial 11 rock climb)"
+  }
+ },
+ "disagreements": "없음.",
+ "falsification": [
+  "1,000 업데이트 뒤 높은 바위 옆 몸 접촉 실패가 월드당 0.020 아래로 안 내려가면 이전 지도로 되돌림",
+  "즉시 철회: 검증 안전 > 0.14, 지지 정지 < 0.83, 안전 실패 없는 미도착 > 0.05"
+ ],
+ "watch": [
+  "학습·검증(몸 접촉 포함)과 정식(기울기·화물) 안전 정의 차이: 정식 정의 검증 안전 하한 0.057",
+  "45° 세계 수직 기준(7~9단계)",
+  "무거운 짐 기울기, 내리막 과속",
+  "지형 v12(장애물 배치 다양화, 사용자 지적)",
+  "배 간격 상한 0.10 m를 0.2~1.3 mm 넘는 배 유지 실패 2건"
+ ],
+ "promotion": false
+}

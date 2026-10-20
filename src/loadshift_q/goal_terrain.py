@@ -164,6 +164,33 @@ def cut_trench(ground,trench):
     return result
 
 
+# Rock cost (conductor, stage-6 400 review, 2026-10-20). The geodesic field held only the walls, so going around a tall rock lost progress
+# reward and time while climbing it kept both: the policy detoured walls and boxes but climbed rocks (user: "it avoids walls but not big
+# rocks"). Validation 200 and 400 (1,058 rebuilt tiles): a body-contact failure ended within 0.3 m of a rock of effective height 0.24..0.32 m
+# 2.82x as often as at a control point, above 0.32 m 7.86x (25..35 deg slopes alone 3.77x, 9.85x); 0.16..0.24 m 1.33x. The factor 1 + c over
+# (radius + ROCK_COST_MARGIN_M) makes the detour no worse than the climb when the climb is risky: a failure costs about 220 and a 1 m detour
+# about 2.8, so the break-even detour is 7.6 m (>= 0.32 m, failure +0.097 per encounter) and 2.5 m (0.24..0.32 m, +0.032), over a crossing
+# of about 0.95 m: c = 8 and 2.5. The factor never blocks a cell (blocking made 1 of 529 starts unreachable). Effective height: the rock
+# mesh top minus the ground under its centre (a stone on a ledge stands above the stage's nominal rock height).
+ROCK_COST_VERSION='rock-cost-v1'
+ROCK_COST_MARGIN_M=.3
+ROCK_COST_BANDS=((.24,2.5),(.32,8.))
+
+
+def rock_cost(meshes, heights, resolution=.1):
+    """(n, n) cost factor over the tile grid of geodesic.distance_field from the rock and rubble meshes, and the rocks it counted."""
+    axis=np.arange(round(8/resolution)+1)*resolution;x,y=np.meshgrid(axis,axis,indexing='ij');cost=np.ones(x.shape);counted=[]
+    for m in meshes:
+        if m.metadata.get('component') not in ('rocks','rubble'):continue
+        center=m.vertices[:,:2].mean(0);height=float(m.vertices[:,2].max()-heights([center])[0])
+        c=max((c for limit,c in ROCK_COST_BANDS if height>=limit),default=0.)
+        if not c:continue
+        radius=float(np.linalg.norm(m.vertices[:,:2]-center,axis=1).max())
+        inside=np.hypot(x-center[0],y-center[1])<=radius+ROCK_COST_MARGIN_M
+        cost[inside]=np.maximum(cost[inside],1.+c);counted.append(dict(xy=center.tolist(),height_m=height,radius_m=radius,c=c))
+    return cost,counted
+
+
 def build_obstacles(stage,seed,heading,distance,size,start_xy):
     from loadshift_q.mixed_terrain import build_scene,OBSTACLE_CONTRACT,COLORS,_prism
     if distance<5.:raise ValueError('goal-reach-v1 requires full 5..8m missions')
@@ -181,6 +208,9 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
+    # The progress field with the tall rocks' crossing cost (stage-6 400); the wall-only field of draw_obstacles still proves reachability.
+    walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights)
+    if costly:field=distance_field(goal,walls,cost=cost)
     if TERRAIN_VARIANT in ('v9','v10','v11'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M,'v11':V11_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
@@ -192,5 +222,6 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     metadata.update(contract=OBSTACLE_CONTRACT,triangles=sum(len(m.faces) for m in meshes),
                     counts={k:sum(m.metadata['component']==k for m in meshes) for k in (*COLORS,'boxes','walls') if k!='ground'},
                     obstacles=objects,wall_footprints=[o for o in objects if o['component']=='walls'],geodesic=field,
-                    obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')},obstacle_redraws=redraws)
+                    obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')},obstacle_redraws=redraws,
+                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly))
     return meshes,origin,metadata
