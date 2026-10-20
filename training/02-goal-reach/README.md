@@ -64,6 +64,7 @@
 | stage5 | [u3000-v110](stage5/u3000-v110/summary.md) | 7/10 | maintain |
 | stage5 | [u3200-v110](stage5/u3200-v110/summary.md) | 6/10 | maintain |
 | stage5 | [u3400-v111](stage5/u3400-v111/summary.md) | 10/10 | promote |
+| stage6 | [u0200-v111](stage6/u0200-v111/summary.md) | 8/12 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 

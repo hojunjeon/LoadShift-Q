@@ -1,0 +1,38 @@
+{
+ "event_id": "s6-u200",
+ "ready_sha256": "68577f00773c70a3",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "observation_layout": "goal-reach-706-v3",
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-20",
+ "reason": "학습 조항 미달: 검증 8,192 지지 정지 0.826(<0.85), 안전 0.133(>0.03). 정식 12/12 지지 정지(6단계 2/2), 넘어짐·화물 손실 0. 6단계 학습 안전은 25 업데이트 구간마다 0.390→0.135로 계속 줄고 있어 붕괴·정체가 아니다. 실패 1,089건: 기울기 45° 초과 612, 몸 접촉 454, 화물 손실 24. 98 %가 이동 중, 94 %가 경사 25° 이상, 내리막 0.168 > 오르막 0.099, 18~25 kg 0.194(내리막 0.260). 벽 끝 원인은 기각(0.125 vs 0.134~0.139). 새 경사 지형 초기 적응으로 판단해 교정을 겹치지 않는다.",
+ "conductor_frames": "trial 5(6단계, 21 kg): 상자와 큰 바위 사이 좁은 틈으로 바위를 타고 넘음(피치 28~33°), 열린 쪽 우회 안 함. 이후 회복해 도착.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "recommendation": "maintain, 12/12 pass"
+  }
+ },
+ "falsifier_3400": "'6단계 첫 400에서 학습 안전 0.05 초과면 무거운 짐·벽 끝부터 교정'은 수치상 발동 쪽이지만, 벽 끝은 기각, 무거운 짐은 일부 지지. 관찰 창 400까지 유지하고 아래 조건으로 결정한다.",
+ "disagreements": "없음(둘 다 maintain).",
+ "decision_at_400": [
+  "validation-400 안전 > 0.08 또는 학습 마지막 50 업데이트 안전이 0.10 아래로 내려가지 않으면 교정: 18~25 kg 내리막 칸이 가장 느리게 줄면 무거운 짐 피치 불안정, 그다음 내리막 과속 순서로 가설을 가린 뒤 교정",
+  "validation-400이 0.08 이하이고 계속 줄면 유지"
+ ],
+ "watch": [
+  "넘어짐 기준: 세계 수직 45°가 6단계 45° 땅에 닿음(기울기 실패 612 중 59건은 몸이 지면과 나란함, 영향 0.007~0.026). 7단계 전에 지면 법선 기준 기울기 측정을 검토",
+  "도킹 측정 결합: 접근 중 회복한 몸 접촉이 DockingState.failed를 고정해 정식 배 유지 실패(trial 5). 다음 재시작 때 평가 모드에서 접근 구간 접촉이 도킹 판정을 고정하지 않게 고친다(도킹 트랙, 승급 조항 아님)",
+  "바위 근처 몸 접촉(몸 접촉 실패의 66 %가 바위 0.4 m 안), 좁은 틈 통과(trial 5)",
+  "원 근처 정체(trial 6, 8 s)",
+  "HUD 'belly hold not yet' 표기"
+ ],
+ "promotion": false
+}

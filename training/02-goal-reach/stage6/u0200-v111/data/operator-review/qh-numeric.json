@@ -1,0 +1,4224 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "68577f00773c70a390187b8faaac4ac371f3f2fb4406c191e54974c27686eec4",
+ "checkpoint_sha256": "8038e4a719eca398ebc7d33c91db616062d1d9a5eaa75245e6df3889f778f102",
+ "freeze_sha256": "ef966b3dd1601d6a0c2f2e6948eded5eb716d176223b56ae2674c2a5db29c533",
+ "evaluation_file_sha256": "7f810f8685a8addc1d3f5ccd2b31f5de6cba385c4d11a01ce171370133258348",
+ "evaluation_content_sha256": "947ead92c1126c3c0034f9ef8501b487f95d413a115cc1e00cb3826d27cc2942",
+ "validation_file_sha256": "5da0a6fe2b974a7b3fb8b440281ac1654e8242389b61bece623ebb1d9bad8fe9",
+ "training_window_sha256": "2c056f991e32ebfe6061f1275dc7110ec5daddc0d0d452c05d4cbb82556fa5f5",
+ "contract": "goal-reach-v12",
+ "observation_layout": "goal-reach-706-v3",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "stage": 6,
+ "completed_updates": 200,
+ "video_opened": false,
+ "policy_pair": "이동 정책 model_200(8038e4a7, runtime/73-stage-s6-u0000, 시작 interrupt_3443 19fba3b7) + 고정 도킹 정책 dock.pt(4cbece95)",
+ "fall_definition": "기준서(2026-10-20): 넘어짐 = 기울기 45도 초과 또는 화물 손실. 회복한 몸 충돌은 결함으로 따로 센다. 학습·검증 안전률은 몸 접촉(dock.failed)도 센다.",
+ "method": "3400 qh-numeric 방법을 6단계로 옮김. 정식: goal_reach.split_transport/stop_success/gate_success/numeric_success, 고착=목적지 0.5 m 밖 0.05 m/s 미만 1 s 이상, 감속=0.5 m 진입부터 정지 1 s 뒤까지 0.2 s 속도 차 최대, 화물 이동=같은 구간 cargo_relative xy 최대 변위, 장애물=미션 seed로 draw_obstacles 재생성. 지형 경사=mixed_terrain.build_scene으로 지면 재구성(0.2 m 격자 기울기, 바위·턱 배치 중심). 검증=batch_tile_seeds/tile_route로 529타일 재구성(측지 불일치 0/8,192), 타일 단위 부트스트랩 4,000회, 지면 기준 기울기=몸 위 벡터와 몸 발자국(0.9 x 0.6 m) 지면 평면 법선의 각. 학습=episodes-0-200.json 99,818건. stage-gate-v2=promotion_rule.evaluate. 영상, 프레임, visual-* 파일은 열지 않았다. GPU 명령은 실행하지 않았다.",
+ "integrity": {
+  "ready_sha256": "68577f00773c70a390187b8faaac4ac371f3f2fb4406c191e54974c27686eec4",
+  "checkpoint_sha256": "8038e4a719eca398ebc7d33c91db616062d1d9a5eaa75245e6df3889f778f102",
+  "freeze_sha256": "ef966b3dd1601d6a0c2f2e6948eded5eb716d176223b56ae2674c2a5db29c533",
+  "evaluation_content_sha256": "947ead92c1126c3c0034f9ef8501b487f95d413a115cc1e00cb3826d27cc2942",
+  "evaluation_file_sha256": "7f810f8685a8addc1d3f5ccd2b31f5de6cba385c4d11a01ce171370133258348",
+  "ready_files": 231,
+  "ready_file_mismatches": 0,
+  "order": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6
+  ],
+  "new_seeds": "12/12 (overlap with 418 earlier formal seeds: 0)",
+  "contracts": "goal-reach-v12 / mixed-natural-obstacles-v11 / goal-reach-706-v3, alpha 0, critic_warmup false",
+  "code_drift_vs_s5_3400_freeze": [
+   "scripts/delivery_workflow.py",
+   "src/loadshift_q/goal_reach.py",
+   "src/loadshift_q/isaac/goal_reach.py"
+  ],
+  "code_drift_note": "expected: commit 463fbd0c set the formal fall to tilt > 45 deg or cargo loss (phase_outcome no longer counts body contact as fall); trial 5 fall=False confirms it",
+  "source_checkpoint_sha256": "19fba3b7b3a01a51c04c3bae854a4a4ec2e8b7f2151701da723596c2a9ab8d2c",
+  "run": "runtime/73-stage-s6-u0000",
+  "passed": true
+ },
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "seed": 1025516226,
+   "cargo_kg": 13.99,
+   "mission_distance_m": 7.18,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 9.5,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 9.5,
+    "max_tilt_time_s": 0.64,
+    "feet_at_max_tilt": 2,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.48,
+    "mean_speed_mps": 1.436,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": -134.0,
+    "disp_first_2s_m": 3.04,
+    "arrival_time_s": 5.94,
+    "deadline_s": 30.73,
+    "path_m": 8.54,
+    "geodesic_start_m": 7.271,
+    "geodesic_check": null,
+    "path_minus_tile_geodesic_m": 1.27,
+    "end_distance_m": 0.107,
+    "obstacles": "stage 1: no obstacles",
+    "walls_passed": [],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.8,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.27,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": 0.4,
+     "direction": "uphill",
+     "straight_route_max_slope_deg": 5.4,
+     "straight_route_mean_slope_deg": 3.3,
+     "path_max_ground_slope_deg": 4.8,
+     "path_mean_ground_slope_deg": 2.5
+    }
+   },
+   "stop": {
+    "distance_m": 0.107,
+    "entry_time_s": 4.86,
+    "entry_speed_mps": 0.948,
+    "peak_decel_mps2": 3.1,
+    "cargo_slide_m": 0.134,
+    "stance_offset_m": 0.057,
+    "stance_offset_recorded_m": 0.057,
+    "leg_offset_m": {
+     "LF": 0.048,
+     "LH": 0.038,
+     "RF": 0.054,
+     "RH": 0.087
+    },
+    "leg_offset_max_m": 0.087,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.083,
+    "leg_max_1s_after_m": 0.069,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.038,
+      -0.03
+     ],
+     "LH": [
+      0.038,
+      -0.001
+     ],
+     "RF": [
+      0.052,
+      -0.014
+     ],
+     "RH": [
+      0.074,
+      -0.045
+     ]
+    },
+    "joint_error_rad2": 0.021,
+    "tilt_at_stop_deg": 3.64,
+    "tilt_after_deg": 2.33,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 5.94,
+    "deadline_s": 30.73
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.076,
+    "min_clearance_m": 0.094,
+    "end_clearance_m": 0.094,
+    "time_clearance_le_0_10_s": 1.06,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.12,
+    "end_speed_mps": 0.0,
+    "belly_goal_distance_end_m": 0.106,
+    "blocked_by": [],
+    "docking_s": 1.82
+   },
+   "note": "1단계 성공(14.0 kg, 5.94 s). 출발 방향 -134도에서 돌아 걸어 경로가 측지보다 1.27 m 길다. 결함 없음."
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "seed": 1123873676,
+   "cargo_kg": 14.13,
+   "mission_distance_m": 5.98,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "defects": [
+    "도킹 배 간격 0.1034 m > 0.10 m(도킹 트랙)"
+   ],
+   "termination": [
+    "dock_timeout"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 11.4,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 11.41,
+    "max_tilt_time_s": 1.7,
+    "feet_at_max_tilt": 2,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.381,
+    "mean_speed_mps": 1.234,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 101.0,
+    "disp_first_2s_m": 2.01,
+    "arrival_time_s": 5.76,
+    "deadline_s": 30.38,
+    "path_m": 7.14,
+    "geodesic_start_m": 6.397,
+    "geodesic_check": [
+     6.397,
+     6.397
+    ],
+    "path_minus_tile_geodesic_m": 0.74,
+    "end_distance_m": 0.142,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.83,
+       0.83
+      ],
+      "height_m": 0.13,
+      "min_distance_m": 0.587,
+      "at_time_s": 1.54,
+      "tilt_deg": 7.3,
+      "speed_mps": 1.73
+     }
+    ],
+    "walls_passed": [],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.78,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.25,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": 0.53,
+     "direction": "uphill",
+     "straight_route_max_slope_deg": 8.1,
+     "straight_route_mean_slope_deg": 5.7,
+     "path_max_ground_slope_deg": 9.6,
+     "path_mean_ground_slope_deg": 4.4
+    }
+   },
+   "stop": {
+    "distance_m": 0.142,
+    "entry_time_s": 4.68,
+    "entry_speed_mps": 0.911,
+    "peak_decel_mps2": 2.95,
+    "cargo_slide_m": 0.071,
+    "stance_offset_m": 0.063,
+    "stance_offset_recorded_m": 0.063,
+    "leg_offset_m": {
+     "LF": 0.052,
+     "LH": 0.046,
+     "RF": 0.048,
+     "RH": 0.106
+    },
+    "leg_offset_max_m": 0.106,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.103,
+    "leg_max_1s_after_m": 0.061,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.051,
+      -0.008
+     ],
+     "LH": [
+      0.028,
+      0.036
+     ],
+     "RF": [
+      0.046,
+      -0.015
+     ],
+     "RH": [
+      0.097,
+      -0.042
+     ]
+    },
+    "joint_error_rad2": 0.018,
+    "tilt_at_stop_deg": 4.05,
+    "tilt_after_deg": 1.86,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 5.76,
+    "deadline_s": 30.38
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.076,
+    "min_clearance_m": 0.1034,
+    "end_clearance_m": 0.1034,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 3.95,
+    "end_speed_mps": 0.0002,
+    "belly_goal_distance_end_m": 0.138,
+    "blocked_by": [
+     "clearance 0.1034 > 0.10"
+    ],
+    "docking_s": 6.02
+   },
+   "note": "2단계 성공(14.1 kg, 5.76 s). 상자(0.13 m) 옆 우회. 도킹은 배 간격 0.1034 m로 0.10 m를 넘어 미확인(도킹 트랙)."
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "seed": 1929687080,
+   "cargo_kg": 14.67,
+   "mission_distance_m": 5.95,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 13.1,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 13.09,
+    "max_tilt_time_s": 1.46,
+    "feet_at_max_tilt": 2,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.348,
+    "mean_speed_mps": 1.325,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 10.9,
+    "disp_first_2s_m": 3.22,
+    "arrival_time_s": 5.1,
+    "deadline_s": 34.72,
+    "path_m": 6.76,
+    "geodesic_start_m": 6.297,
+    "geodesic_check": [
+     6.297,
+     6.297
+    ],
+    "path_minus_tile_geodesic_m": 0.46,
+    "end_distance_m": 0.089,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.72,
+       0.72
+      ],
+      "height_m": 0.24,
+      "min_distance_m": 0.645,
+      "at_time_s": 1.64,
+      "tilt_deg": 11.9,
+      "speed_mps": 2.25
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.61,
+       0.21
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.353,
+      "at_time_s": 2.3,
+      "tilt_deg": 8.5,
+      "speed_mps": 1.74
+     }
+    ],
+    "walls_passed": [],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.8,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.32,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": 0.85,
+     "direction": "uphill",
+     "straight_route_max_slope_deg": 11.1,
+     "straight_route_mean_slope_deg": 8.0,
+     "path_max_ground_slope_deg": 12.1,
+     "path_mean_ground_slope_deg": 5.7
+    }
+   },
+   "stop": {
+    "distance_m": 0.089,
+    "entry_time_s": 3.94,
+    "entry_speed_mps": 1.104,
+    "peak_decel_mps2": 2.31,
+    "cargo_slide_m": 0.243,
+    "stance_offset_m": 0.061,
+    "stance_offset_recorded_m": 0.061,
+    "leg_offset_m": {
+     "LF": 0.045,
+     "LH": 0.032,
+     "RF": 0.056,
+     "RH": 0.111
+    },
+    "leg_offset_max_m": 0.111,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.122,
+    "leg_max_1s_after_m": 0.067,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.034,
+      -0.03
+     ],
+     "LH": [
+      0.03,
+      0.01
+     ],
+     "RF": [
+      0.056,
+      -0.003
+     ],
+     "RH": [
+      0.105,
+      -0.036
+     ]
+    },
+    "joint_error_rad2": 0.019,
+    "tilt_at_stop_deg": 3.38,
+    "tilt_after_deg": 1.54,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 5.1,
+    "deadline_s": 34.72
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.074,
+    "min_clearance_m": 0.0996,
+    "end_clearance_m": 0.0996,
+    "time_clearance_le_0_10_s": 1.0,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 3.81,
+    "end_speed_mps": 0.0004,
+    "belly_goal_distance_end_m": 0.122,
+    "blocked_by": [],
+    "docking_s": 3.76
+   },
+   "note": "3단계 성공(14.7 kg, 5.10 s). 상자·도랑 모두 옆 우회. 0.5 m 진입 속도 1.10 m/s로 12개 중 최고, 화물 받침 위 이동 0.243 m로 최고(손실 없음)."
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "seed": 170280885,
+   "cargo_kg": 23.44,
+   "mission_distance_m": 5.05,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 20.7,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 20.7,
+    "max_tilt_time_s": 3.54,
+    "feet_at_max_tilt": 1,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 1.931,
+    "mean_speed_mps": 1.01,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 99.5,
+    "disp_first_2s_m": 1.36,
+    "arrival_time_s": 6.3,
+    "deadline_s": 33.58,
+    "path_m": 6.39,
+    "geodesic_start_m": 6.287,
+    "geodesic_check": [
+     6.287,
+     6.287
+    ],
+    "path_minus_tile_geodesic_m": 0.11,
+    "end_distance_m": 0.121,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.77,
+       0.77
+      ],
+      "height_m": 0.3,
+      "min_distance_m": 0.702,
+      "at_time_s": 1.92,
+      "tilt_deg": 12.0,
+      "speed_mps": 0.81
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.61,
+       0.61
+      ],
+      "height_m": 0.2,
+      "min_distance_m": 1.259,
+      "at_time_s": 4.8,
+      "tilt_deg": 10.5,
+      "speed_mps": 1.2
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.02,
+       0.39
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.749,
+      "at_time_s": 4.16,
+      "tilt_deg": 17.7,
+      "speed_mps": 1.8
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.34,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.441,
+      "at_time_s": 2.58,
+      "tilt_deg": 14.8,
+      "speed_mps": 1.21,
+      "wall_end_edge_m": [
+       0.69,
+       2.01
+      ]
+     }
+    ],
+    "walls_passed": [
+     {
+      "passed_side": "wide",
+      "passed_end_edge_gap_m": 2.01,
+      "other_end_edge_gap_m": 0.69,
+      "pass_dist_from_end_m": 0.56
+     }
+    ],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.77,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.28,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": 1.09,
+     "direction": "uphill",
+     "straight_route_max_slope_deg": 17.8,
+     "straight_route_mean_slope_deg": 12.3,
+     "path_max_ground_slope_deg": 18.3,
+     "path_mean_ground_slope_deg": 9.9
+    }
+   },
+   "stop": {
+    "distance_m": 0.121,
+    "entry_time_s": 5.16,
+    "entry_speed_mps": 0.999,
+    "peak_decel_mps2": 2.46,
+    "cargo_slide_m": 0.232,
+    "stance_offset_m": 0.063,
+    "stance_offset_recorded_m": 0.063,
+    "leg_offset_m": {
+     "LF": 0.04,
+     "LH": 0.029,
+     "RF": 0.071,
+     "RH": 0.112
+    },
+    "leg_offset_max_m": 0.112,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.123,
+    "leg_max_1s_after_m": 0.059,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.028,
+      -0.028
+     ],
+     "LH": [
+      0.02,
+      0.022
+     ],
+     "RF": [
+      0.07,
+      0.01
+     ],
+     "RH": [
+      0.102,
+      -0.047
+     ]
+    },
+    "joint_error_rad2": 0.021,
+    "tilt_at_stop_deg": 4.08,
+    "tilt_after_deg": 1.92,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.3,
+    "deadline_s": 33.58
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.071,
+    "min_clearance_m": 0.0969,
+    "end_clearance_m": 0.0969,
+    "time_clearance_le_0_10_s": 1.0,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.02,
+    "end_speed_mps": 0.0,
+    "belly_goal_distance_end_m": 0.14,
+    "blocked_by": [],
+    "docking_s": 1.7
+   },
+   "note": "4단계 성공(23.4 kg, 6.30 s). 벽은 넓은 끝(2.01 m)으로 돌았다. 결함 없음."
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "seed": 1730690174,
+   "cargo_kg": 18.68,
+   "mission_distance_m": 6.48,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [
+    "몸 타일 밖 0.64 s(최대 0.08 m)",
+    "좁은 벽 끝 2회"
+   ],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 16.8,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 16.83,
+    "max_tilt_time_s": 1.56,
+    "feet_at_max_tilt": 1,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.254,
+    "mean_speed_mps": 1.282,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": -23.3,
+    "disp_first_2s_m": 3.02,
+    "arrival_time_s": 6.06,
+    "deadline_s": 47.36,
+    "path_m": 7.78,
+    "geodesic_start_m": 7.67,
+    "geodesic_check": [
+     7.67,
+     7.67
+    ],
+    "path_minus_tile_geodesic_m": 0.11,
+    "end_distance_m": 0.112,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       1.18,
+       1.18
+      ],
+      "height_m": 0.28,
+      "min_distance_m": 1.139,
+      "at_time_s": 1.26,
+      "tilt_deg": 12.0,
+      "speed_mps": 1.82
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       1.15,
+       1.15
+      ],
+      "height_m": 0.32,
+      "min_distance_m": 0.84,
+      "at_time_s": 3.6,
+      "tilt_deg": 8.3,
+      "speed_mps": 1.45
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.3,
+       0.45
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.305,
+      "at_time_s": 3.96,
+      "tilt_deg": 9.8,
+      "speed_mps": 1.51
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.59,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.73,
+      "at_time_s": 2.64,
+      "tilt_deg": 15.5,
+      "speed_mps": 1.94,
+      "wall_end_edge_m": [
+       1.12,
+       2.58
+      ]
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       2.48,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.465,
+      "at_time_s": 3.34,
+      "tilt_deg": 8.1,
+      "speed_mps": 1.57,
+      "wall_end_edge_m": [
+       1.48,
+       3.76
+      ]
+     }
+    ],
+    "walls_passed": [
+     {
+      "passed_side": "narrow",
+      "passed_end_edge_gap_m": 1.12,
+      "other_end_edge_gap_m": 2.58,
+      "pass_dist_from_end_m": 0.76
+     },
+     {
+      "passed_side": "narrow",
+      "passed_end_edge_gap_m": 1.48,
+      "other_end_edge_gap_m": 3.76,
+      "pass_dist_from_end_m": 0.55
+     }
+    ],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": -0.08,
+     "body_outside_s": 0.64,
+     "min_foot_edge_m": -0.49,
+     "foot_outside_s": 1.94,
+     "intervals": [
+      {
+       "t": [
+        0.62,
+        2.46
+       ],
+       "min_body_edge_m": -0.08,
+       "min_foot_edge_m": -0.49,
+       "at_xy": [
+        3.06,
+        -0.08
+       ],
+       "dist_from_start_m": 2.43,
+       "dist_to_goal_m": 5.04,
+       "nearest_wall_end_m": 1.76,
+       "speed": 1.94,
+       "tilt": 14.4
+      },
+      {
+       "t": [
+        2.66,
+        2.72
+       ],
+       "min_body_edge_m": 0.55,
+       "min_foot_edge_m": -0.02,
+       "at_xy": [
+        4.83,
+        0.55
+       ],
+       "dist_from_start_m": 4.04,
+       "dist_to_goal_m": 3.4,
+       "nearest_wall_end_m": 0.75,
+       "speed": 1.64,
+       "tilt": 16.1
+      }
+     ],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -1.94,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 25.3,
+     "straight_route_mean_slope_deg": 16.6,
+     "path_max_ground_slope_deg": 25.9,
+     "path_mean_ground_slope_deg": 15.2
+    }
+   },
+   "stop": {
+    "distance_m": 0.112,
+    "entry_time_s": 4.92,
+    "entry_speed_mps": 0.998,
+    "peak_decel_mps2": 2.41,
+    "cargo_slide_m": 0.101,
+    "stance_offset_m": 0.063,
+    "stance_offset_recorded_m": 0.063,
+    "leg_offset_m": {
+     "LF": 0.031,
+     "LH": 0.021,
+     "RF": 0.054,
+     "RH": 0.147
+    },
+    "leg_offset_max_m": 0.147,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.153,
+    "leg_max_1s_after_m": 0.056,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.018,
+      -0.025
+     ],
+     "LH": [
+      0.015,
+      -0.014
+     ],
+     "RF": [
+      0.038,
+      -0.039
+     ],
+     "RH": [
+      0.134,
+      -0.062
+     ]
+    },
+    "joint_error_rad2": 0.022,
+    "tilt_at_stop_deg": 4.42,
+    "tilt_after_deg": 1.71,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.06,
+    "deadline_s": 47.36
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.087,
+    "min_clearance_m": 0.0839,
+    "end_clearance_m": 0.0852,
+    "time_clearance_le_0_10_s": 1.08,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 4.33,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.074,
+    "blocked_by": [],
+    "docking_s": 1.6
+   },
+   "note": "5단계 성공(18.7 kg, 6.06 s). 벽 2개 모두 좁은 끝(1.12 m, 1.48 m)으로 돌았다. 몸이 0.62~2.46 s에 타일 밖 덧댄 땅으로 최대 0.08 m 나갔다(발 최대 0.49 m, 1.94 s)."
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "seed": 1608016709,
+   "cargo_kg": 21.13,
+   "mission_distance_m": 6.86,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "defects": [
+    "몸 접촉 8.08 s(1,783 N, 회복, 넘어짐 아님)",
+    "기울기 41.3도(25도 초과 3.2 s, 35도 초과 0.76 s)",
+    "목적지 옆 오목지로 0.8 m 내려갔다 재등반(도착 지연)",
+    "도킹: 8.08 s 접촉이 DockingState.failed를 고정해 유지 불가(측정 결합)"
+   ],
+   "termination": [
+    "dock_timeout"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 41.3,
+    "recovered_body_contact": {
+     "time_s": 8.08,
+     "tilt_deg": 25.89,
+     "speed_mps": 0.711,
+     "unsafe": false,
+     "rows": 6
+    },
+    "body_contact_rows": 6,
+    "unsafe_body_contact_rows": 1,
+    "unsafe_body_contact_first_s": [
+     23.56
+    ],
+    "max_base_contact_force_n": 1782.6
+   },
+   "terrain": {
+    "max_tilt_deg": 41.34,
+    "max_tilt_time_s": 8.62,
+    "feet_at_max_tilt": 1,
+    "tilt_gt25_s": 3.2,
+    "tilt_gt35_s": 0.76,
+    "max_speed_mps": 1.749,
+    "mean_speed_mps": 0.651,
+    "body_contact": {
+     "time_s": 8.08,
+     "tilt_deg": 25.89,
+     "speed_mps": 0.711,
+     "unsafe": false,
+     "rows": 6
+    },
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 32.9,
+    "disp_first_2s_m": 2.11,
+    "arrival_time_s": 17.56,
+    "deadline_s": 55.14,
+    "path_m": 11.41,
+    "geodesic_start_m": 8.177,
+    "geodesic_check": [
+     8.177,
+     8.177
+    ],
+    "path_minus_tile_geodesic_m": 3.23,
+    "end_distance_m": 0.125,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       1.04,
+       1.04
+      ],
+      "height_m": 0.36,
+      "min_distance_m": 1.104,
+      "at_time_s": 6.44,
+      "tilt_deg": 8.5,
+      "speed_mps": 0.63
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.73,
+       0.73
+      ],
+      "height_m": 0.42,
+      "min_distance_m": 1.743,
+      "at_time_s": 7.94,
+      "tilt_deg": 22.8,
+      "speed_mps": 0.58
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.25,
+       0.58
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.935,
+      "at_time_s": 6.44,
+      "tilt_deg": 8.5,
+      "speed_mps": 0.63
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.4,
+       0.44
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.296,
+      "at_time_s": 2.46,
+      "tilt_deg": 21.8,
+      "speed_mps": 1.23
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.85,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.661,
+      "at_time_s": 8.0,
+      "tilt_deg": 23.7,
+      "speed_mps": 0.81,
+      "wall_end_edge_m": [
+       2.69,
+       3.76
+      ]
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       2.8,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.636,
+      "at_time_s": 6.1,
+      "tilt_deg": 7.1,
+      "speed_mps": 0.37,
+      "wall_end_edge_m": [
+       0.95,
+       2.49
+      ]
+     }
+    ],
+    "walls_passed": [
+     {
+      "passed_side": "wide",
+      "passed_end_edge_gap_m": 3.76,
+      "other_end_edge_gap_m": 2.69,
+      "pass_dist_from_end_m": 0.81
+     },
+     {
+      "passed_side": "wide",
+      "passed_end_edge_gap_m": 2.49,
+      "other_end_edge_gap_m": 0.95,
+      "pass_dist_from_end_m": 0.79
+     }
+    ],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.71,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.27,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -3.2,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 37.9,
+     "straight_route_mean_slope_deg": 26.5,
+     "path_max_ground_slope_deg": 41.9,
+     "path_mean_ground_slope_deg": 30.6
+    }
+   },
+   "stop": {
+    "distance_m": 0.125,
+    "entry_time_s": 16.3,
+    "entry_speed_mps": 0.75,
+    "peak_decel_mps2": 1.9,
+    "cargo_slide_m": 0.066,
+    "stance_offset_m": 0.062,
+    "stance_offset_recorded_m": 0.062,
+    "leg_offset_m": {
+     "LF": 0.056,
+     "LH": 0.02,
+     "RF": 0.047,
+     "RH": 0.123
+    },
+    "leg_offset_max_m": 0.123,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.104,
+    "leg_max_1s_after_m": 0.046,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.003,
+      -0.056
+     ],
+     "LH": [
+      -0.013,
+      0.015
+     ],
+     "RF": [
+      0.03,
+      -0.036
+     ],
+     "RH": [
+      0.123,
+      0.001
+     ]
+    },
+    "joint_error_rad2": 0.04,
+    "tilt_at_stop_deg": 6.51,
+    "tilt_after_deg": 4.98,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 17.56,
+    "deadline_s": 55.14
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.076,
+    "min_clearance_m": 0.0967,
+    "end_clearance_m": 0.0979,
+    "time_clearance_le_0_10_s": 5.38,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 6.4,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.043,
+    "blocked_by": [
+     "DockingState.failed latched by the 8.08 s approach body contact (docking.py 169-170); 266/300 dock rows met every hold condition"
+    ],
+    "docking_s": 6.0
+   },
+   "note": "6단계 성공(21.1 kg, 17.56 s, 제한 55.1 s). 내리막 평균 28.5도. 8.08 s에 38도 사면을 0.71 m/s로 내려가다 몸 앞이 바위(높이 0.12 m, 중심 0.03 m 거리)에 닿았다(1,783 N, 6행, 회복). 8.62 s 기울기 41.3도(피치, 지면 경사 41.8도). 3.0~6.0 s 경사 35도 턱 사이에서 0.1~0.6 m/s로 느렸다. 11.3~15.8 s 목적지 옆 오목지(목적지 지면보다 0.8 m 낮음)로 내려갔다가 36도 사면을 다시 올라왔다. 경로 11.41 m(측지 8.18 m)."
+  },
+  {
+   "trial": 6,
+   "stage": 1,
+   "seed": 1168539428,
+   "cargo_kg": 23.68,
+   "mission_distance_m": 6.4,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [
+    "덧댄 땅 위 보행(몸 밖 최대 0.37 m)",
+    "목적지 1 m 앞 약 8 s 맴돌기"
+   ],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 25.2,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 25.21,
+    "max_tilt_time_s": 3.9,
+    "feet_at_max_tilt": 0,
+    "tilt_gt25_s": 0.02,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.444,
+    "mean_speed_mps": 0.73,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": -9.3,
+    "disp_first_2s_m": 3.35,
+    "arrival_time_s": 14.18,
+    "deadline_s": 27.6,
+    "path_m": 10.34,
+    "geodesic_start_m": 6.714,
+    "geodesic_check": null,
+    "path_minus_tile_geodesic_m": 3.62,
+    "end_distance_m": 0.134,
+    "obstacles": "stage 1: no obstacles",
+    "walls_passed": [],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": -0.37,
+     "body_outside_s": 1.78,
+     "min_foot_edge_m": -0.83,
+     "foot_outside_s": 11.66,
+     "intervals": [
+      {
+       "t": [
+        0.62,
+        12.26
+       ],
+       "min_body_edge_m": -0.37,
+       "min_foot_edge_m": -0.83,
+       "at_xy": [
+        4.15,
+        -0.37
+       ],
+       "dist_from_start_m": 3.55,
+       "dist_to_goal_m": 3.68,
+       "nearest_wall_end_m": null,
+       "speed": 1.86,
+       "tilt": 3.6
+      }
+     ],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -0.32,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 5.4,
+     "straight_route_mean_slope_deg": 3.0,
+     "path_max_ground_slope_deg": 8.8,
+     "path_mean_ground_slope_deg": 4.1
+    }
+   },
+   "stop": {
+    "distance_m": 0.134,
+    "entry_time_s": 13.0,
+    "entry_speed_mps": 0.831,
+    "peak_decel_mps2": 2.54,
+    "cargo_slide_m": 0.111,
+    "stance_offset_m": 0.067,
+    "stance_offset_recorded_m": 0.067,
+    "leg_offset_m": {
+     "LF": 0.07,
+     "LH": 0.016,
+     "RF": 0.051,
+     "RH": 0.133
+    },
+    "leg_offset_max_m": 0.133,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.119,
+    "leg_max_1s_after_m": 0.045,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.041,
+      -0.057
+     ],
+     "LH": [
+      -0.006,
+      -0.015
+     ],
+     "RF": [
+      0.029,
+      -0.042
+     ],
+     "RH": [
+      0.104,
+      -0.083
+     ]
+    },
+    "joint_error_rad2": 0.036,
+    "tilt_at_stop_deg": 5.66,
+    "tilt_after_deg": 3.39,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 14.18,
+    "deadline_s": 27.6
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.102,
+    "min_clearance_m": 0.0851,
+    "end_clearance_m": 0.0853,
+    "time_clearance_le_0_10_s": 1.18,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 6.33,
+    "end_speed_mps": 0.0006,
+    "belly_goal_distance_end_m": 0.036,
+    "blocked_by": [],
+    "docking_s": 1.72
+   },
+   "note": "1단계 성공(23.7 kg, 14.18 s, 제한 27.6 s). 타일 가장자리를 따라 덧댄 땅 위로 걸었다(몸 밖 1.78 s, 최대 0.37 m, 발 밖 11.66 s). 4~13 s 동안 목적지 0.9~1.0 m 앞에서 0.1~0.7 m/s로 맴돌았다(고착 기준 0.05 m/s 미만은 아님). 평지 1단계라 원인 지형이 없다."
+  },
+  {
+   "trial": 7,
+   "stage": 2,
+   "seed": 497104219,
+   "cargo_kg": 22.26,
+   "mission_distance_m": 7.75,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 15.9,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 15.92,
+    "max_tilt_time_s": 0.88,
+    "feet_at_max_tilt": 1,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.435,
+    "mean_speed_mps": 1.283,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 131.3,
+    "disp_first_2s_m": 1.4,
+    "arrival_time_s": 7.48,
+    "deadline_s": 38.79,
+    "path_m": 9.63,
+    "geodesic_start_m": 7.912,
+    "geodesic_check": [
+     7.912,
+     7.912
+    ],
+    "path_minus_tile_geodesic_m": 1.72,
+    "end_distance_m": 0.162,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.95,
+       0.95
+      ],
+      "height_m": 0.14,
+      "min_distance_m": 1.014,
+      "at_time_s": 2.36,
+      "tilt_deg": 2.2,
+      "speed_mps": 2.25
+     }
+    ],
+    "walls_passed": [],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.79,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.24,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -0.64,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 10.7,
+     "straight_route_mean_slope_deg": 5.7,
+     "path_max_ground_slope_deg": 13.6,
+     "path_mean_ground_slope_deg": 5.0
+    }
+   },
+   "stop": {
+    "distance_m": 0.162,
+    "entry_time_s": 6.4,
+    "entry_speed_mps": 0.899,
+    "peak_decel_mps2": 2.3,
+    "cargo_slide_m": 0.067,
+    "stance_offset_m": 0.066,
+    "stance_offset_recorded_m": 0.066,
+    "leg_offset_m": {
+     "LF": 0.049,
+     "LH": 0.025,
+     "RF": 0.048,
+     "RH": 0.144
+    },
+    "leg_offset_max_m": 0.144,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.146,
+    "leg_max_1s_after_m": 0.055,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.035,
+      -0.035
+     ],
+     "LH": [
+      0.024,
+      -0.007
+     ],
+     "RF": [
+      0.028,
+      -0.039
+     ],
+     "RH": [
+      0.128,
+      -0.065
+     ]
+    },
+    "joint_error_rad2": 0.024,
+    "tilt_at_stop_deg": 5.8,
+    "tilt_after_deg": 1.26,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 7.48,
+    "deadline_s": 38.79
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.105,
+    "min_clearance_m": 0.0812,
+    "end_clearance_m": 0.0819,
+    "time_clearance_le_0_10_s": 1.06,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.7,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.105,
+    "blocked_by": [],
+    "docking_s": 1.56
+   },
+   "note": "2단계 성공(22.3 kg, 7.48 s). 상자(0.14 m) 1.01 m 옆 우회. 출발 방향 131도. 결함 없음."
+  },
+  {
+   "trial": 8,
+   "stage": 3,
+   "seed": 1629845189,
+   "cargo_kg": 23.48,
+   "mission_distance_m": 7.44,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 12.2,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 12.25,
+    "max_tilt_time_s": 5.38,
+    "feet_at_max_tilt": 2,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.544,
+    "mean_speed_mps": 1.417,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": -128.7,
+    "disp_first_2s_m": 3.06,
+    "arrival_time_s": 6.54,
+    "deadline_s": 42.91,
+    "path_m": 9.28,
+    "geodesic_start_m": 7.747,
+    "geodesic_check": [
+     7.747,
+     7.747
+    ],
+    "path_minus_tile_geodesic_m": 1.53,
+    "end_distance_m": 0.12,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       1.04,
+       1.04
+      ],
+      "height_m": 0.2,
+      "min_distance_m": 1.12,
+      "at_time_s": 4.98,
+      "tilt_deg": 6.8,
+      "speed_mps": 1.25
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       1.15,
+       1.15
+      ],
+      "height_m": 0.23,
+      "min_distance_m": 1.221,
+      "at_time_s": 1.56,
+      "tilt_deg": 2.2,
+      "speed_mps": 2.28
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.41,
+       0.24
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.966,
+      "at_time_s": 1.66,
+      "tilt_deg": 2.2,
+      "speed_mps": 2.12
+     }
+    ],
+    "walls_passed": [],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.63,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.14,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -1.0,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 13.6,
+     "straight_route_mean_slope_deg": 7.7,
+     "path_max_ground_slope_deg": 12.8,
+     "path_mean_ground_slope_deg": 7.2
+    }
+   },
+   "stop": {
+    "distance_m": 0.12,
+    "entry_time_s": 5.4,
+    "entry_speed_mps": 0.896,
+    "peak_decel_mps2": 2.31,
+    "cargo_slide_m": 0.048,
+    "stance_offset_m": 0.075,
+    "stance_offset_recorded_m": 0.074,
+    "leg_offset_m": {
+     "LF": 0.054,
+     "LH": 0.01,
+     "RF": 0.046,
+     "RH": 0.189
+    },
+    "leg_offset_max_m": 0.189,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.186,
+    "leg_max_1s_after_m": 0.042,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.045,
+      -0.029
+     ],
+     "LH": [
+      0.009,
+      0.002
+     ],
+     "RF": [
+      0.034,
+      -0.032
+     ],
+     "RH": [
+      0.172,
+      -0.079
+     ]
+    },
+    "joint_error_rad2": 0.027,
+    "tilt_at_stop_deg": 5.6,
+    "tilt_after_deg": 2.32,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.54,
+    "deadline_s": 42.91
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.06,
+    "min_clearance_m": 0.0895,
+    "end_clearance_m": 0.0895,
+    "time_clearance_le_0_10_s": 1.06,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 5.5,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.119,
+    "blocked_by": [],
+    "docking_s": 1.6
+   },
+   "note": "3단계 성공(23.5 kg, 6.54 s). 상자 2개·도랑 옆 우회. 결함 없음."
+  },
+  {
+   "trial": 9,
+   "stage": 4,
+   "seed": 623434073,
+   "cargo_kg": 6.63,
+   "mission_distance_m": 5.95,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "defects": [
+    "도킹 배 간격 0.1005 m > 0.10 m(도킹 트랙)"
+   ],
+   "termination": [
+    "dock_timeout"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 15.4,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 15.45,
+    "max_tilt_time_s": 2.9,
+    "feet_at_max_tilt": 1,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.332,
+    "mean_speed_mps": 1.24,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 97.1,
+    "disp_first_2s_m": 2.28,
+    "arrival_time_s": 6.0,
+    "deadline_s": 39.17,
+    "path_m": 7.47,
+    "geodesic_start_m": 6.894,
+    "geodesic_check": [
+     6.894,
+     6.894
+    ],
+    "path_minus_tile_geodesic_m": 0.57,
+    "end_distance_m": 0.089,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.73,
+       0.73
+      ],
+      "height_m": 0.23,
+      "min_distance_m": 1.076,
+      "at_time_s": 3.84,
+      "tilt_deg": 9.6,
+      "speed_mps": 1.48
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.8,
+       0.8
+      ],
+      "height_m": 0.27,
+      "min_distance_m": 1.484,
+      "at_time_s": 3.8,
+      "tilt_deg": 11.8,
+      "speed_mps": 1.59
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.21,
+       0.24
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.765,
+      "at_time_s": 1.86,
+      "tilt_deg": 7.0,
+      "speed_mps": 2.04
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.23,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.706,
+      "at_time_s": 3.9,
+      "tilt_deg": 8.7,
+      "speed_mps": 1.58,
+      "wall_end_edge_m": [
+       0.81,
+       2.03
+      ]
+     }
+    ],
+    "walls_passed": [
+     {
+      "passed_side": "wide",
+      "passed_end_edge_gap_m": 2.03,
+      "other_end_edge_gap_m": 0.81,
+      "pass_dist_from_end_m": 1.06
+     }
+    ],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.79,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.16,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -1.28,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 20.9,
+     "straight_route_mean_slope_deg": 14.8,
+     "path_max_ground_slope_deg": 22.6,
+     "path_mean_ground_slope_deg": 10.4
+    }
+   },
+   "stop": {
+    "distance_m": 0.089,
+    "entry_time_s": 4.78,
+    "entry_speed_mps": 0.976,
+    "peak_decel_mps2": 2.24,
+    "cargo_slide_m": 0.114,
+    "stance_offset_m": 0.07,
+    "stance_offset_recorded_m": 0.07,
+    "leg_offset_m": {
+     "LF": 0.052,
+     "LH": 0.066,
+     "RF": 0.027,
+     "RH": 0.135
+    },
+    "leg_offset_max_m": 0.135,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.139,
+    "leg_max_1s_after_m": 0.059,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.045,
+      -0.025
+     ],
+     "LH": [
+      0.064,
+      -0.015
+     ],
+     "RF": [
+      0.007,
+      -0.025
+     ],
+     "RH": [
+      0.135,
+      -0.015
+     ]
+    },
+    "joint_error_rad2": 0.021,
+    "tilt_at_stop_deg": 2.95,
+    "tilt_after_deg": 1.9,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.0,
+    "deadline_s": 39.17
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.103,
+    "min_clearance_m": 0.1005,
+    "end_clearance_m": 0.1005,
+    "time_clearance_le_0_10_s": 0.0,
+    "hold_s": 0,
+    "docking_verified": false,
+    "max_tilt_deg": 3.33,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.103,
+    "blocked_by": [
+     "clearance 0.1005 > 0.10"
+    ],
+    "docking_s": 6.0
+   },
+   "note": "4단계 성공(6.6 kg, 6.00 s). 벽 넓은 끝(2.03 m). 도킹 배 간격 0.1005 m로 0.10 m를 넘어 미확인(도킹 트랙)."
+  },
+  {
+   "trial": 10,
+   "stage": 5,
+   "seed": 612611058,
+   "cargo_kg": 8.46,
+   "mission_distance_m": 5.82,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": true,
+   "failure": null,
+   "defects": [],
+   "termination": [
+    "arrived"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 24.5,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 24.46,
+    "max_tilt_time_s": 1.76,
+    "feet_at_max_tilt": 3,
+    "tilt_gt25_s": 0.0,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.246,
+    "mean_speed_mps": 1.123,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": -68.6,
+    "disp_first_2s_m": 2.36,
+    "arrival_time_s": 6.5,
+    "deadline_s": 42.72,
+    "path_m": 7.3,
+    "geodesic_start_m": 7.528,
+    "geodesic_check": [
+     7.528,
+     7.528
+    ],
+    "path_minus_tile_geodesic_m": -0.23,
+    "end_distance_m": 0.116,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       0.76,
+       0.76
+      ],
+      "height_m": 0.27,
+      "min_distance_m": 1.261,
+      "at_time_s": 4.0,
+      "tilt_deg": 10.7,
+      "speed_mps": 1.69
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.71,
+       0.71
+      ],
+      "height_m": 0.33,
+      "min_distance_m": 0.884,
+      "at_time_s": 3.98,
+      "tilt_deg": 11.2,
+      "speed_mps": 1.66
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       1.73,
+       0.41
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.831,
+      "at_time_s": 3.42,
+      "tilt_deg": 8.7,
+      "speed_mps": 1.9
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       2.61,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 0.479,
+      "at_time_s": 2.6,
+      "tilt_deg": 11.3,
+      "speed_mps": 1.17,
+      "wall_end_edge_m": [
+       0.58,
+       2.41
+      ]
+     }
+    ],
+    "walls_passed": [
+     {
+      "passed_side": "wide",
+      "passed_end_edge_gap_m": 2.41,
+      "other_end_edge_gap_m": 0.58,
+      "pass_dist_from_end_m": 0.5
+     }
+    ],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.8,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": 0.26,
+     "foot_outside_s": 0,
+     "intervals": [],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -1.87,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 25.6,
+     "straight_route_mean_slope_deg": 18.4,
+     "path_max_ground_slope_deg": 27.0,
+     "path_mean_ground_slope_deg": 15.7
+    }
+   },
+   "stop": {
+    "distance_m": 0.116,
+    "entry_time_s": 5.26,
+    "entry_speed_mps": 0.718,
+    "peak_decel_mps2": 2.19,
+    "cargo_slide_m": 0.138,
+    "stance_offset_m": 0.073,
+    "stance_offset_recorded_m": 0.073,
+    "leg_offset_m": {
+     "LF": 0.039,
+     "LH": 0.07,
+     "RF": 0.049,
+     "RH": 0.136
+    },
+    "leg_offset_max_m": 0.136,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.132,
+    "leg_max_1s_after_m": 0.047,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.038,
+      -0.009
+     ],
+     "LH": [
+      0.07,
+      -0.003
+     ],
+     "RF": [
+      0.024,
+      -0.043
+     ],
+     "RH": [
+      0.131,
+      -0.034
+     ]
+    },
+    "joint_error_rad2": 0.027,
+    "tilt_at_stop_deg": 3.32,
+    "tilt_after_deg": 1.79,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 6.5,
+    "deadline_s": 42.72
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.075,
+    "min_clearance_m": 0.0954,
+    "end_clearance_m": 0.0959,
+    "time_clearance_le_0_10_s": 1.08,
+    "hold_s": 1.0,
+    "docking_verified": true,
+    "max_tilt_deg": 3.51,
+    "end_speed_mps": 0.0003,
+    "belly_goal_distance_end_m": 0.123,
+    "blocked_by": [],
+    "docking_s": 1.68
+   },
+   "note": "5단계 성공(8.5 kg, 6.50 s). 벽 넓은 끝(2.41 m). 경로가 측지보다 0.23 m 짧다(벽 끝 0.50 m 옆 통과). 결함 없음."
+  },
+  {
+   "trial": 11,
+   "stage": 6,
+   "seed": 1641022464,
+   "cargo_kg": 8.87,
+   "mission_distance_m": 7.09,
+   "numeric_pass": true,
+   "stop_success": true,
+   "delivery_numeric_success": false,
+   "failure": null,
+   "defects": [
+    "좁은 벽 끝 3회",
+    "도킹 다리 접힘 미달(도킹 트랙)"
+   ],
+   "termination": [
+    "dock_timeout"
+   ],
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg_all_rows": 25.8,
+    "recovered_body_contact": null,
+    "body_contact_rows": 0,
+    "unsafe_body_contact_rows": 0,
+    "unsafe_body_contact_first_s": [],
+    "max_base_contact_force_n": 0
+   },
+   "terrain": {
+    "max_tilt_deg": 25.75,
+    "max_tilt_time_s": 4.26,
+    "feet_at_max_tilt": 1,
+    "tilt_gt25_s": 0.08,
+    "tilt_gt35_s": 0.0,
+    "max_speed_mps": 2.031,
+    "mean_speed_mps": 1.173,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stuck_intervals_s": [],
+    "start_yaw_rel_goal_deg": 62.2,
+    "disp_first_2s_m": 1.99,
+    "arrival_time_s": 7.24,
+    "deadline_s": 56.91,
+    "path_m": 8.52,
+    "geodesic_start_m": 7.667,
+    "geodesic_check": [
+     7.667,
+     7.667
+    ],
+    "path_minus_tile_geodesic_m": 0.85,
+    "end_distance_m": 0.108,
+    "obstacles": [
+     {
+      "kind": "상자",
+      "size_m": [
+       1.13,
+       1.13
+      ],
+      "height_m": 0.32,
+      "min_distance_m": 1.158,
+      "at_time_s": 2.68,
+      "tilt_deg": 21.3,
+      "speed_mps": 1.69
+     },
+     {
+      "kind": "상자",
+      "size_m": [
+       0.63,
+       0.63
+      ],
+      "height_m": 0.43,
+      "min_distance_m": 1.148,
+      "at_time_s": 5.5,
+      "tilt_deg": 10.3,
+      "speed_mps": 1.45
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.14,
+       0.6
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 0.219,
+      "at_time_s": 2.36,
+      "tilt_deg": 15.9,
+      "speed_mps": 1.57
+     },
+     {
+      "kind": "도랑",
+      "size_m": [
+       2.09,
+       0.47
+      ],
+      "height_m": -0.4,
+      "min_distance_m": 1.303,
+      "at_time_s": 3.32,
+      "tilt_deg": 18.1,
+      "speed_mps": 1.93
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.06,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 1.19,
+      "at_time_s": 2.52,
+      "tilt_deg": 22.9,
+      "speed_mps": 1.31,
+      "wall_end_edge_m": [
+       1.66,
+       2.6
+      ]
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.34,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 1.045,
+      "at_time_s": 2.18,
+      "tilt_deg": 16.1,
+      "speed_mps": 1.26,
+      "wall_end_edge_m": [
+       1.46,
+       2.3
+      ]
+     },
+     {
+      "kind": "벽",
+      "size_m": [
+       1.0,
+       0.2
+      ],
+      "height_m": 1.0,
+      "min_distance_m": 1.604,
+      "at_time_s": 2.62,
+      "tilt_deg": 20.6,
+      "speed_mps": 1.61,
+      "wall_end_edge_m": [
+       2.07,
+       2.96
+      ]
+     }
+    ],
+    "walls_passed": [
+     {
+      "passed_side": "narrow",
+      "passed_end_edge_gap_m": 1.66,
+      "other_end_edge_gap_m": 2.6,
+      "pass_dist_from_end_m": 1.36
+     },
+     {
+      "passed_side": "narrow",
+      "passed_end_edge_gap_m": 1.46,
+      "other_end_edge_gap_m": 2.3,
+      "pass_dist_from_end_m": 1.17
+     },
+     {
+      "passed_side": "narrow",
+      "passed_end_edge_gap_m": 2.07,
+      "other_end_edge_gap_m": 2.96,
+      "pass_dist_from_end_m": 1.74
+     }
+    ],
+    "climbed_or_crossed": [],
+    "off_tile": {
+     "min_body_edge_m": 0.29,
+     "body_outside_s": 0.0,
+     "min_foot_edge_m": -0.3,
+     "foot_outside_s": 1.62,
+     "intervals": [
+      {
+       "t": [
+        0.92,
+        1.94
+       ],
+       "min_body_edge_m": 0.29,
+       "min_foot_edge_m": -0.3,
+       "at_xy": [
+        0.29,
+        5.83
+       ],
+       "dist_from_start_m": 1.46,
+       "dist_to_goal_m": 6.2,
+       "nearest_wall_end_m": 1.39,
+       "speed": 1.65,
+       "tilt": 16.1
+      },
+      {
+       "t": [
+        2.0,
+        2.2
+       ],
+       "min_body_edge_m": 0.33,
+       "min_foot_edge_m": -0.11,
+       "at_xy": [
+        0.33,
+        5.27
+       ],
+       "dist_from_start_m": 1.99,
+       "dist_to_goal_m": 5.74,
+       "nearest_wall_end_m": 1.15,
+       "speed": 1.52,
+       "tilt": 12.3
+      },
+      {
+       "t": [
+        2.74,
+        3.0
+       ],
+       "min_body_edge_m": 0.41,
+       "min_foot_edge_m": -0.02,
+       "at_xy": [
+        0.41,
+        4.21
+       ],
+       "dist_from_start_m": 3.02,
+       "dist_to_goal_m": 4.92,
+       "nearest_wall_end_m": 1.28,
+       "speed": 1.71,
+       "tilt": 20.9
+      },
+      {
+       "t": [
+        3.04,
+        3.1
+       ],
+       "min_body_edge_m": 0.47,
+       "min_foot_edge_m": -0.02,
+       "at_xy": [
+        0.47,
+        3.69
+       ],
+       "dist_from_start_m": 3.53,
+       "dist_to_goal_m": 4.54,
+       "nearest_wall_end_m": 1.43,
+       "speed": 1.62,
+       "tilt": 16.1
+      }
+     ],
+     "fell_off_world": false
+    },
+    "slope": {
+     "goal_minus_start_ground_m": -2.98,
+     "direction": "downhill",
+     "straight_route_max_slope_deg": 39.7,
+     "straight_route_mean_slope_deg": 27.7,
+     "path_max_ground_slope_deg": 35.2,
+     "path_mean_ground_slope_deg": 21.4
+    }
+   },
+   "stop": {
+    "distance_m": 0.108,
+    "entry_time_s": 5.96,
+    "entry_speed_mps": 0.922,
+    "peak_decel_mps2": 1.82,
+    "cargo_slide_m": 0.213,
+    "stance_offset_m": 0.078,
+    "stance_offset_recorded_m": 0.078,
+    "leg_offset_m": {
+     "LF": 0.057,
+     "LH": 0.107,
+     "RF": 0.021,
+     "RH": 0.128
+    },
+    "leg_offset_max_m": 0.128,
+    "leg_offset_worst": "RH",
+    "leg_max_0_5s_before_m": 0.135,
+    "leg_max_1s_after_m": 0.09,
+    "feet_body_xy_minus_default_m": {
+     "LF": [
+      -0.051,
+      -0.026
+     ],
+     "LH": [
+      0.104,
+      -0.025
+     ],
+     "RF": [
+      0.02,
+      -0.003
+     ],
+     "RH": [
+      0.128,
+      0.002
+     ]
+    },
+    "joint_error_rad2": 0.023,
+    "tilt_at_stop_deg": 2.57,
+    "tilt_after_deg": 1.67,
+    "feet_at_stop": 4,
+    "feet_supported_at_stop": 4.0,
+    "qualified_stop_time_s": 7.24,
+    "deadline_s": 56.91
+   },
+   "scripted_docking": {
+    "note": "정지 뒤 고정 도킹 정책(dock.pt 4cbece95) 진단이다. 단계 승급 조항이 아니다(STAGE_GATE_DOCKING False).",
+    "fall": false,
+    "cargo_loss": false,
+    "drift_m": 0.108,
+    "min_clearance_m": 0.0939,
+    "end_clearance_m": 0.0942,
+    "time_clearance_le_0_10_s": 5.14,
+    "hold_s": 0.32,
+    "docking_verified": false,
+    "max_tilt_deg": 3.45,
+    "end_speed_mps": 0.0001,
+    "belly_goal_distance_end_m": 0.09,
+    "blocked_by": [
+     "folded legs: min_hfe_abs >= 0.85 and min_kfe_abs >= 1.7 failed in 268/300 rows; max hold 0.32 s"
+    ],
+    "docking_s": 6.0
+   },
+   "note": "6단계 성공(8.9 kg, 7.24 s). 내리막 평균 26.3도, 최대 1.96 m/s, 기울기 25.75도. 벽 3개 모두 좁은 끝(1.46~2.07 m, 다른 끝 2.3~2.96 m)으로 돌았다. 발이 1.62 s 타일 밖. 도킹은 다리 접힘 조건(HFE 0.85, KFE 1.7)이 300행 중 268행 미달로 유지 0.32 s(도킹 트랙)."
+  }
+ ],
+ "summary": {
+  "stop_success": 12,
+  "total": 12,
+  "current_stage_stop_success": "2/2",
+  "falls_tilt_gt45": 0,
+  "cargo_losses": 0,
+  "recovered_body_contacts": 1,
+  "stuck_intervals": 0,
+  "fell_off_world": 0,
+  "docking_verified": "8/12 (track, not a gate clause)",
+  "arrival_time_s": [
+   5.94,
+   5.76,
+   5.1,
+   6.3,
+   6.06,
+   17.56,
+   14.18,
+   7.48,
+   6.54,
+   6.0,
+   6.5,
+   7.24
+  ],
+  "stop_means": {
+   "entry_speed_mps": [
+    0.913,
+    1.104
+   ],
+   "peak_decel_mps2": [
+    2.377,
+    3.1
+   ],
+   "cargo_slide_m": [
+    0.128,
+    0.243
+   ],
+   "stance_offset_m": [
+    0.066,
+    0.078
+   ],
+   "tilt_after_deg": [
+    2.223,
+    4.98
+   ],
+   "distance_m": [
+    0.119,
+    0.162
+   ],
+   "note": "[mean, max]. 5-3400: entry 0.907/1.092, decel 2.551/3.25, slide 0.160/0.248, stance 0.062/0.070, tilt after 1.29/2.19, distance 0.127/0.153"
+  },
+  "trial5_cause": "trial 5(6단계, 21.1 kg, 시작 지면이 목적지보다 3.2 m 높은 평균 28.5도 내리막). (1) 8.08 s 몸 충돌: 지면 경사 37.8도 사면을 앞숙임 피치 25.9도, 0.71 m/s로 내려가던 중 몸 앞이 바위(높이 0.12 m, 중심 0.03 m)에 닿았다. 접지 발 1개, 접촉력 1,783 N, 8.08~8.34 s에 6행. (2) 8.62 s 기울기 41.3도: 지면 경사 41.8도 위에서 피치가 땅을 따라간 값이다(발 1개 접지). 9.0~9.5 s 롤 21도·속도 0.1 m/s까지 흔들린 뒤 회복했다. (3) 도착 17.56 s: 3.0~6.0 s 35도 사면의 턱(높이 0.18 m 등급) 사이에서 0.1~0.6 m/s로 약 0.4 m만 나아갔고, 11.3~15.8 s 목적지 옆 오목지(지면 -1.43 m, 목적지 -0.62 m)로 내려갔다가 36도 사면을 피치 -24~-37도로 다시 올라왔다. 경로 11.41 m, 측지 8.18 m(+3.23 m). 고착(0.05 m/s 미만 1 s 이상)은 없다.",
+  "stage6_climb_method": "정식 6단계 미션 2개(trial 5, 11)는 모두 내리막이다(지면 차 -3.2 m, -2.98 m). 이번 정식에는 6단계 오르막 등판 표본이 없다. 유일한 오르막 구간은 trial 5의 오목지 탈출(12.5~16.0 s, 36도, 피치 -24~-37도, 0.25~0.8 m/s, 접지 발 1~2개)이다. 내리막 방식: trial 11은 경사 32~35도를 앞숙임 15~25도, 1.3~1.96 m/s로 곧게 내려갔고, trial 5는 0.5~0.8 m/s로 천천히 내려가며 턱 사이에서 머뭇거렸다. 오르막 성능은 검증으로만 본다: 오르막 타일 지지 정지 0.877, 안전 0.0985(롤 우세 기울기 실패 65 %)."
+ },
+ "validation_batch": {
+  "file": "runtime/73-stage-s6-u0000/validation-windows/validation-200.json",
+  "sha256": "5da0a6fe2b974a7b3fb8b440281ac1654e8242389b61bece623ebb1d9bad8fe9",
+  "rows": 8192,
+  "policy_completed_updates": 200,
+  "learner_role": "approach",
+  "partner": "dock.pt 4cbece95",
+  "terrain": "mixed-natural-obstacles-v11 (529 tiles rebuilt from batch seed, geodesic mismatch 0/8192)",
+  "all": {
+   "n": 8192,
+   "success": 0.826,
+   "safety": 0.1329,
+   "tilt45": 0.0747,
+   "contact_only": 0.0554,
+   "cargo": 0.0029,
+   "timeout": 0.041,
+   "safety_n": 1089
+  },
+  "ci95_tile_bootstrap": {
+   "success": [
+    0.8064,
+    0.8443
+   ],
+   "safety": [
+    0.1173,
+    0.1495
+   ]
+  },
+  "docked": 0.467,
+  "s5_3400": {
+   "all": {
+    "n": 8192,
+    "success": 0.979,
+    "safety": 0.0166,
+    "tilt45": 0.0096,
+    "contact_only": 0.0066,
+    "cargo": 0.0004,
+    "timeout": 0.0044,
+    "safety_n": 136
+   },
+   "ci95": {
+    "success": [
+     0.9743,
+     0.9835
+    ],
+    "safety": [
+     0.0129,
+     0.0208
+    ]
+   }
+  },
+  "diff_s6_minus_s5_3400": {
+   "all_success": {
+    "s6": 0.826,
+    "s5_3400": 0.979,
+    "diff_ci95": [
+     -0.1733,
+     -0.1337
+    ]
+   },
+   "all_safety": {
+    "s6": 0.1329,
+    "s5_3400": 0.0166,
+    "diff_ci95": [
+     0.1003,
+     0.1319
+    ]
+   },
+   "all_tilt45": {
+    "s6": 0.0747,
+    "s5_3400": 0.0096,
+    "diff_ci95": [
+     0.0557,
+     0.0743
+    ]
+   },
+   "all_contact_only": {
+    "s6": 0.0554,
+    "s5_3400": 0.0066,
+    "diff_ci95": [
+     0.0391,
+     0.0589
+    ]
+   },
+   "all_cargo": {
+    "s6": 0.0029,
+    "s5_3400": 0.0004,
+    "diff_ci95": [
+     0.0015,
+     0.0038
+    ]
+   },
+   "mass18_25_success": {
+    "s6": 0.7583,
+    "s5_3400": 0.9672,
+    "diff_ci95": [
+     -0.2363,
+     -0.1817
+    ]
+   },
+   "mass18_25_safety": {
+    "s6": 0.1942,
+    "s5_3400": 0.029,
+    "diff_ci95": [
+     0.1415,
+     0.1896
+    ]
+   },
+   "mass18_25_tilt45": {
+    "s6": 0.1249,
+    "s5_3400": 0.0183,
+    "diff_ci95": [
+     0.0897,
+     0.1243
+    ]
+   },
+   "mass18_25_contact_only": {
+    "s6": 0.0665,
+    "s5_3400": 0.0107,
+    "diff_ci95": [
+     0.0434,
+     0.0689
+    ]
+   },
+   "mass18_25_cargo": {
+    "s6": 0.0028,
+    "s5_3400": 0.0,
+    "diff_ci95": [
+     0.0011,
+     0.0049
+    ]
+   },
+   "downhill_success": {
+    "s6": 0.7746,
+    "s5_3400": 0.9761,
+    "diff_ci95": [
+     -0.2308,
+     -0.1734
+    ]
+   },
+   "downhill_safety": {
+    "s6": 0.168,
+    "s5_3400": 0.0179,
+    "diff_ci95": [
+     0.1267,
+     0.1745
+    ]
+   },
+   "downhill_tilt45": {
+    "s6": 0.101,
+    "s5_3400": 0.0139,
+    "diff_ci95": [
+     0.0721,
+     0.1028
+    ]
+   },
+   "downhill_contact_only": {
+    "s6": 0.064,
+    "s5_3400": 0.0038,
+    "diff_ci95": [
+     0.0473,
+     0.0733
+    ]
+   },
+   "downhill_cargo": {
+    "s6": 0.003,
+    "s5_3400": 0.0002,
+    "diff_ci95": [
+     0.0012,
+     0.0044
+    ]
+   },
+   "uphill_success": {
+    "s6": 0.8766,
+    "s5_3400": 0.982,
+    "diff_ci95": [
+     -0.1317,
+     -0.0808
+    ]
+   },
+   "uphill_safety": {
+    "s6": 0.0985,
+    "s5_3400": 0.0152,
+    "diff_ci95": [
+     0.0625,
+     0.1051
+    ]
+   },
+   "uphill_tilt45": {
+    "s6": 0.0489,
+    "s5_3400": 0.0052,
+    "diff_ci95": [
+     0.0335,
+     0.0541
+    ]
+   },
+   "uphill_contact_only": {
+    "s6": 0.047,
+    "s5_3400": 0.0095,
+    "diff_ci95": [
+     0.024,
+     0.0519
+    ]
+   },
+   "uphill_cargo": {
+    "s6": 0.0029,
+    "s5_3400": 0.0005,
+    "diff_ci95": [
+     0.0007,
+     0.0041
+    ]
+   }
+  },
+  "slope_context": {
+   "s6_validation_tiles": {
+    "straight_route_local_slope_median_deg": 30.9,
+    "route_share_gt30_median": 0.75,
+    "route_share_gt35_median": 0.23,
+    "tile_max_slope_median_deg": 45.5,
+    "area_gt25_percent_median": 94.1,
+    "abs_ground_delta_median_m": 2.83
+   },
+   "s5_3400_validation_tiles": {
+    "straight_route_local_slope_median_deg": 22.5,
+    "route_share_gt30_median": 0.0,
+    "route_share_gt35_median": 0.0,
+    "tile_max_slope_median_deg": 32.0,
+    "area_gt25_percent_median": 30.6,
+    "abs_ground_delta_median_m": 2.12
+   },
+   "stage_parameters": {
+    "s5": {
+     "macro_slope_deg": 18,
+     "soil_transition_limit_deg": 30,
+     "mountain_strength": 0.0,
+     "rock_height_m": 0.18,
+     "step_height_m": 0.13
+    },
+    "s6": {
+     "macro_slope_deg": 24,
+     "soil_transition_limit_deg": 36,
+     "mountain_strength": 0.25,
+     "rock_height_m": 0.24,
+     "step_height_m": 0.18
+    }
+   }
+  },
+  "safety_breakdown": {
+   "kind": {
+    "s6_200": {
+     "total": 1089,
+     "tilt45": 612,
+     "contact_only": 454,
+     "cargo": 24
+    },
+    "s5_3400": {
+     "total": 136,
+     "tilt45": 79,
+     "contact_only": 54,
+     "cargo": 3
+    }
+   },
+   "mass_5_12_12_18_18_25": {
+    "s6_200": {
+     "5-12": {
+      "n": 2955,
+      "success": 0.8704,
+      "safety": 0.0917,
+      "tilt45": 0.0403,
+      "contact_only": 0.0474,
+      "cargo": 0.0041,
+      "timeout": 0.0379,
+      "safety_n": 271,
+      "share": 0.3607
+     },
+     "12-18": {
+      "n": 2395,
+      "success": 0.8518,
+      "safety": 0.1111,
+      "tilt45": 0.0576,
+      "contact_only": 0.0522,
+      "cargo": 0.0017,
+      "timeout": 0.0372,
+      "safety_n": 266,
+      "share": 0.2924
+     },
+     "18-25": {
+      "n": 2842,
+      "success": 0.7583,
+      "safety": 0.1942,
+      "tilt45": 0.1249,
+      "contact_only": 0.0665,
+      "cargo": 0.0028,
+      "timeout": 0.0475,
+      "safety_n": 552,
+      "share": 0.3469
+     }
+    },
+    "s5_3400": {
+     "5-12": {
+      "n": 2829,
+      "success": 0.9876,
+      "safety": 0.0074,
+      "tilt45": 0.0014,
+      "contact_only": 0.0053,
+      "cargo": 0.0007,
+      "timeout": 0.0049,
+      "safety_n": 21,
+      "share": 0.3453
+     },
+     "12-18": {
+      "n": 2465,
+      "success": 0.983,
+      "safety": 0.0126,
+      "tilt45": 0.0089,
+      "contact_only": 0.0032,
+      "cargo": 0.0004,
+      "timeout": 0.0045,
+      "safety_n": 31,
+      "share": 0.3009
+     },
+     "18-25": {
+      "n": 2898,
+      "success": 0.9672,
+      "safety": 0.029,
+      "tilt45": 0.0183,
+      "contact_only": 0.0107,
+      "cargo": 0.0,
+      "timeout": 0.0038,
+      "safety_n": 84,
+      "share": 0.3538
+     }
+    }
+   },
+   "kind_by_mass": {
+    "s6_200": {
+     "5-12": {
+      "tilt45": 119,
+      "contact_only": 140,
+      "cargo": 12
+     },
+     "12-18": {
+      "tilt45": 138,
+      "contact_only": 125,
+      "cargo": 4
+     },
+     "18-25": {
+      "tilt45": 355,
+      "contact_only": 189,
+      "cargo": 8
+     }
+    },
+    "s5_3400": {
+     "5-12": {
+      "tilt45": 4,
+      "contact_only": 15,
+      "cargo": 2
+     },
+     "12-18": {
+      "tilt45": 22,
+      "contact_only": 8,
+      "cargo": 1
+     },
+     "18-25": {
+      "tilt45": 53,
+      "contact_only": 31,
+      "cargo": 0
+     }
+    }
+   },
+   "direction": {
+    "s6_200": {
+     "downhill": {
+      "n": 4060,
+      "success": 0.7746,
+      "safety": 0.168,
+      "tilt45": 0.101,
+      "contact_only": 0.064,
+      "cargo": 0.003,
+      "timeout": 0.0574,
+      "safety_n": 682,
+      "share": 0.4956
+     },
+     "flat": null,
+     "uphill": {
+      "n": 4132,
+      "success": 0.8766,
+      "safety": 0.0985,
+      "tilt45": 0.0489,
+      "contact_only": 0.047,
+      "cargo": 0.0029,
+      "timeout": 0.0249,
+      "safety_n": 407,
+      "share": 0.5044
+     }
+    },
+    "s5_3400": {
+     "downhill": {
+      "n": 4181,
+      "success": 0.9761,
+      "safety": 0.0179,
+      "tilt45": 0.0139,
+      "contact_only": 0.0038,
+      "cargo": 0.0002,
+      "timeout": 0.006,
+      "safety_n": 75,
+      "share": 0.5104
+     },
+     "flat": null,
+     "uphill": {
+      "n": 4011,
+      "success": 0.982,
+      "safety": 0.0152,
+      "tilt45": 0.0052,
+      "contact_only": 0.0095,
+      "cargo": 0.0005,
+      "timeout": 0.0027,
+      "safety_n": 61,
+      "share": 0.4896
+     }
+    },
+    "note": "tile goal ground minus start ground < -0.3 m = downhill, > 0.3 m = uphill; no flat tiles"
+   },
+   "direction_by_mass": {
+    "s6_200": {
+     "downhill_5-12": {
+      "n": 1496,
+      "success": 0.8489,
+      "safety": 0.1023,
+      "tilt45": 0.0468,
+      "contact_only": 0.0515,
+      "cargo": 0.004,
+      "timeout": 0.0488,
+      "safety_n": 153
+     },
+     "downhill_12-18": {
+      "n": 1158,
+      "success": 0.81,
+      "safety": 0.1416,
+      "tilt45": 0.0812,
+      "contact_only": 0.0604,
+      "cargo": 0.0,
+      "timeout": 0.0484,
+      "safety_n": 164
+     },
+     "downhill_18-25": {
+      "n": 1406,
+      "success": 0.6664,
+      "safety": 0.2596,
+      "tilt45": 0.175,
+      "contact_only": 0.0804,
+      "cargo": 0.0043,
+      "timeout": 0.074,
+      "safety_n": 365
+     },
+     "uphill_5-12": {
+      "n": 1459,
+      "success": 0.8924,
+      "safety": 0.0809,
+      "tilt45": 0.0336,
+      "contact_only": 0.0432,
+      "cargo": 0.0041,
+      "timeout": 0.0267,
+      "safety_n": 118
+     },
+     "uphill_12-18": {
+      "n": 1237,
+      "success": 0.8909,
+      "safety": 0.0825,
+      "tilt45": 0.0356,
+      "contact_only": 0.0445,
+      "cargo": 0.0032,
+      "timeout": 0.0267,
+      "safety_n": 102
+     },
+     "uphill_18-25": {
+      "n": 1436,
+      "success": 0.8482,
+      "safety": 0.1302,
+      "tilt45": 0.0759,
+      "contact_only": 0.0529,
+      "cargo": 0.0014,
+      "timeout": 0.0216,
+      "safety_n": 187
+     }
+    },
+    "s5_3400": {
+     "downhill_5-12": {
+      "n": 1431,
+      "success": 0.9895,
+      "safety": 0.0035,
+      "tilt45": 0.0007,
+      "contact_only": 0.0021,
+      "cargo": 0.0007,
+      "timeout": 0.007,
+      "safety_n": 5
+     },
+     "downhill_12-18": {
+      "n": 1253,
+      "success": 0.9777,
+      "safety": 0.016,
+      "tilt45": 0.0112,
+      "contact_only": 0.0048,
+      "cargo": 0.0,
+      "timeout": 0.0064,
+      "safety_n": 20
+     },
+     "downhill_18-25": {
+      "n": 1497,
+      "success": 0.9619,
+      "safety": 0.0334,
+      "tilt45": 0.0287,
+      "contact_only": 0.0047,
+      "cargo": 0.0,
+      "timeout": 0.0047,
+      "safety_n": 50
+     },
+     "uphill_5-12": {
+      "n": 1398,
+      "success": 0.9857,
+      "safety": 0.0114,
+      "tilt45": 0.0021,
+      "contact_only": 0.0086,
+      "cargo": 0.0007,
+      "timeout": 0.0029,
+      "safety_n": 16
+     },
+     "uphill_12-18": {
+      "n": 1212,
+      "success": 0.9884,
+      "safety": 0.0091,
+      "tilt45": 0.0066,
+      "contact_only": 0.0017,
+      "cargo": 0.0008,
+      "timeout": 0.0025,
+      "safety_n": 11
+     },
+     "uphill_18-25": {
+      "n": 1401,
+      "success": 0.9729,
+      "safety": 0.0243,
+      "tilt45": 0.0071,
+      "contact_only": 0.0171,
+      "cargo": 0.0,
+      "timeout": 0.0029,
+      "safety_n": 34
+     }
+    }
+   },
+   "when": {
+    "s6_200": {
+     "moving": 1071,
+     "start_lt1_5s": 9,
+     "goal_lt0_5m": 9
+    },
+    "s5_3400": {
+     "moving": 136
+    },
+    "time_s_q10_25_50_75_90": [
+     2.72,
+     3.84,
+     5.3,
+     8.08,
+     14.94
+    ],
+    "progress_q": [
+     0.23,
+     0.4,
+     0.56,
+     0.74,
+     0.91
+    ],
+    "note": "start_lt1_5s = time < 1.5 s; goal_lt0_5m = within 0.5 m of goal; docking = dock phase lower/hold/done; moving = otherwise"
+   },
+   "ground_slope_at_end": {
+    "s6_safety": {
+     "<15": 27,
+     "25-35": 545,
+     "15-25": 38,
+     "35-40": 285,
+     ">=40": 194
+    },
+    "s6_all": {
+     "<15": 6864,
+     "25-35": 697,
+     "15-25": 43,
+     "35-40": 364,
+     ">=40": 224
+    },
+    "s5_safety": {
+     "25-35": 66,
+     "15-25": 67,
+     "<15": 3
+    },
+    "along_heading_s6": {
+     "descending_lt_m10": 558,
+     "level": 115,
+     "ascending_gt10": 416
+    }
+   },
+   "obstacle_at_end": {
+    "s6_200": {
+     "none": 658,
+     "near_wall_end_outside_span": 250,
+     "trench_lt0_4": 88,
+     "facing_wall_lt1_2": 36,
+     "box_lt0_4": 36,
+     "in_trench": 21
+    },
+    "s5_3400": {
+     "none": 46,
+     "trench_lt0_4": 37,
+     "near_wall_end_outside_span": 34,
+     "in_trench": 12,
+     "facing_wall_lt1_2": 6,
+     "box_lt0_4": 1
+    }
+   },
+   "wall_end_edge_gap": {
+    "s6_200": {
+     "no_wall": null,
+     "wall_end_edge_lt0_8": {
+      "n": 2328,
+      "success": 0.8436,
+      "safety": 0.1246,
+      "tilt45": 0.0593,
+      "contact_only": 0.0627,
+      "cargo": 0.0026,
+      "timeout": 0.0318,
+      "safety_n": 290,
+      "share": 0.2842
+     },
+     "0_8to1_5": {
+      "n": 3268,
+      "success": 0.8179,
+      "safety": 0.1337,
+      "tilt45": 0.0783,
+      "contact_only": 0.0526,
+      "cargo": 0.0028,
+      "timeout": 0.0483,
+      "safety_n": 437,
+      "share": 0.3989
+     },
+     "ge1_5": {
+      "n": 2596,
+      "success": 0.8205,
+      "safety": 0.1394,
+      "tilt45": 0.084,
+      "contact_only": 0.0524,
+      "cargo": 0.0035,
+      "timeout": 0.0401,
+      "safety_n": 362,
+      "share": 0.3169
+     }
+    },
+    "s5_3400": {
+     "no_wall": null,
+     "wall_end_edge_lt0_8": {
+      "n": 2140,
+      "success": 0.9631,
+      "safety": 0.0308,
+      "tilt45": 0.0131,
+      "contact_only": 0.0173,
+      "cargo": 0.0005,
+      "timeout": 0.0061,
+      "safety_n": 66,
+      "share": 0.2612
+     },
+     "0_8to1_5": {
+      "n": 2507,
+      "success": 0.9832,
+      "safety": 0.0124,
+      "tilt45": 0.0088,
+      "contact_only": 0.0028,
+      "cargo": 0.0008,
+      "timeout": 0.0044,
+      "safety_n": 31,
+      "share": 0.306
+     },
+     "ge1_5": {
+      "n": 3545,
+      "success": 0.9856,
+      "safety": 0.011,
+      "tilt45": 0.0082,
+      "contact_only": 0.0028,
+      "cargo": 0.0,
+      "timeout": 0.0034,
+      "safety_n": 39,
+      "share": 0.4327
+     }
+    }
+   },
+   "tile_edge_band": {
+    "s6_200": {
+     "ge0_8": 1000,
+     "0_4to0_8": 39,
+     "lt0_4": 29,
+     "off_lt0": 21
+    },
+    "s5_3400": {
+     "ge0_8": 109,
+     "0_4to0_8": 12,
+     "lt0_4": 10,
+     "off_lt0": 5
+    },
+    "end_body_off_tile_s6": {
+     "n": 21,
+     "success": 0,
+     "safety": 21,
+     "timeout": 0
+    },
+    "end_body_off_tile_s5": {
+     "n": 5,
+     "success": 0,
+     "safety": 5,
+     "timeout": 0
+    }
+   },
+   "tilt45_vs_ground": {
+    "s6_200": {
+     "world_center_slope": {
+      "n": 612,
+      "tilt_rel_ground_quartiles": [
+       14.6,
+       20.7,
+       30.2,
+       43.4,
+       57.0
+      ],
+      "rel_lt20": 143,
+      "rel_20_35": 224,
+      "rel_ge35": 245,
+      "ground_slope_quartiles": [
+       27.8,
+       31.1,
+       34.0,
+       37.7,
+       41.8
+      ],
+      "descending": 325,
+      "ascending": 205,
+      "pitch_dominant": 292
+     },
+     "footprint_plane": {
+      "n": 612,
+      "footprint_plane_slope_q": [
+       22.1,
+       29.7,
+       33.4,
+       36.9,
+       40.3
+      ],
+      "tilt_rel_footprint_plane_q": [
+       15.2,
+       21.2,
+       30.7,
+       43.2,
+       55.4
+      ],
+      "tilt_rel_foot_plane_q": [
+       6.2,
+       10.8,
+       17.0,
+       24.1,
+       36.3
+      ],
+      "rel_footprint_lt15": 59,
+      "rel_footprint_lt25": 216,
+      "rel_footprint_ge35": 240,
+      "rel_foot_plane_lt15": 258,
+      "feet_contact_counts": {
+       "1": 297,
+       "2": 95,
+       "0": 203,
+       "3": 17
+      },
+      "world_tilt_q": [
+       45.1,
+       45.8,
+       48.1
+      ],
+      "aligned_lt15_by_mass": {
+       "12-18": 12,
+       "18-25": 31,
+       "5-12": 16
+      },
+      "aligned_lt15_by_dir": {
+       "downhill": 38,
+       "uphill": 21
+      },
+      "rock_within_0_4_timeouts": 0.39,
+      "rock_within_0_4_contact_only": 0.656,
+      "rock_within_0_4_tilt45": 0.624,
+      "downhill_end_below_goal_gt0_3m": {
+       "n": 60,
+       "safety": 55,
+       "timeout": 5
+      },
+      "downhill_safety_progress_q": [
+       0.33,
+       0.43,
+       0.58,
+       0.74,
+       0.92
+      ],
+      "uphill_safety_progress_q": [
+       0.12,
+       0.29,
+       0.51,
+       0.73,
+       0.89
+      ]
+     }
+    },
+    "s5_3400": {
+     "world_center_slope": {
+      "n": 79,
+      "tilt_rel_ground_quartiles": [
+       21.7,
+       26.8,
+       33.4,
+       46.3,
+       58.1
+      ],
+      "rel_lt20": 6,
+      "rel_20_35": 35,
+      "rel_ge35": 38,
+      "ground_slope_quartiles": [
+       20.8,
+       22.9,
+       24.6,
+       26.3,
+       28.8
+      ],
+      "descending": 42,
+      "ascending": 18,
+      "pitch_dominant": 34
+     },
+     "footprint_plane": {
+      "n": 79,
+      "footprint_plane_slope_q": [
+       19.8,
+       22.0,
+       24.4,
+       26.3,
+       28.3
+      ],
+      "tilt_rel_footprint_plane_q": [
+       21.9,
+       26.8,
+       33.3,
+       44.6,
+       59.1
+      ],
+      "tilt_rel_foot_plane_q": [
+       7.7,
+       11.7,
+       16.1,
+       26.2,
+       45.3
+      ],
+      "rel_footprint_lt15": 0,
+      "rel_footprint_lt25": 15,
+      "rel_footprint_ge35": 38,
+      "rel_foot_plane_lt15": 35,
+      "feet_contact_counts": {
+       "0": 29,
+       "1": 30,
+       "2": 19,
+       "3": 1
+      },
+      "world_tilt_q": [
+       45.3,
+       46.3,
+       49.9
+      ],
+      "aligned_lt15_by_mass": {},
+      "aligned_lt15_by_dir": {},
+      "rock_within_0_4_timeouts": 0.667,
+      "rock_within_0_4_contact_only": 0.556,
+      "rock_within_0_4_tilt45": 0.57,
+      "downhill_end_below_goal_gt0_3m": {
+       "n": 1,
+       "safety": 1,
+       "timeout": 0
+      },
+      "downhill_safety_progress_q": [
+       0.26,
+       0.44,
+       0.57,
+       0.75,
+       0.86
+      ],
+      "uphill_safety_progress_q": [
+       0.12,
+       0.29,
+       0.52,
+       0.65,
+       0.72
+      ]
+     }
+    }
+   },
+   "contact_only_detail": {
+    "s6_200": {
+     "n": 454,
+     "rock_within_0_4m": 298,
+     "ledge_within_0_6m": 122,
+     "ground_slope_quartiles": [
+      28.0,
+      31.3,
+      34.9,
+      38.4,
+      41.7
+     ],
+     "descending": 226,
+     "ascending": 197,
+     "tilt_quartiles": [
+      10.1,
+      14.7,
+      20.0,
+      26.3,
+      33.8
+     ],
+     "obstacle": {
+      "none": 211,
+      "near_wall_end_outside_span": 140,
+      "trench_lt0_4": 50,
+      "facing_wall_lt1_2": 25,
+      "box_lt0_4": 21,
+      "in_trench": 7
+     }
+    },
+    "s5_3400": {
+     "n": 54,
+     "rock_within_0_4m": 30,
+     "ledge_within_0_6m": 7,
+     "ground_slope_quartiles": [
+      20.9,
+      23.8,
+      25.2,
+      26.1,
+      27.5
+     ],
+     "descending": 15,
+     "ascending": 37,
+     "tilt_quartiles": [
+      5.8,
+      8.8,
+      15.3,
+      25.3,
+      34.6
+     ],
+     "obstacle": {
+      "near_wall_end_outside_span": 23,
+      "trench_lt0_4": 16,
+      "facing_wall_lt1_2": 6,
+      "none": 5,
+      "in_trench": 3,
+      "box_lt0_4": 1
+     }
+    }
+   },
+   "downhill_end_below_goal": {
+    "s6_200": {
+     "n": 60,
+     "safety": 55,
+     "timeout": 5
+    },
+    "s5_3400": {
+     "n": 1,
+     "safety": 1,
+     "timeout": 0
+    }
+   },
+   "tile_concentration": {
+    "s6_200": {
+     "tiles_with_safety": 307,
+     "top53_tiles_share": 0.439,
+     "tiles_rate_ge_0_5": 35
+    },
+    "s5_3400": {
+     "tiles_with_safety": 87,
+     "top53_tiles_share": 0.75,
+     "tiles_rate_ge_0_5": 0
+    },
+    "tile_net_grade_vs_safety_s6": {
+     "grade<0.3": null,
+     "0.3-0.4": 0.2369,
+     "0.4-0.5": 0.1183,
+     ">=0.5": 0.0528
+    },
+    "tile_grade_counts_s6": {
+     "grade<0.3": 0,
+     "0.3-0.4": 68,
+     "0.4-0.5": 455,
+     ">=0.5": 6
+    },
+    "corr_s6": -0.237,
+    "note": "net grade = |goal-start ground|/route distance. Lower net grade tiles are worse (0.237 vs 0.118); unexplained, possibly ridge/hollow undulation on the route."
+   },
+   "timeouts": {
+    "s6_200": {
+     "n": 336,
+     "dir": {
+      "downhill": 233,
+      "uphill": 103
+     },
+     "below_goal_gt0_3m": 68,
+     "still": 286,
+     "start_freeze": 9
+    },
+    "s5_3400": {
+     "n": 36,
+     "dir": {
+      "uphill": 11,
+      "downhill": 25
+     },
+     "below_goal_gt0_3m": 7,
+     "still": 29,
+     "start_freeze": 0
+    }
+   }
+  }
+ },
+ "training": {
+  "window": "runtime/73-stage-s6-u0000/training-windows/episodes-0-200.json (sha256 2c056f99...; policy updates 0..199; full-mission, alpha 0; goal-reach-v12 / mixed-natural-obstacles-v11 / goal-reach-706-v3)",
+  "rows": 99818,
+  "success": 0.6891,
+  "safety": 0.2521,
+  "safety_by_kind": {
+   "tilt45": 0.1466,
+   "contact_only": 0.0984,
+   "cargo": 0.0073
+  },
+  "safety_by_mass": {
+   "5-12": {
+    "n": 34920,
+    "success": 0.7718,
+    "safety": 0.1809,
+    "tilt45": 0.0851,
+    "contact_only": 0.0873,
+    "cargo": 0.0086
+   },
+   "12-18": {
+    "n": 29964,
+    "success": 0.7089,
+    "safety": 0.236,
+    "tilt45": 0.1318,
+    "contact_only": 0.0975,
+    "cargo": 0.007
+   },
+   "18-25": {
+    "n": 34934,
+    "success": 0.5894,
+    "safety": 0.337,
+    "tilt45": 0.2207,
+    "contact_only": 0.1102,
+    "cargo": 0.0063
+   }
+  },
+  "tail_100_199": {
+   "n": 49241,
+   "safety": 0.1911,
+   "tilt45": 0.1058,
+   "cargo": 0.0058,
+   "contact_only": 0.0798,
+   "tilt45_or_cargo": 0.1113,
+   "success": 0.7505,
+   "timeout": 0.0583,
+   "start_freeze": 0.0002,
+   "docked": 0.0,
+   "end_body_outside": 0.0065,
+   "safety_n": 9412,
+   "safety_share_t_lt1_5s": 0.007,
+   "safety_share_near_goal_lt0_5": 0.005
+  },
+  "last_25_updates": {
+   "n": 13949,
+   "success": 0.8179,
+   "safety": 0.1354,
+   "tilt45": 0.0764,
+   "contact_only": 0.0544,
+   "cargo": 0.0047,
+   "timeout": 0.0467,
+   "docked": 0.0
+  },
+  "trend_25_updates": {
+   "0-24": {
+    "n": 11798,
+    "success": 0.5662,
+    "safety": 0.3898,
+    "tilt45": 0.2582,
+    "contact_only": 0.121,
+    "cargo": 0.0111,
+    "timeout": 0.044,
+    "docked": 0.0
+   },
+   "25-49": {
+    "n": 14513,
+    "success": 0.64,
+    "safety": 0.295,
+    "tilt45": 0.1729,
+    "contact_only": 0.1128,
+    "cargo": 0.0095,
+    "timeout": 0.0649,
+    "docked": 0.0
+   },
+   "50-74": {
+    "n": 14176,
+    "success": 0.6641,
+    "safety": 0.2633,
+    "tilt45": 0.1501,
+    "contact_only": 0.1068,
+    "cargo": 0.0063,
+    "timeout": 0.0727,
+    "docked": 0.0
+   },
+   "75-99": {
+    "n": 10090,
+    "success": 0.6386,
+    "safety": 0.3109,
+    "tilt45": 0.1723,
+    "contact_only": 0.13,
+    "cargo": 0.0088,
+    "timeout": 0.0505,
+    "docked": 0.0
+   },
+   "100-124": {
+    "n": 13439,
+    "success": 0.7209,
+    "safety": 0.2073,
+    "tilt45": 0.1088,
+    "contact_only": 0.0935,
+    "cargo": 0.0054,
+    "timeout": 0.0718,
+    "docked": 0.0
+   },
+   "125-149": {
+    "n": 13339,
+    "success": 0.7516,
+    "safety": 0.1862,
+    "tilt45": 0.1004,
+    "contact_only": 0.0807,
+    "cargo": 0.0052,
+    "timeout": 0.0622,
+    "docked": 0.0
+   },
+   "150-174": {
+    "n": 8514,
+    "success": 0.6853,
+    "safety": 0.2647,
+    "tilt45": 0.1575,
+    "contact_only": 0.0984,
+    "cargo": 0.0092,
+    "timeout": 0.0499,
+    "docked": 0.0
+   },
+   "175-199": {
+    "n": 13949,
+    "success": 0.8179,
+    "safety": 0.1354,
+    "tilt45": 0.0764,
+    "contact_only": 0.0544,
+    "cargo": 0.0047,
+    "timeout": 0.0467,
+    "docked": 0.0
+   }
+  },
+  "same_point_previous_stages": {
+   "s5_u0_199": {
+    "terrain": "v5",
+    "all": {
+     "n": 86437,
+     "safety": 0.0961,
+     "tilt45": 0.063,
+     "cargo": 0.003,
+     "contact_only": 0.0302,
+     "tilt45_or_cargo": 0.0659,
+     "success": 0.858,
+     "timeout": 0.0459,
+     "start_freeze": 0.0023,
+     "docked": 0.0,
+     "end_body_outside": 0.0056,
+     "safety_n": 8307,
+     "safety_share_t_lt1_5s": 0.012,
+     "safety_share_near_goal_lt0_5": 0.008
+    },
+    "trend_25": {
+     "0-24": {
+      "n": 8390,
+      "success": 0.8023,
+      "safety": 0.1769,
+      "tilt45": 0.128,
+      "contact_only": 0.0439,
+      "cargo": 0.0054,
+      "timeout": 0.0209,
+      "docked": 0.0
+     },
+     "25-49": {
+      "n": 11497,
+      "success": 0.8792,
+      "safety": 0.1046,
+      "tilt45": 0.0712,
+      "contact_only": 0.0306,
+      "cargo": 0.0028,
+      "timeout": 0.0162,
+      "docked": 0.0
+     },
+     "50-74": {
+      "n": 11801,
+      "success": 0.8176,
+      "safety": 0.0864,
+      "tilt45": 0.0572,
+      "contact_only": 0.0272,
+      "cargo": 0.002,
+      "timeout": 0.0959,
+      "docked": 0.0
+     },
+     "75-99": {
+      "n": 7737,
+      "success": 0.7915,
+      "safety": 0.1467,
+      "tilt45": 0.094,
+      "contact_only": 0.0478,
+      "cargo": 0.0054,
+      "timeout": 0.0618,
+      "docked": 0.0
+     },
+     "100-124": {
+      "n": 13144,
+      "success": 0.9139,
+      "safety": 0.0686,
+      "tilt45": 0.0418,
+      "contact_only": 0.0247,
+      "cargo": 0.0021,
+      "timeout": 0.0175,
+      "docked": 0.0
+     },
+     "125-149": {
+      "n": 11355,
+      "success": 0.8979,
+      "safety": 0.0725,
+      "tilt45": 0.0483,
+      "contact_only": 0.0221,
+      "cargo": 0.0022,
+      "timeout": 0.0296,
+      "docked": 0.0
+     },
+     "150-174": {
+      "n": 12629,
+      "success": 0.8382,
+      "safety": 0.0606,
+      "tilt45": 0.0375,
+      "contact_only": 0.0209,
+      "cargo": 0.0022,
+      "timeout": 0.1012,
+      "docked": 0.0
+     },
+     "175-199": {
+      "n": 9884,
+      "success": 0.8857,
+      "safety": 0.0986,
+      "tilt45": 0.0589,
+      "contact_only": 0.0364,
+      "cargo": 0.0034,
+      "timeout": 0.0157,
+      "docked": 0.0
+     }
+    },
+    "mass": {
+     "5-12": {
+      "n": 30311,
+      "success": 0.9121,
+      "safety": 0.0515,
+      "tilt45": 0.0286,
+      "contact_only": 0.0196,
+      "cargo": 0.0035
+     },
+     "12-18": {
+      "n": 25973,
+      "success": 0.8796,
+      "safety": 0.0775,
+      "tilt45": 0.0464,
+      "contact_only": 0.0286,
+      "cargo": 0.0027
+     },
+     "18-25": {
+      "n": 30153,
+      "success": 0.7849,
+      "safety": 0.157,
+      "tilt45": 0.112,
+      "contact_only": 0.0423,
+      "cargo": 0.0027
+     }
+    }
+   },
+   "s4_u0_199": {
+    "terrain": "v5",
+    "all": {
+     "n": 84333,
+     "safety": 0.0775,
+     "tilt45": 0.033,
+     "cargo": 0.0036,
+     "contact_only": 0.041,
+     "tilt45_or_cargo": 0.0365,
+     "success": 0.863,
+     "timeout": 0.0595,
+     "start_freeze": 0.0003,
+     "docked": 0.0,
+     "end_body_outside": 0.0021,
+     "safety_n": 6536,
+     "safety_share_t_lt1_5s": 0.014,
+     "safety_share_near_goal_lt0_5": 0.003
+    },
+    "trend_25": {
+     "0-24": {
+      "n": 8947,
+      "success": 0.7664,
+      "safety": 0.1964,
+      "tilt45": 0.0814,
+      "contact_only": 0.1067,
+      "cargo": 0.0085,
+      "timeout": 0.0372,
+      "docked": 0.0
+     },
+     "25-49": {
+      "n": 11792,
+      "success": 0.8771,
+      "safety": 0.0884,
+      "tilt45": 0.0369,
+      "contact_only": 0.0472,
+      "cargo": 0.0044,
+      "timeout": 0.0345,
+      "docked": 0.0
+     },
+     "50-74": {
+      "n": 11933,
+      "success": 0.8275,
+      "safety": 0.0656,
+      "tilt45": 0.0277,
+      "contact_only": 0.0338,
+      "cargo": 0.0043,
+      "timeout": 0.1068,
+      "docked": 0.0
+     },
+     "75-99": {
+      "n": 9327,
+      "success": 0.8619,
+      "safety": 0.0872,
+      "tilt45": 0.0356,
+      "contact_only": 0.0485,
+      "cargo": 0.0033,
+      "timeout": 0.0509,
+      "docked": 0.0
+     },
+     "100-124": {
+      "n": 10246,
+      "success": 0.9014,
+      "safety": 0.0595,
+      "tilt45": 0.0244,
+      "contact_only": 0.0323,
+      "cargo": 0.0029,
+      "timeout": 0.039,
+      "docked": 0.0
+     },
+     "125-149": {
+      "n": 12263,
+      "success": 0.8603,
+      "safety": 0.0413,
+      "tilt45": 0.0193,
+      "contact_only": 0.0203,
+      "cargo": 0.0018,
+      "timeout": 0.0983,
+      "docked": 0.0
+     },
+     "150-174": {
+      "n": 6813,
+      "success": 0.865,
+      "safety": 0.0815,
+      "tilt45": 0.0373,
+      "contact_only": 0.0415,
+      "cargo": 0.0028,
+      "timeout": 0.0536,
+      "docked": 0.0
+     },
+     "175-199": {
+      "n": 13012,
+      "success": 0.9209,
+      "safety": 0.036,
+      "tilt45": 0.0164,
+      "contact_only": 0.0177,
+      "cargo": 0.002,
+      "timeout": 0.043,
+      "docked": 0.0
+     }
+    },
+    "mass": {
+     "5-12": {
+      "n": 29381,
+      "success": 0.8637,
+      "safety": 0.0542,
+      "tilt45": 0.0169,
+      "contact_only": 0.0327,
+      "cargo": 0.0047
+     },
+     "12-18": {
+      "n": 25700,
+      "success": 0.889,
+      "safety": 0.0683,
+      "tilt45": 0.0254,
+      "contact_only": 0.04,
+      "cargo": 0.003
+     },
+     "18-25": {
+      "n": 29252,
+      "success": 0.8393,
+      "safety": 0.1089,
+      "tilt45": 0.0558,
+      "contact_only": 0.0503,
+      "cargo": 0.0031
+     }
+    }
+   }
+  },
+  "validation_history": {
+   "s4_u200_52": {
+    "success": 0.786,
+    "safety": 0.0343,
+    "tilt45": 0.0127,
+    "contact_only": 0.021,
+    "cargo": 0.0006,
+    "timeout": 0.1797,
+    "heavy18_safety": 0.0433,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s4_u400_53": {
+    "success": 0.7662,
+    "safety": 0.0277,
+    "tilt45": 0.0116,
+    "contact_only": 0.0155,
+    "cargo": 0.0006,
+    "timeout": 0.2061,
+    "heavy18_safety": 0.0387,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s4_u600_54": {
+    "success": 0.8395,
+    "safety": 0.0262,
+    "tilt45": 0.01,
+    "contact_only": 0.0157,
+    "cargo": 0.0005,
+    "timeout": 0.1343,
+    "heavy18_safety": 0.0346,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s4_u800_55": {
+    "success": 0.7749,
+    "safety": 0.0374,
+    "tilt45": 0.0164,
+    "contact_only": 0.0206,
+    "cargo": 0.0004,
+    "timeout": 0.1877,
+    "heavy18_safety": 0.0475,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s4_u1000_56": {
+    "success": 0.8318,
+    "safety": 0.0308,
+    "tilt45": 0.0146,
+    "contact_only": 0.015,
+    "cargo": 0.0011,
+    "timeout": 0.1375,
+    "heavy18_safety": 0.0449,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s4_u1200_57": {
+    "success": 0.8655,
+    "safety": 0.0308,
+    "tilt45": 0.0143,
+    "contact_only": 0.0159,
+    "cargo": 0.0006,
+    "timeout": 0.1038,
+    "heavy18_safety": 0.0421,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s4_u1400_57": {
+    "success": 0.8767,
+    "safety": 0.0172,
+    "tilt45": 0.0074,
+    "contact_only": 0.0095,
+    "cargo": 0.0002,
+    "timeout": 0.1061,
+    "heavy18_safety": 0.0247,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u200_58": {
+    "success": 0.7745,
+    "safety": 0.0532,
+    "tilt45": 0.0297,
+    "contact_only": 0.021,
+    "cargo": 0.0028,
+    "timeout": 0.1722,
+    "heavy18_safety": 0.0861,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u400_58": {
+    "success": 0.8013,
+    "safety": 0.0339,
+    "tilt45": 0.0181,
+    "contact_only": 0.015,
+    "cargo": 0.0009,
+    "timeout": 0.1648,
+    "heavy18_safety": 0.0516,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u600_58": {
+    "success": 0.8168,
+    "safety": 0.0328,
+    "tilt45": 0.0179,
+    "contact_only": 0.014,
+    "cargo": 0.0009,
+    "timeout": 0.1504,
+    "heavy18_safety": 0.0471,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u600-noise0.1_59": {
+    "success": 0.8088,
+    "safety": 0.0482,
+    "tilt45": 0.024,
+    "contact_only": 0.0228,
+    "cargo": 0.0013,
+    "timeout": 0.1429,
+    "heavy18_safety": 0.0683,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u600-noise0.3_59": {
+    "success": 0.8395,
+    "safety": 0.0618,
+    "tilt45": 0.0353,
+    "contact_only": 0.0248,
+    "cargo": 0.002,
+    "timeout": 0.0988,
+    "heavy18_safety": 0.0746,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u800_60": {
+    "success": 0.8364,
+    "safety": 0.0305,
+    "tilt45": 0.0179,
+    "contact_only": 0.0122,
+    "cargo": 0.0004,
+    "timeout": 0.1331,
+    "heavy18_safety": 0.0482,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u1000_61": {
+    "success": 0.8125,
+    "safety": 0.0471,
+    "tilt45": 0.0228,
+    "contact_only": 0.0231,
+    "cargo": 0.0012,
+    "timeout": 0.1404,
+    "heavy18_safety": 0.0706,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u1200_62": {
+    "success": 0.8511,
+    "safety": 0.0448,
+    "tilt45": 0.021,
+    "contact_only": 0.0226,
+    "cargo": 0.0012,
+    "timeout": 0.1041,
+    "heavy18_safety": 0.0602,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u1400_63": {
+    "success": 0.8647,
+    "safety": 0.0452,
+    "tilt45": 0.0239,
+    "contact_only": 0.0209,
+    "cargo": 0.0004,
+    "timeout": 0.0901,
+    "heavy18_safety": 0.0669,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u1600_63": {
+    "success": 0.8647,
+    "safety": 0.0472,
+    "tilt45": 0.0238,
+    "contact_only": 0.0226,
+    "cargo": 0.001,
+    "timeout": 0.088,
+    "heavy18_safety": 0.0671,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u1800_63": {
+    "success": 0.8853,
+    "safety": 0.0403,
+    "tilt45": 0.0189,
+    "contact_only": 0.0198,
+    "cargo": 0.0016,
+    "timeout": 0.0745,
+    "heavy18_safety": 0.0516,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u2000_63": {
+    "success": 0.8485,
+    "safety": 0.0546,
+    "tilt45": 0.0271,
+    "contact_only": 0.0251,
+    "cargo": 0.0023,
+    "timeout": 0.0969,
+    "heavy18_safety": 0.074,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u2200_64": {
+    "success": 0.683,
+    "safety": 0.1355,
+    "tilt45": 0.054,
+    "contact_only": 0.0787,
+    "cargo": 0.0028,
+    "timeout": 0.1815,
+    "heavy18_safety": 0.1601,
+    "terrain": "mixed-natural-obstacles-v6"
+   },
+   "s5_u2400_65": {
+    "success": 0.8572,
+    "safety": 0.0508,
+    "tilt45": 0.0239,
+    "contact_only": 0.0255,
+    "cargo": 0.0013,
+    "timeout": 0.092,
+    "heavy18_safety": 0.0693,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u2400_66": {
+    "success": 0.8441,
+    "safety": 0.0599,
+    "tilt45": 0.0315,
+    "contact_only": 0.0262,
+    "cargo": 0.0022,
+    "timeout": 0.0959,
+    "heavy18_safety": 0.0783,
+    "terrain": "mixed-natural-obstacles-v5"
+   },
+   "s5_u902400_67": {
+    "success": 0.6329,
+    "safety": 0.2218,
+    "tilt45": 0.1058,
+    "contact_only": 0.1033,
+    "cargo": 0.0135,
+    "timeout": 0.1453,
+    "heavy18_safety": 0.2592,
+    "terrain": "mixed-natural-obstacles-v8"
+   },
+   "s5_u902401_68": {
+    "success": 0.8085,
+    "safety": 0.1549,
+    "tilt45": 0.0813,
+    "contact_only": 0.0703,
+    "cargo": 0.0035,
+    "timeout": 0.0366,
+    "heavy18_safety": 0.1976,
+    "terrain": "mixed-natural-obstacles-v9"
+   },
+   "s5_u902402_69": {
+    "success": 0.6942,
+    "safety": 0.2434,
+    "tilt45": 0.1539,
+    "contact_only": 0.0767,
+    "cargo": 0.0135,
+    "timeout": 0.0624,
+    "heavy18_safety": 0.2904,
+    "terrain": "mixed-natural-obstacles-v10"
+   },
+   "s5_u2600_70": {
+    "success": 0.8087,
+    "safety": 0.0602,
+    "tilt45": 0.0261,
+    "contact_only": 0.0294,
+    "cargo": 0.0049,
+    "timeout": 0.1311,
+    "heavy18_safety": 0.0787,
+    "terrain": "mixed-natural-obstacles-v8"
+   },
+   "s5_u2800_71": {
+    "success": 0.9412,
+    "safety": 0.0219,
+    "tilt45": 0.0081,
+    "contact_only": 0.0134,
+    "cargo": 0.0004,
+    "timeout": 0.037,
+    "heavy18_safety": 0.0366,
+    "terrain": "mixed-natural-obstacles-v11"
+   },
+   "s5_u3000_71": {
+    "success": 0.9762,
+    "safety": 0.0153,
+    "tilt45": 0.0063,
+    "contact_only": 0.0084,
+    "cargo": 0.0005,
+    "timeout": 0.0085,
+    "heavy18_safety": 0.0211,
+    "terrain": "mixed-natural-obstacles-v11"
+   },
+   "s5_u3200_71": {
+    "success": 0.9791,
+    "safety": 0.0148,
+    "tilt45": 0.0074,
+    "contact_only": 0.0068,
+    "cargo": 0.0005,
+    "timeout": 0.0061,
+    "heavy18_safety": 0.0248,
+    "terrain": "mixed-natural-obstacles-v11"
+   },
+   "s5_u3400_72": {
+    "success": 0.979,
+    "safety": 0.0166,
+    "tilt45": 0.0096,
+    "contact_only": 0.0066,
+    "cargo": 0.0004,
+    "timeout": 0.0044,
+    "heavy18_safety": 0.029,
+    "terrain": "mixed-natural-obstacles-v11"
+   },
+   "s6_u200_73": {
+    "success": 0.826,
+    "safety": 0.1329,
+    "tilt45": 0.0747,
+    "contact_only": 0.0554,
+    "cargo": 0.0029,
+    "timeout": 0.041,
+    "heavy18_safety": 0.1942,
+    "terrain": "mixed-natural-obstacles-v11"
+   }
+  },
+  "stage_gate_source": "promotion_rule.evaluate used validation-200.json (8,192 rows) as the training clause source; lineage_windows/training_rates returned empty at 200 updates (tail of 250 not available).",
+  "trend": "학습(정책 0~199, 99,818건): 25 업데이트 구간 안전 0.390, 0.295, 0.263, 0.311, 0.207, 0.186, 0.265, 0.135, 성공 0.566에서 0.818. 감소 추세이며 정체가 아니다. 구간 사이 흔들림(75~99, 150~174에서 반등)은 맵 갱신에 따른 타일 묶음 차이로 추정한다. 같은 시점 비교(학습 0~199): 4단계 0.078(마지막 25 업데이트 0.036), 5단계 0.096(0.099), 6단계 0.252(0.135). 검증 u200: 4단계 0.034, 5단계 0.053, 6단계 0.133(4·5단계는 섬 타일 v5 지형이라 같은 조건이 아니다). 5단계는 0.03 아래(2800 0.022)까지 교정 포함 약 2,800 업데이트가 걸렸다. 6단계 검증은 200 하나뿐이라 검증 추세는 아직 없다."
+ },
+ "watch_items": {
+  "heavy_tilt_fall": "악화. 검증 18~25 kg 기울기 45도 초과 0.0183에서 0.1249, 안전 0.029에서 0.194. 내리막 18~25 kg 0.260. 정식 18 kg 이상 6건(trial 3·4·5·6·7·8) 모두 넘어짐·화물 손실 없음.",
+  "narrow_wall_end_choice": "정식 벽 9회 중 5회 좁은 끝(trial 4 2회, trial 11 3회, 좁은 끝도 1.12~2.07 m), 접촉 없음. 검증 위험 차이 사라짐(0.125 대 0.134~0.139).",
+  "tiles_near_wall_end": "벽 끝-가장자리 0.8 m 미만 타일 안전 0.125, 지지 정지 0.844. 다른 타일과 같다. 3400의 2.7배 차이는 사라졌다.",
+  "worlds_ending_off_tile": "검증 끝 몸 타일 밖 21건(3400 5건), 모두 안전 실패. 맵 밖 추락 0. 정식 trial 4·6·11이 덧댄 땅을 밟음(trial 6 몸 최대 0.37 m, 1.78 s).",
+  "docking_camera_occlusion": "영상 항목이라 수치 게이트는 판정하지 않는다.",
+  "start_stall": "해소 유지. 검증 출발 정체(0.5 m 미만 이동 시간 초과) 9건(0.0011), 정식 처음 2 s 이동 1.36~3.35 m, 고착 구간 0. 다만 trial 6 목적지 앞 8 s 맴돌기와 trial 5 사면 턱 3 s 느림은 새 지연이다."
+ },
+ "falsifier_3400": "3400 반증 조건(6단계 첫 400 업데이트에서 학습 안전 0.05 초과면 무거운 짐·벽 끝 원인부터 교정)은 200 시점에 발동 방향이다(학습 마지막 25 업데이트 0.135, 검증 0.133). 관찰 창 400은 아직 끝나지 않았다. 지목한 원인 중 무거운 짐은 부분 지지(18~25 kg 0.194, 5~12 kg의 2.1배, 3400과 비슷한 비율), 벽 끝은 기각(벽 끝-가장자리 0.8 m 미만 타일 0.125, 그 밖 0.134~0.139)이다. 새 요인은 6단계 경사(경로 국소 경사 중앙값 30.9도)와 내리막이다. 수치로는 교정 대상 결함 하나보다 새 지형 초기 적응에 가깝다. 다만 무거운 짐 내리막(0.260)은 3400의 약점이 커진 것이라 400에서 다시 판정한다.",
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "training success 0.826 < 0.85",
+   "training safety failures 0.133 > 0.03"
+  ],
+  "clauses": {
+   "train_success": {
+    "value": 0.826,
+    "min": 0.85,
+    "passed": false
+   },
+   "train_safety": {
+    "value": 0.1329,
+    "max": 0.03,
+    "passed": false
+   },
+   "train_rows": {
+    "value": 8192,
+    "min": 1000,
+    "passed": true
+   },
+   "earlier_stage": "validation batch holds stage-6 tiles only; not applicable",
+   "formal_no_fall_or_cargo_loss": {
+    "value": 0,
+    "passed": true
+   },
+   "formal_current_stage": {
+    "value": "2/2",
+    "min": 1,
+    "passed": true
+   },
+   "formal_pooled": {
+    "value": "12/12",
+    "min": "9/12 (0.75)",
+    "passed": true
+   },
+   "integrity": {
+    "passed": true
+   }
+  },
+  "calibrate_input": "gate_success per trial -> agree_pass x12 (video gate not seen)"
+ },
+ "criteria_check": "실패를 만든 값: 이번 정식은 실패가 없다. 검증·학습 안전 실패는 기울기 45도 초과(사용자 2026-10-20), 화물 손실(사용자), 몸 접촉(dock.failed, 학습·검증 전용, 기준서 2026-10-20 명시)이다. 성공 조항 원 0.25 m, 발 3개, 0.05 m/s, 12.5도(criteria.json goal-reach-v12, 사용자), 제한 시간 (8+1.5(단계-1)) x 거리/2(AGENTS)는 근거가 있다. 근거 의심: 세계 수직 45도가 국소 경사 45도에 닿는 6단계 이후 땅에서 정상 자세를 넘어짐으로 셀 수 있다(issues, H4). 도킹 배 간격 0.10 m와 다리 접힘(HFE 0.85, KFE 1.7)은 도킹 트랙 값이다.",
+ "issues": [
+  "[학습 안전 실패, 승급 차단] 검증 8,192건 안전 0.133(95 % 0.117~0.150, 1,089건), 지지 정지 0.826(95 % 0.806~0.844). 5단계 3400(0.0166/0.979) 대비 안전 +0.100~+0.132(95 %). 종류: 기울기 45도 초과 612, 몸 접촉 454, 화물 손실 24. 1,071건(98 %)이 이동 중이고 출발 1.5 s 안 9건, 원 0.5 m 안 9건, 도킹 구간 0건이다.",
+  "[새 경사 지형이 주 원인] 6단계 검증 타일의 직선 경로 국소 경사 중앙값 30.9도(5단계 3400 타일 22.5도), 경로의 75 %가 30도 초과(5단계 0 %), 23 %가 35도 초과, 타일 최대 경사 중앙값 45.5도(5단계 32.0도). 안전 실패의 94 %(1,024/1,089)가 지면 경사 25도 이상, 44 %가 35도 이상에서 끝났다. 내리막 타일 0.168, 오르막 0.0985(5단계 0.018/0.015).",
+  "[무거운 짐 x 내리막] 18~25 kg 0.194(5~12 kg 0.092, 12~18 kg 0.111). 내리막 18~25 kg 0.260(기울기 0.175), 오르막 18~25 kg 0.130, 내리막 5~12 kg 0.102. 내리막 기울기 실패는 피치 앞숙임 약 45도, 속도 중앙값 1.05 m/s(90 % 1.9 m/s)에서 났다. 3400에서 감시한 무거운 짐 기울기 넘어짐(0.018)이 0.125로 커졌다.",
+  "[바위 몸 접촉] 몸 접촉만의 실패 454건 중 66 %가 바위 중심 0.4 m 안에서 끝났다(도중 시간 초과 끝 위치는 39 %). 6단계 바위 높이 상한 0.24 m(5단계 0.18 m). 정식 trial 5의 8.08 s 접촉도 38도 내리막의 0.12 m 바위다.",
+  "[판정 기준 점검: 세계 수직 45도와 가파른 땅] 넘어짐 45도는 사용자 정의(2026-10-20)라 근거가 있다. 다만 6단계 땅의 국소 경사가 45도에 닿는다(타일 최대 경사 중앙값 45.5도). 기울기 실패 612건 중 59건(9.6 %)은 몸이 발밑 지면 평면(0.9 x 0.6 m 맞춤)과 15도 안으로 정렬된 상태였고, 216건(35 %)은 25도 안이었다(5단계 3400은 0건/15건). 이 몫은 넘어짐이 아니라 가파른 땅 위 정상 자세일 수 있다. 최대 영향은 검증 안전 0.007(15도)~0.026(25도)로 주 원인을 바꾸지 않는다. 7~9단계(경사 28~36도, 전이 한계 40도)에서 커질 수 있으므로 사용자 결정이 필요한 기준 질문으로 올린다. 지휘자가 임의로 바꾸지 않는다.",
+  "[도킹 측정 결합] docking.DockingState.failed는 접근 구간의 회복한 몸 접촉에도 고정된다(169~170행). 정식 trial 5는 8.08 s 접촉 때문에 유지 조건(속도, 기울기, 원, 다리 접힘, 배 간격, 발 3개, 선·각속도)을 266/300행(89 %)에서 채우고도 유지(hold)에 들어가지 못했다. 2026-10-20 정의(회복한 몸 충돌은 넘어짐 아님)와 도킹 트랙 집계가 어긋난다. 승급 조항은 아니다.",
+  "[도킹 트랙] 정식 배 유지 8/12(3400 10/10). trial 1·9는 배 간격 0.1034/0.1005 m로 상한 0.10 m를 계속 넘었고, trial 11은 다리 접힘(HFE 0.85, KFE 1.7) 미달 268/300행, trial 5는 위 측정 결합. 검증 0.467(3400 0.698).",
+  "[목적지 앞 맴돌기, 1단계] 정식 trial 6(23.7 kg)은 평지 1단계에서 4~13 s 동안 목적지 0.9~1.0 m 앞에서 0.1~0.7 m/s로 맴돌았다. 지형 원인이 없다(지면 높이 차 0.05 m 이하, 바위 1.0 m 밖). 직전 1.8 s 몸이 타일 밖 덧댄 땅(최대 0.37 m)에 있었다. 시간 초과는 아니다(14.18 s, 제한 27.6 s). 단일 미션이라 교정 근거로 쓰지 않는다.",
+  "[오목지 과주행] 정식 trial 5는 목적지 옆 오목지(목적지 지면보다 0.8 m 낮음)로 내려갔다가 36도를 다시 올라와 도착이 17.56 s로 늦었다. 검증 내리막 끝 위치가 목적지 지면보다 0.3 m 이상 낮은 월드 60건 중 55건이 안전 실패다(내리막 안전 실패의 8 %).",
+  "[덧댄 땅] 검증 끝 몸 타일 밖 21건(3400 5건), 모두 안전 실패. 맵 밖 추락 0. 정식 trial 4·6·11이 덧댄 땅을 밟았다(몸 최대 0.37 m 밖, trial 6).",
+  "[벽 끝] 벽 끝-가장자리 0.8 m 미만 타일 안전 0.125, 0.8~1.5 m 0.134, 1.5 m 이상 0.139로 차이가 없다(3400 0.031/0.012/0.011). v11 덧댄 땅 뒤 벽 끝 위험은 사라졌다. 정식 벽 통과 9회 중 5회 좁은 끝(trial 4 2회, trial 11 3회)이고 접촉은 없었다.",
+  "[측정 한계] 검증·학습 기록은 끝 시점 한 행이라 실패 직전 궤적이 없다. 지형 특징은 seed로 재구성한 지면(0.2 m 격자)과 바위·턱 배치 중심으로 계산했다(바위 형상 미포함). validation-200.json의 learner_checkpoint_sha256이 null이다(policy_completed_updates 200 8,192/8,192로 확인)."
+ ],
+ "hypotheses": [
+  {
+   "id": "H1",
+   "name": "새 경사 지형의 정상 초기 적응",
+   "evidence": "학습 안전 25 업데이트 구간 0.390, 0.295, 0.263, 0.311, 0.207, 0.186, 0.265, 0.135로 내려간다(마지막 구간 13,949건). 실패가 장애물·벽 끝·가장자리·출발·원·도킹에 몰리지 않고(장애물 없음 60 %, 307/529 타일에 퍼짐) 경사 25도 이상 사면에서 난다. 4단계·5단계도 승급 직후 검증 안전이 0.034·0.053이었다.",
+   "against": "출발점이 4·5단계 u200보다 2.5~4배 높고, 5단계는 0.03 아래로 내려가는 데 교정을 포함해 약 2,800 업데이트가 걸렸다.",
+   "smallest_check": "이미 예정된 validation-400(추가 GPU 없음)을 같은 분해로 다시 계산한다. 학습 200~400의 25 업데이트 구간 추세를 본다.",
+   "predicts": "validation-400 안전 0.08 이하, 학습 마지막 50 업데이트 0.10 이하, 내리막/오르막 비 1.7에서 줄어든다."
+  },
+  {
+   "id": "H2",
+   "name": "무거운 짐의 내리막 피치 불안정(질량 x 경사 상호작용)",
+   "evidence": "내리막 18~25 kg 안전 0.260(기울기 0.175), 오르막 18~25 kg 0.130, 내리막 5~12 kg 0.102. 내리막 기울기 실패는 피치 앞숙임 중앙값 45도이고 화물 받침 위치는 61 %가 앞 끝(+0.15 m 초과)이다. 다만 내리막 시간 초과 끝 위치도 71 %가 앞 끝이라 화물 위치만으로는 구분되지 않는다.",
+   "against": "가벼운 짐도 0.092로 3400(0.0074)의 12배다. 질량만의 문제가 아니다.",
+   "smallest_check": "validation-400에서 질량 3구간 x 오르막/내리막 6칸의 안전률 변화를 본다. 무거운 내리막 칸이 가벼운 칸보다 느리게 줄면 H2를 채택한다.",
+   "predicts": "H2가 맞으면 200에서 400 사이 18~25 kg 내리막 감소율이 5~12 kg 내리막보다 작다."
+  },
+  {
+   "id": "H3",
+   "name": "내리막 과속(경사와 무관한 진행 보상)",
+   "evidence": "내리막 기울기 실패 순간 속도 중앙값 1.05 m/s, 90 % 1.9 m/s. 정식 trial 11은 26도 내리막을 최대 1.96 m/s로 내려갔다(성공). trial 5는 0.7 m/s로 38도 사면에서 접촉했다.",
+   "against": "오르막 실패도 0.54 m/s 중앙값으로 나고 오르막 기울기 실패는 옆 기울기(롤) 우세(65 %)다. 속도만으로 오르막 실패를 설명하지 못한다.",
+   "smallest_check": "학습 기록 episodes-200-400에서 내리막 타일을 seed로 재구성하고(이번 검증 방식), 실패와 도착 월드의 평균 하강 속도(이동 거리/시간)를 비교한다. CPU만 쓴다.",
+   "predicts": "H3가 맞으면 실패 월드의 평균 하강 속도가 같은 타일 도착 월드보다 높다."
+  },
+  {
+   "id": "H4",
+   "name": "판정 기준 인공물(세계 수직 45도가 45도 땅에서 정상 자세를 넘어짐으로 셈)",
+   "evidence": "기울기 실패 612건 중 59건(9.6 %)이 발밑 지면 평면과 15도 안, 216건(35 %)이 25도 안. 5단계 3400은 0건/15건.",
+   "against": "최대 영향 0.007~0.026으로 0.133의 주 원인이 아니다. 기준은 사용자 정의다.",
+   "smallest_check": "이번 검증의 기울기 실패를 지면 기준 기울기로 다시 센다(완료). 다음은 끝 직전 궤적이 있는 정식·진단 시계열에서 이 경우가 회복 가능한 자세인지 확인한다.",
+   "predicts": "H4 몫은 7단계 이후 커진다. 사용자 결정 없이는 기준을 바꾸지 않는다."
+  },
+  {
+   "id": "H5",
+   "name": "바위 충돌(높아진 바위와 내리막 몸 앞 간격)",
+   "evidence": "몸 접촉 실패의 66 %가 바위 0.4 m 안(시간 초과 끝 위치 39 %). 바위 높이 상한 0.24 m(5단계 0.18 m). trial 5 접촉도 바위다.",
+   "against": "끝 위치 기준이라 바위가 많은 사면 구역 자체의 효과와 섞인다.",
+   "smallest_check": "validation-400 몸 접촉 실패를 가장 가까운 바위 높이(0.12 m 미만/이상)로 나눠 비율을 비교한다. CPU만 쓴다.",
+   "predicts": "H5가 맞으면 높은 바위 근처 접촉 비율이 높다."
+  }
+ ],
+ "recommendation": "maintain",
+ "reason": "stage-gate-v2 학습 조항 2개가 실패한다(검증 지지 정지 0.826 < 0.85, 안전 0.133 > 0.03). 정식 12/12 지지 정지(6단계 2/2), 넘어짐·화물 손실 0, 무결성은 통과한다. 그래서 승급하지 않는다. 안전 실패는 새 6단계 경사(경로 국소 경사 중앙값 30.9도, 5단계 22.5도)의 내리막과 무거운 짐에 몰리고, 장애물·벽 끝·출발·정지·도킹에는 몰리지 않는다. 학습 안전은 200 업데이트 동안 0.390에서 0.135로 계속 내려가며 붕괴나 정체가 아니다. 교정 하나의 효과는 1000 업데이트로 판단하라는 운영 규칙과 3400 반증 창(400 업데이트)에 맞춰, 지금은 보상·명령 교정을 겹치지 않고 학습을 유지하길 권한다. 400 심사에서 H1~H5를 같은 분해로 가른다. 반증: validation-400 안전이 0.08을 넘거나 학습 마지막 50 업데이트 안전이 0.10 아래로 내려가지 않으면 수정으로 바꾸고, 내리막 18~25 kg 칸이 가장 느리게 줄면 H2·H3 순서로 교정한다. 넘어짐 45도 기준과 45도 땅의 관계(H4)와 도킹 failed 고정(측정 결합)은 학습 교정과 별개로 지휘자가 다룰 기준·측정 문제다. 결정은 지휘자가 한다."
+}
