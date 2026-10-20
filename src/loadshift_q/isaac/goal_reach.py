@@ -425,7 +425,9 @@ class GoalReachEnv(DeliveryEnv):
     def set_geodesic(self,tiles,origins):
         distances=torch.as_tensor(np.stack([t['geodesic'] for t in tiles]),device=self.device)
         starts=torch.tensor([t['origin_xy'] for t in tiles],device=self.device)
-        self.geodesic_grid=GeodesicGrid(distances,origins[:,:2]-starts)
+        lower={float(t.get('geodesic_lower',0.)) for t in tiles}
+        if len(lower)!=1:raise ValueError(f'tiles disagree on the geodesic grid extent: {sorted(lower)}')
+        self.geodesic_grid=GeodesicGrid(distances,origins[:,:2]-starts,lower=lower.pop())
         self._command();self.geo_start=self.geo_distance.clone();self.previous_geo=self.geo_distance.clone()
         # stage-5 800 review: the first episode on a new map started the stuck end from the straight-line distance (set before the grid)
         if hasattr(self,'stuck_best'):self.stuck_best=self.geo_distance.clone();self.stuck_since=self.episode_length_buf*self.step_dt

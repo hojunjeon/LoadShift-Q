@@ -32,6 +32,11 @@ V10_APRON_M=.3
 V11_APRON_M=3.
 
 
+def geodesic_extent():
+    """(lower, upper) of the progress field in tile coordinates: the tile and its walkable apron in v11, the tile otherwise."""
+    return (-V11_APRON_M,8.+V11_APRON_M) if TERRAIN_VARIANT=='v11' else (0.,8.)
+
+
 def tile_gap_m():
     """Gap between training tiles for the current variant: room for both neighbours' aprons in v11, 1 m otherwise."""
     return 2.*V11_APRON_M if TERRAIN_VARIANT=='v11' else 1.
@@ -122,7 +127,7 @@ def draw_obstacles(stage, seed, start, goal):
             else:continue
             break
         else:
-            walls=[o for o in objects if o['component']=='walls'];field=distance_field(goal,walls)
+            walls=[o for o in objects if o['component']=='walls'];field=distance_field(goal,walls,lower=geodesic_extent()[0],upper=geodesic_extent()[1])
             i,j=np.rint(start/.1).astype(int)
             if np.isfinite(field[i,j]):return objects,field,attempt
     raise ValueError('Cannot place a reachable obstacle set after 100 redraws')
@@ -173,13 +178,17 @@ def cut_trench(ground,trench):
 # of about 0.95 m: c = 8 and 2.5. The factor never blocks a cell (blocking made 1 of 529 starts unreachable). Effective height: the rock
 # mesh top minus the ground under its centre (a stone on a ledge stands above the stage's nominal rock height).
 ROCK_COST_VERSION='rock-cost-v1'
+# Stage-6 800 review (2026-10-20): v11 lets the robot walk 3 m past the tile edge, but the field was infinite there and in the 0.4 m band
+# inside the edge, so progress paid nothing: 22 % of the training non-arrivals at 600..799 ended there, and formal trial 3 (stage 4) stood
+# 36 s on the apron 4.2 m from the goal. The field now covers the apron; only its outer 0.4 m (the drop to the next tile) stays blocked.
+GEODESIC_EXTENT_VERSION='apron-v1'
 ROCK_COST_MARGIN_M=.3
 ROCK_COST_BANDS=((.24,2.5),(.32,8.))
 
 
-def rock_cost(meshes, heights, resolution=.1):
-    """(n, n) cost factor over the tile grid of geodesic.distance_field from the rock and rubble meshes, and the rocks it counted."""
-    axis=np.arange(round(8/resolution)+1)*resolution;x,y=np.meshgrid(axis,axis,indexing='ij');cost=np.ones(x.shape);counted=[]
+def rock_cost(meshes, heights, resolution=.1, lower=0., upper=8.):
+    """(n, n) cost factor over the grid of geodesic.distance_field (extent lower..upper) from the rock and rubble meshes, and the rocks it counted."""
+    axis=lower+np.arange(round((upper-lower)/resolution)+1)*resolution;x,y=np.meshgrid(axis,axis,indexing='ij');cost=np.ones(x.shape);counted=[]
     for m in meshes:
         if m.metadata.get('component') not in ('rocks','rubble'):continue
         center=m.vertices[:,:2].mean(0);height=float(m.vertices[:,2].max()-heights([center])[0])
@@ -209,8 +218,9 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
     # The progress field with the tall rocks' crossing cost (stage-6 400); the wall-only field of draw_obstacles still proves reachability.
-    walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights)
-    if costly:field=distance_field(goal,walls,cost=cost)
+    lower,upper=geodesic_extent()
+    walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights,lower=lower,upper=upper)
+    if costly:field=distance_field(goal,walls,cost=cost,lower=lower,upper=upper)
     if TERRAIN_VARIANT in ('v9','v10','v11'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M,'v11':V11_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
@@ -223,5 +233,5 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
                     counts={k:sum(m.metadata['component']==k for m in meshes) for k in (*COLORS,'boxes','walls') if k!='ground'},
                     obstacles=objects,wall_footprints=[o for o in objects if o['component']=='walls'],geodesic=field,
                     obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')},obstacle_redraws=redraws,
-                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly))
+                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
     return meshes,origin,metadata

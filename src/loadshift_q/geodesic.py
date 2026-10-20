@@ -17,13 +17,15 @@ def wall_mask(xy, wall, margin=0.):
     return (np.abs(u)<=wall['length']/2+margin)&(np.abs(v)<=wall['width']/2+margin)
 
 
-def distance_field(goal, walls=(), resolution=RESOLUTION, cost=None):
+def distance_field(goal, walls=(), resolution=RESOLUTION, cost=None, lower=0., upper=8.):
     """8-connected Euclidean Dijkstra; diagonal moves cannot cut wall corners (2026-10-11). cost: optional per-cell factor >= 1 on the
-    (n, n) grid (stage-6 400: tall rocks); an edge costs its length times the mean factor of its two cells. A factor never blocks a cell."""
+    (n, n) grid (stage-6 400: tall rocks); an edge costs its length times the mean factor of its two cells. A factor never blocks a cell.
+    lower, upper: the square grid extent in tile coordinates; only the outer BORDER band is blocked (terrain v11: -3..11 m, the walkable
+    apron included; stage-6 800 review: the field ended 0.4 m inside the tile, so a robot on the apron had no progress signal)."""
     if not 0 < resolution <= .4:raise ValueError('resolution must be 0..0.4m')
-    axis = np.arange(round(8/resolution)+1)*resolution
+    axis = lower+np.arange(round((upper-lower)/resolution)+1)*resolution
     x, y = np.meshgrid(axis, axis, indexing='ij');xy = np.stack((x, y), -1)
-    free = (x>BORDER+1e-8)&(x<8-BORDER-1e-8)&(y>BORDER+1e-8)&(y<8-BORDER-1e-8)
+    free = (x>lower+BORDER+1e-8)&(x<upper-BORDER-1e-8)&(y>lower+BORDER+1e-8)&(y<upper-BORDER-1e-8)
     for wall in walls:free &= ~wall_mask(xy, wall, WALL_MARGIN)
     n = len(axis);node = np.arange(n*n).reshape(n, n);rows, cols, costs = [], [], []
     if cost is not None:
@@ -41,8 +43,8 @@ def distance_field(goal, walls=(), resolution=RESOLUTION, cost=None):
         rows.extend((src, dst));cols.extend((dst, src));costs.extend((step,)*2)
     graph = coo_matrix((np.concatenate(costs), (np.concatenate(rows), np.concatenate(cols))), shape=(n*n, n*n)).tocsr()
     goal = np.asarray(goal, dtype=float)
-    if goal.shape != (2,) or not np.isfinite(goal).all() or (goal < BORDER).any() or (goal > 8-BORDER).any():raise ValueError('goal outside the safe tile')
-    index = np.rint(goal/resolution).astype(int)
+    if goal.shape != (2,) or not np.isfinite(goal).all() or (goal < lower+BORDER).any() or (goal > upper-BORDER).any():raise ValueError('goal outside the safe tile')
+    index = np.rint((goal-lower)/resolution).astype(int)
     if not free[tuple(index)]:return np.full((n, n), np.inf, np.float32)
     field = dijkstra(graph, directed=False, indices=int(node[tuple(index)])).reshape(n, n).astype(np.float32)
     field[~free] = np.inf
@@ -54,12 +56,13 @@ class GeodesicGrid:
     distances: torch.Tensor
     origins: torch.Tensor
     resolution: float = RESOLUTION
+    lower: float = 0.  # tile coordinate of grid cell 0 (terrain v11: -3 m)
 
 
 def sample_distances(grid, xy, tiles):
     """Bilinear world-xy lookup, infinite at blocked/outside cells (2026-10-11)."""
     h = grid.distances;nx, ny = h.shape[1:]
-    q = (xy-grid.origins[tiles])/grid.resolution
+    q = (xy-grid.origins[tiles]-grid.lower)/grid.resolution
     valid = torch.isfinite(q).all(-1)&(q>=0).all(-1)&(q[:, 0]<=nx-1)&(q[:, 1]<=ny-1)
     q = torch.nan_to_num(q).clamp_min(0);u, v = q[:, 0].clamp_max(nx-1), q[:, 1].clamp_max(ny-1)
     i, j = u.floor().long().clamp_max(nx-2), v.floor().long().clamp_max(ny-2)

@@ -1550,5 +1550,25 @@ def test_build_scene_uses_the_rock_cost_field():
     r=mt.tile_route(816014444,8.)
     meshes,_,meta=mt.build_scene(6,816014444,r['heading'],r['distance'],(8.,8.),r['start_xy'],mt.OBSTACLE_CONTRACT)
     assert meta['geodesic_cost']=='rock-cost-v1' and meta['costly_rocks']>0
-    plain=distance_field(meta['goal_xy'],meta['wall_footprints'])
+    plain=distance_field(meta['goal_xy'],meta['wall_footprints'],lower=-3.,upper=11.)
     assert np.isfinite(meta['geodesic']).sum()==np.isfinite(plain).sum() and (meta['geodesic'][np.isfinite(plain)]>=plain[np.isfinite(plain)]-1e-4).all()
+
+
+
+def test_v11_field_covers_the_apron_and_samples_with_the_offset():
+    """Stage-6 800: the progress field covers the walkable 3 m apron; only its outer 0.4 m stays blocked; the grid samples at the right place."""
+    import numpy as np, torch
+    from loadshift_q import goal_terrain as gt, mixed_terrain as mt
+    from loadshift_q.geodesic import distance_field, GeodesicGrid, sample_distances
+    assert gt.geodesic_extent()==(-3.,11.)
+    r=mt.tile_route(816014444,8.)
+    _,_,meta=mt.build_scene(6,816014444,r['heading'],r['distance'],(8.,8.),r['start_xy'],mt.OBSTACLE_CONTRACT)
+    field=meta['geodesic'];assert field.shape==(141,141) and meta['geodesic_lower']==-3. and meta['geodesic_extent']=='apron-v1'
+    at=lambda x,y:field[int(round((x+3)/.1)),int(round((y+3)/.1))]
+    assert np.isfinite(at(-2.5,4.)) and np.isfinite(at(.2,.2)) and np.isfinite(at(10.5,10.5)) and not np.isfinite(at(-2.7,4.))
+    grid=GeodesicGrid(torch.as_tensor(field[None]),torch.tensor([[100.,50.]]),lower=-3.)
+    xy=torch.tensor([[100.+meta['goal_xy'][0],50.+meta['goal_xy'][1]],[100.-2.5,54.]])
+    d=sample_distances(grid,xy,torch.tensor([0,0]))
+    assert d[0]<.15 and torch.isclose(d[1],torch.tensor(float(at(-2.5,4.))),atol=1e-4)
+    tile=distance_field((4.,4.));ext=distance_field((4.,4.),lower=-3.,upper=11.)
+    assert np.allclose(ext[30:111,30:111][5:-5,5:-5],tile[5:-5,5:-5],atol=1e-4)  # same distances inside the tile without obstacles

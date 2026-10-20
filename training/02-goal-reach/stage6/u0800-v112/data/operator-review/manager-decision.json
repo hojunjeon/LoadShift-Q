@@ -1,0 +1,37 @@
+{
+ "event_id": "s6-u800",
+ "ready_sha256": "8c121a8645ea34b0",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "geodesic_cost": "rock-cost-v1",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-21",
+ "reason": "승급 불가: 검증 지지 정지 0.880, 안전 0.092(> 0.03), 600→800 정체(차이가 신뢰구간 안). 정식 11/12(trial 3 미도착), 넘어짐·화물 손실 0. 별도 결함 확인: v11 덧댄 땅과 타일 가장자리 0.4 m에서 측지 거리가 무한대라 진행 신호가 없다. 학습 600~799 미도착의 22 %, 정식 trial 3(덧댄 땅에서 36 s 정지)과 trial 10(몸 접촉)이 이 구간. 바위 비용(112)과 원인·지표가 달라 지금 교정한다.",
+ "change": "trainlog 113: 측지 격자 0~8 m → −3~11 m(바깥 0.4 m만 막음)",
+ "rock_cost_signal": "높은 바위 옆 실패 비율 32.5 % → 26.0 %, 그중 몸 접촉 185 → 142건(z −2.4). 판정은 1443.",
+ "docking_track": "8/12. 실패 3건은 600과 같은 원인(배 간격 0.1004~0.1016 m), 모두 오르막 도착.",
+ "analysis_note": "qh-numeric: 정식 지형은 np.random.seed(미션 seed) 뒤 첫 randint로 만들어진다. 600까지의 정식 지형 해석은 검증되지 않은 값. 다음 기준서에 재구성 방법을 명시한다.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain (측지 경계띠 별도 교정 후보 제시)"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "maintain, 11/12"
+  }
+ },
+ "disagreements": "없음. 영상은 trial 3을 '배 대기 자세로 엎드림'으로 추정했으나 시계열은 도킹 단계가 approach였고 이동 정책이 덧댄 땅에서 신호 없이 멈춘 것.",
+ "falsification": [
+  "1,000 업데이트 뒤 측지 무한대 구간 미도착 비율이 22 %에서 줄지 않으면 가설 재검토",
+  "즉시 철회: 검증 안전 > 0.14, 지지 정지 < 0.83, 안전 실패 없는 미도착 > 0.05, 덧댄 땅 바깥 가장자리 근처 종료 증가"
+ ],
+ "watch": [
+  "무거운 짐(18~25 kg) 학습 안전 0.162 정체",
+  "도킹 오르막 도착 배 간격",
+  "지형 v12(장애물 배치 다양화)"
+ ],
+ "promotion": false
+}
