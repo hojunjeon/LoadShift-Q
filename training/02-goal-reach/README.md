@@ -69,6 +69,7 @@
 | stage6 | [u0600-v112](stage6/u0600-v112/summary.md) | 5/12 | maintain |
 | stage6 | [u0800-v112](stage6/u0800-v112/summary.md) | 8/12 | correct |
 | stage6 | [u1000-v113](stage6/u1000-v113/summary.md) | 9/12 | maintain |
+| stage6 | [u1200-v113](stage6/u1200-v113/summary.md) | 9/12 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 

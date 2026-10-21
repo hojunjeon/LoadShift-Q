@@ -1,0 +1,40 @@
+{
+ "event_id": "s6-u1200",
+ "ready_sha256": "386aa80eb5f7297d",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "geodesic": "rock-cost-v1 + apron-v1",
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-21",
+ "reason": "학습 안전 조항 미달: 검증 0.067(95 % 0.057~0.078), 사용자 정의(기울기·화물)만 0.0306(0.026~0.036), 학습 마지막 250 업데이트 0.082. 지지 정지 0.913(학습 0.890). 1000→1200 개선은 유의하지 않음(+0.011, −0.005). 즉시 철회 조건 미발동. 정식 12/12, 넘어짐·화물 손실·몸 접촉 0, 장애물 37개 모두 우회, 0.24 m 이상 바위 모두 비켜감.",
+ "signals": {
+  "trainlog_112": "높은 바위 옆 안전 실패 186 → 147건(유의하지 않음), 0.32 m 이상 바위 옆 몸 접촉이 최대 단일 원인(위험비 10.6). 판정 1443.",
+  "trainlog_113": "측지 무한대 미도착 22 → 29건, 89건 모두 벽 0.44 m 안(벽 여유 칸), 덧댄 땅 바깥 가장자리 0. 113 대상과 다른 원인. 판정 1838."
+ },
+ "new_signals": [
+  "벽 0.3 m 안 안전 실패 15 → 41건(40건 몸 접촉)",
+  "오르막에서 머리를 들고 멈춘 미도착 16 → 28건",
+  "18~25 kg 안전 0.098(1000 0.107, 개선 없음)"
+ ],
+ "docking_track": "9/12. trial 0·9 배 간격 0.1045·0.1014 m, trial 3 HFE 0.848 rad(하한 0.85), 모두 8.4~12.6 kg.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "promote 조건부(학습 안전 조항 충족 시), 12/12 pass"
+  }
+ },
+ "disagreements": "영상의 승급 권고는 학습 안전 조항 충족이 조건이었고 충족되지 않았다. 실질적 불일치 없음.",
+ "watch": [
+  "1443: 112 판정. 효과 없으면 철회하고 0.32 m 이상 바위 인식(관측 범위·높이 지도 해상도)을 조사",
+  "벽 여유 칸 측지 무한대와 벽 근처 몸 접촉 증가: 벽 근처 측지 처리(WALL_MARGIN 0.3 m 안 무한대) 검토 후보",
+  "오르막 정지 미도착 증가",
+  "무거운 짐 안전 정체"
+ ],
+ "promotion": false
+}
