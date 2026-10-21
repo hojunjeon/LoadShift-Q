@@ -248,7 +248,7 @@ def test_real_training_rows_exclude_delivery_v4_legacy_and_unsafe_contacts(monke
           {**row,'observation_layout':'perceptive-300-v1'},{**row,'unsafe_body_contact':True},{**row,'alpha':.7},{**row,'alpha':0.}]
     run=lineage(tmp_path,{(250,500):rows})
     rates=rule.training_rates(run,500,1,{task.CONTRACT},{task.TERRAIN},{task.LAYOUT})
-    assert rates[1]=={'episodes':3,'success':2,'safety':1,'success_rate':2/3,'safety_rate':1/3}
+    assert rates[1]=={'episodes':3,'success':2,'safety':0,'success_rate':2/3,'safety_rate':0.}  # 2026-10-21: a body contact is not a fall, nor a success
     assert len(rates['excluded_contracts'])==len(rates['excluded_terrains'])==len(rates['excluded_layouts'])==1 and rates['excluded_scaffold']==1
 
 
@@ -1572,3 +1572,16 @@ def test_v11_field_covers_the_apron_and_samples_with_the_offset():
     assert d[0]<.15 and torch.isclose(d[1],torch.tensor(float(at(-2.5,4.))),atol=1e-4)
     tile=distance_field((4.,4.));ext=distance_field((4.,4.),lower=-3.,upper=11.)
     assert np.allclose(ext[30:111,30:111][5:-5,5:-5],tile[5:-5,5:-5],atol=1e-4)  # same distances inside the tile without obstacles
+
+
+
+def test_validation_safety_counts_falls_and_cargo_not_body_contacts(tmp_path):
+    """User 2026-10-20 (devlog 226): a validation safety failure is a tilt past 45 deg or a cargo loss; a body contact ends the episode,
+    is reported as a contact and is never a success."""
+    import json
+    from loadshift_q import promotion_rule as rule
+    base=dict(level=5,arrived=True,docked=True,cargo_lost=False,roll_deg=0.,pitch_deg=0.,unsafe_body_contact=False)
+    rows=[base,{**base,'arrived':False,'unsafe_body_contact':True},{**base,'arrived':False,'roll_deg':50.,'unsafe_body_contact':True},{**base,'arrived':False,'cargo_lost':True}]
+    (tmp_path/'validation-windows').mkdir();(tmp_path/'validation-windows'/'validation-200.json').write_text(json.dumps({'rows':rows,'missing':0}))
+    r=rule.validation_rates(tmp_path,200)[6]
+    assert (r['episodes'],r['success'],r['safety'],r['contact'])==(4,1,2,1)

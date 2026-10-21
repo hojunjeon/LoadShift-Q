@@ -11,6 +11,9 @@ formal sweep as the deterministic, filmed check:
 2. Formal sweep (calibrated per-trial results, video included): no fall or cargo loss, >= 1 of the 2 current-stage
    missions, and >= FORMAL_POOLED_MIN of all missions.
 Practice episodes (0 m, near) never count. Integrity and calibration are checked before this rule.
+Safety (user 2026-10-20, applied to the training and validation rows 2026-10-21, devlog 226): a safety failure is a fall (tilt past
+FALL_TILT_DEG) or a cargo loss. An unsafe body contact ends a training or validation episode before the robot can show whether it
+recovers, so it is not counted as a fall; the episode is not a success either, and the contacts are reported apart ("contact").
 Training rows count only under an accepted docking contract and the current terrain contract (mixed_terrain.CONTRACT): the
 v4 terrain (2026-10-08) made every stage steeper and put obstacles on the route, so v3 successes do not prove v4 capability.
 They also count only in the observation layout of the policy under test (2026-10-09): a perceptive 300-input policy (the report's schema
@@ -42,17 +45,17 @@ def _window_rows(path):
     training window, cached by name, size and mtime. The policy count is the completed PPO updates of the policy that ran the episode's
     rollout (None before 2026-10-11 P0-B)."""
     path = Path(path); stat = path.stat()
-    cache = CACHE/f"s-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
+    cache = CACHE/f"u-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
     if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
     rows = []
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
         safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
         goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12')
-        if goal:safety=safety or bool(x.get('unsafe_body_contact'))
+        contact=goal and bool(x.get('unsafe_body_contact'))  # not a fall (user 2026-10-20), never a success
         from loadshift_q.goal_reach import STAGE_GATE_DOCKING
         delivered = bool(x.get("docked")) if x.get('docking_contract') == 'goal-reach-v12' and STAGE_GATE_DOCKING else True  # v12: belly hold (4000); 2026-10-15: stop-based stage gate
-        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and delivered and (not goal or (not safety and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
+        rows.append([stage, x.get("training_sample_kind") == "full-mission", bool(x.get("arrived")) and delivered and (not goal or (not safety and not contact and x.get('speed_verified') is True)), safety, x.get("docking_contract"),
                      x.get("terrain_contract"), x.get("observation_layout") or LEGACY_LAYOUT, float(x.get("alpha") or 0.), x.get("policy_completed_updates")])
     CACHE.mkdir(parents=True, exist_ok=True); cache.write_text(json.dumps(rows), encoding="utf-8")
     return rows
@@ -161,15 +164,16 @@ def validation_rates(execution, completed, report=None):
     data = json.loads(path.read_text(encoding="utf-8")); rates = {}
     for x in data["rows"]:
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
-        safety = bool(x.get("cargo_lost")) or bool(x.get("unsafe_body_contact")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
+        safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
+        contact = bool(x.get("unsafe_body_contact"))  # ends the episode; not a fall (user 2026-10-20), never a success
         from loadshift_q.goal_reach import STAGE_GATE_DOCKING
-        docked = bool(x.get("arrived")) and bool(x.get("docked")) and not safety
-        success = docked if STAGE_GATE_DOCKING else (bool(x.get("arrived")) and not safety)
-        r = rates.setdefault(stage, {"episodes": 0, "success": 0, "safety": 0, "docked": 0}); r["episodes"] += 1; r["success"] += success; r["safety"] += safety; r["docked"] += docked
+        docked = bool(x.get("arrived")) and bool(x.get("docked")) and not safety and not contact
+        success = docked if STAGE_GATE_DOCKING else (bool(x.get("arrived")) and not safety and not contact)
+        r = rates.setdefault(stage, {"episodes": 0, "success": 0, "safety": 0, "docked": 0, "contact": 0}); r["episodes"] += 1; r["success"] += success; r["safety"] += safety; r["docked"] += docked; r["contact"] += contact and not safety
     missing = data["missing"] if "missing" in data else data.get("unfinished", 0)  # older files: every running world was left out
     if missing and rates:
         main = max(rates, key=lambda s: rates[s]["episodes"]); rates[main]["episodes"] += missing
-    for r in rates.values():r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]; r["docked_rate"] = r["docked"]/r["episodes"]
+    for r in rates.values():r["success_rate"] = r["success"]/r["episodes"]; r["safety_rate"] = r["safety"]/r["episodes"]; r["docked_rate"] = r["docked"]/r["episodes"]; r["contact_rate"] = r["contact"]/r["episodes"]
     rates["source"] = str(path)
     return rates
 
