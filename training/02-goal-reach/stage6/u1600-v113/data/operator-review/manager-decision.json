@@ -1,0 +1,40 @@
+{
+ "event_id": "s6-u1600",
+ "ready_sha256": "cbea07702f7081d1",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "geodesic": "rock-cost-v1 + apron-v1",
+ "decision": "promote",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-21",
+ "reason": "stage-gate-v2 전 조항 통과(devlog 226 안전 정의). 검증 8,192: 지지 정지 0.919, 안전(기울기 45° 초과·화물 손실) 0.0289(95 % 0.0238~0.0344, P(≤0.03) 0.665), 몸 접촉 0.033(진단). 정식 12/12 지지 정지, 6단계 2/2, 넘어짐·화물 손실·몸 접촉 0, 장애물 36개 모두 우회. 두 평가 모두 promote, calibrate 12/12 agree_pass. 무결성 통과.",
+ "trainlog_112_verdict": "높은 바위 옆 실패 월드당 0.0139(0.0097~0.0187) < 0.020: 반증 조건 미발동, 유지. 1400 배치 0.0256으로 배치 간 변동 큼.",
+ "trainlog_113_signal": "측지 무한대 미도착 29→29→40, 모두 벽 0.45 m 안(벽 여유 칸), 덧댄 땅 바깥 0. 판정 1838(7단계에서는 해당 지표로 계속).",
+ "docking_track": "9/12, 실패는 배 간격 1.4~5.9 mm 초과(하강 시작 간격 유지), 오르막 미션. 검증 도킹 0.557. 승급 직전 보완 학습 계획은 철회: 도킹 정책 학습은 GPU를 이동 학습에서 빼앗고 실패 원인이 좁다. 원인 겨냥 보완(하강 시작 간격·가벼운 짐·오르막)을 따로 설계한다. 9단계 85 % 목표는 유지.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "promote (안전 0.0011 여유)",
+   "routing": "claude-opus-5-5"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "recommendation": "promote, 12/12",
+   "routing": "claude-opus-5-5"
+  }
+ },
+ "disagreements": "없음.",
+ "watch": [
+  "화물 손실 증가 7→24건(유의, 모두 몸 접촉 동반, 18건 내리막, 끝 경사 31.5°, 끝 속도 1.72 m/s)",
+  "18~25 kg 안전 0.049",
+  "벽 0.3 m 안 몸 접촉 37건, 벽 여유 칸 측지 무한대",
+  "오르막 정지 미도착 28→31→34",
+  "학습 창 마지막 250 업데이트 안전 0.0379"
+ ],
+ "falsification": [
+  "7단계 첫 400 업데이트에서 검증 화물 손실이 0.006(1600의 두 배)을 넘으면 내리막 속도·충돌 원인부터 교정"
+ ],
+ "promotion": true
+}
