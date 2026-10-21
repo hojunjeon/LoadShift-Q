@@ -1,0 +1,35 @@
+{
+ "event_id": "s7-u200",
+ "ready_sha256": "c84527a069afbc18",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-22",
+ "reason": "7단계 첫 경계. 검증 지지 정지 0.587(0.555~0.618), 안전 0.112, 몸 접촉 0.159, 미도착 정지 0.143(6단계 1600 0.0195). 정식 13/14, 넘어짐·화물 손실 0, 7단계 1/2(trial 13 고착: 37° 사면 잔돌 위 37.9 s 정지, 정책 출력 상수 수렴). 학습 안전 0.241 → 0.135~0.150으로 감소, 성공 0.325 → 0.41~0.46 뒤 정체. 즉시 교정 예외(안전 악화·붕괴) 없음. 6단계 1600 반증(화물 손실 > 0.006) 미발동(0.0023).",
+ "decision_at_400": [
+  "검증 미도착 ≥ 0.10이고 학습 창 200~399 성공 < 0.50이면 교정 검토. 먼저 가설 판별: H3(경사를 모르는 측지 신호 + 8 s 무진행 종료가 우회를 끊음)는 학습 창 무진행 종료 행 CPU 재구성, H2(결정적 정책 고정점 정지)는 결정적·잡음 정책 미도착률 비교(GPU 1회)",
+  "그 밖이면 유지"
+ ],
+ "hypotheses": [
+  "H1 정상 학습 곡선",
+  "H2 결정적 정책 고정점 정지",
+  "H3 경사 무시 측지 + 8 s 무진행 종료",
+  "H4 무거운 짐 경사 여유 부족",
+  "H5 바위 높이 상승 0.24→0.32 m"
+ ],
+ "measurement_fix": "docking.BatchedDockingState(recover_approach_contacts): 정식 미션에서 지지 정지 전 회복한 몸 접촉이 failed를 고정하지 않음(trial 5는 4.8 s 동안 배 대기 조항을 모두 지켰으나 집계 실패). 학습은 그대로. 다음 재시작부터 적용.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "maintain, 13/14"
+  }
+ },
+ "disagreements": "없음.",
+ "promotion": false
+}

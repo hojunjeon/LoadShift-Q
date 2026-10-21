@@ -320,6 +320,7 @@ SETTLE_REFERENCE=task.SETTLE_OFFSET_REF  # the class body below names a field `t
 
 @configclass
 class GoalReachCfg(DeliveryCfg):
+    recover_approach_contacts: bool = True  # formal missions only (BatchedDockingState): a recovered bump before the stop does not void the belly hold
     task: str = task.TASK
     bridge_practice: bool = False
     full_missions_only: bool = True

@@ -177,8 +177,14 @@ class DockingState:
 
 class BatchedDockingState:
     """The same measured contract on independent GPU worlds; 0..4 are the phases above."""
-    def __init__(self, count, device):
+    def __init__(self, count, device, recover_approach_contacts=False):
+        """recover_approach_contacts (goal-reach formal missions, stage-7 200 review 2026-10-22): a body contact before the supported stop is
+        recorded in approach_contact and does not latch `failed`. Since devlog 219 a formal mission runs on after a recovered bump, and the
+        latch kept the later belly hold from counting (stage-7 200 trial 5 held every clause for 4.8 s). Training keeps the latch: there
+        the contact ends the episode (unsafe_contact)."""
         import torch
+        self._recover_approach_contacts=bool(recover_approach_contacts)
+        self.approach_contact=torch.zeros(count,device=device,dtype=torch.bool)
         self.phase=torch.zeros(count,device=device,dtype=torch.long)
         self.stopped_s=torch.zeros(count,device=device,dtype=torch.float64)
         self.held_s=torch.zeros(count,device=device,dtype=torch.float64)
@@ -190,7 +196,9 @@ class BatchedDockingState:
         self.holding=torch.zeros(count,device=device,dtype=torch.bool)
 
     def reset(self, ids):
-        for value in vars(self).values(): value[ids]=0
+        import torch
+        for value in vars(self).values():
+            if isinstance(value, torch.Tensor):value[ids]=0
 
     def update(self, s, dt, active):
         import torch
@@ -212,10 +220,12 @@ class BatchedDockingState:
         ready=context&stable
         allowed=context&s['recent']&recent_inside
         touchdown=torch.where(contact&(phase==2),torch.maximum(self.touchdown_speed,s['previous_linear_speed']),self.touchdown_speed)  # recorded, not judged
-        failed=self.failed|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|(s['body_contact']&~allowed)
+        bump=s['body_contact']&~allowed;approach_contact=self.approach_contact
+        if self._recover_approach_contacts:approach_contact=approach_contact|(bump&(phase<2));bump=bump&(phase>=2)
+        failed=self.failed|(s['tilt']>45)|s['cargo_lost']|(s['belly_force_n']>CONTACT_FORCE_MAX)|bump
         holding=ready&(s['feet_supported']>=3)&(s['linear_speed']<.05)&(s['angular_speed']<.2)&~failed
         held=torch.where(phase>=2,torch.where(holding,self.held_s+dt,0.),self.held_s)
         phase=torch.where(phase>=2,torch.where(held>=1.,4,torch.where(holding,3,2)),phase)
-        for name,value in [('phase',phase),('stopped_s',stopped),('qualified_stop_s',qualified),('held_s',held),('failed',failed),('touchdown_speed',touchdown),('allowed',allowed),('holding',holding)]:
+        for name,value in [('phase',phase),('stopped_s',stopped),('qualified_stop_s',qualified),('held_s',held),('failed',failed),('touchdown_speed',touchdown),('allowed',allowed),('holding',holding),('approach_contact',approach_contact)]:
             setattr(self,name,torch.where(active,value,getattr(self,name)))
         return (self.phase==4)&~self.failed

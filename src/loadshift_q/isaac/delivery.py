@@ -457,7 +457,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.completed_updates=0
         self.last_episode=None
         self.path=[]
-        self.dock=BatchedDockingState(self.num_envs,self.device)
+        self.dock=BatchedDockingState(self.num_envs,self.device,recover_approach_contacts=bool(getattr(self.cfg,'recover_approach_contacts',False) and getattr(self.cfg,'evaluation',False)))
         # Evidence only: the command in the policy observation that drove the last action.
         self._telemetry_policy_command=torch.full((self.num_envs,3),float("nan"),device=self.device)
         self._telemetry_previous_distance=torch.full_like(self.distance,float("nan"))

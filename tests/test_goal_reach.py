@@ -1585,3 +1585,23 @@ def test_validation_safety_counts_falls_and_cargo_not_body_contacts(tmp_path):
     (tmp_path/'validation-windows').mkdir();(tmp_path/'validation-windows'/'validation-200.json').write_text(json.dumps({'rows':rows,'missing':0}))
     r=rule.validation_rates(tmp_path,200)[6]
     assert (r['episodes'],r['success'],r['safety'],r['contact'])==(4,1,2,1)
+
+
+
+def test_formal_docking_ignores_a_recovered_bump_before_the_stop():
+    """Stage-7 200: with recover_approach_contacts a body contact before the supported stop is recorded, not latched into `failed`;
+    after the stop it still fails; training (default) keeps the latch."""
+    import torch
+    from loadshift_q.docking import BatchedDockingState
+    def sample(contact,dist):
+        z=torch.zeros(1);t=torch.tensor
+        return dict(speed=z,tilt=z,distance=t([dist]),belly_force_n=z,min_hfe_abs=z,min_kfe_abs=z,recent_point=torch.full((1,3),float('nan')),
+                    goal=torch.zeros(1,3),point=torch.zeros(1,3),recent=t([False]),cargo_lost=t([False]),body_contact=t([contact]),
+                    previous_linear_speed=z,feet_supported=t([4.]),linear_speed=z,angular_speed=z,settled_feet_supported=t([4.]),supported_feet_in_goal=t([4.]))
+    for recover,expect in ((True,False),(False,True)):
+        s=BatchedDockingState(1,'cpu',recover_approach_contacts=recover)
+        s.update(sample(True,3.),.02,torch.tensor([True]))
+        assert bool(s.failed[0])==expect and bool(s.approach_contact[0])==recover
+        s.reset(torch.tensor([0]));assert not s.failed[0] and not s.approach_contact[0]
+    s=BatchedDockingState(1,'cpu',recover_approach_contacts=True);s.phase[:]=2
+    s.update(sample(True,0.),.02,torch.tensor([True]));assert bool(s.failed[0])

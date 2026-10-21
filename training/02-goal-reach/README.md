@@ -71,6 +71,7 @@
 | stage6 | [u1000-v113](stage6/u1000-v113/summary.md) | 9/12 | maintain |
 | stage6 | [u1200-v113](stage6/u1200-v113/summary.md) | 9/12 | maintain |
 | stage6 | [u1600-v113](stage6/u1600-v113/summary.md) | 9/12 | promote |
+| stage7 | [u0200-v113](stage7/u0200-v113/summary.md) | 9/14 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
