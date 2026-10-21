@@ -1038,6 +1038,7 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     for key in ("num_learning_epochs","num_mini_batches","learning_rate","schedule","entropy_coef","clip_param"):
         setattr(cfg.algorithm,key,profile[key])
     cfg.algorithm.desired_kl=None
+    if goal_task(getattr(env,'args',None)):cfg.algorithm.gamma=goal_reach.ppo_gamma()  # trainlog 114: .995 for the approach skill
     from importlib.metadata import version
     cfg=handle_deprecated_rsl_rl_cfg(cfg,version("rsl-rl-lib")).to_dict()
     return OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)
@@ -1403,6 +1404,7 @@ class Trainer:
         self.completed=0;self.window_from=0;self.window_skip=0;self.phase="training"
         self.stage_request=None;self.pid=os.getpid();self.live_version=0;self.viewer=None
         self.settle_curriculum=goal_reach.SettleCurriculum()  # goal-reach-v6; prepare() takes the checkpoint's saved value
+        self.gamma_rewarm=False;self.gamma_rewarm_until=None  # trainlog 114
         self.init_durable()  # from args.rollback and the start count, before anything that can fail: an early failed start still records restored vs actual
 
     # -- native setup and per-update work (replaced by fakes in CPU tests) --
@@ -1419,6 +1421,8 @@ class Trainer:
         self.source_hash=digest(self.checkpoint)
         if goal_task(args):  # goal-reach-v6: the settle target and its window travel with the weights (continue, correct, rollback, stage change)
             self.settle_curriculum=goal_reach.SettleCurriculum.from_infos(saved.get("infos"));args.settle_offset=self.settle_curriculum.offset
+            # trainlog 114: a checkpoint trained with another discount re-warms the critic (its values have the old scale)
+            self.gamma_rewarm=float((saved.get("infos") or {}).get("ppo_gamma",.99))!=goal_reach.ppo_gamma()
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
             write_json(ROOT/"runs/delivery/active-run.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
@@ -1517,7 +1521,10 @@ class Trainer:
         runner=self.runner;start=time.monotonic();clamp_dock_std(runner)
         self.env.policy_updates=self.completed  # stamped on every episode that ends in this rollout (promotion_rule.tail_rows)
         if goal_task(self.args):
-            goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0)
+            if self.gamma_rewarm and self.gamma_rewarm_until is None:
+                self.gamma_rewarm_until=self.completed+goal_reach.GAMMA_REWARM_UPDATES
+                print(json.dumps({"gamma_rewarm":{"gamma":goal_reach.ppo_gamma(),"critic_only_until":self.gamma_rewarm_until}}),flush=True)
+            goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0,rewarm_until=self.gamma_rewarm_until)
             # A batch rebuilt during the last rollout made its env tensors inside inference mode; in-place writes to them must stay there (2026-10-11, update 37 crash).
             with torch.inference_mode():
                 self.env.env.completed_updates=self.completed;self.env.env.settle_offset=self.settle_curriculum.offset;self.env.env._command()
@@ -1538,7 +1545,7 @@ class Trainer:
         self.render_actual_gui("PPO optimization (physics held)")
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
         clamp_dock_std(runner)
-        if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed,level=self.args.level),critic_warmup=float(self.completed<100 and self.args.level==0))
+        if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed,level=self.args.level),critic_warmup=float((self.completed<100 and self.args.level==0) or (self.gamma_rewarm_until is not None and self.completed<self.gamma_rewarm_until)))
         self.env.pacer.pause(start)
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
         return loss,collected,learned
@@ -1710,7 +1717,7 @@ class Trainer:
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "profile_change":getattr(args,"profile_change",None),
-            **({"settle_curriculum":self.settle_curriculum.state()} if goal_task(args) else {}),
+            **({"settle_curriculum":self.settle_curriculum.state(),"ppo_gamma":goal_reach.ppo_gamma()} if goal_task(args) else {}),
             **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {}),
             **({"approach_skill":approach_skill_record()} if goal_task(args) and goal_reach.APPROACH_SKILL else {})}
 

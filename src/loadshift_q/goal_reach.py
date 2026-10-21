@@ -202,6 +202,18 @@ DOCK_SKILL_STD_MAX=.1
 # 0.73-0.82 on the same tile class): PPO rarely sees the stall the deployed policy makes. The approach policy's action std is clamped to
 # APPROACH_STD_MAX before every update so that training meets the deterministic behaviour more closely, as DOCK_SKILL_STD_MAX did for docking.
 APPROACH_STD_MAX=.3
+# Discount of the approach policy (stage-7 400 review, 2026-10-22, trainlog 114). gamma .99 at the 20 ms control step sees about 2 s:
+# the 8 s stuck cost (-138) weighs -2.5 and an arrival 6 s away (+100) +4.9, while a fall now costs the full -200. On the stage-7 slopes
+# (worlds that kept moving failed 0.050..0.068/s, 3..6x the break-even rate) standing still became the better bet: validation stalls
+# 0.143 -> 0.159, training stuck ends 0.13..0.25, the deterministic policy froze for 25..43 s. .995 (about 4 s) lets the stuck cost and
+# the arrival reach the value. The value scale changes, so the critic alone trains for GAMMA_REWARM_UPDATES after the switch.
+APPROACH_GAMMA=.995
+GAMMA_REWARM_UPDATES=20
+
+
+def ppo_gamma():
+    """PPO discount of this run: APPROACH_GAMMA for the approach skill, the shared .99 otherwise (dock skill, legacy)."""
+    return APPROACH_GAMMA if APPROACH_SKILL else .99
 # Stage gate (user decision 2026-10-15, after "this training looks like it is only about the belly"): the terrain is the first priority, and
 # requiring the 1 s belly hold for every stage promotion had stopped all terrain learning since 4836 (docking-only training 4837-6200). Stage
 # promotion is judged on the transport: the supported stop inside the circle with no fall or cargo loss (stop_success). The belly hold is a
@@ -598,9 +610,10 @@ def expand_rough(saved):
     return result
 
 
-def critic_warmup(algorithm, completed, new_stage=True):
-    """Freeze every actor parameter, including std; Adam leaves parameters with no gradient unchanged (2026-10-11)."""
-    warm = new_stage and completed<100
+def critic_warmup(algorithm, completed, new_stage=True, rewarm_until=None):
+    """Freeze every actor parameter, including std; Adam leaves parameters with no gradient unchanged (2026-10-11). rewarm_until: also
+    before that update count (a discount change, trainlog 114)."""
+    warm = (new_stage and completed<100) or (rewarm_until is not None and completed<rewarm_until)
     for parameter in algorithm.actor.parameters():
         parameter.requires_grad_(not warm)
         if warm:parameter.grad = None

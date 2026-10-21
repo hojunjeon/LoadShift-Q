@@ -1605,3 +1605,17 @@ def test_formal_docking_ignores_a_recovered_bump_before_the_stop():
         s.reset(torch.tensor([0]));assert not s.failed[0] and not s.approach_contact[0]
     s=BatchedDockingState(1,'cpu',recover_approach_contacts=True);s.phase[:]=2
     s.update(sample(True,0.),.02,torch.tensor([True]));assert bool(s.failed[0])
+
+
+
+def test_approach_gamma_and_critic_rewarm():
+    """Stage-7 400 (trainlog 114): the approach skill uses gamma .995; after a discount change the actor stays frozen for 20 updates."""
+    import torch
+    assert task.APPROACH_GAMMA==.995 and task.GAMMA_REWARM_UPDATES==20
+    assert task.ppo_gamma()==(.995 if task.APPROACH_SKILL else .99)
+    class Alg:
+        actor=torch.nn.Linear(2,2)
+    a=Alg()
+    assert task.critic_warmup(a,450,new_stage=False,rewarm_until=463) and not any(p.requires_grad for p in a.actor.parameters())
+    assert not task.critic_warmup(a,463,new_stage=False,rewarm_until=463) and all(p.requires_grad for p in a.actor.parameters())
+    assert not task.critic_warmup(a,450,new_stage=False) and task.critic_warmup(a,50,new_stage=True)
