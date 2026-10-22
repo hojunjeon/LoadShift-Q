@@ -1,0 +1,1937 @@
+{
+ "evaluator": "qh-numeric",
+ "event": "s7-u1200",
+ "ready_sha256": "14194d5c57d4e65c0ff9aa7c2161ce464b2d7dcbc3f13c73aad2f60e793d8cc4",
+ "checkpoint_sha256": "12759982d0ebd1e509f717f53e73bd6e60e919964e8eed3bb4f19e2d1a90c233",
+ "evaluation_sha256": "08cf89e31b4f6d6ca82c7408b417560d1ccb1ee8f92955eceb619ec272d2fa2a",
+ "integrity": {
+  "evaluation_sha_recomputed_match": true,
+  "missions": 14,
+  "rounds": "1-7-1-7, 단계마다 2개",
+  "seed_overlap_with_previous_sweeps": "0/584",
+  "contract": "goal-reach-v12",
+  "terrain": "mixed-natural-obstacles-v11",
+  "observation_layout": "goal-reach-706-v3"
+ },
+ "method": "정식: goal_reach.split_phases, gate_success, numeric_success. 험지 구간은 도착 전(넘어짐 행 이전), 급제동은 0.2 s 창. 지형은 np.random.seed(미션 seed) 뒤 첫 randint로 goal_terrain.build_obstacles 재구성(높이맵 대조 RMSE 0.001 m 이하). 학습은 episodes-*.json full-mission, alpha 0, 7단계. 검증은 validation-<N>.json(8192 월드, 결정적). 영상과 프레임은 열람하지 않음.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 12.04,
+   "seed": 769790041,
+   "mission_distance_m": 5.61,
+   "elevation_goal_minus_start_m": null,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 8.9,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 8.9,
+    "max_speed_mps": 2.22,
+    "mean_speed_mps": 1.09,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 6.7,
+    "deadline_s": 24.44,
+    "path_over_straight": 1.323,
+    "obstacles": []
+   },
+   "stop": {
+    "distance_m": 0.127,
+    "entry_speed_mps": 0.492,
+    "peak_decel_mps2": 2.02,
+    "cargo_slide_m": 0.125,
+    "stance_offset_m": 0.041,
+    "tilt_after_deg": 5.01
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.09,
+    "min_clearance_m": 0.097,
+    "final_clearance_m": 0.0973
+   },
+   "observation": null
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 10.39,
+   "seed": 762807700,
+   "mission_distance_m": 5.3,
+   "elevation_goal_minus_start_m": -0.43,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 10.5,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 10.5,
+    "max_speed_mps": 2.19,
+    "mean_speed_mps": 1.2,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 5.48,
+    "deadline_s": 27.18,
+    "path_over_straight": 1.262,
+    "obstacles": [
+     [
+      "boxes",
+      0.16,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.122,
+    "entry_speed_mps": 0.9,
+    "peak_decel_mps2": 2.24,
+    "cargo_slide_m": 0.085,
+    "stance_offset_m": 0.042,
+    "tilt_after_deg": 5.32
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.087,
+    "min_clearance_m": 0.1,
+    "final_clearance_m": 0.0997
+   },
+   "observation": null
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 21.43,
+   "seed": 1041815446,
+   "mission_distance_m": 7.52,
+   "elevation_goal_minus_start_m": 1.06,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 18.9,
+    "body_contact": true
+   },
+   "terrain": {
+    "max_tilt_deg": 18.9,
+    "max_speed_mps": 2.27,
+    "mean_speed_mps": 1.17,
+    "body_contact": {
+     "first_s": 4.8,
+     "tilt_deg": 7.7,
+     "speed_mps": 1.57,
+     "rows": 9,
+     "max_force_n": 1598.0
+    },
+    "stuck_s": 0,
+    "arrival_time_s": 10.96,
+    "deadline_s": 43.34,
+    "path_over_straight": 1.727,
+    "obstacles": [
+     [
+      "boxes",
+      0.35,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.116,
+    "entry_speed_mps": 0.966,
+    "peak_decel_mps2": 2.02,
+    "cargo_slide_m": 0.123,
+    "stance_offset_m": 0.046,
+    "tilt_after_deg": 3.85
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.058,
+    "min_clearance_m": 0.09,
+    "final_clearance_m": 0.0933
+   },
+   "observation": "몸 접촉 4.80 s(기울기 7.7°, 1.57 m/s, 최대 1598 N, 9행) 뒤 회복해 도착. 사용자 정의상 넘어짐 아님."
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "cargo_kg": 10.76,
+   "seed": 385770543,
+   "mission_distance_m": 7.5,
+   "elevation_goal_minus_start_m": -1.57,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 13.5,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 13.5,
+    "max_speed_mps": 2.47,
+    "mean_speed_mps": 1.38,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 8.12,
+    "deadline_s": 48.88,
+    "path_over_straight": 1.513,
+    "obstacles": [
+     [
+      "boxes",
+      0.47,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.44,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.153,
+    "entry_speed_mps": 0.934,
+    "peak_decel_mps2": 2.04,
+    "cargo_slide_m": 0.162,
+    "stance_offset_m": 0.027,
+    "tilt_after_deg": 5.21
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.094,
+    "min_clearance_m": 0.094,
+    "final_clearance_m": 0.0944
+   },
+   "observation": null
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "cargo_kg": 17.09,
+   "seed": 1515006845,
+   "mission_distance_m": 6.02,
+   "elevation_goal_minus_start_m": 2.03,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 29.9,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 29.9,
+    "max_speed_mps": 2.17,
+    "mean_speed_mps": 1.2,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 6.56,
+    "deadline_s": 44.11,
+    "path_over_straight": 1.331,
+    "obstacles": [
+     [
+      "ledges",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.12,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.12,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.54,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.73,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.091,
+    "entry_speed_mps": 0.946,
+    "peak_decel_mps2": 1.8,
+    "cargo_slide_m": 0.145,
+    "stance_offset_m": 0.05,
+    "tilt_after_deg": 4.06
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": false,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 0.0,
+    "drift_m": 0.075,
+    "min_clearance_m": 0.1,
+    "final_clearance_m": 0.1002
+   },
+   "observation": null
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "cargo_kg": 12.45,
+   "seed": 2046977750,
+   "mission_distance_m": 7.72,
+   "elevation_goal_minus_start_m": -3.41,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 26.6,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 26.6,
+    "max_speed_mps": 2.34,
+    "mean_speed_mps": 1.09,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 10.48,
+    "deadline_s": 61.79,
+    "path_over_straight": 1.491,
+    "obstacles": [
+     [
+      "ledges",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "ledges",
+      0.15,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.17,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.15,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.22,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.24,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.17,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.12,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.65,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.58,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.112,
+    "entry_speed_mps": 0.864,
+    "peak_decel_mps2": 1.92,
+    "cargo_slide_m": 0.282,
+    "stance_offset_m": 0.053,
+    "tilt_after_deg": 2.58
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.023,
+    "min_clearance_m": 0.096,
+    "final_clearance_m": 0.0959
+   },
+   "observation": null
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "cargo_kg": 15.18,
+   "seed": 518439681,
+   "mission_distance_m": 7.08,
+   "elevation_goal_minus_start_m": -3.81,
+   "numeric_pass": false,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": "fall",
+   "safety": {
+    "fall_tilt_gt45": true,
+    "cargo_loss": true,
+    "max_tilt_deg": 179.2,
+    "body_contact": true
+   },
+   "terrain": {
+    "max_tilt_deg": 179.2,
+    "max_speed_mps": 3.91,
+    "mean_speed_mps": 1.47,
+    "body_contact": {
+     "first_s": 4.82,
+     "tilt_deg": 46.7,
+     "speed_mps": 2.21,
+     "rows": 251,
+     "max_force_n": 10315.0
+    },
+    "stuck_s": 0,
+    "arrival_time_s": null,
+    "deadline_s": 62.18,
+    "path_over_straight": 2.028,
+    "obstacles": [
+     [
+      "ledges",
+      0.22,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.28,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.25,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.33,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.12,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.25,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.26,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.17,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.22,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.24,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.53,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.59,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.6,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      1.1,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "unmeasurable": "지지 정지 없음(넘어짐)"
+   },
+   "scripted_docking": {
+    "unmeasurable": "정지 전 넘어짐으로 도킹 단계 없음"
+   },
+   "observation": "25~28° 경사 덧댄 땅 띠(y≈−0.25 m)로 내려온 뒤 타일 안 33~35° 돌밭(바위 0.21~0.29 m)을 2.5~2.9 m/s로 내려가며 발 접지 0 구간 3.84~4.20 s, roll −36°→+45°(4.80 s, 타일 경계 안쪽 1.17 m). 넘어진 뒤 0.95 m 굴러 덧댄 땅(타일 가장자리 높이, 낙차 없음)에서 멈춤. 화물 손실은 넘어짐 뒤. 이음부 허상 접촉 없음(접지 발 높이맵 위 0.01~0.03 m)."
+  },
+  {
+   "trial": 7,
+   "stage": 1,
+   "cargo_kg": 5.46,
+   "seed": 107196758,
+   "mission_distance_m": 5.23,
+   "elevation_goal_minus_start_m": null,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 10.2,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 10.2,
+    "max_speed_mps": 2.19,
+    "mean_speed_mps": 1.23,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 5.12,
+    "deadline_s": 22.93,
+    "path_over_straight": 1.231,
+    "obstacles": []
+   },
+   "stop": {
+    "distance_m": 0.124,
+    "entry_speed_mps": 0.834,
+    "peak_decel_mps2": 2.17,
+    "cargo_slide_m": 0.119,
+    "stance_offset_m": 0.035,
+    "tilt_after_deg": 3.27
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": false,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 0.0,
+    "drift_m": 0.103,
+    "min_clearance_m": 0.106,
+    "final_clearance_m": 0.1058
+   },
+   "observation": null
+  },
+  {
+   "trial": 8,
+   "stage": 2,
+   "cargo_kg": 20.82,
+   "seed": 1310052971,
+   "mission_distance_m": 7.96,
+   "elevation_goal_minus_start_m": -0.7,
+   "numeric_pass": false,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": "fall",
+   "safety": {
+    "fall_tilt_gt45": true,
+    "cargo_loss": true,
+    "max_tilt_deg": 176.7,
+    "body_contact": true
+   },
+   "terrain": {
+    "max_tilt_deg": 176.7,
+    "max_speed_mps": 3.4,
+    "mean_speed_mps": 1.16,
+    "body_contact": {
+     "first_s": 6.14,
+     "tilt_deg": 45.1,
+     "speed_mps": 0.57,
+     "rows": 252,
+     "max_force_n": 27762.0
+    },
+    "stuck_s": 0,
+    "arrival_time_s": null,
+    "deadline_s": 39.8,
+    "path_over_straight": 1.631,
+    "obstacles": [
+     [
+      "boxes",
+      0.12,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "unmeasurable": "지지 정지 없음(넘어짐)"
+   },
+   "scripted_docking": {
+    "unmeasurable": "정지 전 넘어짐으로 도킹 단계 없음"
+   },
+   "observation": "덧댄 땅(x≈−0.5 m)과 타일 가장자리 띠를 1.7~2.2 m/s로 주행. 5.3 s에 2.12 m/s에서 급제동(0.2 s 창 7.8 m/s², 목적지 4.8 m 앞), 화물 받침 위 전방 0.30 m 이동(x −0.126→+0.171). 5.34~5.86 s RF 발이 타일·덧댄 땅 이음부(경계 거리 −0.001~0.042 m)에서 실제 지면보다 0.144~0.157 m 높은 곳에 접지·정지(높이맵·재구성 메시 모두 그 높이의 형상 없음). 5.88 s 네 발 모두 떨어짐(몸 +0.06 m 상승), roll 9°(5.90)→24°(6.00)→86°(6.20), 6.14 s 기울기 45° 초과. 화물 손실 6.40 s. 6.6 s 발 접지 0에서 몸 수직 3.5 m/s 상승(판정 뒤, 몸 접촉 힘 최대 27,762 N, 판정에 영향 없음)."
+  },
+  {
+   "trial": 9,
+   "stage": 3,
+   "cargo_kg": 16.23,
+   "seed": 1287304135,
+   "mission_distance_m": 5.04,
+   "elevation_goal_minus_start_m": -0.66,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 13.6,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 13.6,
+    "max_speed_mps": 2.16,
+    "mean_speed_mps": 1.03,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 6.2,
+    "deadline_s": 29.72,
+    "path_over_straight": 1.287,
+    "obstacles": [
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.26,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.139,
+    "entry_speed_mps": 0.956,
+    "peak_decel_mps2": 2.09,
+    "cargo_slide_m": 0.027,
+    "stance_offset_m": 0.045,
+    "tilt_after_deg": 3.01
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": false,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 0.0,
+    "drift_m": 0.035,
+    "min_clearance_m": 0.103,
+    "final_clearance_m": 0.1031
+   },
+   "observation": null
+  },
+  {
+   "trial": 10,
+   "stage": 4,
+   "cargo_kg": 19.31,
+   "seed": 1367443294,
+   "mission_distance_m": 7.87,
+   "elevation_goal_minus_start_m": 1.73,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 19.0,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 19.0,
+    "max_speed_mps": 2.25,
+    "mean_speed_mps": 1.4,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 8.06,
+    "deadline_s": 51.17,
+    "path_over_straight": 1.451,
+    "obstacles": [
+     [
+      "rubble",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.51,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.41,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.123,
+    "entry_speed_mps": 0.918,
+    "peak_decel_mps2": 2.22,
+    "cargo_slide_m": 0.117,
+    "stance_offset_m": 0.045,
+    "tilt_after_deg": 5.77
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.088,
+    "min_clearance_m": 0.085,
+    "final_clearance_m": 0.0912
+   },
+   "observation": null
+  },
+  {
+   "trial": 11,
+   "stage": 5,
+   "cargo_kg": 20.68,
+   "seed": 303364458,
+   "mission_distance_m": 5.23,
+   "elevation_goal_minus_start_m": -1.53,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=True",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 19.6,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 19.6,
+    "max_speed_mps": 1.97,
+    "mean_speed_mps": 1.15,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 5.84,
+    "deadline_s": 38.62,
+    "path_over_straight": 1.297,
+    "obstacles": [
+     [
+      "ledges",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.19,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.32,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.17,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.58,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.56,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.122,
+    "entry_speed_mps": 1.125,
+    "peak_decel_mps2": 2.17,
+    "cargo_slide_m": 0.056,
+    "stance_offset_m": 0.048,
+    "tilt_after_deg": 6.62
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": true,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 1.0,
+    "drift_m": 0.05,
+    "min_clearance_m": 0.092,
+    "final_clearance_m": 0.0919
+   },
+   "observation": null
+  },
+  {
+   "trial": 12,
+   "stage": 6,
+   "cargo_kg": 13.42,
+   "seed": 819715844,
+   "mission_distance_m": 5.87,
+   "elevation_goal_minus_start_m": 2.71,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 41.0,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 41.0,
+    "max_speed_mps": 2.23,
+    "mean_speed_mps": 0.75,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 14.88,
+    "deadline_s": 47.46,
+    "path_over_straight": 1.913,
+    "obstacles": [
+     [
+      "ledges",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "ledges",
+      0.15,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.34,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.21,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.2,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.17,
+      "brushed"
+     ],
+     [
+      "rocks",
+      0.2,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.3,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.78,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.74,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.117,
+    "entry_speed_mps": 0.957,
+    "peak_decel_mps2": 1.98,
+    "cargo_slide_m": 0.094,
+    "stance_offset_m": 0.026,
+    "tilt_after_deg": 3.57
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": false,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 0.0,
+    "drift_m": 0.045,
+    "min_clearance_m": 0.107,
+    "final_clearance_m": 0.1069
+   },
+   "observation": "도착 14.88 s(경로/직선 1.91), 7.1 m/s² 급제동 1회(11.8 s, 넘어짐 없음)."
+  },
+  {
+   "trial": 13,
+   "stage": 7,
+   "cargo_kg": 7.15,
+   "seed": 182503137,
+   "mission_distance_m": 7.94,
+   "elevation_goal_minus_start_m": 4.64,
+   "numeric_pass": true,
+   "numeric_pass_note": "stage-gate 판정(goal_reach.gate_success). numeric_success(배 1초 유지 포함)=False",
+   "failure": null,
+   "safety": {
+    "fall_tilt_gt45": false,
+    "cargo_loss": false,
+    "max_tilt_deg": 42.0,
+    "body_contact": false
+   },
+   "terrain": {
+    "max_tilt_deg": 42.0,
+    "max_speed_mps": 2.22,
+    "mean_speed_mps": 0.68,
+    "body_contact": null,
+    "stuck_s": 0,
+    "arrival_time_s": 22.58,
+    "deadline_s": 69.48,
+    "path_over_straight": 1.965,
+    "obstacles": [
+     [
+      "ledges",
+      0.22,
+      "bypassed"
+     ],
+     [
+      "ledges",
+      0.19,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.15,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.23,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.31,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.3,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.3,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.15,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.29,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.2,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.28,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.19,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.33,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.26,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.19,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.2,
+      "bypassed"
+     ],
+     [
+      "rocks",
+      0.18,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.12,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.14,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.16,
+      "bypassed"
+     ],
+     [
+      "rubble",
+      0.13,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.61,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.75,
+      "bypassed"
+     ],
+     [
+      "boxes",
+      0.62,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "trenches",
+      -0.4,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ],
+     [
+      "walls",
+      1.0,
+      "bypassed"
+     ]
+    ]
+   },
+   "stop": {
+    "distance_m": 0.16,
+    "entry_speed_mps": 0.724,
+    "peak_decel_mps2": 2.83,
+    "cargo_slide_m": 0.376,
+    "stance_offset_m": 0.091,
+    "tilt_after_deg": 4.8
+   },
+   "scripted_docking": {
+    "note": "v12는 학습된 도킹 정책(진단 트랙)",
+    "verified": false,
+    "fall": false,
+    "cargo_loss": false,
+    "hold_s": 0.0,
+    "drift_m": 0.154,
+    "min_clearance_m": 0.104,
+    "final_clearance_m": 0.1045
+   },
+   "observation": "도착 22.58 s(고도 +4.64 m 오르막), 화물 받침 이동 0.376 m(최대)."
+  }
+ ],
+ "formal_summary": {
+  "stage_gate_pass": "12/14",
+  "current_stage_pass": "1/2(trial 13 통과, trial 6 넘어짐)",
+  "falls": [
+   6,
+   8
+  ],
+  "cargo_loss": [
+   6,
+   8
+  ],
+  "body_contact_nonfall": [
+   2
+  ],
+  "docking_verified": "7/12 도착 미션(0,1,2,3,5,10,11). 실패 4,7,9,12,13은 최종 배 간격 0.1002~0.1069 m",
+  "stop_ranges": {
+   "distance_m": [
+    0.091,
+    0.16
+   ],
+   "entry_speed_mps": [
+    0.49,
+    1.13
+   ],
+   "peak_decel_mps2": [
+    1.8,
+    2.83
+   ],
+   "cargo_slide_m": [
+    0.027,
+    0.376
+   ],
+   "stance_offset_m": [
+    0.026,
+    0.091
+   ],
+   "tilt_after_deg": [
+    2.6,
+    6.6
+   ]
+  }
+ },
+ "training": {
+  "window": "runtime/79-continue-s7-u0550 계보: episodes-1000-1200(전체) + episodes-800-1000(마지막 25 %) = 업데이트 950~1199, 7단계 full-mission 106,913건",
+  "success": 0.602,
+  "safety": 0.059,
+  "gate_source": "stage-gate-v2 학습 조항은 검증 배치 validation-1200.json(promotion_rule.validation_rates): 지지 정지 0.738, 안전 0.0475, 몸 접촉 0.090, 미도착 0.124(8192건)",
+  "validation_1200": {
+   "success": 0.738,
+   "safety": 0.0475,
+   "tilt45": 0.0448,
+   "cargo_only": 0.0027,
+   "body_contact_nonfall": 0.0903,
+   "not_arrived": 0.1241
+  },
+  "safety_by_kind": {
+   "training_950_1199": {
+    "tilt_gt45": 0.0564,
+    "cargo_loss_only": 0.0026,
+    "body_contact_nonfall": 0.0766
+   },
+   "validation_1200": {
+    "tilt_gt45": 0.0448,
+    "cargo_loss_only": 0.0027,
+    "body_contact_nonfall": 0.0903
+   }
+  },
+  "safety_by_mass": {
+   "training_950_1199": {
+    "5-11": 0.0303,
+    "11-18": 0.0469,
+    "18-25": 0.0958
+   },
+   "validation_1200": {
+    "5-11": 0.0231,
+    "11-18": 0.0374,
+    "18-25": 0.0782
+   },
+   "training_success_950_1199": {
+    "5-11": 0.658,
+    "11-18": 0.6205,
+    "18-25": 0.5353
+   }
+  },
+  "trend": {
+   "validation": {
+    "200": {
+     "success": 0.5865,
+     "safety": 0.1119,
+     "contact": 0.1587,
+     "not_arrived": 0.1428
+    },
+    "400": {
+     "success": 0.6136,
+     "safety": 0.0956,
+     "contact": 0.132,
+     "not_arrived": 0.1588
+    },
+    "600": {
+     "success": 0.6412,
+     "safety": 0.0823,
+     "contact": 0.1162,
+     "not_arrived": 0.1603
+    },
+    "800": {
+     "success": 0.7157,
+     "safety": 0.0583,
+     "contact": 0.0806,
+     "not_arrived": 0.1454
+    },
+    "1000": {
+     "success": 0.7103,
+     "safety": 0.0531,
+     "contact": 0.0865,
+     "not_arrived": 0.15
+    },
+    "1200": {
+     "success": 0.738,
+     "safety": 0.0475,
+     "contact": 0.0903,
+     "not_arrived": 0.1241
+    }
+   },
+   "training_windows": {
+    "pre_200_454": {
+     "success": 0.4942,
+     "safety": 0.103,
+     "contact": 0.1282,
+     "not_arrived": 0.2747
+    },
+    "post_455_599": {
+     "success": 0.534,
+     "safety": 0.0851,
+     "contact": 0.1066,
+     "not_arrived": 0.2743
+    },
+    "u600_799": {
+     "success": 0.5779,
+     "safety": 0.0681,
+     "contact": 0.1005,
+     "not_arrived": 0.2535
+    },
+    "u800_999": {
+     "success": 0.6144,
+     "safety": 0.0634,
+     "contact": 0.0774,
+     "not_arrived": 0.2449
+    },
+    "u1000_1199": {
+     "success": 0.5896,
+     "safety": 0.0614,
+     "contact": 0.0782,
+     "not_arrived": 0.2707
+    }
+   },
+   "summary": "검증 안전 0.112→0.096→0.082→0.058→0.053→0.0475(200→1200) 단조 감소, 지지 정지 0.587→0.738. 1000→1200: 성공 +0.028, 안전 −0.0056, 미도착 0.150→0.124. 학습 창 안전 0.103(200~454)→0.061(1000~1199). 114 즉시 롤백 조건(학습 안전 50 업데이트 >0.133 2구간, 검증 안전 >0.112, 학습 성공 <0.40) 미발동: 50 업데이트 구간 최대 안전 0.086, 최소 성공 0.520. 114 반증 목표(검증 미도착 ≤0.11, 약 1455)까지 0.014 남음."
+  }
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "학습(검증) 지지 정지 0.738 < 0.85",
+   "학습(검증) 안전 0.0475 > 0.03",
+   "정식 넘어짐·화물 손실 2건(trial 6: 7단계 15.2 kg, trial 8: 2단계 20.8 kg)"
+  ],
+  "clauses": {
+   "training_success": {
+    "value": 0.738,
+    "need": 0.85,
+    "ok": false
+   },
+   "training_safety": {
+    "value": 0.0475,
+    "need": 0.03,
+    "ok": false
+   },
+   "formal_no_fall": {
+    "value": 2,
+    "need": 0,
+    "ok": false
+   },
+   "formal_current_stage": {
+    "value": "1/2",
+    "need": "≥1/2",
+    "ok": true
+   },
+   "formal_overall": {
+    "value": "12/14",
+    "need": "≥11/14",
+    "ok": true
+   },
+   "previous_stage_training": "해당 없음(REPLAY_SHARE 0, 검증 배치 7단계만)",
+   "integrity": true
+  }
+ },
+ "hypotheses": {
+  "G1_risk_taking_gamma": {
+   "verdict": "대표본 안전 악화로는 기각. 보행 형태 변화(몸 회전 증가)와 7단계 하강 속도 증가는 지지. trial 6 원인으로는 그럴듯하나 표본 1건.",
+   "evidence": {
+    "validation_safety_by_checkpoint": {
+     "200": 0.1119,
+     "400": 0.0956,
+     "600": 0.0823,
+     "800": 0.0583,
+     "1000": 0.0531,
+     "1200": 0.0475
+    },
+    "training_safety": {
+     "200-454": 0.103,
+     "455-599": 0.0851,
+     "600-799": 0.0681,
+     "800-999": 0.0634,
+     "1000-1199": 0.0614
+    },
+    "validation_nose_down_fall_rate": {
+     "200": 0.0461,
+     "400": 0.0395,
+     "600": 0.0248,
+     "800": 0.0229,
+     "1000": 0.0246,
+     "1200": 0.0269
+    },
+    "validation_nose_down_share_of_falls": {
+     "200": 0.412,
+     "400": 0.413,
+     "600": 0.301,
+     "800": 0.393,
+     "1000": 0.464,
+     "1200": 0.566
+    },
+    "validation_success_mean_speed_mps": {
+     "200": 0.66,
+     "400": 0.671,
+     "600": 0.669,
+     "800": 0.698,
+     "1000": 0.674,
+     "1200": 0.705
+    },
+    "training_tilt45_end_speed_median": {
+     "200-454": 0.88,
+     "455-599": 0.87,
+     "600-799": 0.9,
+     "800-999": 0.91,
+     "1000-1199": 0.98
+    },
+    "formal_groups": "A=s5/3400+s6/200~1600(gamma 0.99), B=s7/200,400(gamma 0.99, 7단계만), C=s7/600~1000(0.995), D=s7/1200",
+    "formal_same_stage": {
+     "1-3": {
+      "A_s5_3400+s6": {
+       "n": 54,
+       "falls": 0,
+       "moving_speed": 1.511,
+       "max_speed": 2.417,
+       "zero_contact": 0.092,
+       "max_tilt": 11.89,
+       "p95_angxy": 1.688,
+       "down_speed": 0.399
+      },
+      "B_s7_200-400": {
+       "n": 12,
+       "falls": 0,
+       "moving_speed": 1.44,
+       "max_speed": 2.198,
+       "zero_contact": 0.095,
+       "max_tilt": 12.432,
+       "p95_angxy": 1.814,
+       "down_speed": null
+      },
+      "C_s7_600-1000": {
+       "n": 18,
+       "falls": 0,
+       "moving_speed": 1.48,
+       "max_speed": 2.277,
+       "zero_contact": 0.096,
+       "max_tilt": 12.355,
+       "p95_angxy": 2.254,
+       "down_speed": null
+      },
+      "D_s7_1200": {
+       "n": 6,
+       "falls": 1,
+       "moving_speed": 1.384,
+       "max_speed": 2.215,
+       "zero_contact": 0.081,
+       "max_tilt": 16.966,
+       "p95_angxy": 2.378,
+       "down_speed": null
+      }
+     },
+     "4-5": {
+      "A_s5_3400+s6": {
+       "n": 36,
+       "falls": 0,
+       "moving_speed": 1.375,
+       "max_speed": 2.21,
+       "zero_contact": 0.088,
+       "max_tilt": 20.587,
+       "p95_angxy": 1.739,
+       "down_speed": 1.602
+      },
+      "B_s7_200-400": {
+       "n": 8,
+       "falls": 0,
+       "moving_speed": 1.426,
+       "max_speed": 2.077,
+       "zero_contact": 0.109,
+       "max_tilt": 18.826,
+       "p95_angxy": 1.739,
+       "down_speed": 1.528
+      },
+      "C_s7_600-1000": {
+       "n": 12,
+       "falls": 0,
+       "moving_speed": 1.338,
+       "max_speed": 2.069,
+       "zero_contact": 0.067,
+       "max_tilt": 22.159,
+       "p95_angxy": 1.967,
+       "down_speed": 1.589
+      },
+      "D_s7_1200": {
+       "n": 4,
+       "falls": 0,
+       "moving_speed": 1.48,
+       "max_speed": 2.215,
+       "zero_contact": 0.069,
+       "max_tilt": 20.507,
+       "p95_angxy": 2.151,
+       "down_speed": 1.651
+      }
+     },
+     "6": {
+      "A_s5_3400+s6": {
+       "n": 16,
+       "falls": 0,
+       "moving_speed": 1.12,
+       "max_speed": 1.99,
+       "zero_contact": 0.102,
+       "max_tilt": 32.604,
+       "p95_angxy": 2.227,
+       "down_speed": 1.315
+      },
+      "B_s7_200-400": {
+       "n": 4,
+       "falls": 0,
+       "moving_speed": 1.17,
+       "max_speed": 1.999,
+       "zero_contact": 0.056,
+       "max_tilt": 33.589,
+       "p95_angxy": 1.772,
+       "down_speed": 1.006
+      },
+      "C_s7_600-1000": {
+       "n": 6,
+       "falls": 0,
+       "moving_speed": 1.106,
+       "max_speed": 1.835,
+       "zero_contact": 0.064,
+       "max_tilt": 33.527,
+       "p95_angxy": 2.124,
+       "down_speed": 1.353
+      },
+      "D_s7_1200": {
+       "n": 2,
+       "falls": 0,
+       "moving_speed": 1.069,
+       "max_speed": 2.283,
+       "zero_contact": 0.096,
+       "max_tilt": 33.829,
+       "p95_angxy": 2.19,
+       "down_speed": 1.387
+      }
+     },
+     "7": {
+      "B_s7_200-400": {
+       "n": 4,
+       "falls": 0,
+       "moving_speed": 0.787,
+       "max_speed": 1.847,
+       "zero_contact": 0.056,
+       "max_tilt": 39.351,
+       "p95_angxy": 1.883,
+       "down_speed": 0.953
+      },
+      "C_s7_600-1000": {
+       "n": 6,
+       "falls": 0,
+       "moving_speed": 1.066,
+       "max_speed": 1.999,
+       "zero_contact": 0.089,
+       "max_tilt": 38.119,
+       "p95_angxy": 2.106,
+       "down_speed": 0.928
+      },
+      "D_s7_1200": {
+       "n": 2,
+       "falls": 1,
+       "moving_speed": 1.348,
+       "max_speed": 2.578,
+       "zero_contact": 0.116,
+       "max_tilt": 43.403,
+       "p95_angxy": 3.171,
+       "down_speed": 1.676
+      }
+     }
+    },
+    "body_rotation_step": "1~3단계 미션 몸 roll/pitch 각속도 p95: 455 이전 11회 심사 1.42~1.94 rad/s(평균 1.71), 이후 4회 2.18~2.30(평균 2.26). 이후 4회가 모두 이전 최대보다 큼(순위 검정 p 약 0.0007). 전체 단계도 1.59~1.95에서 2.11~2.22. s7/200, s7/400(7단계만, gamma 0.99)은 1.94, 1.69. 속도, 발 접지 0 비율, 걸음 빈도는 변화 없음.",
+    "stage7_formal_speed": "7단계 정식 최대 속도 B 1.85, C 2.00, D 2.58 m/s. 내리막(pitch>15도) 평균 속도 0.95, 0.93, 1.68 m/s(표본 4, 6, 2)."
+   },
+   "falsify": "1400 검증 안전이 0.058 초과, 또는 머리 숙인 넘어짐 비율(안전 x 하강 비율)이 0.035 초과, 또는 114 롤백 조건 발동이면 455 정책 롤백 검토. 1400 정식과 검증에서 내리막 넘어짐 비율이 0.027 이하로 유지되면 G1은 trial 6 단일 사례로 본다."
+  },
+  "G2_easy_terrain_forgetting": {
+   "verdict": "기각(검출력 한계). 7단계만 학습은 새 조건이 아니다: REPLAY_SHARE 0은 2026-10-16(4단계 800)부터이며 5, 6단계도 자기 단계만 학습했다.",
+   "evidence": {
+    "easy_stage_formal_pass": "1~3단계 정식: s5/3400~s6/1600 54/54, s7/200~1000 36/36, s7/1200 5/6(trial 8)",
+    "easy_stage_metrics": {
+     "A_s5_3400+s6": {
+      "moving_speed": 1.511,
+      "max_speed": 2.417,
+      "zero_contact": 0.092,
+      "max_tilt": 11.89,
+      "p95_tilt": 9.892,
+      "steps_per_foot": 2.779,
+      "swing_apex": 0.189,
+      "stop_tilt_std": 0.802,
+      "stop_angspeed": 0.242,
+      "inplace_turn_s": 0.179
+     },
+     "B_s7_200-400": {
+      "moving_speed": 1.44,
+      "max_speed": 2.198,
+      "zero_contact": 0.095,
+      "max_tilt": 12.432,
+      "p95_tilt": 9.925,
+      "steps_per_foot": 2.801,
+      "swing_apex": 0.178,
+      "stop_tilt_std": 1.093,
+      "stop_angspeed": 0.251,
+      "inplace_turn_s": 0.258
+     },
+     "C_s7_600-1000": {
+      "moving_speed": 1.48,
+      "max_speed": 2.277,
+      "zero_contact": 0.096,
+      "max_tilt": 12.355,
+      "p95_tilt": 10.433,
+      "steps_per_foot": 2.786,
+      "swing_apex": 0.196,
+      "stop_tilt_std": 0.727,
+      "stop_angspeed": 0.21,
+      "inplace_turn_s": 0.17
+     },
+     "D_s7_1200": {
+      "moving_speed": 1.384,
+      "max_speed": 2.215,
+      "zero_contact": 0.081,
+      "max_tilt": 16.966,
+      "p95_tilt": 10.178,
+      "steps_per_foot": 2.79,
+      "swing_apex": 0.169,
+      "stop_tilt_std": 0.681,
+      "stop_angspeed": 0.155,
+      "inplace_turn_s": 0.46
+     }
+    },
+    "note": "속도, 걸음 빈도(2.78~2.80 Hz), 스윙 높이, 발 접지 0 비율, 정지 흔들림(정지 기울기 표준편차 0.80에서 0.68도)이 나빠지지 않았다. 몸 회전 증가는 모든 단계에서 같아 쉬운 지형 특이 현상이 아니다. trial 8은 G3 이음부 결함과 겹친다.",
+    "power": "단계당 미션 2개라 이전 84건 0건 기준 쉬운 지형 넘어짐률 95 % 상한은 약 3.5 %."
+   },
+   "falsify": "다음 심사에서 이음부(경계 거리 0.1 m 안)와 무관한 1~3단계 넘어짐이 나오면 G2를 되살리고 이전 단계 짧은 재생을 검토."
+  },
+  "G3_measurement_terrain_defect": {
+   "verdict": "trial 8: 지지(타일과 덧댄 땅 이음부의 허상 접촉). trial 6: 기각(넘어짐 시작은 타일 안 1.17 m, 낙차 없음).",
+   "trial8": {
+    "seam_step_m": 0.0,
+    "seam_vertices": "x=1.6, 1.8, 2.0 / y=0: 타일 -0.160, -0.175, -0.192 = 덧댄 땅 같은 값",
+    "ground_slope_deg": [
+     2.4,
+     4.5
+    ],
+    "rocks_within_0_6m": 0,
+    "height_scan_vs_reconstruction_rmse_m": 0.001,
+    "phantom_support": "RF 발 5.34~5.86 s 접지, 발 속도 0.0~0.2 m/s, 지면(높이맵) 위 0.144~0.157 m, 경계 거리 -0.001~0.042 m. 재구성 메시 광선 검사에서도 그 높이의 형상 없음.",
+    "rollover_sequence": "5.30 s 2.12 m/s에서 5.50 s 0.55 m/s(7.8 m/s2), 화물 +0.30 m 전방 이동, 5.72~5.88 s 몸 +0.06 m 상승, 5.88 s 네 발 이탈, roll 9, 24, 86도(5.90, 6.00, 6.20 s), LH 발 0.4~0.9 m 높이 스윙, 관절 속도 최대 3.6에서 39.7 rad/s(5.82에서 6.00 s). 정책 행동 크기 증가는 roll 시작 뒤.",
+    "roll_direction": "roll 양수(오른쪽 아래). 들려 있던 RF 쪽이 지지를 잃은 방향과 맞음(추정).",
+    "post_judgement_impulse": "6.6 s 발 접지 0에서 수직 3.5 m/s, 몸 접촉 힘 최대 27,762 N. 판정(6.14 s) 뒤라 판정에 영향 없음."
+   },
+   "seam_phantom_population": {
+    "sweeps": "s6/800~1600, s7/200~1200(발 지면 높이 필드가 있는 심사), 기울기 30도 이하 행",
+    "rows_contact": {
+     "tile": 193012,
+     "seam_abs_edge_lt_0_1": 8687,
+     "apron": 12029
+    },
+    "phantom_rate_gt_0_08m": {
+     "tile": 0.0043,
+     "seam": 0.012,
+     "apron": 0.0012
+    },
+    "recurring_cases": [
+     "s6/1600 t0 1단계 21.4 kg 0.19 m",
+     "s6/800 t10 5단계 0.16 m",
+     "s7/600 t7 1단계 0.22 m",
+     "s7/200 t2 3단계 0.20 m",
+     "s7/1200 t0 1단계 0.19 m",
+     "s6/800 t6 1단계 0.235 m",
+     "s7/1200 t8 2단계 0.157 m(넘어짐)"
+    ],
+    "note": "바위 없는 1단계 평지 타일에서도 이음부의 발이 0.14~0.24 m 위에서 지지된다. 재구성 메시는 이음부가 같은 꼭짓점 높이로 이어져 있으므로 원인은 시뮬레이터 충돌 표현(분리된 두 메시의 이음부 처리 등)으로 추정한다."
+   },
+   "trial6": {
+    "fall_start_tile_xy": [
+     6.83,
+     2.61
+    ],
+    "edge_distance_m": 1.17,
+    "ground_slope_deg": {
+     "x": -32.8,
+     "y": -20.4
+    },
+    "rocks": "0.21~0.29 m 바위 4개가 0.35~0.8 m 안",
+    "after_fall": "0.95 m 굴러 x=8.19~8.95(덧댄 땅, 타일 가장자리 높이). 덧댄 땅 바깥 끝(3 m)과 무관",
+    "phantom_contact": "없음"
+   },
+   "edge_use": {
+    "near_edge_or_outside_travel_share": {
+     "pre_s5_3400_to_s7_400": 0.157,
+     "post_s7_600_to_1200": 0.323
+    },
+    "trials_with_apron_travel": {
+     "s6": "15/96",
+     "s7_200_400": "10/28",
+     "s7_600_1200": "31/56"
+    },
+    "note": "덧댄 땅은 바위가 없고 가장자리 높이를 옆으로 늘인 띠라 길로 쓰인다. 두 넘어짐 모두 덧댄 땅과 가장자리 주행 뒤에 일어났다. 실제 지형에 없는 지름길이다."
+   },
+   "falsify": "정식 2단계 타일(이 심사 trial 8, 이음부 x=1.86, y=0)에서 발 크기 구를 내리는 접촉 시험에서 메시 위 0.05 m 넘는 지지가 없으면 이음부 가설을 기각하고 trial 8을 정책 행동(무거운 짐 급제동과 제자리 회전)으로 본다."
+  }
+ },
+ "issues": [
+  "G3 이음부 허상 접촉: 타일과 덧댄 땅 이음부에서 접지 발이 지면보다 0.14~0.24 m 위에 지지된다(7건, 바위 없는 1단계 포함, 접촉 행 비율 1.20 %, 덧댄 땅 0.12 %). 학습 타일도 같은 구조라 학습에도 있을 수 있다(학습 행에는 발 지면 높이 필드가 없어 미측정). 접촉 시험으로 확인한 뒤 이음부를 한 메시로 합치는 환경 교정 후보. 보상 교정이 아니다.",
+  "덧댄 땅 지름길: 7단계 600 이후 정식 미션 55 %(31/56)가 타일 밖을 주행, 경계 0.4 m 안 주행 시간 비율 0.157에서 0.323. 바위 없는 평평한 띠는 실제 지형과 다르다. 두 넘어짐 모두 이 경로 뒤였다.",
+  "급제동: 1200 정식에서 목적지 1 m 밖 5 m/s2 이상 급제동 5회(이전 심사 0~4회), 2회가 넘어짐으로 이어짐. trial 8은 20.8 kg 화물이 받침 위 0.30 m 이동.",
+  "몸 회전 증가: gamma 0.995 뒤 모든 단계에서 몸 roll/pitch 각속도 p95 약 +30 %(1.71에서 2.26 rad/s). 속도와 접지는 그대로. 위험 신호로 관찰.",
+  "무거운 짐 안전: 검증 18~25 kg 안전 0.078(5~11 kg 0.023). 18~25 kg만으로 0.03 조항의 2.6배.",
+  "도킹 트랙: 실패 5건 모두 최종 배 간격 0.1002~0.1069 m로 상한 0.10 m 바로 위(600, 800과 같은 형태). 기준 근거 재검토 또는 하강 목표 조정 후보(진단 트랙, 승급과 무관).",
+  "trial 8 판정 뒤 물리 충격(발 접지 0에서 수직 3.5 m/s, 몸 접촉 힘 27,762 N): 판정에 영향 없음. 영상 게이트가 판정 뒤 장면을 해석할 때 주의."
+ ],
+ "recommendation": "maintain",
+ "reason": "승급 불가: 검증 지지 정지 0.738 < 0.85, 안전 0.0475 > 0.03, 정식 넘어짐 2건. 롤백(455 정책) 불필요: 114 즉시 롤백 조건 미발동, 검증과 학습 안전은 200에서 1200까지 단조 감소(0.112에서 0.0475, 0.103에서 0.061). 정식 넘어짐 2건은 대표본 악화가 아니다: trial 8은 이음부 허상 접촉(G3, 환경 결함 지지)과 무거운 짐 급제동이 겹쳤고, trial 6은 7단계 33~35도 돌밭 고속 하강(G1 형태 지지, 표본 1건)이다. 정책과 보상은 유지하고 114 판정(약 1455)을 기다린다. 이음부는 접촉 시험으로 확인한 뒤 환경 교정(이음부 한 메시화)을 별도 기록으로 적용할 것을 권고한다. 반증 조건은 hypotheses의 falsify 항목."
+}

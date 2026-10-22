@@ -69,7 +69,8 @@ def test_v5_mesh_has_a_real_trench_and_default_v4_matches_the_untouched_export()
     point=np.array([trench['xy']]);old=surface_heights(v4[0].vertices,v4[0].faces,point)
     new=surface_heights(meshes[0].vertices,meshes[0].faces,point)
     assert .35<old[0]-new[0]<.45
-    assert len(meshes[0].faces)<5000  # no dense whole-tile subdivision for one narrow trench
+    centre=meshes[0].triangles_center;tile=((centre[:,:2]>=0)&(centre[:,:2]<=8)).all(1)
+    assert tile.sum()<5000  # no dense whole-tile subdivision for one narrow trench (the welded apron lies outside the tile)
     # v4 mesh of these arguments from the code before goal-reach (da8512b^, src/loadshift_q/mixed_terrain.py), hashed 2026-10-11.
     # It replaces a comparison with an external goal-head checkout that no longer exists.
     m=trimesh.util.concatenate(v4)
@@ -1484,9 +1485,9 @@ def test_v11_has_no_wall_and_ground_continues_three_metres():
     r=mt.tile_route(816014444,8.)
     meshes,_,meta=mt.build_scene(5,816014444,r['heading'],r['distance'],(8.,8.),r['start_xy'],mt.OBSTACLE_CONTRACT)
     kinds=[m.metadata.get('component') for m in meshes]
-    assert meta['contract']=='mixed-natural-obstacles-v11' and 'fence' not in kinds and kinds.count('apron')==1
-    apron=meshes[kinds.index('apron')]
-    assert np.allclose(apron.bounds[0][:2],-3.) and np.allclose(apron.bounds[1][:2],11.)
+    assert meta['contract']=='mixed-natural-obstacles-v11' and 'fence' not in kinds and 'apron' not in kinds  # welded into the ground (2026-10-23)
+    ground=meshes[kinds.index('ground')]
+    assert np.allclose(ground.bounds[0][:2],-3.) and np.allclose(ground.bounds[1][:2],11.) and meta['apron_mesh']=='welded-0.2x0.6m-v1'
     # obstacles are drawn exactly as in v5 (no strip widening)
     m=corner_mission(5*7919+5,8.);start=np.asarray(m['start_xy'],float)
     goal=start+m['distance']*np.array([math.cos(m['heading']),math.sin(m['heading'])])
@@ -1619,3 +1620,25 @@ def test_approach_gamma_and_critic_rewarm():
     assert task.critic_warmup(a,450,new_stage=False,rewarm_until=463) and not any(p.requires_grad for p in a.actor.parameters())
     assert not task.critic_warmup(a,463,new_stage=False,rewarm_until=463) and all(p.requires_grad for p in a.actor.parameters())
     assert not task.critic_warmup(a,450,new_stage=False) and task.critic_warmup(a,50,new_stage=True)
+
+
+
+def test_welded_apron_has_the_old_surface_shared_seam_vertices_and_no_long_triangles():
+    """Stage-7 1200: the apron grid continues the tile edge exactly like apron_mesh, shares the seam vertices with the ground and has no
+    3 m long thin triangle (0.2 x 0.6 m cells)."""
+    import numpy as np
+    from loadshift_q import goal_terrain as gt, mixed_terrain as mt
+    r=mt.tile_route(1310052971,8.)
+    meshes,_,meta=mt.build_scene(2,1310052971,r['heading'],r['distance'],(8.,8.),r['start_xy'],mt.OBSTACLE_CONTRACT)
+    g=meshes[0];v=g.vertices
+    outside=(v[:,0]<-1e-6)|(v[:,0]>8+1e-6)|(v[:,1]<-1e-6)|(v[:,1]>8+1e-6)
+    # the surface outside the tile equals the height of the nearest tile-edge point
+    inside=v[~outside]
+    for x,y,z in v[outside][::37]:
+        cx,cy=min(max(x,0.),8.),min(max(y,0.),8.)
+        k=np.argmin(np.hypot(inside[:,0]-cx,inside[:,1]-cy));assert abs(inside[k,2]-z)<1e-6 and np.hypot(inside[k,0]-cx,inside[k,1]-cy)<1e-6
+    # seam vertices are shared: no two vertices at the same position
+    keys=np.round(v,6);assert len(np.unique(keys,axis=0))==len(v)
+    edges=np.linalg.norm(v[g.edges_unique[:,0]]-v[g.edges_unique[:,1]],axis=1)
+    apron_edges=outside[g.edges_unique].all(1)
+    assert edges[apron_edges].max()<.9  # no 3 m long thin triangles: 0.2 x 0.6 m strip cells, 0.6 x 0.6 m corner cells (diagonal 0.85 m)

@@ -62,6 +62,46 @@ def apron_mesh(ground, width=None):
     mesh.metadata['component']='apron';mesh.visual.face_colors=ground.visual.face_colors[0];return mesh
 
 
+# Welded apron (stage-7 1200 review, 2026-10-23). The v11 apron was a separate sheet of 3 m x 0.2 m triangles that met the tile ground
+# along the edge without shared vertices. In formal stage-2 trial 8 the right front foot stood "in contact" on that seam 0.10-0.15 m above
+# both meshes (other feet on the ground, body level) before the robot rolled over; the same unsupported contact appeared in 6 more formal
+# missions (0.14-0.24 m, 1.20 % of rows at the seam, 0.12 % on the apron). The geometry itself matches exactly (seam height difference 0).
+# The apron is now a grid with the same heights (0.2 m along the edge to match the ground, APRON_OUTWARD_STEP_M outward, where the height
+# is constant), welded into the ground mesh: shared seam vertices, triangles at most 3:1 instead of 15:1, about 1,800 more faces per tile.
+APRON_MESH_VERSION='welded-0.2x0.6m-v1'
+APRON_OUTWARD_STEP_M=.6
+
+
+def apron_grid(ground, width):
+    """The apron of apron_mesh as a grid: strips of 40 x n cells along each edge (0.2 m along it, APRON_OUTWARD_STEP_M outward) and n x n
+    corner cells, every vertex at the height of the tile-edge vertex it continues (same surface as apron_mesh)."""
+    raw=ground.vertices[:,2].reshape(41,41);axis=np.arange(41)*.2;n=max(1,int(round(width/APRON_OUTWARD_STEP_M)));out=np.arange(1,n+1)*(width/n)
+    vertices=[];faces=[]
+    def patch(xs,ys,zs):
+        k=len(vertices);rows,cols=zs.shape
+        for i in range(rows):
+            for j in range(cols):vertices.append([xs[i],ys[j],zs[i,j]])
+        for i in range(rows-1):
+            for j in range(cols-1):
+                a,b,c,d=k+i*cols+j,k+(i+1)*cols+j,k+(i+1)*cols+j+1,k+i*cols+j+1
+                faces.extend([[a,b,c],[a,c,d]])
+    inner=np.r_[0.,out]
+    patch(axis,-inner[::-1],np.repeat(raw[:,0][:,None],n+1,1))           # y < 0 strip
+    patch(axis,8.+inner,np.repeat(raw[:,40][:,None],n+1,1))              # y > 8 strip
+    patch(-inner[::-1],axis,np.repeat(raw[0,:][None,:],n+1,0))           # x < 0 strip
+    patch(8.+inner,axis,np.repeat(raw[40,:][None,:],n+1,0))              # x > 8 strip
+    for (xs,ys,z) in ((-inner[::-1],-inner[::-1],raw[0,0]),(8.+inner,-inner[::-1],raw[40,0]),(-inner[::-1],8.+inner,raw[0,40]),(8.+inner,8.+inner,raw[40,40])):
+        patch(xs,ys,np.full((n+1,n+1),z))
+    mesh=trimesh.Trimesh(vertices=np.asarray(vertices,float),faces=np.asarray(faces),process=False)
+    mesh.metadata['component']='apron';mesh.visual.face_colors=ground.visual.face_colors[0];return mesh
+
+
+def weld(ground, apron):
+    """The tile ground and its apron as one mesh with shared seam vertices (APRON_MESH_VERSION)."""
+    mesh=trimesh.util.concatenate([ground,apron]);mesh.merge_vertices(digits_vertex=6)
+    mesh.metadata['component']='ground';mesh.visual.face_colors=ground.visual.face_colors[0];return mesh
+
+
 def fence_polygons(offset=0.):
     """Perimeter fence pieces of an 8 x 8 m tile, offset m outside its edge (0: just outside); the bottom and top runs cover the corners."""
     w,o=FENCE_WIDTH_M,offset;lo,hi=-o,8.+o;n=int(round((hi-lo)/FENCE_SEGMENT_M));s=(hi-lo)/n
@@ -221,7 +261,8 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     lower,upper=geodesic_extent()
     walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights,lower=lower,upper=upper)
     if costly:field=distance_field(goal,walls,cost=cost,lower=lower,upper=upper)
-    if TERRAIN_VARIANT in ('v9','v10','v11'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M,'v11':V11_APRON_M}[TERRAIN_VARIANT]))
+    if TERRAIN_VARIANT=='v11':meshes[0]=weld(meshes[0],apron_grid(ground,V11_APRON_M))
+    elif TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
         # can leave the world (v8: fence at the edge, frozen-policy safety 0.222; v9: apron only, 0.155 with falls off the apron edge)
@@ -233,5 +274,5 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
                     counts={k:sum(m.metadata['component']==k for m in meshes) for k in (*COLORS,'boxes','walls') if k!='ground'},
                     obstacles=objects,wall_footprints=[o for o in objects if o['component']=='walls'],geodesic=field,
                     obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')},obstacle_redraws=redraws,
-                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
+                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT=='v11' else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
     return meshes,origin,metadata
