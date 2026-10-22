@@ -1,0 +1,28 @@
+{
+ "event_id": "s7-u1000",
+ "ready_sha256": "97436717f551eb0e",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "ppo_gamma": 0.995,
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-23",
+ "reason": "학습 조항 미달: 검증 지지 정지 0.710(0.681~0.738), 안전 0.053. 800 → 1000 정체(차이가 구간 안). 정식 13/14, 넘어짐·화물 손실 0. 114 롤백 조건 미발동, 효과 판정 약 1455(반증 위험 높음).",
+ "mass_slope": "결론 (a) 학습 결함. 피할 수 없는 35° 이상·1 m 넘는 오르막에서 18~25 kg 검증 성공 0.694(2,325건), 정식에서 18~25 kg로 32~40° 오르막 도착 8건(넘어짐 0). 같은 타일 무게 차는 경사와 무관하게 0.11~0.24, 문턱 없음. 미도착 정지는 무게와 무관(5~11 kg 성공 0.770). 단, 20~25 kg로 머리 20° 이상 숙인 내리막은 PD 등가 토크 80 Nm 이상 비율 0.24~0.42(추정)로 안전 0.03이 어려울 수 있음.",
+ "real_world_note": "시뮬레이션 로봇 질량 약 53 kg(측정), ANYmal C 공칭 적재 약 10 kg(기억값, 미확인). 25 kg은 약 2.5배. 실물 운송 전 사용자 결정 필요. 이번 판정과 무관.",
+ "trial_13": "7단계 24.38 kg, 3.21 m 낮은 목적지. 36~38° 사면을 넘어짐 없이 내려온 뒤 목적지 0.84 m 앞 0.26~0.29 m 바위 무더기에서 27.9 s부터 정책 출력 고정(200 trial 13, 800 trial 4와 같은 형태).",
+ "plan": "1455에 114 판정. 반증되면 후보: H4(무거운 짐 내리막 노출), 결정적 정책 출력 고정(교착) 대응.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "maintain, 13/14"
+  }
+ },
+ "disagreements": "없음.",
+ "promotion": false
+}

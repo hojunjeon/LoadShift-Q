@@ -75,6 +75,7 @@
 | stage7 | [u0400-v113](stage7/u0400-v113/summary.md) | 9/14 | correct |
 | stage7 | [u0600-v114](stage7/u0600-v114/summary.md) | 10/14 | maintain |
 | stage7 | [u0800-v114](stage7/u0800-v114/summary.md) | 8/14 | maintain |
+| stage7 | [u1000-v114](stage7/u1000-v114/summary.md) | 7/14 | maintain |
 
 ## 학습 버전 (docs/trainlog 번호)
 
