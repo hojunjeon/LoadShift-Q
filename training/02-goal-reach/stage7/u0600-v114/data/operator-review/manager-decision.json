@@ -1,0 +1,36 @@
+{
+ "event_id": "s7-u600",
+ "ready_sha256": "f70953ce13f810eb",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "ppo_gamma": 0.995,
+ "decision": "maintain",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-22",
+ "reason": "학습 조항 미달: 검증 지지 정지 0.641(0.610~0.672), 안전 0.082(0.073~0.092). 정식 14/14, 7단계 2/2, 넘어짐·화물 손실 0, 사면 고착 없음(영상). trainlog 114 즉시 롤백 조건 미발동(학습 안전 50 업데이트 최대 0.113, 검증 안전 0.082, 학습 성공 최소 0.485). 교정 뒤 125 업데이트, 효과 판정 약 1455.",
+ "signals_114": {
+  "validation_stall": "0.143 → 0.159 → 0.160(변화 없음)",
+  "training_stuck": "0.289 → 0.271",
+  "same_tile_stall": "맵 91347736 −0.013(표준오차 0.004), 처음 음수",
+  "window_before_after": "성공 0.486 → 0.540, 안전 0.099 → 0.082, 몸 접촉 0.124 → 0.104"
+ },
+ "docking_track": "10/14, 실패 4건 배 간격 0.1055~0.1069 m, 2건 HFE 0.820~0.828.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "promote 조건부(학습 조항 충족 시), 14/14"
+  }
+ },
+ "disagreements": "영상의 승급 권고는 학습 조항 충족이 조건이었고 충족되지 않았다. 실질 불일치 없음.",
+ "watch": [
+  "18~25 kg 검증 안전 0.128(5~11 kg 0.040)",
+  "화물 받침 이동 최대 0.290 m",
+  "맵 교체 직후 짧은 실패 에피소드 편향(TensorBoard 25 업데이트 구간 해석 주의)"
+ ],
+ "promotion": false
+}
