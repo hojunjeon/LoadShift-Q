@@ -238,7 +238,7 @@ def dwelled(env):
 
 
 def geodesic_progress(env):
-    return task.progress(env.previous_geo,env.geo_distance,env.step_dt,env.reach_arrived)
+    return task.progress(env.previous_geo,env.geo_distance,env.step_dt,env.reach_arrived,env.horizontal_speed)  # trainlog 116
 
 
 def arrival_reward(env):

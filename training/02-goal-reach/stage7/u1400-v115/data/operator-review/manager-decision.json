@@ -1,0 +1,27 @@
+{
+ "event_id": "s7-u1400",
+ "ready_sha256": "3664a60bfd9bac2e",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "ppo_gamma": 0.995,
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-23",
+ "reason": "승급 불가(검증 0.759/0.058). 정식 14/14, 넘어짐·화물 손실 0. 114 판정(교정 뒤 945 업데이트): 미도착 0.159 → 0.103, 반증 기준 0.11 이하로 유지. 사용자 효율 지적에 대해 주 원인은 방향 편향(정식 194개, 0.8 rad, 경로 비율 1.53)과 진행 보상 상한이 이를 허용하는 구조로 확인.",
+ "change": "trainlog 116: 진행 보상 = 0.6 × cos(이동, 측지 하강) above cap",
+ "check_115": "이음부 허상 접지 39 → 4행(1행은 스윙 중 표시, trial 3의 3행은 의심) — 등록 조건 0행 미충족, 감시하고 남으면 GPU 재현",
+ "user_question": "장애물 233개 중 넘은 것 0, 낮은 상자·좁은 도랑도 우회. 그러나 추가 거리의 34 %만 장애물 구간, 나머지는 휘어 걷기. 상자 회피가 몸 접촉 벌점에서 왔다는 직접 증거 없음.",
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "correct(114 판정 뒤 방향 편향 먼저)"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "correct(넘을 수 있는 장애물도 우회)"
+  }
+ },
+ "disagreements": "없음.",
+ "promotion": false
+}

@@ -443,8 +443,20 @@ def expand_near_goal(saved):
     return expanded
 
 
-def progress(previous, current, dt, arrived):
-    return torch.nan_to_num((previous-current)/dt, nan=0., posinf=.6, neginf=-1.).clamp(-1., .6)*(~arrived)
+# Direction-efficient progress (stage-7 1400 review, 2026-10-23, trainlog 116; user: "it detours everything, slides and takes longer").
+# The progress rate was capped at PROGRESS_CAP, and the robot walks at about 1.6 m/s: 68..86 % of the moving rows of the formal sweeps
+# (5-3400, 6-1600, 7-1400) closed the distance faster than the cap, so walking 0.8 rad off the goal paid the same as walking at it.
+# All 194 formal missions since 5-3400 kept the goal about 0.8 rad to the left (0.55 -> 0.87 rad) and arced right; path / straight
+# rose 1.17 -> 1.53, 1.54..1.71 even on flat stage 1. With the speed, a positive rate above the cap pays PROGRESS_CAP x (rate / speed):
+# PROGRESS_CAP times the cosine between the motion and the geodesic descent. Straight at any speed above the cap still earns the cap,
+# so more speed earns nothing; a 46 deg arc earns 0.69 of it. Necessary detours follow the geodesic field and lose nothing.
+PROGRESS_CAP=.6
+
+
+def progress(previous, current, dt, arrived, speed=None):
+    rate=torch.nan_to_num((previous-current)/dt, nan=0., posinf=PROGRESS_CAP, neginf=-1.)
+    if speed is not None:rate=torch.where(rate>0, rate*torch.clamp(PROGRESS_CAP/speed.clamp_min(1e-6), max=1.), rate)
+    return rate.clamp(-1., PROGRESS_CAP)*(~arrived)
 
 
 # goal-reach-v8 (conductor, 3rd-stage 3000; research: Hoeller et al. 2024 ANYmal parkour "don't wait", Rudin et al. 2022, Isaac Lab navigation).

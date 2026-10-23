@@ -1642,3 +1642,16 @@ def test_welded_apron_has_the_old_surface_shared_seam_vertices_and_no_long_trian
     edges=np.linalg.norm(v[g.edges_unique[:,0]]-v[g.edges_unique[:,1]],axis=1)
     apron_edges=outside[g.edges_unique].all(1)
     assert edges[apron_edges].max()<.9  # no 3 m long thin triangles: 0.2 x 0.6 m strip cells, 0.6 x 0.6 m corner cells (diagonal 0.85 m)
+
+
+
+def test_progress_pays_the_direction_efficiency_above_the_cap():
+    """Trainlog 116: above PROGRESS_CAP the progress reward is PROGRESS_CAP x cos(motion, geodesic descent); below it nothing changes."""
+    import torch
+    dt=.02;f=torch.tensor([False]*4)
+    prev=torch.tensor([10.,10.,10.,10.]);cur=prev-torch.tensor([1.6,1.11,.4,-.5])*dt
+    speed=torch.tensor([1.6,1.6,.4,.5])
+    p=task.progress(prev,cur,dt,f,speed)
+    assert p.tolist()==pytest.approx([.6,.6*1.11/1.6,.4,-.5],abs=1e-4)
+    assert task.progress(prev,cur,dt,f).tolist()==pytest.approx([.6,.6,.4,-.5],abs=1e-4)  # without the speed: the old capped rate
+    assert task.PROGRESS_CAP==.6
