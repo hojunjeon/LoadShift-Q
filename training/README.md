@@ -7,6 +7,6 @@
 | run | 내용 | 체크포인트 |
 |---|---|---|
 | [01-delivery-bellydock](01-delivery-bellydock/README.md) | 이전 과제: 배 도킹 운송 (delivery, 49→300 입력) | 56 |
-| [02-goal-reach](02-goal-reach/README.md) | 현재 과제: 목표 도달형 험지 운송 (goal-reach-v1, 701 입력) | 70 |
+| [02-goal-reach](02-goal-reach/README.md) | 현재 과제: 목표 도달형 험지 운송 (goal-reach-v1, 701 입력) | 71 |
 
 `_archive/`: 2026-09-30 초기 시험 학습 2개(원래 형식 그대로).

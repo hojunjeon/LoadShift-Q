@@ -1,0 +1,447 @@
+{
+ "evaluator": "qh-video",
+ "ready_sha256": "778a1b633de02a5bcac7558b1710e0f16f706659e28e501e4a2c7cb68939fdc8",
+ "frames_viewed": [
+  "operator-review/video-frames/cmp1400-trial-13-s1.jpg",
+  "operator-review/video-frames/cmp1400-trial-6-s1.jpg",
+  "operator-review/video-frames/trial-0-brake.jpg",
+  "operator-review/video-frames/trial-0-h05-01.jpg",
+  "operator-review/video-frames/trial-0-s1.jpg",
+  "operator-review/video-frames/trial-1-brake.jpg",
+  "operator-review/video-frames/trial-1-s1.jpg",
+  "operator-review/video-frames/trial-10-brake.jpg",
+  "operator-review/video-frames/trial-10-edge.jpg",
+  "operator-review/video-frames/trial-10-s1.jpg",
+  "operator-review/video-frames/trial-11-brake.jpg",
+  "operator-review/video-frames/trial-11-s1.jpg",
+  "operator-review/video-frames/trial-12-brake.jpg",
+  "operator-review/video-frames/trial-12-s1.jpg",
+  "operator-review/video-frames/trial-13-fall-crop.jpg",
+  "operator-review/video-frames/trial-13-h05-01.jpg",
+  "operator-review/video-frames/trial-13-h05-02.jpg",
+  "operator-review/video-frames/trial-13-h05-03.jpg",
+  "operator-review/video-frames/trial-13-mid-crop.jpg",
+  "operator-review/video-frames/trial-13-pre-crop.jpg",
+  "operator-review/video-frames/trial-13-q025-01.jpg",
+  "operator-review/video-frames/trial-13-q025-02.jpg",
+  "operator-review/video-frames/trial-13-q025-03.jpg",
+  "operator-review/video-frames/trial-13-t000.jpg",
+  "operator-review/video-frames/trial-13-t055.jpg",
+  "operator-review/video-frames/trial-13-tip-crop.jpg",
+  "operator-review/video-frames/trial-2-brake.jpg",
+  "operator-review/video-frames/trial-2-s1.jpg",
+  "operator-review/video-frames/trial-3-brake.jpg",
+  "operator-review/video-frames/trial-3-s1.jpg",
+  "operator-review/video-frames/trial-3-trench.jpg",
+  "operator-review/video-frames/trial-4-brake.jpg",
+  "operator-review/video-frames/trial-4-s1.jpg",
+  "operator-review/video-frames/trial-5-brake.jpg",
+  "operator-review/video-frames/trial-5-s1.jpg",
+  "operator-review/video-frames/trial-6-h05-01.jpg",
+  "operator-review/video-frames/trial-6-h05-02.jpg",
+  "operator-review/video-frames/trial-6-h05-03.jpg",
+  "operator-review/video-frames/trial-6-h05-04.jpg",
+  "operator-review/video-frames/trial-6-h05-05.jpg",
+  "operator-review/video-frames/trial-6-h05-06.jpg",
+  "operator-review/video-frames/trial-6-h05-07.jpg",
+  "operator-review/video-frames/trial-6-h05-08.jpg",
+  "operator-review/video-frames/trial-6-hide-crop.jpg",
+  "operator-review/video-frames/trial-6-t30-zoom.jpg",
+  "operator-review/video-frames/trial-7-brake.jpg",
+  "operator-review/video-frames/trial-7-s1.jpg",
+  "operator-review/video-frames/trial-8-brake.jpg",
+  "operator-review/video-frames/trial-8-s1.jpg",
+  "operator-review/video-frames/trial-9-brake.jpg",
+  "operator-review/video-frames/trial-9-edge.jpg",
+  "operator-review/video-frames/trial-9-s1.jpg"
+ ],
+ "method": "full-sweep/trial-k/mission-labeled.mp4(1280x720, 25 fps)를 ffmpeg로 풀어 Read로 모두 보았다. 짧은 미션 12개: 1 s 간격 640 px 타일(s1, trial 0은 0.5 s 타일도), 정지 전 1.6 s부터 후 0.8 s까지 0.2 s 간격 640 px 타일(brake), 장애물 앞뒤(trial 3 2.5~5.5 s 0.25 s, trial 9와 10 0.5~4.5 s 0.5 s 960 px). trial 6: 0~47.7 s 0.5 s 전부(h05-01~08), 4.5~7.5 s 0.25 s 잘라내기, 30 s 원본 확대. trial 13: 0~13.5 s 0.5 s, 13.5~21.5 s 0.25 s, 5.5~11.5 s 0.5 s 잘라내기, 11.5~14.8 s 0.25 s 잘라내기, 14.8~17.2 s 0.2 s 잘라내기, 16.0~16.7 s 0.1 s 잘라내기, 0 s와 5.5 s 원본. 비교: 1400 trial 6과 13 1 s 타일(cmp1400). timeseries.json, evaluation.json, policy-io, calibration, qh-numeric은 열지 않았다(지휘자 지시). 화물 무게는 기준서 값(trial 6, 13)만 쓰고 나머지는 미확인. 높이는 로봇 다리 길이(약 0.5 m)와 비교한 추정이다.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "1단계 완만한 모래 사면, 잔돌만 있다. 출발점에서 원까지 거의 곧게 내려왔다(1 s 표본). 미끄러짐과 넘어짐은 없다.",
+   "obstacles": [
+    {
+     "obstacle": "잔돌",
+     "height": "수 cm",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "휨 없음(곧은 경로).",
+   "off_tile": "타일 밖으로 나간 장면 없음.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "5.6~6.2 s 원 위에서 작은 걸음으로 감속, 6.4~7.0 s 제자리. 급제동과 튐은 없다(0.2 s 표본). 본체가 원 위.",
+   "scripted_docking": "7.2 s부터 몸을 낮춘다. 다리가 몸 옆과 바깥으로 퍼진다. 좌우 대체로 대칭, 몸 수평으로 보임. 배 접지는 다리에 가려 미확인."
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "2단계. 출발점과 원 사이에 낮은 평판(높이 약 0.1 m, 추정)이 있다. 로봇은 평판의 먼 쪽으로 돌아 잔돌 사이를 지나 원에 갔다(직선에서 약 0.5 m, 추정).",
+   "obstacles": [
+    {
+     "obstacle": "낮은 평판",
+     "height": "약 0.1 m(추정)",
+     "action": "돌아감(작은 우회)",
+     "crossable": "예"
+    },
+    {
+     "obstacle": "잔돌",
+     "height": "수 cm",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "평판을 피하는 작은 호.",
+   "off_tile": "없음.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "4.8~6.2 s 원 위에서 작은 걸음 감속. 급제동 없음. 6.4 s 앞왼다리가 앞으로 뻗음(걸음 정리). 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "6.6 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 몸 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "3단계. 출발점 바로 앞에 상자(높이 약 0.3 m, 추정)와 낮은 갈색 판이 있다. 로봇은 상자의 카메라 기준 왼쪽으로 돌아 나온 뒤 돌 밭을 곧게 밟고 내려와 원에 갔다(우회 폭 약 0.5 m, 추정).",
+   "obstacles": [
+    {
+     "obstacle": "상자",
+     "height": "약 0.3 m(추정)",
+     "action": "돌아감",
+     "crossable": "경계(오르기 가능해 보임)"
+    },
+    {
+     "obstacle": "잔돌과 주먹돌 밭",
+     "height": "약 0.05~0.1 m(추정)",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "돌 밭 구간은 곧다.",
+   "off_tile": "없음.",
+   "cargo": "하강 중(7.0~7.4 s) 큐브가 받침 왼쪽 끝으로 옮겨 갔다. 받침 안에 남았다.",
+   "stop": "5.2~6.6 s 원 위 작은 걸음. 급제동 없음. 몸 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "6.8 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "4단계. 직선 위에 벽(넘을 수 없음), 상자, 도랑(벽 밑에서 카메라 쪽으로 뻗음)이 있다. 로봇은 벽과 상자의 카메라 쪽 돌 밭을 밟고 내려가 3.6~5.1 s 도랑 아래쪽 끝 부근을 지나 원에 갔다. 도랑을 건넜는지 끝을 돌았는지는 640 px 표본에서 확정하지 못했다(추정: 끝 부근 통과). 1400 trial 3처럼 타일 가장자리 평지를 따라가지 않았다.",
+   "obstacles": [
+    {
+     "obstacle": "벽",
+     "height": "로봇 키 이상",
+     "action": "돌아감",
+     "crossable": "아니오"
+    },
+    {
+     "obstacle": "도랑",
+     "height": "폭 약 0.3 m(추정)",
+     "action": "아래쪽 끝 부근 통과(건넘 여부 미확정)",
+     "crossable": "예(추정)"
+    },
+    {
+     "obstacle": "주먹돌 밭",
+     "height": "약 0.1 m(추정)",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "곧은 대각선 경로.",
+   "off_tile": "없음.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "5.4~6.8 s 원 위 작은 걸음. 급제동 없음. 7.0 s 앞다리 하나 앞으로 뻗음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "7.2 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "5단계. 출발점 앞이 큰 상자(벽 두 장, 넘을 수 없음)다. 로봇은 상자 오른쪽으로 돌아 사면을 올라 상자 뒤쪽 원으로 갔다(5.5~7.5 s 돌 사이를 밟음). 7.2 s 이후 로봇이 상자 뒤에 가려지고 8.7 s부터 카메라가 상자 속에 들어가 10.5 s 끝까지 회색 화면이다.",
+   "obstacles": [
+    {
+     "obstacle": "큰 상자",
+     "height": "로봇 키 이상",
+     "action": "오른쪽으로 돌아감",
+     "crossable": "아니오"
+    },
+    {
+     "obstacle": "잔돌",
+     "height": "수 cm",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "작은 우회.",
+   "off_tile": "없음.",
+   "cargo": "7.2 s까지 큐브가 받침 안. 그 뒤 미확인.",
+   "stop": "미확인. 7.2~8.6 s 상자 위로 몸 윗부분만 보이며 제자리에 있다. 급제동 장면은 없다.",
+   "scripted_docking": "미확인(카메라가 상자 속).",
+   "confidence": "low",
+   "unobserved": "8.7~10.5 s 전체(정지 자세와 하강). 수치 게이트와 대조 필요."
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "6단계. 출발점이 사면 위쪽, 벽 두 장과 상자 줄이 경로를 막는다. 로봇은 벽 아래쪽(카메라 쪽) 사면을 따라 비스듬히 내려가 벽 밑동과 상자 사이 돌 틈을 지나 원에 갔다. 우회 폭이 좁다.",
+   "obstacles": [
+    {
+     "obstacle": "벽 2장과 상자",
+     "height": "로봇 키 이상",
+     "action": "아래쪽으로 바짝 돌아감",
+     "crossable": "아니오"
+    },
+    {
+     "obstacle": "돌 틈",
+     "height": "약 0.1 m(추정)",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "벽을 따라가는 짧은 호.",
+   "off_tile": "없음.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "6.8~8.2 s 원 위 작은 걸음. 급제동 없음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "8.4 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "verdict": "fail",
+   "cargo_mass": "19.3 kg(기준서)",
+   "terrain": "7단계. 출발점이 능선 위, 벽 네 장 줄의 오른쪽이다. 원은 벽 줄 건너편(왼쪽)이다. 0~5 s 로봇이 벽 끝 쪽 능선을 따라 걸었고 5.0~5.7 s 벽 줄 뒤쪽(카메라 반대편)으로 들어가 보이지 않게 되었다. 5.7 s부터 47.7 s 영상 끝까지 로봇은 한 번도 보이지 않는다(0.5 s 간격 96장 전부). 같은 기간 원과 그 주변은 비어 있다. 넘어짐 여부, 위치, 자세는 화면에서 알 수 없다.",
+   "obstacles": [
+    {
+     "obstacle": "벽 4장 줄",
+     "height": "로봇 키 이상",
+     "action": "벽 뒤로 들어간 뒤 미확인",
+     "crossable": "아니오"
+    },
+    {
+     "obstacle": "큰 바위 능선",
+     "height": "몸 높이 이상",
+     "action": "미확인",
+     "crossable": "미확인"
+    }
+   ],
+   "curve": "미확인.",
+   "off_tile": "미확인(벽 뒤에 가림).",
+   "cargo": "5.0 s까지 큐브가 받침 안. 그 뒤 미확인.",
+   "stop": "원에 도착한 장면 없음. 47.7 s까지 원이 비어 있다.",
+   "scripted_docking": "해당 없음.",
+   "confidence": "medium",
+   "defect": "시간 초과 미도착: 5.7~47.7 s(42 s) 로봇이 벽 줄 뒤에서 나오지 못했고 원은 끝까지 비었다. 원인(고착, 제자리 걸음, 덧댄 땅 배회)은 가려서 보지 못했다.",
+   "unobserved": "5.7~47.7 s 로봇 전체. 원인은 수치 게이트(위치 기록)로 확인해야 한다."
+  },
+  {
+   "trial": 7,
+   "stage": 1,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "1단계. 장애물 없는 사면(잔돌만). 출발점에서 원으로 대각선으로 곧게 갔다.",
+   "obstacles": [
+    {
+     "obstacle": "잔돌",
+     "height": "수 cm",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "휨 없음. 1400 trial 7(평지에서 1 m 이상 호)보다 곧다(지도는 다름).",
+   "off_tile": "없음.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "6.0~7.2 s 원 위 작은 걸음. 급제동 없음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "7.4 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 8,
+   "stage": 2,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "2단계. 출발점과 원 사이 직선 위에 낮은 평판(약 0.1 m, 추정)과 잔돌 줄이 있다. 로봇은 오른쪽으로 크게 돌아(1.5~6.5 s) 원 오른쪽에서 들어왔다(직선에서 약 1 m, 추정).",
+   "obstacles": [
+    {
+     "obstacle": "낮은 평판",
+     "height": "약 0.1 m(추정)",
+     "action": "크게 돌아감",
+     "crossable": "예"
+    }
+   ],
+   "curve": "약 1 m 호. 넘을 수 있는 평판을 피한 휨이 남았다.",
+   "off_tile": "타일 오른쪽 가장자리까지는 가지 않았다.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "6.7~8.1 s 원 위 작은 걸음. 급제동 없음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "8.3 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 9,
+   "stage": 3,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "3단계. 직선 위에 상자 2개, 도랑, 돌 밭이 있다. 로봇은 0.5~4 s 타일 먼 쪽 가장자리(파란 공간 바로 앞)를 따라 옆으로 걸어 상자와 도랑의 위쪽 끝을 돌고, 5 s부터 원으로 비스듬히 내려왔다. 처음 약 2 s는 원 쪽으로 거의 다가가지 않고 옆으로 걸었다.",
+   "obstacles": [
+    {
+     "obstacle": "상자 2개",
+     "height": "약 0.3~0.4 m(추정)",
+     "action": "먼 쪽으로 돌아감",
+     "crossable": "경계"
+    },
+    {
+     "obstacle": "도랑",
+     "height": "폭 약 0.3 m(추정)",
+     "action": "위쪽 끝을 돌아감",
+     "crossable": "예(추정)"
+    },
+    {
+     "obstacle": "돌 밭",
+     "height": "수 cm",
+     "action": "대부분 피함",
+     "crossable": "예"
+    }
+   ],
+   "curve": "큰 우회(가장자리를 따라감).",
+   "off_tile": "1.5~3.7 s 로봇이 타일 먼 쪽 끝선 바로 위를 걸었다. 덧댄 땅과 타일이 같은 색이라 타일 밖인지는 영상으로 확정하지 못했다(추정: 경계 또는 그 밖).",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "7.5~9.0 s 원 위 작은 걸음. 급제동 없음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "9.1 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 10,
+   "stage": 4,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "4단계. 직선 위에 벽, 도랑, 큰 바위가 있다. 로봇은 0.5~4 s 타일 먼 쪽 가장자리를 따라 옆으로 걸어 벽 뒤쪽과 도랑의 위쪽 끝을 돌고, 4.5 s부터 돌 밭을 밟고 원으로 내려왔다.",
+   "obstacles": [
+    {
+     "obstacle": "벽",
+     "height": "로봇 키 정도",
+     "action": "먼 쪽으로 돌아감",
+     "crossable": "아니오"
+    },
+    {
+     "obstacle": "도랑",
+     "height": "폭 약 0.3 m(추정)",
+     "action": "위쪽 끝을 돌아감",
+     "crossable": "예(추정)"
+    },
+    {
+     "obstacle": "잔돌",
+     "height": "수 cm",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "큰 우회(가장자리를 따라감). 1400 trial 10(벽 끝을 바짝 돎)보다 넓다(지도는 다름).",
+   "off_tile": "1.7~3.7 s 타일 먼 쪽 끝선 바로 위를 걸었다. 타일 밖 여부는 영상으로 확정하지 못했다.",
+   "cargo": "큐브가 받침 안에 남았다.",
+   "stop": "7.3~8.7 s 원 위 작은 걸음. 급제동 없음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "8.9 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 11,
+   "stage": 5,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "5단계. 출발점 옆에 큰 상자 둘(넘을 수 없음)과 주먹돌 밭이 있다. 로봇은 상자 옆 돌 밭을 대각선으로 밟고 올라가 원에 갔다. 우회 폭이 좁다.",
+   "obstacles": [
+    {
+     "obstacle": "큰 상자 2개",
+     "height": "몸 높이 이상",
+     "action": "옆을 바짝 지남",
+     "crossable": "아니오"
+    },
+    {
+     "obstacle": "주먹돌 밭",
+     "height": "약 0.1 m(추정)",
+     "action": "밟고 지남",
+     "crossable": "예"
+    }
+   ],
+   "curve": "곧다.",
+   "off_tile": "없음.",
+   "cargo": "큐브가 받침 안에서 조금 움직였다. 받침 안에 남았다.",
+   "stop": "5.8~7.2 s 원 위 작은 걸음. 급제동 없음. 기울어짐 없음. 본체가 원 위.",
+   "scripted_docking": "7.4 s부터 하강. 다리가 바깥으로 퍼진다. 대칭, 수평. 배 접지 미확인."
+  },
+  {
+   "trial": 12,
+   "stage": 6,
+   "verdict": "pass",
+   "cargo_mass": "미확인",
+   "terrain": "6단계. 출발점 앞이 벽 두 장과 큰 상자다. 로봇은 사면 아래로 벽 앞을 가로질러(1~4 s) 상자 끝을 돌아 그 뒤쪽 원으로 갔다. 6.6 s 이후 로봇 대부분이 상자에 가려진다.",
+   "obstacles": [
+    {
+     "obstacle": "벽 2장과 상자",
+     "height": "로봇 키 이상",
+     "action": "끝을 돌아감",
+     "crossable": "아니오"
+    }
+   ],
+   "curve": "짧은 호.",
+   "off_tile": "없음.",
+   "cargo": "5.6 s까지 큐브가 받침 안. 그 뒤 일부만 보임.",
+   "stop": "5.0~6.4 s 상자 옆에서 작은 걸음 감속. 급제동 없음. 정지 자세는 상자에 가려 일부만 보였다.",
+   "scripted_docking": "6.6~7.2 s 몸이 낮아지는 것이 일부 보임. 다리 자세 미확인.",
+   "confidence": "medium",
+   "unobserved": "6.6~8.2 s 정지 자세와 하강(상자에 가림)."
+  },
+  {
+   "trial": 13,
+   "stage": 7,
+   "verdict": "fail",
+   "cargo_mass": "20.6 kg(기준서)",
+   "terrain": "7단계. 출발점이 가파른 바위 골짜기 아래, 원은 벽과 상자 줄 너머 위쪽이다. 0~5.5 s 로봇은 가파른 경사를 향해 몸을 들고 발을 디뎠으나 거의 나아가지 못했다. 5.5~11 s 몸은 위쪽을 향한 채 경사 아래로 뒤로 밀려 내려갔다(바위 대비 위치가 화면 아래로 이동). 11~14.8 s 다시 큰 돌(무릎 높이, 추정)이 촘촘한 바위 밭으로 올라갔다. 14.8~16.3 s 바위 밭 안에서 몸이 경사를 가로지르는 방향으로 돌았고 다리가 바위 사이에 걸렸다. 16.4~16.5 s 경사 아래쪽으로 옆으로 기울었고 16.6~17.0 s 뒤집혀 굴렀다. 17.4~17.8 s 큐브가 상자 밖으로 튀어 나왔다. 19.6~21.4 s 등을 땅에 대고 다리가 위로 향한 채 멈췄고 다시 일어나지 않았다.",
+   "obstacles": [
+    {
+     "obstacle": "가파른 바위 경사",
+     "height": "지형(급경사)",
+     "action": "정면 오르기 시도, 뒤로 밀려 내려옴",
+     "crossable": "무거운 화물로는 어려워 보임"
+    },
+    {
+     "obstacle": "큰 돌 밭",
+     "height": "약 0.2~0.3 m(추정)",
+     "action": "오르는 중 옆으로 돌다 전복",
+     "crossable": "경계"
+    },
+    {
+     "obstacle": "벽과 상자 줄",
+     "height": "로봇 키 이상",
+     "action": "도달 전 넘어짐",
+     "crossable": "아니오"
+    }
+   ],
+   "curve": "경로 휨 판정 불가(원에서 멀어졌다가 다시 오름).",
+   "off_tile": "타일 밖 여부는 영상으로 확정하지 못했다. 넘어진 곳은 바위가 촘촘한 경사이며 평평한 덧댄 땅으로 보이지 않는다.",
+   "cargo": "17.4~17.8 s 전복 중 큐브가 상자 밖으로 떨어졌다(화물 손실).",
+   "stop": "원에 가지 못했다.",
+   "scripted_docking": "해당 없음.",
+   "defect": "실제 넘어짐(뒤집힘, 다리 위로)과 화물 손실. 원인(장면): 급경사 바위 밭에서 몸이 경사를 가로질러 돌아선 순간 아래쪽으로 옆으로 기울어 전복. 앞선 5.5~11 s 경사 아래로 밀려 내려간 것은 정면 오르기 실패로 보인다(추정).",
+   "fall_window": "0~13.5 s 0.5 s, 13.5~21.5 s 0.25 s, 14.8~17.0 s 0.2 s 잘라내기, 16.0~16.7 s 0.1 s 잘라내기"
+  }
+ ],
+ "issues": [
+  "안전: trial 13(7단계, 20.6 kg)이 16.4~17.0 s 급경사 바위 밭에서 옆으로 뒤집혔다. 큐브가 상자 밖으로 떨어졌고 19.6~21.4 s 등을 대고 멈춰 다시 일어나지 않았다. 실제 넘어짐이고 화물 손실이다.",
+  "trial 13 원인(장면): 0~5.5 s 가파른 경사를 정면으로 오르려 했으나 나아가지 못했고, 5.5~11 s 위를 향한 채 경사 아래로 밀려 내려갔다. 11 s부터 다시 큰 돌 밭으로 올라갔고 16.0~16.3 s 몸이 경사를 가로질러 돈 직후 아래쪽으로 굴렀다.",
+  "trial 6(7단계, 19.3 kg): 5.0~5.7 s 벽 줄 뒤로 들어간 뒤 47.7 s까지 다시 보이지 않았다. 원은 끝까지 비었다. 시간 초과는 영상과 맞는다. 원인은 가려서 보지 못했다(수치 게이트 확인 필요).",
+  "7단계 0/2. 1400의 7단계 두 미션(지도 다름)은 벽 옆 능선과 벽 끝을 지나 도착했다(cmp1400 표본).",
+  "휘어 걷기: 장애물 없는 지도(trial 0, 7)와 돌 밭 지도(trial 2, 3, 5, 11)는 곧았다. trial 7은 1400(1 m 이상 호)보다 곧다. 그러나 trial 8(낮은 평판 약 1 m 우회), trial 9와 10(타일 먼 쪽 가장자리를 따라 옆으로 약 2 s)은 여전히 넓게 돌았다. 지도가 심사마다 다르므로 같은 장면 비교는 아니다.",
+  "덧댄 땅: trial 9와 10에서 로봇이 타일 먼 쪽 끝선 바로 위를 걸었다. 덧댄 땅과 타일이 같은 색이라 영상으로 타일 밖인지 확정하지 못했다. 나머지 미션에서 평평한 가장자리 띠를 따라간 장면은 없었다. 수치 위치 기록으로 확인해야 한다.",
+  "장애물 넘기: 잔돌과 주먹돌 밭은 trial 2, 3, 5, 10, 11에서 밟고 지났다. trial 3은 도랑 아래쪽 끝 부근을 지났다(건넘 여부 미확정). 낮은 평판(trial 1, 8), 상자(trial 2, 4, 9), 도랑(trial 9, 10)은 돌았다. 상자나 평판 위를 오른 장면은 14개 중 없다.",
+  "정지: 보인 미션(0, 1, 2, 3, 5, 7, 8, 9, 10, 11, 12 일부)은 원 위에서 1~1.5 s 작은 걸음으로 감속했다. 급제동, 튐, 쏠림은 없다(0.2 s 표본). 하강 때 다리가 바깥으로 퍼지며 좌우 대칭, 몸 수평으로 보였다. 배 접지는 다리에 가려 확인하지 못했다.",
+  "보지 못한 범위: trial 4 8.7~10.5 s(카메라가 상자 속), trial 6 5.7~47.7 s(벽 뒤), trial 12 6.6~8.2 s 정지 자세(상자에 가림). 0.2 s 정지 표본은 640 px 축소라 발 하나 단위 자세는 일부만 판독했다."
+ ],
+ "recommendation": "correct",
+ "reason": "영상상 단계 승급 조항을 충족하지 않는다. 7단계 두 미션이 모두 실패했다. trial 13은 실제로 뒤집혀 화물을 잃었고 다시 일어나지 않았다(안전 실패). trial 6은 벽 뒤로 들어간 뒤 42 s 동안 원에 오지 못했다. 휘어 걷기는 장애물 없는 지도와 돌 밭 지도에서 줄었지만 낮은 평판, 상자, 도랑은 여전히 돌았고, trial 9와 10은 타일 가장자리를 따라 옆으로 걸었다. trial 13 장면은 가파른 바위 경사를 바로 오르려다 밀려 내려오고, 경사를 가로지른 순간 전복한 것이다. 116(이동 방향 효율)이 위험한 급경사 직진을 늘렸을 가능성이 있다(추정, 수치 확인 필요). 교정 또는 116 철회 검토를 권고한다. 승급은 권고하지 않는다."
+}
