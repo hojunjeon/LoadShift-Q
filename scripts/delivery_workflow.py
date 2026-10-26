@@ -1894,8 +1894,12 @@ class Trainer:
             # The approach policy runs through the same module with its own weights (torch.func.functional_call). deepcopy of the actor fails at
             # 6000: tensors created under inference mode are not graph leaves (2026-10-15 crash).
             saved=torch.load(approach_path,map_location=self.env.device,weights_only=False)
-            names=set(dict(dock.named_parameters()))|set(dict(dock.named_buffers()))
-            if set(saved["actor_state_dict"])!=names:raise ValueError("Approach policy does not match the docking policy network")
+            first=saved["actor_state_dict"]["mlp.0.weight"]
+            if goal_reach.ONBOARD_PERCEPTION and first.shape[1]==goal_reach.INPUTS_706:
+                # 2026-10-26 (s7 2000 crash): the frozen 706-input partner reads the onboard layout through zero columns, as load_policy does
+                saved["actor_state_dict"]["mlp.0.weight"]=torch.cat((first,first.new_zeros(first.shape[0],goal_reach.ONBOARD_INPUTS)),1)
+            shapes={k:tuple(v.shape) for k,v in list(dock.named_parameters())+list(dock.named_buffers())}
+            if {k:tuple(v.shape) for k,v in saved["actor_state_dict"].items()}!=shapes:raise ValueError("Partner policy does not match the learner's network (names or shapes)")
             self.approach_params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
         partner=lambda obs:torch.func.functional_call(learner,self.approach_params,(obs,))
         approach,dock=(learner,partner) if approach_mode else (partner,learner)
