@@ -4,6 +4,7 @@ import numpy as np
 import trimesh
 from scipy.ndimage import map_coordinates
 from loadshift_q.geodesic import distance_field, wall_mask
+from loadshift_q import crossings as _crossings
 
 
 # v8 (user 2026-10-19: "no falling off the world, like reality"): each 8 x 8 m tile is an island with a 1 m void around it, an artificial
@@ -30,16 +31,21 @@ V10_APRON_M=.3
 # cliff within reach of a mission and no strip beside an obstacle is closed by the tile edge. Training tiles are spaced 2 x V11_APRON_M
 # apart (isolated_terrain.IsolatedTerrainGenerator.tile_gap_m) so neighbouring aprons never overlap. Obstacles are drawn as in v5.
 V11_APRON_M=3.
+# v12 (candidate, 2026-10-26, user: "it just always detours"): v11 plus crossable obstacles that span the route (crossings.py: ledges to
+# climb, gaps to stride); going around them costs about 3 m more than crossing. Other obstacles keep clear of them. Selected only by
+# LOADSHIFT_TERRAIN_VARIANT=v12 until a frozen policy has been measured on it; v11 is unchanged.
+APRON_VARIANTS=('v11','v12')
+CROSSINGS=TERRAIN_VARIANT=='v12'
 
 
 def geodesic_extent():
     """(lower, upper) of the progress field in tile coordinates: the tile and its walkable apron in v11, the tile otherwise."""
-    return (-V11_APRON_M,8.+V11_APRON_M) if TERRAIN_VARIANT=='v11' else (0.,8.)
+    return (-V11_APRON_M,8.+V11_APRON_M) if TERRAIN_VARIANT in APRON_VARIANTS else (0.,8.)
 
 
 def tile_gap_m():
     """Gap between training tiles for the current variant: room for both neighbours' aprons in v11, 1 m otherwise."""
-    return 2.*V11_APRON_M if TERRAIN_VARIANT=='v11' else 1.
+    return 2.*V11_APRON_M if TERRAIN_VARIANT in APRON_VARIANTS else 1.
 
 
 def apron_mesh(ground, width=None):
@@ -144,9 +150,13 @@ def draw_obstacles(stage, seed, start, goal):
     rng=np.random.default_rng(seed^0x60A12011);start=np.asarray(start);goal=np.asarray(goal)
     direction=(goal-start)/np.linalg.norm(goal-start);side=np.array([-direction[1],direction[0]])
     heading=math.atan2(direction[1],direction[0]);p=obstacle_parameters(stage)
+    crossing=_crossings.draw(stage,seed,start,goal,*geodesic_extent()) if CROSSINGS else []
     for attempt in range(100):
         objects=[]
-        for kind, lo, hi in (('boxes',p[0],p[1]),('trenches',p[4],p[5]),('walls',p[8],p[9])):
+        kinds=(('boxes',p[0],p[1]),('trenches',p[4],p[5]),('walls',p[8],p[9]))
+        # v12: the crossings take the middle of the route; walls (the obstacles that must be gone around) are placed first, and a box or a
+        # trench without room is left out instead of redrawing the whole set
+        for kind, lo, hi in (kinds[::-1] if crossing else kinds):
             count=int(rng.integers(lo,hi+1))
             for _ in range(count):
                 for draw in range(200):
@@ -161,15 +171,18 @@ def draw_obstacles(stage, seed, start, goal):
                         if (poly<.4).any() or (poly>7.6).any():continue
                     if np.linalg.norm(point-start)<radius+.65 or np.max(np.abs(point-goal))<radius+.7:continue
                     if any(np.linalg.norm(point-np.asarray(q['xy']))<.35 for q in objects):continue
+                    if crossing and not _crossings.clear_of(o,crossing):continue
                     if kind=='trenches' and any(q['component']=='trenches' and abs((point-np.asarray(q['xy']))@direction)<(width+q['width'])/2+.05 for q in objects):continue
                     objects.append(o);break
-                else:break
+                else:
+                    if crossing and kind!='walls':continue
+                    break
             else:continue
             break
         else:
             walls=[o for o in objects if o['component']=='walls'];field=distance_field(goal,walls,lower=geodesic_extent()[0],upper=geodesic_extent()[1])
             i,j=np.rint(start/.1).astype(int)
-            if np.isfinite(field[i,j]):return objects,field,attempt
+            if np.isfinite(field[i,j]):return objects+crossing,field,attempt
     raise ValueError('Cannot place a reachable obstacle set after 100 redraws')
 
 
@@ -245,7 +258,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     if distance<5.:raise ValueError('goal-reach-v1 requires full 5..8m missions')
     meshes,origin,metadata=build_scene(stage,seed,heading,distance,size,start_xy)
     goal=np.asarray(metadata['goal_xy']);objects,field,redraws=draw_obstacles(stage,seed,start_xy,goal)
-    trenches=[o for o in objects if o['component']=='trenches']
+    trenches=[o for o in objects if o['component'] in ('trenches','gaps')]  # v12 gaps are cut like trenches
     ground=meshes[0];raw=ground.vertices[:,2].reshape(41,41)
     def heights(points):return map_coordinates(raw,(np.asarray(points)/.2).T,order=1,mode='nearest')
     if trenches:
@@ -253,7 +266,8 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         # Remove stones spanning a trench; the lowered collision surface must really be open.
         meshes=[meshes[0]]+[m for m in meshes[1:] if not any(wall_mask(m.vertices[:,:2],o,.1).any() for o in trenches)]
     for o in objects:
-        if o['component']=='trenches':continue
+        if o['component'] in ('trenches','gaps'):continue
+        if o['component']=='curbs':meshes.append(_crossings.curb_mesh(o,heights));meshes[-1].visual.face_colors=(113,110,101,255);continue
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
@@ -261,7 +275,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     lower,upper=geodesic_extent()
     walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights,lower=lower,upper=upper)
     if costly:field=distance_field(goal,walls,cost=cost,lower=lower,upper=upper)
-    if TERRAIN_VARIANT=='v11':meshes[0]=weld(meshes[0],apron_grid(ground,V11_APRON_M))
+    if TERRAIN_VARIANT in APRON_VARIANTS:meshes[0]=weld(meshes[0],apron_grid(ground,V11_APRON_M))
     elif TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
@@ -273,6 +287,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     metadata.update(contract=OBSTACLE_CONTRACT,triangles=sum(len(m.faces) for m in meshes),
                     counts={k:sum(m.metadata['component']==k for m in meshes) for k in (*COLORS,'boxes','walls') if k!='ground'},
                     obstacles=objects,wall_footprints=[o for o in objects if o['component']=='walls'],geodesic=field,
-                    obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')},obstacle_redraws=redraws,
-                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT=='v11' else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
+                    obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')+(('curbs','gaps') if CROSSINGS else ())},obstacle_redraws=redraws,
+                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT in APRON_VARIANTS else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
+    if CROSSINGS:metadata['crossings']=_crossings.VERSION
     return meshes,origin,metadata

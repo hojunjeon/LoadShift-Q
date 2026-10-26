@@ -16,7 +16,7 @@ def tile_faces(vertices,faces,tree,lower,margin=0.):
 def display_margin():
     """The ground apron drawn around a tile: V11_APRON_M for terrain v11, else 0 (v9/v10 aprons were never trained on)."""
     from loadshift_q import goal_terrain as gt
-    return gt.V11_APRON_M if gt.TERRAIN_VARIANT=='v11' else 0.
+    return gt.V11_APRON_M if gt.TERRAIN_VARIANT in gt.APRON_VARIANTS else 0.
 
 
 class TerrainView:
