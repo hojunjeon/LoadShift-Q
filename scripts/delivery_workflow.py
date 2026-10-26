@@ -2546,10 +2546,13 @@ def _main():
         if args.profile_change_request:
             # The fixed profile changes only on the user's word, once, recorded with both hashes; the restart then saves under the new one.
             fixed=task_profile(args)  # 2026-10-26: goal-reach overrides num_envs (goal_reach.NUM_ENVS); prepare() checks against this profile
-            if infos.get("profile_sha256")==fixed["profile_sha256"]:p.error("--profile-change was given but the training profile is unchanged")
+            source=infos
+            if args.mode=="correct" and args.checkpoint:  # 2026-10-26: a rollback restarts from --checkpoint, whose profile prepare() compares
+                source=torch.load(resolve_path(args.checkpoint),map_location="cpu",weights_only=True).get("infos") or {}
+            if source.get("profile_sha256")==fixed["profile_sha256"]:p.error("--profile-change was given but the training profile is unchanged")
             args.profile_change={"kind":"profile-change","requested_by":"user","instruction":args.profile_change_request,"recorded_at":stamp(),
-                "from_profile_sha256":infos.get("profile_sha256"),"to_profile_sha256":fixed["profile_sha256"],
-                "from_profile":infos.get("frozen_profile"),"to_profile":fixed["profile"]}
+                "from_profile_sha256":source.get("profile_sha256"),"to_profile_sha256":fixed["profile_sha256"],
+                "from_profile":source.get("frozen_profile"),"to_profile":fixed["profile"]}
         args.source_run=args.run  # frozen checkpoints and evidence of this stage live here and in the runs it restarted from
         args.session_id=session_name(args.source_run)
         if args.mode=="continue":args.checkpoint=failed_checkpoint
