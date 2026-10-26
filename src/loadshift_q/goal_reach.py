@@ -45,6 +45,10 @@ INPUTS_706, PRIVILEGED_706, LAYOUT_706 = 706, 17, 'goal-reach-706-v3'
 ONBOARD_PERCEPTION = True
 ONBOARD_INPUTS = 187+221
 ONBOARD_REWARM_UPDATES = 50
+# Mirror loss (2026-10-26, stage-7 2200 review): every formal mission bent right of the goal bearing (0.77-0.84 rad, flat stage 1 too) while
+# routes and ground are left-right balanced, so the policy itself is handed. rsl_rl's mirror loss (loadshift_q.mirror) pulls the actor's mean
+# action on the mirrored observation onto the mirror of its own mean action, with this weight, from the onboard layout on.
+MIRROR_LOSS_COEFF = 1.
 # Teacher-student distillation (DAgger, Miki 2022; 2026-10-26). For DISTILL_UPDATES updates after the switch to onboard perception the
 # actor learns only by imitation: the ground-truth teacher (the switch checkpoint's own 706-input actor, fed the ground-truth scans) labels
 # every state of the rollout and the student regresses its mean action onto the teacher's (DISTILL_EPOCHS x DISTILL_MINIBATCHES Adam steps at

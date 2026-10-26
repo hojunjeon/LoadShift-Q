@@ -1,0 +1,48 @@
+{
+ "event_id": "s7-u2200",
+ "ready_sha256": "a35a77912708643d",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "observation_layout": "goal-reach-1114-onboard-v1",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-26",
+ "evidence": {
+  "formal": "도착 12/14, 넘어짐·화물 손실 0, 배 유지 7/14(수치)·영상 12건 배 대기, 7단계 1/2 (1800 정답 지도: 12/14, 0, 8/14)",
+  "validation": "7단계 5120건 성공 0.709, 안전 0.052, 몸통 접촉 0.106 (1800 0.702/0.059/0.114, 1400 0.759/0.058/0.080)",
+  "training_after_distill": "2201~2250 PPO: 몸통 접촉 종료 0.14 -> 0.19, 성공 0.69 -> 0.60 (감시)"
+ },
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "path": "operator-review/qh-numeric.json",
+   "recommendation": "maintain",
+   "model": "claude-opus-5-5 (311 응답)"
+  },
+  "video": {
+   "path": "operator-review/qh-video.json",
+   "recommendation": "correct",
+   "model": "claude-opus-5-5 (247 응답)"
+  }
+ },
+ "synthesis": "두 평가 모두 오른쪽 방향 편향을 지목. 수치: 이동 방향 편향 0.84 rad(1800 0.77), 14개 미션 모두 직선 오른쪽, 1단계 평지 경로 비율 1.44·1.70, 경로 위 넘을 장애물 35개 중 0.6 m 안 접근 1개·넘음 0, 실패 2건은 오른쪽 오르막에서 정체. 영상: 우회 10건 모두 오른쪽, 넘을 상자 6건 모두 우회, 정체 2건. v12의 턱·틈은 편향 경로(중간에서 평균 2.95 m 오른쪽)로 상당수 비켜 갈 수 있다(수치).",
+ "hypotheses": {
+  "H1 관측 좌우 비대칭": "기각: 정밀·넓은 지도 점 좌우 대칭, 목표 입력 표준 회전",
+  "H2 환경 비대칭": "기각(1단계): 타일 중심이 경로 왼쪽 50.9 %, 1단계 옆 기울기 평균 -0.007 m. 7단계는 오른쪽이 평균 0.125 m 높아 편향을 키울 수 있다",
+  "H3 정책이 학습한 손잡이(보상이 벌하지 않음)": "남음",
+  "H4 처음 정책의 직진 편향": "남음(H3와 같은 처방)"
+ },
+ "change": "PPO 거울 손실(loadshift_q.mirror, rsl_rl symmetry use_mirror_loss, 계수 1.0, 데이터 증강 없음: 메모리). 거울 변환 = y 반사: 벡터 y, 각속도 x·z, 요 명령, 좌우 다리 교환과 HAA 부호, 지도 점 (x,-y) 교환, 발 접촉 교환.",
+ "not_changed": "보상, 지형 v11(v12는 편향 감소 확인 뒤 사전 검증), 5120 월드",
+ "watch": [
+  "이동 방향 편향 0.84 -> 0.4 rad 이하, 경로 비율, 넘을 장애물 접근·넘음(2400, 2600 정식)",
+  "학습 몸통 접촉 종료와 성공: PPO 재개 뒤 0.19/0.60 흐름",
+  "symmetry 손실 감소",
+  "GPU 메모리(경보 7,400 MiB)"
+ ],
+ "falsifiers": [
+  "30 업데이트 넘게 몸통 접촉 종료 > 0.25 또는 성공 < 0.50이면 거울 손실 계수를 낮추고 PPO 불안정(학습률, 평가자)을 따로 조사",
+  "1000 업데이트 뒤 편향이 0.6 rad 아래로 내려가지 않으면 가설 H3를 버리고 처음 정책 편향(H4)과 보상 구조를 조사"
+ ],
+ "promotion": false
+}
