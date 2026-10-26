@@ -1656,3 +1656,14 @@ def test_progress_pays_the_direction_efficiency_above_the_cap():
     assert p.tolist()==pytest.approx([.6,.6*1.11/1.6,.4,-.5],abs=1e-4)
     assert task.progress(prev,cur,dt,f).tolist()==pytest.approx([.6,.6,.4,-.5],abs=1e-4)  # without the speed: the old capped rate
     assert task.PROGRESS_CAP==.6
+
+
+def test_onboard_known_flags_stay_after_the_706_inputs_after_repeated_syncs():
+    # 2026-10-26 (stage-7 2000 collapse): a repeated sync_perception left scan_known at column 48, ahead of the fine scan
+    from loadshift_q.isaac.goal_reach import GoalReachCfg
+    from isaaclab.managers import ObservationTermCfg
+    cfg=GoalReachCfg();cfg.sync_perception();cfg.sync_perception()
+    names=[n for n,t in cfg.observations.policy.__dict__.items() if isinstance(t,ObservationTermCfg)]
+    tail=['height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal']
+    if task.ONBOARD_PERCEPTION:tail=tail+['scan_known']
+    assert names[-len(tail):]==tail

@@ -377,7 +377,8 @@ class GoalReachCfg(DeliveryCfg):
 
     def sync_perception(self):
         policy=self.observations.policy
-        for name in ('height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal'):policy.__dict__.pop(name,None)
+        # scan_known too (2026-10-26, s7 2000 collapse): a second call kept it from the first one ahead of the re-added terms, at column 48
+        for name in ('height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal','scan_known'):policy.__dict__.pop(name,None)
         policy.dock_phase=None
         policy.height_scan=ObservationTermCfg(func=height_scan)
         policy.goal_relative=ObservationTermCfg(func=goal_relative)

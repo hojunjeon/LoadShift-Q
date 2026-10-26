@@ -1,0 +1,28 @@
+{
+ "event_id": "s7-u2000",
+ "ready_sha256": "284e2a96e24ea9a5",
+ "contract": "goal-reach-v12",
+ "terrain_contract": "mixed-natural-obstacles-v11",
+ "observation_layout": "goal-reach-1114-onboard-v1",
+ "decision": "correct",
+ "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+ "decided_at": "2026-10-26",
+ "evidence": {
+  "formal": "도착 0/14, 넘어짐 12, 화물 손실 10 (1800 정답 지도 정책: 도착 12/14, 넘어짐 0)",
+  "training": "1802~2000 몸통 접촉 종료 0.84~0.94, 미션 성공 0, 에피소드 0.6~3 s. 1851 전(행동망 고정)에도 0.84"
+ },
+ "cause": "관측 순서 결함. GoalReachCfg.sync_perception이 여섯 항목을 지웠다 다시 붙이면서 scan_known(408)은 지우지 않아, 두 번째 호출 뒤 scan_known이 48열(정밀 지도 자리)에 들어갔다. 실행 로그의 관측 표: actions 뒤 scan_known, 그 뒤 height_scan. expand_onboard는 0 열을 맨 끝에 붙였으므로 행동망은 지도 자리에서 앎 표시를, 그 뒤 모든 입력을 408열 밀린 채 받았다.",
+ "hypotheses": {
+  "H1 입력 분포 변화(모름=0, 부분 시야)": "미확인: 순서를 고친 뒤 행동망 고정 구간(50 업데이트)의 넘어짐으로 확인",
+  "H2 온보드 경로 결함": "확인: 관측 표의 순서",
+  "H3 같은 시기의 다른 변경(5120 월드, 프로필, 추정 목표)": "H2로 설명되어 우선순위 낮음, H1 확인과 같은 실행에서 함께 본다"
+ },
+ "change": "sync_perception의 지우는 목록에 scan_known 추가, 반복 호출 뒤 순서 시험 추가. 1801~2000의 학습은 버리고 interrupt_1433에서 correct로 다시 시작.",
+ "qh": "qh-numeric·qh-video 생략: 정식 심사는 입력이 뒤섞인 정책을 쟀으므로 판정 근거가 되지 못한다. 결함은 실행 로그의 관측 표로 확정했다.",
+ "watch": [
+  "처음 50 업데이트(행동망 고정)의 몸통 접촉 종료가 1433 정답 지도 시절 수준인지(H1). 높으면 교사-학생 증류(DAgger)로 전환",
+  "아는 점 비율, 지도 오차",
+  "v12 지형 사전 검증은 온보드 정책이 걷는 것을 확인한 뒤"
+ ],
+ "promotion": false
+}
