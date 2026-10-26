@@ -61,14 +61,15 @@ def task_fields(args,completed=0,evaluation=False):
     if not goal_task(args):return {}
     return dict(task=goal_reach.TASK,schema=goal_reach.SCHEMA,observation_layout=goal_reach.LAYOUT,docking_contract=goal_reach.CONTRACT,
                 terrain_contract=goal_reach.TERRAIN,alpha=goal_reach.alpha(completed,evaluation,args.level),critic_warmup=not evaluation and completed<100 and args.level==0,
-                hardware_profile_change={'from_num_envs':12288,'to_num_envs':8192,'reason':'701 shared policy + 17 privileged rollout inputs'})
+                hardware_profile_change={'from_num_envs':12288,'to_num_envs':goal_reach.NUM_ENVS,'reason':'701 shared policy + 17 privileged rollout inputs'
+                                         +('; onboard perception: 5120 worlds keep VRAM at 6.4 GB (8192 exceeded 8 GB, 2026-10-26)' if goal_reach.ONBOARD_PERCEPTION else '')})
 
 def task_profile(args):
     global _GOAL_FIXED
     fixed=provenance()
     if not goal_task(args):return fixed
     if _GOAL_FIXED is None or _GOAL_FIXED[0] is not fixed:
-        profile={**fixed['profile'],'num_envs':8192}
+        profile={**fixed['profile'],'num_envs':goal_reach.NUM_ENVS}
         extra={name:optional_digest(ROOT/name) for name in GOAL_CODE_FILES}
         _GOAL_FIXED=(fixed,{**fixed,'code':{**fixed['code'],**extra},'profile':profile,'profile_sha256':hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()})
     return _GOAL_FIXED[1]
@@ -147,7 +148,7 @@ def provenance_drift(args=None):
     now=disk_provenance();was=task_profile(args);drift={}
     if goal_task(args):
         now['code'].update({name:optional_digest(ROOT/name) for name in GOAL_CODE_FILES})
-        profile={**now['profile'],'num_envs':8192};now['profile_sha256']=hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()
+        profile={**now['profile'],'num_envs':goal_reach.NUM_ENVS};now['profile_sha256']=hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()
     for name,value in was["code"].items():
         if now["code"].get(name)!=value:drift[name]={"at_process_start":value,"on_disk_now":now["code"].get(name)}
     for key in ("profile_sha256","asset_sha256","runtime_sha256"):
@@ -1061,12 +1062,18 @@ def load_policy(runner,path,pretrained=False,upgrade=False):
     schema=(saved.get("infos") or {}).get("schema")
     if width==goal_reach.INPUTS or schema==goal_reach.SCHEMA:
         if width!=goal_reach.INPUTS or schema!=goal_reach.SCHEMA:raise ValueError('Cannot mix delivery and goal-reach-v1 policies')
+        widened=False
         if saved["actor_state_dict"]["mlp.0.weight"].shape[1] in goal_reach.WIDENABLE:
             # 2026-10-14: a 701- or 704-input goal-reach policy gets the missing near-goal inputs as zero columns (same actions and values), optimizer kept
-            saved=goal_reach.expand_near_goal(saved)
+            saved=goal_reach.expand_near_goal(saved);widened=True
+            print(json.dumps({"near_goal_upgrade":{"checkpoint":str(path),"from_inputs":saved["infos"]["near_goal_upgrade"]["from"],"to_inputs":goal_reach.INPUTS_706}}),flush=True)
+        if goal_reach.ONBOARD_PERCEPTION and saved["actor_state_dict"]["mlp.0.weight"].shape[1]==goal_reach.INPUTS_706:
+            # 2026-10-23: the ground-truth policy becomes the onboard-perception student (known flags, ground truth to the critic only)
+            saved=goal_reach.expand_onboard(saved);widened=True
+            print(json.dumps({"onboard_upgrade":{"checkpoint":str(path),**saved["infos"]["onboard_upgrade"]}}),flush=True)
+        if widened:
             runner.alg.load(saved,None,True)
             runner.current_learning_iteration=saved["iter"]
-            print(json.dumps({"near_goal_upgrade":{"checkpoint":str(path),"from_inputs":saved["infos"]["near_goal_upgrade"]["from"],"to_inputs":goal_reach.INPUTS}}),flush=True)
             return saved
         runner.load(str(path),map_location=runner.device)
         return saved
@@ -1423,6 +1430,9 @@ class Trainer:
             self.settle_curriculum=goal_reach.SettleCurriculum.from_infos(saved.get("infos"));args.settle_offset=self.settle_curriculum.offset
             # trainlog 114: a checkpoint trained with another discount re-warms the critic (its values have the old scale)
             self.gamma_rewarm=float((saved.get("infos") or {}).get("ppo_gamma",.99))!=goal_reach.ppo_gamma()
+            # 2026-10-23: the switch to onboard perception re-warms the critic longer (new ground-truth inputs start at zero weight)
+            self.rewarm_updates=goal_reach.ONBOARD_REWARM_UPDATES if (saved.get("infos") or {}).get("observation_layout")!=goal_reach.LAYOUT and goal_reach.ONBOARD_PERCEPTION else goal_reach.GAMMA_REWARM_UPDATES
+            self.gamma_rewarm=self.gamma_rewarm or self.rewarm_updates==goal_reach.ONBOARD_REWARM_UPDATES
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
             write_json(ROOT/"runs/delivery/active-run.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
@@ -1522,7 +1532,7 @@ class Trainer:
         self.env.policy_updates=self.completed  # stamped on every episode that ends in this rollout (promotion_rule.tail_rows)
         if goal_task(self.args):
             if self.gamma_rewarm and self.gamma_rewarm_until is None:
-                self.gamma_rewarm_until=self.completed+goal_reach.GAMMA_REWARM_UPDATES
+                self.gamma_rewarm_until=self.completed+getattr(self,'rewarm_updates',goal_reach.GAMMA_REWARM_UPDATES)
                 print(json.dumps({"gamma_rewarm":{"gamma":goal_reach.ppo_gamma(),"critic_only_until":self.gamma_rewarm_until}}),flush=True)
             goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0,rewarm_until=self.gamma_rewarm_until)
             # A batch rebuilt during the last rollout made its env tensors inside inference mode; in-place writes to them must stay there (2026-10-11, update 37 crash).
@@ -2190,7 +2200,10 @@ def create_execution(args, operation):
     write_json(folder/"run-link.json",{"session_id":args.session_id,"logical_run":str(logical),"execution_id":execution_id,
         "source_run":str(args.source_run) if args.source_run else None,"operation":args.mode,"level":args.level,"stage":args.level+1,
         "stage_root":str(logical/f"stage_{args.level+1}")})
-    write_json(logical/"run.json",{**task_fields(args,args.start_completed or 0),"session_id":args.session_id,"active_execution":str(folder),"stage":args.level+1,"updated_at":stamp()})
+    # A smoke or benchmark restart never takes the production pointer (2026-10-26: three smoke corrects left run.json on a smoke folder,
+    # and the next production correct refused the smoke checkpoint it then found).
+    if not args.smoke_updates:
+        write_json(logical/"run.json",{**task_fields(args,args.start_completed or 0),"session_id":args.session_id,"active_execution":str(folder),"stage":args.level+1,"updated_at":stamp()})
     return folder
 
 def _main():
@@ -2252,7 +2265,7 @@ def _main():
         from loadshift_q.power_mode import check,resolve
         try:mode=resolve(args.power_mode)
         except ValueError as exc:p.error(str(exc))
-        if args.num_envs and args.num_envs!=(8192 if goal_task(args) else mode["num_envs"]) and not args.smoke_updates:p.error("A power mode keeps the frozen num_envs")
+        if args.num_envs and args.num_envs!=(goal_reach.NUM_ENVS if goal_task(args) else mode["num_envs"]) and not args.smoke_updates:p.error("A power mode keeps the frozen num_envs")
         TILE_WORKERS=mode["tile_workers"];args.power_mode_record=check(mode)
         print(json.dumps({"power_mode":args.power_mode_record},ensure_ascii=False),flush=True)
         if not args.power_mode_record["os_mode_matches"]:
@@ -2474,8 +2487,8 @@ def _main():
             args.distance=mission_maximum
         if args.profile_change_request:
             # The fixed profile changes only on the user's word, once, recorded with both hashes; the restart then saves under the new one.
-            fixed=provenance()
-            if infos.get("profile_sha256")==fixed["profile_sha256"]:p.error("--profile-change was given but configs/gui_learning.json is unchanged")
+            fixed=task_profile(args)  # 2026-10-26: goal-reach overrides num_envs (goal_reach.NUM_ENVS); prepare() checks against this profile
+            if infos.get("profile_sha256")==fixed["profile_sha256"]:p.error("--profile-change was given but the training profile is unchanged")
             args.profile_change={"kind":"profile-change","requested_by":"user","instruction":args.profile_change_request,"recorded_at":stamp(),
                 "from_profile_sha256":infos.get("profile_sha256"),"to_profile_sha256":fixed["profile_sha256"],
                 "from_profile":infos.get("frozen_profile"),"to_profile":fixed["profile"]}

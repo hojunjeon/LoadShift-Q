@@ -8,24 +8,68 @@ from isaaclab.managers import ObservationGroupCfg, ObservationTermCfg, RewardTer
 from loadshift_q import goal_reach as task
 from loadshift_q.geodesic import GeodesicGrid, sample_distances
 from loadshift_q.height_map import sample_heights
+from loadshift_q import onboard_map as om
 from loadshift_q.mission_speed import goal_velocity
 from loadshift_q.isaac.delivery import DeliveryCfg, DeliveryEnv, goal_relative, cargo_lost, cargo_motion, delivery_failure, unsafe_contact
 
 
-def height_scan(env, coarse=False):
+def onboard(env):
+    """The env's onboard elevation map when goal_reach.ONBOARD_PERCEPTION is on (2026-10-23), else None."""
+    return getattr(env,'onboard_map',None) if task.ONBOARD_PERCEPTION else None
+
+
+def height_scan(env, coarse=False, truth=False, known=False):
+    """The fine (coarse=False) or coarse scan around the base. With onboard perception the actor reads it from the onboard map (unknown
+    points read 0, the nominal ground); truth=True is the ground-truth scan (the critic's privileged input); known=True returns the
+    known flags (1/0) of the onboard map at the scan points instead of heights."""
     data=env.scene['robot'].data;position=data.root_link_pos_w.torch
     offsets=task.scan_offsets(position.device,coarse);yaw=math_utils.yaw_quat(data.root_link_quat_w.torch)
-    c,s=1-2*yaw[:,2].square(),2*yaw[:,2]*yaw[:,3];parts=[]
+    c,s=1-2*yaw[:,2].square(),2*yaw[:,2]*yaw[:,3];parts=[];mapped=None if truth else onboard(env)
     for lo in range(0,len(position),2048):
         p=position[lo:lo+2048];cos,sin=c[lo:lo+2048,None],s[lo:lo+2048,None]
         x=p[:,0:1]+cos*offsets[:,0]-sin*offsets[:,1];y=p[:,1:2]+sin*offsets[:,0]+cos*offsets[:,1]
-        value=p[:,2:3]-sample_heights(getattr(env,'height_grid',None),torch.stack((x,y),-1))-.5
+        xy=torch.stack((x,y),-1)
+        if mapped is not None:
+            ground,seen=mapped.sample(xy,env_ids=torch.arange(lo,lo+len(p),device=p.device))
+            if known:parts.append(seen.float());continue
+            value=torch.where(seen,p[:,2:3]-ground-.5,torch.zeros_like(ground))
+        else:
+            if known:parts.append(torch.ones(len(p),len(offsets),device=p.device));continue
+            value=p[:,2:3]-sample_heights(getattr(env,'height_grid',None),xy)-.5
         if coarse:value=value.clamp(-2,2)/2
         else:
             value=value.clamp(-1,1)
-            if not env.cfg.evaluation:value=value+(torch.rand_like(value)*.2-.1)
+            if not env.cfg.evaluation and not truth:value=value+(torch.rand_like(value)*.2-.1)
         parts.append(value)
     return torch.cat(parts)
+
+
+def scan_known(env):
+    """Onboard perception: the known flags of the fine then the coarse scan points (goal_reach.ONBOARD_INPUTS)."""
+    return torch.cat((height_scan(env,known=True),height_scan(env,coarse=True,known=True)),1)
+
+
+def truth_scans(env):
+    """Onboard perception: the ground-truth fine then coarse scans, the critic's privileged view of the terrain."""
+    return torch.cat((height_scan(env,truth=True),height_scan(env,coarse=True,truth=True)),1)
+
+
+def observed_goal(env):
+    """The goal as the robot believes it: the true goal plus the localisation drift of onboard perception."""
+    drift=getattr(env,'goal_drift',None)
+    if drift is None or not task.ONBOARD_PERCEPTION:return env.goal
+    return env.goal+torch.cat((drift,torch.zeros_like(drift[:,:1])),1)
+
+
+def goal_relative_observed(env):
+    """delivery.goal_relative with the believed goal (onboard perception)."""
+    if not hasattr(env,'goal'):return goal_relative(env)
+    data=env.scene["robot"].data;position=data.root_link_pos_w.torch;goal=observed_goal(env)
+    delta=goal-position
+    local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
+    distance=torch.linalg.vector_norm(delta[:,:2],dim=-1)
+    rise=env.goal_ground-sample_heights(getattr(env,"height_grid",None),position[:,:2])
+    return torch.stack(((local[:,0]/8.).clamp(-1.,1.),(local[:,1]/8.).clamp(-1.,1.),(distance/8.).clamp(0.,1.),(rise/2.).clamp(-1.,1.)),-1)
 
 
 def remaining_time(env):
@@ -45,7 +89,7 @@ def command_alpha(env):
 
 
 def privileged(env):
-    if not hasattr(env,'payload_mass'):return torch.zeros(env.num_envs,task.PRIVILEGED,device=env.device)
+    if not hasattr(env,'payload_mass'):return torch.zeros(env.num_envs,task.PRIVILEGED_706,device=env.device)  # the 17 privileged inputs (truth_scans follow them)
     contacts=torch.linalg.vector_norm(env.scene['contact_forces'].data.net_normal_forces_w.torch[:,env.foot_sensor_ids],dim=-1)>1.
     return torch.cat((env.cargo_relative,env.cargo_relative_velocity,env.payload_mass[:,None],env.payload_friction[:,None],
                       env.base_com_offset,contacts.float(),torch.full((env.num_envs,1),env.cfg.level+1,device=env.device),
@@ -238,7 +282,9 @@ def dwelled(env):
 
 
 def geodesic_progress(env):
-    return task.progress(env.previous_geo,env.geo_distance,env.step_dt,env.reach_arrived,env.horizontal_speed)  # trainlog 116
+    # trainlog 117 (2026-10-23): the direction-efficient progress of trainlog 116 is withdrawn (validation 0.759 -> 0.732 -> 0.702, body contact
+    # 0.080 -> 0.114 over 370 updates, path ratio 1.71 -> 1.62); task.progress(speed=...) stays available.
+    return task.progress(env.previous_geo,env.geo_distance,env.step_dt,env.reach_arrived)
 
 
 def arrival_reward(env):
@@ -251,7 +297,7 @@ def arrival_reward(env):
 def near_goal_obs(env):
     """Three near-goal inputs at a 1 m scale (task.near_goal_inputs): the goal in the base yaw frame and its horizontal distance."""
     if not hasattr(env,'goal'):return torch.zeros(env.num_envs,task.NEAR_INPUTS,device=env.device)
-    data=env.scene['robot'].data;delta=env.goal-data.root_link_pos_w.torch
+    data=env.scene['robot'].data;delta=observed_goal(env)-data.root_link_pos_w.torch  # onboard: the believed goal
     local=math_utils.quat_apply_inverse(math_utils.yaw_quat(data.root_link_quat_w.torch),delta)
     stopped=env.reach_arrived if hasattr(env,'reach_arrived') else None
     since=(env.episode_length_buf*env.step_dt-env.reach_time) if stopped is not None else None
@@ -341,10 +387,14 @@ class GoalReachCfg(DeliveryCfg):
         policy.near_goal=ObservationTermCfg(func=near_goal_obs)  # 2026-10-14: goal-reach-704-v2, after the 701 inputs; v12f 706-v3 adds the stop flag and docking time
         self.observations.privileged=ObservationGroupCfg(concatenate_terms=True,enable_corruption=False)
         self.observations.privileged.payload=ObservationTermCfg(func=privileged)
+        if task.ONBOARD_PERCEPTION:  # 2026-10-23: the actor sees the onboard map and its known flags; the critic also sees the ground truth
+            policy.goal_relative=ObservationTermCfg(func=goal_relative_observed)
+            policy.scan_known=ObservationTermCfg(func=scan_known)
+            self.observations.privileged.truth_scans=ObservationTermCfg(func=truth_scans)
 
     def __post_init__(self):
         super().__post_init__()
-        self.bridge_practice=False;self.scene.num_envs=8192
+        self.bridge_practice=False;self.scene.num_envs=task.NUM_ENVS
         self.full_missions_only=not task.DOCK_PRACTICE  # v12d: training also draws the 0 m docking practice (formal missions are full missions)
         self.zero_fraction=1. if task.DOCK_SKILL else None  # dock skill: every training world practises docking at its goal
         for name in list(self.rewards.__dict__):setattr(self.rewards,name,None)
@@ -389,6 +439,10 @@ class GoalReachEnv(DeliveryEnv):
         self.fall_time=torch.full_like(self.distance,float('nan'));self.cargo_lost_time=self.fall_time.clone()
         self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
+        if task.ONBOARD_PERCEPTION:  # 2026-10-23: the onboard elevation map (memory), its depth rays, the goal drift and the sensing clock
+            self.onboard_map=om.RollingMap(self.num_envs,self.device)
+            self.onboard_points=torch.cat((task.scan_offsets(self.device),task.scan_offsets(self.device,True)))  # the fine and coarse scan points
+            self.goal_drift=zeros(2);self.onboard_fresh=torch.ones(self.num_envs,dtype=torch.bool,device=self.device);self.onboard_step=0
         self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12);self.dock_progress=zeros()
         # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
         self.dock_q=zeros(12);self.dock_offset=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
@@ -564,6 +618,25 @@ class GoalReachEnv(DeliveryEnv):
         self.proprio_history[ids]=torch.cat((self.proprio_history[ids,1:],proprio[ids,None]),1)
         self._metric_tick[ids]=self.episode_length_buf[ids]
 
+    def _onboard_sense(self):
+        """One onboard sensing step (2026-10-23): the goal drift walks; every ONBOARD_PERIOD steps, and at once after a reset, the four depth
+        cameras sense the scan points (om.sense_points: field of view, range, line of sight) and the measurements are fused into the map.
+        2026-10-26: per-point sensing replaced the dense ray sweep (om.cast), which cost 3.8 s and 1.5 GB per sweep at 8192 worlds."""
+        self.goal_drift=om.goal_drift_step(self.goal_drift,self.step_dt);self.onboard_step+=1
+        due=self.onboard_fresh.clone()
+        if self.onboard_step%task.ONBOARD_PERIOD==0:due[:]=True
+        ids=due.nonzero().flatten()
+        if not len(ids):return
+        data=self.scene['robot'].data;yaw=math_utils.yaw_quat(data.root_link_quat_w.torch)
+        cos,sin=(1-2*yaw[:,2].square())[:,None],(2*yaw[:,2]*yaw[:,3])[:,None]
+        o=self.onboard_points
+        for lo in range(0,len(ids),2048):
+            chunk=ids[lo:lo+2048];pos=data.root_link_pos_w.torch[chunk];c,s=cos[chunk],sin[chunk]
+            xy=torch.stack((pos[:,0:1]+c*o[:,0]-s*o[:,1],pos[:,1:2]+s*o[:,0]+c*o[:,1]),-1)
+            points,valid,sigma=om.sense_points(self.height_grid,pos,(c,s),xy)
+            self.onboard_map.update(points,valid,sigma,env_ids=chunk)
+        self.onboard_fresh[ids]=False
+
     def _load_start_bank(self):
         """Dock skill: the saved real stop poses (stop-states.pt) reordered to this articulation's joint order."""
         from loadshift_q.training_tree import ROOT
@@ -617,6 +690,7 @@ class GoalReachEnv(DeliveryEnv):
         self.stop_stance_offset[ids]=float('nan');self.settle_stance_offset[ids]=float('nan');self.settle.reset(ids);self.scripted_step[ids]=False;self.reach_arrived[ids]=False;self.reach_time[ids]=float('nan');self._reach_tick[ids]=-1;self._metric_tick[ids]=-1;self.circle_time[ids]=float('nan');self.velocity_avg[ids]=0
         self.fall_time[ids]=float('nan');self.cargo_lost_time[ids]=float('nan')
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
+        if hasattr(self,'onboard_map'):self.onboard_map.reset(ids);self.goal_drift[ids]=0.;self.onboard_fresh[ids]=True  # a new episode starts blind
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
         dock_starts=None
@@ -659,6 +733,7 @@ class GoalReachEnv(DeliveryEnv):
             self.previous_dock_potential=dock_potential(self);self.previous_dock_phi=dock_phi(self)
             if task.DOCK_FOLD_LIMIT:action=limit_lower_folding(action,self.action_manager.action,self.dock.phase,self.lower_fold_direction,self.cfg.actions.joint_pos.scale,self.step_dt)
         result=ManagerBasedRLEnv.step(self,action)
+        if hasattr(self,'onboard_map'):self._onboard_sense()
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()
         result[4].setdefault('log',{}).update({'GoalReach/alpha':command_alpha(self),'Curriculum/settle_offset':self.settle_offset})

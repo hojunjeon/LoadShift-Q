@@ -93,14 +93,15 @@ def test_real_observation_manager_fixed_701_order_and_training_only_noise():
     env.episode_length_buf=torch.tensor([2]);env.episode_distance=torch.tensor([6.]);env.step_dt=.02
     env.proprio_history=torch.arange(240.).reshape(1,8,30)
     manager=ObservationManager(env.cfg.observations,env);obs=manager.compute()
-    assert obs['policy'].shape==(1,706) and obs['privileged'].shape==(1,17)
+    assert obs['policy'].shape==(1,task.INPUTS) and obs['privileged'].shape==(1,task.PRIVILEGED)
     names=[n for n,t in env.cfg.observations.policy.__dict__.items() if isinstance(t,ObservationTermCfg)]
-    assert names==['base_lin_vel','base_ang_vel','projected_gravity','velocity_commands','joint_pos','joint_vel','actions','height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal']
+    assert names==['base_lin_vel','base_ang_vel','projected_gravity','velocity_commands','joint_pos','joint_vel','actions','height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal']+(['scan_known'] if task.ONBOARD_PERCEPTION else [])
     assert torch.allclose(obs['policy'][:,48:235],torch.full((1,187),.2))
     assert obs['policy'][0,235:239].tolist()==pytest.approx([.75,0.,.75,.1])
     assert 0<obs['policy'][0,239]<=1 and torch.allclose(obs['policy'][:,240:461],torch.full((1,221),.1))
     assert torch.equal(obs['policy'][:,461:701],env.proprio_history.flatten(1))
-    assert obs['policy'][0,701:].tolist()==pytest.approx([1.,0.,1.,0.,0.])  # near-goal inputs (704-v2): 6 m ahead clips to 1; v12f: no stop yet
+    assert obs['policy'][0,701:706].tolist()==pytest.approx([1.,0.,1.,0.,0.])  # near-goal inputs (704-v2): 6 m ahead clips to 1; v12f: no stop yet
+    if task.ONBOARD_PERCEPTION:assert torch.equal(obs['policy'][:,706:],torch.ones(1,task.ONBOARD_INPUTS))  # no onboard map on this fake env: the ground-truth scan, all known
     assert torch.equal(height_scan(env),height_scan(env))
     env.cfg.evaluation=False;noisy=height_scan(env)
     assert not torch.equal(noisy,height_scan(env)) and (noisy-.2).abs().max()<=.100001
@@ -144,12 +145,12 @@ def test_schedule_progress_stall_arrival_timeout_and_scripted_docking():
 def test_shared_rsl_storage_and_actual_ppo_critic_warmup(monkeypatch):
     import sys
     monkeypatch.syspath_prepend(str(ROOT/'scripts'));import delivery_workflow as wf
-    obs=TensorDict({'policy':torch.randn(2,task.INPUTS),'privileged':torch.randn(2,17)},batch_size=[2])
+    obs=TensorDict({'policy':torch.randn(2,task.INPUTS),'privileged':torch.randn(2,task.PRIVILEGED)},batch_size=[2])
     env=NS(args=NS(task=task.TASK),device='cpu',cfg={},num_envs=2,num_actions=12,get_observations=lambda:obs)
     runner=wf.runner_for(env);alg=runner.alg
     assert runner.cfg['obs_groups']=={'actor':['policy'],'critic':['policy','privileged']}
-    assert alg.storage.observations['policy'].shape[-1]==task.INPUTS==706 and alg.storage.observations['privileged'].shape[-1]==17
-    assert alg.actor.obs_dim==706 and alg.critic.obs_dim==723
+    assert alg.storage.observations['policy'].shape[-1]==task.INPUTS==(1114 if task.ONBOARD_PERCEPTION else 706) and alg.storage.observations['privileged'].shape[-1]==task.PRIVILEGED
+    assert alg.actor.obs_dim==task.INPUTS and alg.critic.obs_dim==task.INPUTS+task.PRIVILEGED
     loaded=wf.load_policy(runner,OFFICIAL,pretrained=True)
     assert not alg.optimizer.state and torch.equal(alg.actor.state_dict()['distribution.std_param'],loaded['actor_state_dict']['distribution.std_param'])
     before={k:v.clone() for k,v in alg.actor.state_dict().items()};critic={k:v.clone() for k,v in alg.critic.state_dict().items()}
@@ -986,7 +987,7 @@ def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_befo
         torch.testing.assert_close(critic2(torch.cat((obs,near,priv),1)),critic(torch.cat((obs,priv),1)))  # policy group (706) then privileged (17)
     w=new["critic_state_dict"]["mlp.0.weight"];assert torch.count_nonzero(w[:,width:706])==0 and torch.equal(w[:,706:],c["mlp.0.weight"][:,width:])
     i=len(a);m=new["optimizer_state_dict"]["state"][i]["exp_avg_sq"];assert m.shape==(64,723) and torch.allclose(m[:,width],state[i]["exp_avg_sq"].mean(1))
-    assert new["infos"]["observation_layout"]==task.LAYOUT=="goal-reach-706-v3" and saved["actor_state_dict"]["mlp.0.weight"].shape==(64,width)
+    assert new["infos"]["observation_layout"]==task.LAYOUT_706=="goal-reach-706-v3" and saved["actor_state_dict"]["mlp.0.weight"].shape==(64,width)
     assert new["infos"]["near_goal_upgrade"]=={"from":"goal-reach-701-v1" if width==701 else "goal-reach-704-v2","to":"goal-reach-706-v3","added":added}
 
 

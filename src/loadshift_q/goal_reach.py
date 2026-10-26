@@ -37,6 +37,22 @@ _TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v11')
 TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
+INPUTS_706, PRIVILEGED_706, LAYOUT_706 = 706, 17, 'goal-reach-706-v3'
+# Onboard perception (2026-10-23, user: "the height maps are simulator ground truth; reality has none", docs/SENSOR_STUDENT_DESIGN_20261023.md).
+# On: the actor's fine and coarse scans come from the onboard elevation map (onboard_map: four depth cameras, occlusion, noise, fusion,
+# rolling memory) and ONBOARD_INPUTS known flags follow the 706 inputs; the goal estimate drifts; the critic keeps the ground truth: the
+# ground-truth scans follow its 17 privileged inputs. A 706-input checkpoint widens through expand_onboard (zero columns, same actions).
+ONBOARD_PERCEPTION = True
+ONBOARD_INPUTS = 187+221
+ONBOARD_REWARM_UPDATES = 50
+# Worlds per batch. 8192 for the 706 layout (nvidia-smi about 7.1 GB). Onboard perception adds about 0.72 MiB per world (rollout inputs
+# 1114 + 1539, the map, sensing): 8192 worlds would need about 8.6 GB of the 8.2 GB GPU, and both 8192 launches ended in a hard power-off
+# (2026-10-23, 2026-10-26). 5120 worlds measured 6.41 GB peak and about 5,000 transitions/s, CPU-bound (runs/experiments/onboard-envs-20261026).
+NUM_ENVS_706, NUM_ENVS_ONBOARD = 8192, 5120
+ONBOARD_PERIOD = 2  # control steps between depth sweeps: 25 Hz at 20 ms (a real elevation map updates at about 20 Hz)
+if ONBOARD_PERCEPTION:
+    LAYOUT, INPUTS, PRIVILEGED = 'goal-reach-1114-onboard-v1', INPUTS_706+ONBOARD_INPUTS, PRIVILEGED_706+ONBOARD_INPUTS
+NUM_ENVS = NUM_ENVS_ONBOARD if ONBOARD_PERCEPTION else NUM_ENVS_706
 INPUTS_704 = 704
 WIDENABLE = (INPUTS_701, INPUTS_704)
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]
@@ -399,9 +415,10 @@ def scan_offsets(device='cpu', coarse=False):
     return torch.stack((gx.flatten(), gy.flatten()), -1)
 
 
-def observations(official, fine, goal, remaining, coarse, history, near):
-    terms = (official, fine, goal, remaining, coarse, history.flatten(1), near)
-    if [t.shape[1] for t in terms] != [48, 187, 4, 1, 221, 240, NEAR_INPUTS]:raise ValueError('goal-reach observation order/dimensions mismatch')
+def observations(official, fine, goal, remaining, coarse, history, near, known=None):
+    terms = (official, fine, goal, remaining, coarse, history.flatten(1), near)+((known,) if known is not None else ())
+    expected = [48, 187, 4, 1, 221, 240, NEAR_INPUTS]+([ONBOARD_INPUTS] if known is not None else [])
+    if [t.shape[1] for t in terms] != expected:raise ValueError('goal-reach observation order/dimensions mismatch')
     return torch.cat(terms, -1)
 
 
@@ -422,8 +439,8 @@ def expand_near_goal(saved):
     kinds = ('actor_state_dict', 'critic_state_dict', 'optimizer_state_dict')
     if not isinstance(saved, dict) or not all(isinstance(saved.get(k), dict) for k in kinds):raise ValueError('Not an RSL-RL 5 checkpoint')
     actor, critic = saved['actor_state_dict']['mlp.0.weight'], saved['critic_state_dict']['mlp.0.weight']
-    width = actor.shape[1];added = INPUTS-width
-    if width not in WIDENABLE or critic.shape[1] != width+PRIVILEGED:raise ValueError(f'Expected {WIDENABLE} (+{PRIVILEGED}) inputs, got {actor.shape[1]}/{critic.shape[1]}')
+    width = actor.shape[1];added = INPUTS_706-width
+    if width not in WIDENABLE or critic.shape[1] != width+PRIVILEGED_706:raise ValueError(f'Expected {WIDENABLE} (+{PRIVILEGED_706}) inputs, got {actor.shape[1]}/{critic.shape[1]}')
     order = [('actor_state_dict', k) for k in saved['actor_state_dict']]+[('critic_state_dict', k) for k in saved['critic_state_dict']]
     state = saved['optimizer_state_dict'].get('state', {})
     def insert(tensor, at, fill):
@@ -438,7 +455,36 @@ def expand_near_goal(saved):
             if tuple(moments['exp_avg'].shape) != tuple(saved[kind]['mlp.0.weight'].shape):raise ValueError(f'Optimizer state {index} does not match {kind}')
             moments['exp_avg'] = insert(moments['exp_avg'], at, None);moments['exp_avg_sq'] = insert(moments['exp_avg_sq'], at, row_mean)
     infos = dict(expanded.get('infos') or {})
-    infos['observation_layout'] = LAYOUT;infos['near_goal_upgrade'] = {'from': LAYOUT_701 if width==INPUTS_701 else LAYOUT_704, 'to': LAYOUT, 'added': added}
+    infos['observation_layout'] = LAYOUT_706;infos['near_goal_upgrade'] = {'from': LAYOUT_701 if width==INPUTS_701 else LAYOUT_704, 'to': LAYOUT_706, 'added': added}
+    expanded['infos'] = infos
+    return expanded
+
+
+def expand_onboard(saved):
+    """A 706-input checkpoint widened to the onboard layout with the same actions and values: the actor's first weight gets ONBOARD_INPUTS zero
+    columns at its end (the known flags); the critic's (706 policy inputs, 17 privileged) gets them after the policy inputs and another
+    ONBOARD_INPUTS at its end (the ground-truth scans). Adam moments padded as in expand_near_goal. `saved` is not modified."""
+    import copy
+    if not ONBOARD_PERCEPTION:raise ValueError('expand_onboard needs ONBOARD_PERCEPTION')
+    actor, critic = saved['actor_state_dict']['mlp.0.weight'], saved['critic_state_dict']['mlp.0.weight']
+    if actor.shape[1] != INPUTS_706 or critic.shape[1] != INPUTS_706+PRIVILEGED_706:raise ValueError(f'Expected 706/723 inputs, got {actor.shape[1]}/{critic.shape[1]}')
+    order = [('actor_state_dict', k) for k in saved['actor_state_dict']]+[('critic_state_dict', k) for k in saved['critic_state_dict']]
+    state = saved['optimizer_state_dict'].get('state', {})
+    def widen(tensor, kind, fill):
+        pad = lambda n:(fill(tensor).expand(tensor.shape[0], n) if fill else tensor.new_zeros(tensor.shape[0], n))
+        if kind=='actor_state_dict':return torch.cat((tensor, pad(ONBOARD_INPUTS)), 1)
+        return torch.cat((tensor[:, :INPUTS_706], pad(ONBOARD_INPUTS), tensor[:, INPUTS_706:], pad(ONBOARD_INPUTS)), 1)
+    row_mean = lambda tensor:tensor.mean(1, keepdim=True)
+    expanded = copy.deepcopy(saved)
+    for kind in ('actor_state_dict', 'critic_state_dict'):
+        expanded[kind]['mlp.0.weight'] = widen(saved[kind]['mlp.0.weight'], kind, None)
+        index = order.index((kind, 'mlp.0.weight'))
+        if index in state:
+            moments = expanded['optimizer_state_dict']['state'][index]
+            moments['exp_avg'] = widen(saved['optimizer_state_dict']['state'][index]['exp_avg'], kind, None)
+            moments['exp_avg_sq'] = widen(saved['optimizer_state_dict']['state'][index]['exp_avg_sq'], kind, row_mean)
+    infos = dict(expanded.get('infos') or {})
+    infos['observation_layout'] = LAYOUT;infos['onboard_upgrade'] = {'from': LAYOUT_706, 'to': LAYOUT, 'added_actor': ONBOARD_INPUTS, 'added_critic': 2*ONBOARD_INPUTS}
     expanded['infos'] = infos
     return expanded
 

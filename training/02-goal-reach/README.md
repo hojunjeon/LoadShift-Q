@@ -79,6 +79,7 @@
 | stage7 | [u1200-v114](stage7/u1200-v114/summary.md) | 7/14 | correct |
 | stage7 | [u1400-v115](stage7/u1400-v115/summary.md) | 7/14 | correct |
 | stage7 | [u1600-v116](stage7/u1600-v116/summary.md) | 11/14 | maintain |
+| stage7 | [u1800-v116](stage7/u1800-v116/summary.md) | 8/14 | rollback |
 
 ## 학습 버전 (docs/trainlog 번호)
 
