@@ -1044,20 +1044,31 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     cfg=handle_deprecated_rsl_rl_cfg(cfg,version("rsl-rl-lib")).to_dict()
     if goal_task(getattr(env,"args",None)) and goal_reach.ONBOARD_PERCEPTION and goal_reach.MIRROR_LOSS_COEFF>0 and hasattr(getattr(env,"env",None),"scene"):
         cfg["algorithm"]["symmetry_cfg"]=mirror_cfg(env)
-    return OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)
+    runner=OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)
+    if getattr(runner.alg,"symmetry",None) is not None:
+        import types
+        from loadshift_q import mirror
+        runner.alg.symmetry.compute_loss=types.MethodType(mirror.sampled_compute_loss(goal_reach.MIRROR_SAMPLE),runner.alg.symmetry)
+    return runner
 
 def mirror_cfg(env):
     """rsl_rl symmetry config: mirror loss only (2026-10-26; data augmentation would double the update batch, about 1 GB of GPU memory).
-    Joint and foot names come from the running env; the observed joints, the actions and the history must share one order."""
+    Joint and foot names come from the running env: actions and the history follow the action term's joint order, the joint_pos and joint_vel
+    observations their own asset_cfg order (2026-10-26: the action order [0, 3, 6, 9, ...] is not the articulation order)."""
     from loadshift_q import mirror
     inner=env.env;robot=inner.scene['robot'];names=list(robot.joint_names)
-    ids=inner.action_manager.get_term('joint_pos')._joint_ids
-    ids=list(range(len(names))) if isinstance(ids,slice) else [int(i) for i in ids]
-    if ids!=list(range(len(names))):raise ValueError(f'mirror: action joint order {ids} differs from the articulation order')
+    order=lambda ids:list(range(len(names))) if ids is None or isinstance(ids,slice) else [int(i) for i in ids]
+    action=[names[i] for i in order(inner.action_manager.get_term('joint_pos')._joint_ids)]
+    observed=[]
+    for term in ('joint_pos','joint_vel'):
+        asset=getattr(inner.cfg.observations.policy,term).params.get('asset_cfg')
+        observed.append([names[i] for i in order(getattr(asset,'joint_ids',None))])
+    if observed[0]!=observed[1]:raise ValueError(f'mirror: joint_pos and joint_vel observe different orders {observed}')
+    names=action
     sensor=inner.scene['contact_forces'];foot=getattr(inner,'foot_sensor_ids',None)
     foot=[int(i) for i in (foot.tolist() if hasattr(foot,'tolist') else foot)]
-    maps=mirror.build(names,[sensor.body_names[i] for i in foot],goal_reach.scan_offsets('cpu').numpy(),goal_reach.scan_offsets('cpu',True).numpy())
-    print(json.dumps({"mirror":{"version":mirror.VERSION,"coeff":goal_reach.MIRROR_LOSS_COEFF,"joints":names,"feet":[sensor.body_names[i] for i in foot]}}),flush=True)
+    maps=mirror.build(names,[sensor.body_names[i] for i in foot],goal_reach.scan_offsets('cpu').numpy(),goal_reach.scan_offsets('cpu',True).numpy(),observed_joint_names=observed[0])
+    print(json.dumps({"mirror":{"version":mirror.VERSION,"coeff":goal_reach.MIRROR_LOSS_COEFF,"action_joints":names,"observed_joints":observed[0],"feet":[sensor.body_names[i] for i in foot]}}),flush=True)
     return dict(use_data_augmentation=False,use_mirror_loss=True,mirror_loss_coeff=goal_reach.MIRROR_LOSS_COEFF,data_augmentation_func=mirror.Mirror(maps,env.device))
 
 def load_policy(runner,path,pretrained=False,upgrade=False):

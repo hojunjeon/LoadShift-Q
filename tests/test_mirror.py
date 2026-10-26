@@ -40,3 +40,25 @@ def test_augmentation_returns_original_then_mirrored():
     aug, act = m(obs=obs, actions=torch.randn(3, 12))
     assert aug.batch_size[0] == 6 and act.shape == (6, 12) and torch.equal(aug['policy'][:3], obs['policy'])
     assert torch.allclose(m.apply('policy', aug['policy'][3:]), obs['policy']) and m(obs=None, actions=None) == (None, None)
+
+
+def test_observed_joints_and_actions_may_use_different_orders():
+    # 2026-10-26: the action order [0, 3, 6, 9, 1, ...] differs from the articulation order of the joint observations
+    legs = [f'{leg}_{j}' for leg in ('LF', 'LH', 'RF', 'RH') for j in ('HAA', 'HFE', 'KFE')]  # leg-major observation order
+    m = mirror.build(JOINTS, FEET, task.scan_offsets('cpu').numpy(), task.scan_offsets('cpu', True).numpy(), observed_joint_names=legs)
+    pp, ps = m['policy']
+    obs = [legs[i] for i in pp[12:24]-12];act = [JOINTS[i] for i in pp[36:48]-36];hist = [JOINTS[i] for i in pp[467:479]-467]
+    swap = lambda n:{'L': 'R', 'R': 'L'}[n[0]]+n[1:]
+    assert obs == [swap(n) for n in legs] and act == [swap(n) for n in JOINTS] and hist == [swap(n) for n in JOINTS]
+    assert (ps[12:24] == [-1. if n.endswith('HAA') else 1. for n in legs]).all() and (pp[pp] == np.arange(len(pp))).all()
+
+
+def test_sampled_mirror_loss_is_zero_for_a_symmetric_actor_and_positive_otherwise():
+    from types import SimpleNamespace as NS
+    m = mirror.Mirror(maps(), 'cpu');pp, _ = maps()['policy']
+    loss = mirror.sampled_compute_loss(4)
+    batch = NS(observations=TensorDict({'policy': torch.randn(10, len(pp))}, batch_size=[10]))
+    owner = NS(data_augmentation_func=m, use_mirror_loss=True)
+    symmetric = lambda td:torch.zeros(len(td['policy']), 12)  # zero actions are their own mirror
+    handed = lambda td:td['policy'][:, :12]+1.  # depends on unmirrored columns: not symmetric
+    assert loss(owner, symmetric, batch, 10).item() == 0. and loss(owner, handed, batch, 10).item() > 0.
