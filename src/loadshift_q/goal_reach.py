@@ -45,6 +45,34 @@ INPUTS_706, PRIVILEGED_706, LAYOUT_706 = 706, 17, 'goal-reach-706-v3'
 ONBOARD_PERCEPTION = True
 ONBOARD_INPUTS = 187+221
 ONBOARD_REWARM_UPDATES = 50
+# Teacher-student distillation (DAgger, Miki 2022; 2026-10-26). For DISTILL_UPDATES updates after the switch to onboard perception the
+# actor learns only by imitation: the ground-truth teacher (the switch checkpoint's own 706-input actor, fed the ground-truth scans) labels
+# every state of the rollout and the student regresses its mean action onto the teacher's (DISTILL_EPOCHS x DISTILL_MINIBATCHES Adam steps at
+# DISTILL_LR per update). The executed action is the teacher's with probability beta, 1 at the start, falling linearly to 0 over
+# DISTILL_BETA_UPDATES, so early states stay on the teacher's distribution. PPO trains the critic meanwhile; the actor resumes PPO after.
+DISTILL_UPDATES = 200
+DISTILL_BETA_UPDATES = 60
+DISTILL_EPOCHS, DISTILL_MINIBATCHES, DISTILL_LR = 4, 4, 5.e-4
+# policy columns of the 706 layout that the onboard map replaces, and their ground-truth source in the privileged group (after payload 17)
+FINE_COLUMNS, COARSE_COLUMNS = (48, 235), (240, 461)
+
+
+def distill_beta(completed, start):
+    """Probability that the teacher's action is executed at `completed` (distillation started at `start`)."""
+    return max(0., 1.-(completed-start)/DISTILL_BETA_UPDATES) if DISTILL_BETA_UPDATES > 0 else 0.
+
+
+def distilling(completed, start):
+    return start is not None and DISTILL_UPDATES > 0 and completed < start+DISTILL_UPDATES
+
+
+def teacher_view(policy, privileged):
+    """The student's policy observations with the onboard fine and coarse scans replaced by the ground truth (privileged columns after the
+    17 payload inputs): what the ground-truth teacher saw in training."""
+    view = policy.clone();(f0, f1), (c0, c1) = FINE_COLUMNS, COARSE_COLUMNS
+    view[:, f0:f1] = privileged[:, PRIVILEGED_706:PRIVILEGED_706+(f1-f0)]
+    view[:, c0:c1] = privileged[:, PRIVILEGED_706+(f1-f0):PRIVILEGED_706+(f1-f0)+(c1-c0)]
+    return view
 # Worlds per batch. 8192 for the 706 layout (nvidia-smi about 7.1 GB). Onboard perception adds about 0.72 MiB per world (rollout inputs
 # 1114 + 1539, the map, sensing): 8192 worlds would need about 8.6 GB of the 8.2 GB GPU, and both 8192 launches ended in a hard power-off
 # (2026-10-23, 2026-10-26). 5120 worlds measured 6.41 GB peak and about 5,000 transitions/s, CPU-bound (runs/experiments/onboard-envs-20261026).

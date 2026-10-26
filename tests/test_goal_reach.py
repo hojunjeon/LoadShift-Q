@@ -1667,3 +1667,13 @@ def test_onboard_known_flags_stay_after_the_706_inputs_after_repeated_syncs():
     tail=['height_scan','goal_relative','remaining_time','coarse_scan','history','near_goal']
     if task.ONBOARD_PERCEPTION:tail=tail+['scan_known']
     assert names[-len(tail):]==tail
+
+
+def test_distillation_schedule_and_teacher_view():
+    import torch
+    assert task.distill_beta(100,100)==1. and task.distill_beta(100+task.DISTILL_BETA_UPDATES//2,100)==.5 and task.distill_beta(100+task.DISTILL_BETA_UPDATES,100)==0.
+    assert task.distilling(100,100) and not task.distilling(100+task.DISTILL_UPDATES,100) and not task.distilling(5,None)
+    policy=torch.zeros(2,task.INPUTS_706+task.ONBOARD_INPUTS);privileged=torch.arange(2*(task.PRIVILEGED_706+task.ONBOARD_INPUTS),dtype=torch.float).reshape(2,-1)
+    view=task.teacher_view(policy,privileged)
+    assert torch.equal(view[:,48:235],privileged[:,17:204]) and torch.equal(view[:,240:461],privileged[:,204:425])
+    assert not view[:,:48].any() and not view[:,235:240].any() and not view[:,461:].any() and not policy.any()  # only the scan columns change

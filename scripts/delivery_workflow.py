@@ -1412,6 +1412,7 @@ class Trainer:
         self.stage_request=None;self.pid=os.getpid();self.live_version=0;self.viewer=None
         self.settle_curriculum=goal_reach.SettleCurriculum()  # goal-reach-v6; prepare() takes the checkpoint's saved value
         self.gamma_rewarm=False;self.gamma_rewarm_until=None  # trainlog 114
+        self.distill=None;self.teacher_params=None  # 2026-10-26 teacher-student distillation (goal_reach.DISTILL_UPDATES)
         self.init_durable()  # from args.rollback and the start count, before anything that can fail: an early failed start still records restored vs actual
 
     # -- native setup and per-update work (replaced by fakes in CPU tests) --
@@ -1433,6 +1434,9 @@ class Trainer:
             # 2026-10-23: the switch to onboard perception re-warms the critic longer (new ground-truth inputs start at zero weight)
             self.rewarm_updates=goal_reach.ONBOARD_REWARM_UPDATES if (saved.get("infos") or {}).get("observation_layout")!=goal_reach.LAYOUT and goal_reach.ONBOARD_PERCEPTION else goal_reach.GAMMA_REWARM_UPDATES
             self.gamma_rewarm=self.gamma_rewarm or self.rewarm_updates==goal_reach.ONBOARD_REWARM_UPDATES
+            # 2026-10-26: distillation starts at the switch to onboard perception and travels with the checkpoint (infos.distill)
+            infos=saved.get("infos") or {};switching=goal_reach.ONBOARD_PERCEPTION and infos.get("observation_layout")!=goal_reach.LAYOUT
+            self.distill=dict(infos.get("distill") or {}) or ({"start":None,"teacher":str(self.checkpoint),"teacher_sha256":self.source_hash} if switching and goal_reach.DISTILL_UPDATES>0 else None)
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
             write_json(ROOT/"runs/delivery/active-run.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
@@ -1529,12 +1533,14 @@ class Trainer:
         import torch
         from rsl_rl.utils import check_nan
         runner=self.runner;start=time.monotonic();clamp_dock_std(runner)
+        distill=self.distill_active();teacher_actions=[];beta=goal_reach.distill_beta(self.completed,self.distill["start"]) if distill else 0.;executed=0.
         self.env.policy_updates=self.completed  # stamped on every episode that ends in this rollout (promotion_rule.tail_rows)
         if goal_task(self.args):
             if self.gamma_rewarm and self.gamma_rewarm_until is None:
                 self.gamma_rewarm_until=self.completed+getattr(self,'rewarm_updates',goal_reach.GAMMA_REWARM_UPDATES)
                 print(json.dumps({"gamma_rewarm":{"gamma":goal_reach.ppo_gamma(),"critic_only_until":self.gamma_rewarm_until}}),flush=True)
             goal_reach.critic_warmup(runner.alg,self.completed,new_stage=self.args.level==0,rewarm_until=self.gamma_rewarm_until)
+            if distill:goal_reach.critic_warmup(runner.alg,0,new_stage=True)  # the actor learns only by imitation while distilling
             # A batch rebuilt during the last rollout made its env tensors inside inference mode; in-place writes to them must stay there (2026-10-11, update 37 crash).
             with torch.inference_mode():
                 self.env.env.completed_updates=self.completed;self.env.env.settle_offset=self.settle_curriculum.offset;self.env.env._command()
@@ -1546,6 +1552,11 @@ class Trainer:
                     self.env.env.training_phase="rollout"
                     self.env.env.rollout_step=rollout_index+1
                 actions=runner.alg.act(self.obs)
+                if distill:
+                    labels=self.teacher_act(self.obs);teacher_actions.append(labels)
+                    if beta>0:
+                        chosen=torch.rand(len(actions),1,device=actions.device)<beta;executed+=float(chosen.float().mean())
+                        actions=torch.where(chosen,labels,actions)
                 self.obs,reward,dones,extras=self.env.step(actions)
                 check_nan(self.obs,reward,dones)
                 runner.alg.process_env_step(self.obs,reward,dones,extras)
@@ -1553,12 +1564,54 @@ class Trainer:
             collected=time.monotonic()-start
             runner.alg.compute_returns(self.obs)
         self.render_actual_gui("PPO optimization (physics held)")
+        bc=self.imitate(teacher_actions) if distill else None
         start=time.monotonic();loss=runner.alg.update();learned=time.monotonic()-start
+        if bc is not None:
+            loss.update(distill_bc=bc,distill_beta=beta,distill_teacher_executed=executed/max(1,len(teacher_actions)))
         clamp_dock_std(runner)
         if goal_task(self.args):loss.update(alpha=goal_reach.alpha(self.completed,level=self.args.level),critic_warmup=float((self.completed<100 and self.args.level==0) or (self.gamma_rewarm_until is not None and self.completed<self.gamma_rewarm_until)))
         self.env.pacer.pause(start)
         if not all(bool(torch.isfinite(p).all()) for p in runner.alg.actor.parameters()):raise ValueError("Nonfinite actor weights")
         return loss,collected,learned
+
+    def distill_active(self):
+        if goal_task(self.args) and getattr(self,"distill",None) and self.distill.get("start") is None:self.distill["start"]=self.completed  # the first update of the switch
+        return bool(goal_task(self.args) and getattr(self,"distill",None) and goal_reach.distilling(self.completed,self.distill.get("start")))
+
+    def teacher_act(self,obs):
+        """The ground-truth teacher's mean action on obs (2026-10-26): its 706-input actor, padded with zero columns for the onboard flags,
+        run through the student's module on the student's observations with the ground-truth scans put back."""
+        import torch
+        from tensordict import TensorDict
+        if self.teacher_params is None:
+            saved=torch.load(self.distill["teacher"],map_location=self.env.device,weights_only=False)
+            params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()};first=params["mlp.0.weight"]
+            if first.shape[1]==goal_reach.INPUTS_706:params["mlp.0.weight"]=torch.cat((first,first.new_zeros(first.shape[0],goal_reach.ONBOARD_INPUTS)),1)
+            self.teacher_params=params
+            print(json.dumps({"distill":{**self.distill,"until":self.distill["start"]+goal_reach.DISTILL_UPDATES,"beta_updates":goal_reach.DISTILL_BETA_UPDATES}}),flush=True)
+        view=goal_reach.teacher_view(obs["policy"],obs["privileged"])
+        return torch.func.functional_call(self.runner.alg.actor,self.teacher_params,(TensorDict({"policy":view},batch_size=[len(view)]),))
+
+    def imitate(self,teacher_actions):
+        """Behaviour cloning of the rollout: the student's mean action on its own stored observations regresses onto the teacher's labels."""
+        import torch
+        from tensordict import TensorDict
+        actor=self.runner.alg.actor;params=[p for p in actor.parameters()]
+        for p in params:p.requires_grad_(True)
+        if getattr(self,"bc_optimizer",None) is None:self.bc_optimizer=torch.optim.Adam(params,lr=goal_reach.DISTILL_LR)
+        stored=self.runner.alg.storage.observations["policy"];obs=stored.reshape(-1,stored.shape[-1]).clone()
+        labels=torch.stack(teacher_actions).reshape(-1,teacher_actions[0].shape[-1]).clone()
+        size=len(obs)//goal_reach.DISTILL_MINIBATCHES;total=0.;steps=0
+        for _ in range(goal_reach.DISTILL_EPOCHS):
+            order=torch.randperm(len(obs),device=obs.device)
+            for k in range(goal_reach.DISTILL_MINIBATCHES):
+                index=order[k*size:(k+1)*size]
+                mean=actor(TensorDict({"policy":obs[index]},batch_size=[len(index)]))
+                loss=(mean-labels[index]).square().mean()
+                self.bc_optimizer.zero_grad(set_to_none=True);loss.backward();self.bc_optimizer.step()
+                total+=float(loss);steps+=1
+        for p in params:p.requires_grad_(False);p.grad=None
+        return total/max(1,steps)
 
     def log_step(self,reward,dones,extras):
         """Logging counts each finished rough world once, as the real episode it was (absorbed steps are not episodes), and starts clean after a batch rebuild."""
@@ -1728,6 +1781,7 @@ class Trainer:
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "profile_change":getattr(args,"profile_change",None),
             **({"settle_curriculum":self.settle_curriculum.state(),"ppo_gamma":goal_reach.ppo_gamma()} if goal_task(args) else {}),
+            **({"distill":self.distill} if goal_task(args) and getattr(self,"distill",None) else {}),
             **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {}),
             **({"approach_skill":approach_skill_record()} if goal_task(args) and goal_reach.APPROACH_SKILL else {})}
 
