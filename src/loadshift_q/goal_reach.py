@@ -101,7 +101,10 @@ PLAN_SCALE_M = 1.
 PLAN_PERIOD = 5
 PLAN_CHUNK = 256  # 512 peaked at 7.57 GB with 5120 worlds (smoke 2026-10-28; the 1114 baseline 7.19 GB)
 FOOTHOLD_WEIGHT = .25
-FOOTHOLD_SIGMA_M = .08
+# 0.08 -> 0.25 (s7 3600 review, 2026-10-28): touchdowns missed by 0.27-0.50 m (median about 0.35) scored exp(-(0.35/0.08)^2) ~ 0, so the
+# term averaged 0.015 (2 % of the failure penalty) and gave no gradient toward the plan: all 14 formal missions walked 0.27-1.13 rad right
+# of the route. At 0.25 m a 0.35 m miss scores 0.14 and the steepest slope sits at 0.18 m. Narrow it again once touchdowns gather near it.
+FOOTHOLD_SIGMA_M = .25
 STRIDE_TIME_S, STRIDE_MIN_M, STRIDE_MAX_M = .45, .1, .5
 MIN_SWING_S = .1  # a contact gap shorter than this is a scuff, not a step: it neither scores nor freezes a new foothold (smoke 2026-10-28)
 if PLANNED_STEPPING:

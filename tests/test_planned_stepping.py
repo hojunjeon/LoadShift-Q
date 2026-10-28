@@ -13,8 +13,8 @@ def test_plan_inputs_order_scale_and_clip():
 
 
 def test_touchdown_score_and_stride():
-    s = gr.foothold_score(torch.tensor([0., .08, .3]))
-    assert abs(float(s[0])-1.) < 1e-6 and abs(float(s[1])-.368) < .01 and 0. <= float(s[2]) < 1e-5
+    s = gr.foothold_score(torch.tensor([0., gr.FOOTHOLD_SIGMA_M, .35, 1.]))
+    assert abs(float(s[0])-1.) < 1e-6 and abs(float(s[1])-.368) < .01 and .05 < float(s[2]) < .3 and 0. <= float(s[3]) < 1e-5
     a = gr.stride_ahead(torch.tensor([0., .5, 2.]))
     assert torch.allclose(a, torch.tensor([gr.STRIDE_MIN_M, .5*gr.STRIDE_TIME_S, gr.STRIDE_MAX_M]))
 
