@@ -1,4 +1,5 @@
 """Planned stepping: plan inputs, touchdown score, stride and the 1114 -> 1136 checkpoint widening (2026-10-28)."""
+import math
 import pytest
 import torch
 from loadshift_q import goal_reach as gr
@@ -17,6 +18,16 @@ def test_touchdown_score_and_stride():
     assert abs(float(s[0])-1.) < 1e-6 and abs(float(s[1])-.368) < .01 and .05 < float(s[2]) < .3 and 0. <= float(s[3]) < 1e-5
     a = gr.stride_ahead(torch.tensor([0., .5, 2.]))
     assert torch.allclose(a, torch.tensor([gr.STRIDE_MIN_M, .5*gr.STRIDE_TIME_S, gr.STRIDE_MAX_M]))
+
+
+def test_route_heading_score_is_zero_on_the_route_and_grows_with_angle_and_speed():
+    # s7 3800 review: 0 on the route, about -0.46 x 1.5 at 1 rad above the progress cap, scaled down below it, -2 walking backwards
+    h = torch.tensor([.3, .3, .3, .3, .3, -3.])
+    v = torch.stack([torch.tensor([math.cos(a), math.sin(a)])*s for a, s in ((.3, 1.6), (1.3, 1.6), (1.3, .3), (.3+math.pi, 1.), (0., 0.), (3.2, 1.))])
+    out = gr.route_heading_score(v, h)
+    assert abs(float(out[0])) < 1e-6 and abs(float(out[1])-(math.cos(1.)-1.)) < 1e-5
+    assert abs(float(out[2])-(math.cos(1.)-1.)*.3/gr.PROGRESS_CAP) < 1e-5 and abs(float(out[3])+2.) < 1e-5
+    assert float(out[4]) == 0. and abs(float(out[5])-(math.cos(6.2)-1.)) < 1e-5  # standing still costs nothing; -3 and 3.2 rad are 0.08 rad apart
 
 
 def _checkpoint(actor_in, critic_in):

@@ -1,0 +1,42 @@
+{
+  "event_id": "s7-u3600-624f796f3dc0c807",
+  "ready_sha256": "624f796f3dc0c8071e520095653553bc24d89098af7bbdb629636f7c0c5dae43",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-28",
+  "promotion": false,
+  "model_routing": {"qh-numeric": "claude-opus-5-5 (197 responses)", "qh-video": "claude-opus-5-5 (298 responses)"},
+  "evaluations": {
+    "numeric": "correct. Formal 9/14, falls 3 (missions 5, 11, 13), stage 7 0/2. Training last window success 0.480, safety failure 0.119 (gate 0.85 / 0.03). Base-contact terminations include tilt>45 falls: falls 0.082 -> 0.143 inside a fixed-terrain window, non-fall body contact 0.086 -> 0.110. Falls cluster within 0.5 m of the v13 curbs/gaps (0.061 per episode vs 0.018-0.021 at the same places on v11). v13 added about +0.015 at the start, about +0.05 came during this training. Touchdown error 0.27-0.50 m, within 5 cm 0-6.8 %, equal in success and fall episodes; every mission walked 0.27-1.13 rad right of the route. No failure from an ungrounded criterion. Integrity: 353 READY hashes match, 0/752 seed overlap.",
+    "video": "correct. Video pass 9/14 (fail 3, 5, 6, 11, 13; stage-7 6 and 13 both fail). Falls with cargo loss in 5, 11, 13; after the fall 11 and 13 tumbled past the apron edge during the 5 s post-fall recording. Feet seldom land on the planned rings while walking; 11 and 13 went onto walls that should be bypassed. Stuck: 3 (42 s single-foot pawing at a low bar), 6 (53 s stepping in a gap between walls). Only mission 4 used the outer apron (estimate). The 8 visible arrivals stopped without hard braking, body over the circle. Mission 10 stop and lowering hidden by a box (pass covers the visible range only)."
+  },
+  "disagreements": "None on the verdicts: both gates fail 3, 5, 11, 13 for falls and 6 for timeout; the video also fails 3 (timeout), numeric agrees (timeout). Video reading of 11/13 as wall climbing checked by the conductor in the time series: at the fall both robots were descending a steep slope at 1.3-1.5 m/s (11: -1.47 m, pitch 37 deg; 13: -2.75 m, roll -47 deg); the route pointed 0.5-1 rad left of the travel direction. Falling off the world happened only after the fall verdict, in the 5 s recording.",
+  "hypotheses": [
+    {"id": "H1", "claim": "v13 terrain (curbs, gaps, rough apron) is harder; the fall rise is not a learning regression", "check": "fall rate at the start of the v13 window vs v11 at the same places", "result": "partly: about +0.015 at the start"},
+    {"id": "H2", "claim": "planned-stepping training (plan inputs, foothold term) drifted the gait", "check": "fall rate change inside the fixed-terrain window", "result": "partly: about +0.05 during 107 updates; rollback to model_2200 tests it again under the corrected reward"},
+    {"id": "H3", "claim": "the planner routes over walls, so the robot climbs them", "check": "route direction vs travel and plan_blocked in missions 11 and 13", "result": "rejected: the route pointed 0.5-1 rad left of travel; plan_blocked never true while moving"},
+    {"id": "H4", "claim": "the foothold term gives no gradient (sigma 0.08 m vs 0.35 m misses), so the policy ignores the plan", "check": "term size and touchdown error by outcome", "result": "confirmed: term mean 0.015 (2 % of the failure penalty), same error in success and fall episodes, all missions right of the route"},
+    {"id": "H5", "claim": "too fast on steep descents", "check": "first-8 s speed in 2200/2400/3200/3600 sweeps", "result": "not new: mean 1.01-1.10 m/s in all four; kept as a watch item"}
+  ],
+  "change": {
+    "rollback": "model_2200 (stage_7/model_2200/model_2200.pt, 1114 inputs, widened by expand_plan); 107 planned-stepping updates (3494-3600) discarded. Reason: safety deterioration (formal falls 0 -> 3, training falls 0.082 -> 0.143) is the immediate-handling exception; the same start isolates H2 under the corrected reward.",
+    "FOOTHOLD_SIGMA_M": {"before": 0.08, "after": 0.25, "reason": "H4: a 0.35 m miss scores 0.14 instead of ~0; steepest slope at 0.18 m"},
+    "also_fixed_before_review": "validate padded the frozen docking partner only to 1114 inputs (s7 3600 crash); goal_reach.pad_partner (commit 407ec1e0)",
+    "unchanged": "terrain v13, planner, plan inputs, FOOTHOLD_WEIGHT 0.25, 4608 worlds, every other reward"
+  },
+  "watch": [
+    "touchdown error and within-5cm/within-10cm share: must fall below 0.30 m by 300 updates",
+    "route-vs-travel heading error (Plan/heading_error_rad, 1.03 at 3600): must fall",
+    "falls (tilt>45) separately from non-fall body contact; v13 start level about 0.08",
+    "stuck terminations (0.24) and formal stuck missions (3, 6)",
+    "steep-descent speed (H5): first-8 s speed and pitch of falls",
+    "foothold term vs progress terms: the robot must still progress (approach_done, arrival)"
+  ],
+  "falsification": [
+    "falls above 0.12 for 50 updates again after the rollback: stop; H2 points at the plan inputs or terrain adaptation, not the reward width",
+    "touchdown error not below 0.30 m after 300 updates: the policy cannot use the plan inputs as given; redesign (e.g. foothold targets in a form the actor can track, gait timing)",
+    "approach_done or arrival share down by more than a third vs 3600 (0.52 / 0.55): the wider term outweighs progress; lower FOOTHOLD_WEIGHT",
+    "validation arrival below 0.5 sustained: roll back to model_2200 without planned stepping"
+  ],
+  "next_review": "the next 200n boundary of the new run"
+}

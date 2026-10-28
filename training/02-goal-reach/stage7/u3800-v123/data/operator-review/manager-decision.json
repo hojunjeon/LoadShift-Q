@@ -1,0 +1,49 @@
+{
+  "event_id": "s7-u3800-4b0fdc26015dc2ea",
+  "ready_sha256": "4b0fdc26015dc2eadbf4df451ba2021b3925bb7844ff6b87fb1cffca007b9354",
+  "decision": "correct",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-29",
+  "promotion": false,
+  "reason": "The 3600 falsification condition fired: touchdown error not below 0.30 m after 300 updates (0.346 at 3800, 0.340-0.351 through 3910; within 5 cm 2 %). The pre-registered action was a plan-input redesign, but the check below shows the cause is the old heading habit, not the input form: the error grows with the route bearing (0.19 m at 0-0.2 rad, 0.45 m at 1-1.5 rad), its growth is lateral (planned footholds left of the feet), and the habit predates the plan inputs. Correction: a route-heading penalty against the onboard plan. Formal safety improved (falls 3 -> 0), so the policy is kept (no rollback).",
+  "qh": {
+    "numeric": {"path": "operator-review/qh-numeric.json", "routing": "claude-opus-5-5 (320 responses)", "recommendation": "maintain",
+      "summary": "Formal stage gate 13/14 (fail 12: timeout on a stage-6 curb), falls and cargo loss 0 (3600: 3), stage 7 2/2, docking track 7/14. Training 45,634 missions: success 0.437, safety failure 0.108 (tilt>45 0.103). Touchdown error 0.346 m, heading error 0.996 rad; all 14 missions right of the route, lateral -1.9..-4.7 m; outer band used in 7/14 (max 1.31 m). 19 % of training episodes reverse right after the start and end stuck. Integrity passed."},
+    "video": {"path": "operator-review/qh-video.json, operator-review/visual-trials.json", "routing": "claude-opus-5-5 (343 responses; the first video agent hung 2 h on a tool call with no process and was stopped)", "recommendation": "promote",
+      "summary": "13/14 pass, falls and cargo loss 0, stage 7 2/2. Mission 12 stuck about 42 s on a rock mound next to a wall, one leg reaching down, no detour or retreat. Feet seldom on the planned rings. All 13 stops gentle inside the circle. Docking: legs fold out diagonally in every lowering; belly gap and the 1 s hold not measurable from this camera. Mission 6 went around near the tile edge (outer band likely)."}
+  },
+  "stage_gate": {"passed": false, "problems": ["training success 0.663 < 0.85", "training safety failures 0.069 > 0.03"], "formal": {"passed": 13, "total": 14, "needed": 11, "current_stage_passed": 2}, "tool": "scripts/gate_calibration.py calibrate (full-sweep/calibration.json), required_action train"},
+  "disagreements": "No verdict disagreement: both gates pass 13 and fail 12. The video recommends promote; the stage gate fails on the training statistics, so promotion is not allowed. Video 'legs splay diagonally' in lowering checked by the conductor in mission 3 (docked, gap 0.085 m) and mission 9 (not docked, gap 0.116 m) at the stop, settle end and last frame: both show the same low crouch with knees out, held still for 4.5 s in 9; the settled stance offset is 0.037-0.050 m in all 13 arrivals. The docking failures are a lowering about 1-2 cm short of the 0.10 m gap bound (gaps 0.108-0.116 m in 5, 6, 9, 11, 13), not a splay or a fall.",
+  "hypotheses": [
+    {"id": "H1", "claim": "heading habit: the robot walks about 1 rad off the route, so the footholds planned along the route lie beside its feet", "check": "touchdown error by route bearing in the base frame (formal 3800, 1498 moving touchdowns, policy-io plan columns)", "result": "confirmed: median 0.19 m at 0-0.2 rad, 0.23 at 0.2-0.4, 0.29 at 0.4-0.7, 0.38 at 0.7-1.0, 0.45 at 1.0-1.5; the lateral part grows +0.03 -> +0.36 m; median route bearing while walking 0.68 rad"},
+    {"id": "H2", "claim": "the planned footholds do not fit the policy's stride timing", "check": "along-track error where the robot follows the route", "result": "rejected: along-track median +0.006 m at 0-0.2 rad"},
+    {"id": "H3", "claim": "the foothold term is too weak to make the policy aim its feet", "check": "error spread where aligned", "result": "partly: 0.19 m median, 17 % within 10 cm even when aligned; kept as a watch item"},
+    {"id": "H4", "claim": "the goal input is rotated (observation bug)", "check": "actor goal columns 235-236 vs the true goal in the base frame (3 missions)", "result": "rejected: mean |error| 0.0085 and 0.0105 (x 8 m = 7-8 cm, the onboard drift)"},
+    {"id": "H5", "claim": "the habit came with the plan inputs", "check": "lateral deviation of every formal sweep in stage 7", "result": "rejected: right of the line in 14/14 at 200, 1000, 2200, 3200, 3400; 13/14 at 3600; 14/14 at 3800; only 2000 was balanced (+-0.8 m). Trainlog 116 saw the same in 194 missions since 5-3400"}
+  ],
+  "cause": "The progress rate saturates at PROGRESS_CAP 0.6 m/s and the robot walks at about 1.6 m/s, so walking 1 rad off pays the same progress (1.6 x cos 1 = 0.86 > 0.6). The policy keeps the goal about 1 rad to its left (a constant-bearing pursuit, a spiral right of the line); in mission 0 it spun right at -4.5 rad/s, overshot and then walked with the goal 1.0-1.5 rad left.",
+  "previous_attempts": "116 direction-efficient progress (progress x cosine to the geodesic descent): withdrawn in 117 (validation 0.759 -> 0.702, body contact 0.080 -> 0.114 in 370 updates). 120 mirror loss 1.0: gait collapse in 40 updates. 121 mirror loss 0.05: no effect (3200, 3400 still 14/14 right); those updates were discarded by the 3600 rollback.",
+  "change": {
+    "route_heading reward (new)": {"before": "none", "after": "ROUTE_HEADING_WEIGHT 1.5 x (cos(travel - route heading) - 1) x min(speed / 0.6, 1) per second; route heading = route_field heading 0.8 m ahead; off when stopped, within 0.5 m of the goal, or when the route is blocked", "reason": "H1: a penalty against the onboard route, 0 on the route, -0.69 /s at 1 rad and 1.6 m/s (comparable to the time cost 1 /s); no bonus for moving and no speed threshold to creep under"},
+    "log": "Plan/travel_route_error_rad (travel vs route, walking worlds)",
+    "start": "runtime/106-continue-s7-u3910/interrupt_3947.pt (sha256 4c723b77...843c7c) -> correct, runtime 108-correct-s7-u3947, first update 3948 (route_heading -0.021 per episode at 3951, time -0.029; travel-route error 1.30-1.40 rad). No rollback: formal safety improved 3 -> 0 falls",
+    "terrain fallback (also fixed)": "the first correct (runtime 107) stopped in scene creation: goal_terrain.draw_obstacles failed all 100 redraws on one tile. Attempt 100 now draws without walls; the error names stage, seed, start, goal. Only tiles that used to raise change (0 of 2100 random tiles of stages 1-7 failed, so the fallback is rare). Test: tests/test_goal_reach.py::test_a_tile_whose_walls_never_fit_falls_back_to_a_wall_free_draw",
+    "unchanged": "progress term and PROGRESS_CAP, foothold term (weight 0.25, sigma 0.25 m), plan inputs (1136), terrain v13, planner, mirror loss 0.05, 4608 worlds, every other reward"
+  },
+  "effect_on_goals": "Rough-terrain crossing: the route goes around walls and keeps off the outer band (4x cost), so following it should cut band use and the 2-5 m arcs; curbs on the route are now met instead of skirted, which may raise body contact for a while. Safety: watch falls and body contact. Stop: unaffected (off within 0.5 m). Efficiency: shorter paths.",
+  "watch": [
+    "Plan/travel_route_error_rad and Plan/heading_error_rad (0.996 at 3800) must fall",
+    "touchdown error (0.346 m) should follow the bearing toward about 0.2 m; within 10 cm share",
+    "formal lateral deviation (now -1.9..-4.7 m, 14/14 right) and outer-band use (7/14)",
+    "falls (tilt>45, 0.103) and non-fall body contact (0.101) separately; stuck terminations (0.34)",
+    "docking track: lowering 1-2 cm short of 0.10 m in 5 of 13 arrivals; check the basis of the 0.10 m bound and the HFE 0.85 condition before stage 9",
+    "VRAM: a transient 7411 MiB after a terrain refresh triggered a 10 s guard; guard now 180 s"
+  ],
+  "falsification": [
+    "travel-route error not below 0.5 rad after 300 updates, or formal 4200 still right of the line in 12+ of 14: the penalty is too weak or misdirected; reconsider the route as the velocity command (hierarchical)",
+    "falls (tilt>45) above 0.13 for 50 updates or body-contact ends above 0.30 for 30 updates: lower ROUTE_HEADING_WEIGHT to 0.5",
+    "validation arrival below 0.55 at 4200 (3800: 0.663): the penalty fights progress; halve the weight",
+    "stuck terminations above 0.45 sustained: the robot stalls rather than turn; check the turn capability and the blocked flag"
+  ],
+  "next_review": "the next 200n boundary of the corrected run (4000 freezes the pre-correction policy plus the updates since 3910; the effect is judged at 4200)"
+}

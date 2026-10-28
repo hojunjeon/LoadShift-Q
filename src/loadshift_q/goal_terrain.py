@@ -229,9 +229,11 @@ def draw_obstacles(stage, seed, start, goal):
     direction=(goal-start)/np.linalg.norm(goal-start);side=np.array([-direction[1],direction[0]])
     heading=math.atan2(direction[1],direction[0]);p=obstacle_parameters(stage)
     crossing=_crossings.draw(stage,seed,start,goal,*geodesic_extent()) if CROSSINGS else []
-    for attempt in range(100):
+    # attempt 100 (s7 3947 restart, 2026-10-29: one tile of a 4608-world batch failed all 100): the same draw without walls. The crossings
+    # are drawn once, outside the redraws, so a short route they fill can leave no wall a place in any redraw. Only such tiles change.
+    for attempt in range(101):
         objects=[]
-        kinds=(('boxes',p[0],p[1]),('trenches',p[4],p[5]),('walls',p[8],p[9]))
+        kinds=(('boxes',p[0],p[1]),('trenches',p[4],p[5]),('walls',p[8],p[9])) if attempt<100 else (('boxes',p[0],p[1]),('trenches',p[4],p[5]))
         # v12: the crossings take the middle of the route; walls (the obstacles that must be gone around) are placed first, and a box or a
         # trench without room is left out instead of redrawing the whole set
         for kind, lo, hi in (kinds[::-1] if crossing else kinds):
@@ -262,7 +264,8 @@ def draw_obstacles(stage, seed, start, goal):
             field=distance_field(goal,walls,cost=apron_cost(lower,upper) if ROUGH_APRON else None,lower=lower,upper=upper)
             i,j=np.rint(start/.1).astype(int)
             if np.isfinite(field[i,j]):return objects+crossing,field,attempt
-    raise ValueError('Cannot place a reachable obstacle set after 100 redraws')
+    raise ValueError(f'Cannot place a reachable obstacle set after 100 redraws and a wall-free draw (stage {stage}, seed {seed}, '
+                     f'start {start.tolist()}, goal {goal.tolist()}, crossings {len(crossing)})')
 
 
 def cut_trench(ground,trench):

@@ -122,6 +122,26 @@ def foothold_score(error):
     return torch.exp(-(error/FOOTHOLD_SIGMA_M).square())
 
 
+# Route heading (s7 3800 review, 2026-10-29, trainlog 124): every formal mission since 5-3400 kept the goal about 1 rad to the left and
+# arced 2-5 m right of the line (s7 200..3800, all but 2000: 13-14 of 14), because the progress rate saturates at PROGRESS_CAP and
+# 1.6 m/s x cos(1 rad) still reaches it. The planned footholds lie along the route, so the error grew with the route bearing: 0.19 m at
+# 0..0.2 rad, 0.45 m at 1..1.5 rad (3800 formal, 1498 touchdowns). A walking robot pays ROUTE_HEADING_WEIGHT x (cos - 1) x
+# min(speed / PROGRESS_CAP, 1) per second, the cosine between its horizontal motion and the route heading 0.8 m ahead: 0 on the route,
+# -0.69 /s at 1 rad and 1.6 m/s. A penalty, not a bonus, so moving earns nothing by itself; no speed threshold to creep under.
+# Unlike trainlog 116 (withdrawn) the progress term stays as it was and the heading comes from the onboard route, not the geodesic descent.
+ROUTE_HEADING_WEIGHT = 1.5
+ROUTE_HEADING_NEAR_M = .5  # off within this distance of the goal: the stop and the docking own the last half metre
+
+
+def route_heading_score(velocity, heading):
+    """Per world, (cos - 1) x min(speed / PROGRESS_CAP, 1) in -2..0 from the horizontal velocity [E, 2] (world) and the route heading [E]
+    (world yaw, rad)."""
+    speed = torch.linalg.vector_norm(velocity, dim=-1)
+    along = velocity[:, 0]*torch.cos(heading)+velocity[:, 1]*torch.sin(heading)
+    cosine = torch.where(speed > 1e-6, along/speed.clamp_min(1e-6), torch.ones_like(speed))
+    return (cosine-1.)*torch.clamp(speed/PROGRESS_CAP, max=1.)
+
+
 def stride_ahead(speed):
     """How far ahead on the route the body of the next footholds stands [m], from the horizontal speed [m/s]."""
     return (speed*STRIDE_TIME_S).clamp(STRIDE_MIN_M, STRIDE_MAX_M)

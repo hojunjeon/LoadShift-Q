@@ -327,6 +327,19 @@ def foothold_reward(env):
     return (task.foothold_score(error)*landed).sum(-1)/env.step_dt
 
 
+def route_heading_active(env):
+    """The worlds route_heading_reward scores: on the way (not stopped, beyond task.ROUTE_HEADING_NEAR_M) with a route that moves."""
+    return ~env.reach_arrived&~env.plan_blocked&(env.distance>task.ROUTE_HEADING_NEAR_M)
+
+
+def route_heading_reward(env):
+    """Planned stepping (s7 3800 review, 2026-10-29): task.route_heading_score of the walking robot against the planned route heading,
+    per second, weight task.ROUTE_HEADING_WEIGHT (a penalty: 0 on the route)."""
+    if not hasattr(env,'plan_heading') or not hasattr(env,'reach_arrived'):return torch.zeros(env.num_envs,device=env.device)
+    velocity=env.scene['robot'].data.root_lin_vel_w.torch[:,:2]
+    return task.route_heading_score(velocity,env.plan_heading)*route_heading_active(env)
+
+
 def near_goal_obs(env):
     """Three near-goal inputs at a 1 m scale (task.near_goal_inputs): the goal in the base yaw frame and its horizontal distance."""
     if not hasattr(env,'goal'):return torch.zeros(env.num_envs,task.NEAR_INPUTS,device=env.device)
@@ -440,7 +453,9 @@ class GoalReachCfg(DeliveryCfg):
                 ('action_rate_l2',mdp.action_rate_l2,-.01),('cargo_motion',cargo_motion,-.05)):
             setattr(self.rewards,name,RewardTermCfg(func=func,weight=weight))
         self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
-        if task.PLANNED_STEPPING:self.rewards.foothold=RewardTermCfg(func=foothold_reward,weight=task.FOOTHOLD_WEIGHT)
+        if task.PLANNED_STEPPING:
+            self.rewards.foothold=RewardTermCfg(func=foothold_reward,weight=task.FOOTHOLD_WEIGHT)
+            self.rewards.route_heading=RewardTermCfg(func=route_heading_reward,weight=task.ROUTE_HEADING_WEIGHT)
         self.rewards.undesired_contacts=RewardTermCfg(func=approach_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
         self.terminations.dock_timeout=TerminationTermCfg(func=dock_timeout)  # v12: the settle phase and the scripted lowering are gone
@@ -834,7 +849,9 @@ class GoalReachEnv(DeliveryEnv):
             self._plan_step();errors=self.plan_step_errors[torch.isfinite(self.plan_step_errors)]
             yaw=math_utils.yaw_quat(self.scene['robot'].data.root_link_quat_w.torch);yaw=2*torch.atan2(yaw[:,2],yaw[:,3])  # xyzw (as height_scan)
             off=torch.remainder(self.plan_heading-yaw+math.pi,2*math.pi)-math.pi
-            result[4].setdefault('log',{}).update({'Plan/feasible_share':float(self.plan_feasible.float().mean()),'Plan/blocked_share':float(self.plan_blocked.float().mean()),
+            velocity=self.scene['robot'].data.root_lin_vel_w.torch[:,:2];walking=route_heading_active(self)&(torch.linalg.vector_norm(velocity,dim=-1)>.3)
+            travel=torch.remainder(torch.atan2(velocity[:,1],velocity[:,0])-self.plan_heading+math.pi,2*math.pi)-math.pi
+            result[4].setdefault('log',{}).update({**({'Plan/travel_route_error_rad':float(travel[walking].abs().mean())} if bool(walking.any()) else {}),'Plan/feasible_share':float(self.plan_feasible.float().mean()),'Plan/blocked_share':float(self.plan_blocked.float().mean()),
                                                    'Plan/heading_error_rad':float(off.abs().mean()),'Plan/touchdowns_per_s':float(torch.isfinite(self.plan_step_errors).sum()/self.num_envs/self.step_dt),
                                                    **({'Plan/touchdown_error_m':float(errors.mean()),'Plan/touchdown_within_5cm':float((errors<.05).float().mean())} if len(errors) else {})})
         self._command();self.obs_buf=self.observation_manager.compute()

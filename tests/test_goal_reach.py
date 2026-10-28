@@ -57,6 +57,18 @@ def test_obstacles_are_redrawn_when_the_geodesic_check_fails(monkeypatch):
     assert redraws==1 and np.isfinite(field[10,10])
 
 
+def test_a_tile_whose_walls_never_fit_falls_back_to_a_wall_free_draw(monkeypatch):
+    # s7 3947 restart (2026-10-29): one tile failed all 100 redraws and stopped the training; the 101st draw leaves the walls out
+    import loadshift_q.goal_terrain as terrain
+    actual=terrain.distance_field
+    def check(goal,walls,**kw):return np.full((81,81),np.inf) if walls else actual(goal,walls,**kw)
+    monkeypatch.setattr(terrain,'distance_field',check)
+    objects,field,redraws=terrain.draw_obstacles(7,17,[1.,1.],[6.5,6.5])
+    assert redraws==100 and not any(o['component']=='walls' for o in objects) and np.isfinite(field[10,10])
+    monkeypatch.setattr(terrain,'distance_field',lambda *a,**kw:np.full((81,81),np.inf))
+    with pytest.raises(ValueError,match='stage 7, seed 17'):terrain.draw_obstacles(7,17,[1.,1.],[6.5,6.5])
+
+
 def test_v5_mesh_has_a_real_trench_and_default_v4_matches_the_untouched_export():
     from loadshift_q.mixed_terrain import build_scene,CONTRACT,OBSTACLE_CONTRACT
     from loadshift_q.terrain_lookup import surface_heights
