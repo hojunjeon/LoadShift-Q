@@ -63,3 +63,17 @@ def test_plan_inset_draws_feet_in_the_base_frame_and_skips_rows_without_a_plan()
     lf = img.getpixel((round(half-.3*k), round(half-.45*k)));rh = img.getpixel((round(half+.3*k), round(half+.45*k)))
     assert lf == wf.PLAN_FOOT_COLORS[0] and rh == wf.PLAN_FOOT_COLORS[3]  # LF up-left, RH down-right
     assert not wf.draw_plan_inset(ImageDraw.Draw(img), dict(position=base), (0, 0))
+
+
+def test_pad_partner_widens_the_frozen_partner_to_the_learner_width_with_the_same_actions():
+    # 2026-10-28 s7 3600 crash: the 706-input docking partner must read the 1114 and 1136 layouts through zero columns at the end
+    actor = {'mlp.0.weight':torch.randn(8, gr.INPUTS_706), 'mlp.0.bias':torch.randn(8)}
+    obs = torch.randn(3, gr.INPUTS_706)
+    for width in (gr.INPUTS_1114, gr.INPUTS_1114+gr.PLAN_INPUTS):
+        out = gr.pad_partner(actor, width);w = out['mlp.0.weight']
+        assert w.shape == (8, width) and out['mlp.0.bias'] is actor['mlp.0.bias'] and actor['mlp.0.weight'].shape == (8, gr.INPUTS_706)
+        assert torch.allclose(torch.cat((obs, torch.randn(3, width-gr.INPUTS_706)), 1)@w.T, obs@actor['mlp.0.weight'].T, atol=1e-5)
+    plan = gr.pad_partner({'mlp.0.weight':torch.randn(8, gr.INPUTS_1114)}, gr.INPUTS_1114+gr.PLAN_INPUTS)['mlp.0.weight']
+    assert plan.shape == (8, gr.INPUTS_1114+gr.PLAN_INPUTS) and not plan[:, gr.INPUTS_1114:].any()
+    odd = {'mlp.0.weight':torch.randn(8, 300)}
+    assert gr.pad_partner(odd, gr.INPUTS_1114) is odd and gr.pad_partner(actor, gr.INPUTS_706) is actor

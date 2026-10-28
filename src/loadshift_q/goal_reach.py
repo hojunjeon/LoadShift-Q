@@ -124,6 +124,15 @@ def stride_ahead(speed):
     return (speed*STRIDE_TIME_S).clamp(STRIDE_MIN_M, STRIDE_MAX_M)
 
 
+def pad_partner(actor_state, width):
+    """A frozen partner or teacher actor (706 or 1114 inputs) run on a learner's observations of `width` inputs: zero columns at the end of
+    its first weight (the onboard flags, then the planned route and footholds), so its actions are its own. Other widths come back unchanged
+    (the caller's shape check rejects them). `actor_state` is not modified. 2026-10-28: the s7 3600 validation crashed on the 1136 layout."""
+    first = actor_state.get('mlp.0.weight')
+    if first is None or first.shape[1] not in (INPUTS_706, INPUTS_1114) or first.shape[1] >= width:return actor_state
+    return {**actor_state, 'mlp.0.weight':torch.cat((first, first.new_zeros(first.shape[0], width-first.shape[1])), 1)}
+
+
 def expand_plan(saved):
     """A 1114-input onboard checkpoint widened to the planned-stepping layout with the same actions and values: the actor's first weight gets
     PLAN_INPUTS zero columns at its end; the critic's (1114 policy inputs, then PRIVILEGED) gets them after the policy inputs. Adam moments

@@ -1643,9 +1643,8 @@ class Trainer:
         from tensordict import TensorDict
         if self.teacher_params is None:
             saved=torch.load(self.distill["teacher"],map_location=self.env.device,weights_only=False)
-            params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()};first=params["mlp.0.weight"]
-            if first.shape[1]==goal_reach.INPUTS_706:params["mlp.0.weight"]=torch.cat((first,first.new_zeros(first.shape[0],goal_reach.ONBOARD_INPUTS)),1)
-            self.teacher_params=params
+            params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
+            self.teacher_params=goal_reach.pad_partner(params,self.runner.alg.actor.state_dict()["mlp.0.weight"].shape[1])
             print(json.dumps({"distill":{**self.distill,"until":self.distill["start"]+goal_reach.DISTILL_UPDATES,"beta_updates":goal_reach.DISTILL_BETA_UPDATES}}),flush=True)
         view=goal_reach.teacher_view(obs["policy"],obs["privileged"])
         return torch.func.functional_call(self.runner.alg.actor,self.teacher_params,(TensorDict({"policy":view},batch_size=[len(view)]),))
@@ -2009,11 +2008,11 @@ class Trainer:
             # The approach policy runs through the same module with its own weights (torch.func.functional_call). deepcopy of the actor fails at
             # 6000: tensors created under inference mode are not graph leaves (2026-10-15 crash).
             saved=torch.load(approach_path,map_location=self.env.device,weights_only=False)
-            first=saved["actor_state_dict"].get("mlp.0.weight")
-            if goal_reach.ONBOARD_PERCEPTION and first is not None and first.shape[1]==goal_reach.INPUTS_706:
-                # 2026-10-26 (s7 2000 crash): the frozen 706-input partner reads the onboard layout through zero columns, as load_policy does
-                saved["actor_state_dict"]["mlp.0.weight"]=torch.cat((first,first.new_zeros(first.shape[0],goal_reach.ONBOARD_INPUTS)),1)
             shapes={k:tuple(v.shape) for k,v in list(dock.named_parameters())+list(dock.named_buffers())}
+            if "mlp.0.weight" in shapes:
+                # 2026-10-26 (s7 2000) and 2026-10-28 (s7 3600) crashes: the frozen 706-input partner reads the onboard (1114) and planned-stepping
+                # (1136) layouts through zero columns at the end, as load_policy does
+                saved["actor_state_dict"]=goal_reach.pad_partner(saved["actor_state_dict"],shapes["mlp.0.weight"][1])
             if {k:tuple(v.shape) for k,v in saved["actor_state_dict"].items()}!=shapes:raise ValueError("Partner policy does not match the learner's network (names or shapes)")
             self.approach_params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
         partner=lambda obs:torch.func.functional_call(learner,self.approach_params,(obs,))
