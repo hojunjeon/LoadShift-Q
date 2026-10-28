@@ -465,6 +465,7 @@ class GoalReachEnv(DeliveryEnv):
         self.nominal_feet_xy=self._feet_in_body()[0][:,:,:2].abs().mean((0,1)).expand(4,2)*signs
         print({'nominal_feet_xy':[[round(v,3) for v in r] for r in self.nominal_feet_xy.tolist()],'feet':list(feet[1])},flush=True)
         self.path_length=zeros();self.last_xy=zeros(2);self.contact_steps=zeros(4);self.low_contact_steps=zeros();self.metric_steps=zeros()
+        self.off_tile_steps=zeros();self.off_tile_max=zeros()  # 2026-10-28: time and depth off the 8 x 8 m tile (on the apron)
         # shortcut: 512 completed swings per foot; enlarge if swing_metric_overflow is reported.
         self.last_contacts=zeros(4).bool();self.swing_apex=zeros(4);self.swing_count=zeros(4).long();self.swing_peaks=zeros(4,512)
         self.payload_randomization={'mass':True,'friction':True,'offset':True,'velocity':True,'impulse':True,'base_com':True}
@@ -607,6 +608,11 @@ class GoalReachEnv(DeliveryEnv):
         self.path_length[ids]+=torch.linalg.vector_norm(xy[ids]-self.last_xy[ids],dim=-1);self.last_xy[ids]=xy[ids]
         contacts=self.dock_sample['foot_contacts'];self.contact_steps[ids]+=((contacts&~self.last_contacts)&(self._metric_tick[:,None]>=0))[ids].float()
         self.low_contact_steps[ids]+=(contacts.sum(-1)<=1)[ids].float();self.metric_steps[ids]+=1
+        grid=getattr(self,'geodesic_grid',None)
+        if grid is not None and hasattr(self,'off_tile_steps'):
+            local=xy[ids]-grid.origins[ids%len(grid.distances)]
+            depth=torch.linalg.vector_norm(torch.clamp(torch.maximum(-local,local-8.),min=0.),dim=-1)
+            self.off_tile_steps[ids]+=(depth>0).float();self.off_tile_max[ids]=torch.maximum(self.off_tile_max[ids],depth)
         feet=data.body_link_pos_w.torch[:,self.foot_body_ids];clearance=feet[:,:,2]-sample_heights(self.height_grid,feet[:,:,:2])
         self.swing_apex[ids]=torch.where(contacts[ids],self.swing_apex[ids],torch.maximum(self.swing_apex[ids],clearance[ids]))
         ended=(contacts&~self.last_contacts)&active[:,None]&(self._metric_tick[:,None]>=0)
@@ -692,7 +698,7 @@ class GoalReachEnv(DeliveryEnv):
         self.fall_time[ids]=float('nan');self.cargo_lost_time[ids]=float('nan')
         self.arrival_steps[ids]=0;self.proprio_history[ids]=0;self.path_length[ids]=0;self.contact_steps[ids]=0
         if hasattr(self,'onboard_map'):self.onboard_map.reset(ids);self.goal_drift[ids]=0.;self.onboard_fresh[ids]=True  # a new episode starts blind
-        self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
+        self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.off_tile_steps[ids]=0;self.off_tile_max[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
         dock_starts=None
         if not self.cfg.evaluation and task.DOCK_SKILL:
@@ -770,6 +776,7 @@ class GoalReachEnv(DeliveryEnv):
                    path_length_over_straight=float(self.path_length[index]/self.episode_distance[index].clamp_min(.01)),
                    steps_per_foot_per_s=(self.contact_steps[index]/(self.metric_steps[index]*self.step_dt).clamp_min(self.step_dt)).tolist(),
                    one_or_no_contact_share=float(self.low_contact_steps[index]/self.metric_steps[index].clamp_min(1)),
+                   off_tile_share=float(self.off_tile_steps[index]/self.metric_steps[index].clamp_min(1)),off_tile_max_m=float(self.off_tile_max[index]),
                    median_swing_apex_m=float(values.quantile(.5)) if len(values) and max(counts)<=512 else None,swing_metric_overflow=max(counts)>512,
                    cargo_mass=float(self.payload_mass[index]),cargo_friction=float(self.payload_friction[index]),
                    docking_diagnostic={'belly_clearance_m':row.get('belly_clearance_m'),'roll_deg':row['roll_deg'],'pitch_deg':row['pitch_deg'],'cargo_lost':row['cargo_lost']})

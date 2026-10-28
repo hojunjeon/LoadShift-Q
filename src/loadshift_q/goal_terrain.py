@@ -34,8 +34,22 @@ V11_APRON_M=3.
 # v12 (candidate, 2026-10-26, user: "it just always detours"): v11 plus crossable obstacles that span the route (crossings.py: ledges to
 # climb, gaps to stride); going around them costs about 3 m more than crossing. Other obstacles keep clear of them. Selected only by
 # LOADSHIFT_TERRAIN_VARIANT=v12 until a frozen policy has been measured on it; v11 is unchanged.
-APRON_VARIANTS=('v11','v12')
-CROSSINGS=TERRAIN_VARIANT=='v12'
+# v13 (candidate, 2026-10-28, user: "the outer path made so the robot cannot fall off is an easy obstacle-free road, so it detours along it").
+# Formal stage-7 2200 and 3200: 6 of 14 missions each left the tile, up to 1.84 m out (trial 7 of 3200 spent 79 % of its time there). The
+# apron stays (no cliff, no wall: user 2026-10-19) but is no longer a road: v12 plus (1) the progress field charges APRON_COST per metre on
+# the apron, so walking there loses progress while a robot on it still gets a gradient back into the tile (stage-6 800); (2) the apron
+# carries the stage's ground roughness, faded in over APRON_RELIEF_RAMP_M from the seam, and its inner APRON_ROCK_BAND_M holds stones and
+# fragments at the tile's density. Selected only by LOADSHIFT_TERRAIN_VARIANT=v13 until a policy has been measured on it.
+APRON_VARIANTS=('v11','v12','v13')
+CROSSINGS=TERRAIN_VARIANT in ('v12','v13')
+ROUGH_APRON=TERRAIN_VARIANT=='v13'
+APRON_COST=4.
+APRON_RELIEF_RAMP_M=.6
+# outward vertex rows of the rough apron: 0.2 m over the relief ramp, 0.4 m beyond (a uniform 0.2 m grid doubled the stage-7 tile to 18.5k
+# triangles; this keeps the ramp smooth at about 3.5k apron faces)
+APRON_RELIEF_ROWS_M=(.2,.4,.6,1.,1.4,1.8,2.2,2.6,3.)
+APRON_ROCK_BAND_M=1.6
+APRON_VERSION='rough-apron-cost4-v1'
 
 
 def geodesic_extent():
@@ -78,13 +92,17 @@ APRON_MESH_VERSION='welded-0.2x0.6m-v1'
 APRON_OUTWARD_STEP_M=.6
 
 
-def apron_grid(ground, width):
-    """The apron of apron_mesh as a grid: strips of 40 x n cells along each edge (0.2 m along it, APRON_OUTWARD_STEP_M outward) and n x n
-    corner cells, every vertex at the height of the tile-edge vertex it continues (same surface as apron_mesh)."""
-    raw=ground.vertices[:,2].reshape(41,41);axis=np.arange(41)*.2;n=max(1,int(round(width/APRON_OUTWARD_STEP_M)));out=np.arange(1,n+1)*(width/n)
+def apron_grid(ground, width, relief=None, rows=None):
+    """The apron of apron_mesh as a grid: strips of 40 x n cells along each edge (0.2 m along it, APRON_OUTWARD_STEP_M outward, or at the
+    outward distances rows) and n x n corner cells, every vertex at the height of the tile-edge vertex it continues (same surface as
+    apron_mesh), plus relief(x, y) when given (v13)."""
+    raw=ground.vertices[:,2].reshape(41,41);axis=np.arange(41)*.2
+    if rows is None:n=max(1,int(round(width/APRON_OUTWARD_STEP_M)));out=np.arange(1,n+1)*(width/n)
+    else:out=np.asarray(rows,float);n=len(out)
     vertices=[];faces=[]
     def patch(xs,ys,zs):
         k=len(vertices);rows,cols=zs.shape
+        if relief is not None:zs=zs+relief(*np.meshgrid(xs,ys,indexing='ij'))
         for i in range(rows):
             for j in range(cols):vertices.append([xs[i],ys[j],zs[i,j]])
         for i in range(rows-1):
@@ -100,6 +118,66 @@ def apron_grid(ground, width):
         patch(xs,ys,np.full((n+1,n+1),z))
     mesh=trimesh.Trimesh(vertices=np.asarray(vertices,float),faces=np.asarray(faces),process=False)
     mesh.metadata['component']='apron';mesh.visual.face_colors=ground.visual.face_colors[0];return mesh
+
+
+def outside_depth(x, y):
+    """Distance outside the 8 x 8 m tile (0 on and inside it), in tile coordinates."""
+    dx=np.maximum(np.maximum(-x,x-8.),0.);dy=np.maximum(np.maximum(-y,y-8.),0.);return np.hypot(dx,dy)
+
+
+def apron_relief(stage, seed, width=V11_APRON_M):
+    """v13: relief(x, y) of the apron: mixed_terrain's three-scale ground noise with the stage roughness (peak to peak), faded in over
+    APRON_RELIEF_RAMP_M outside the tile edge so the seam stays continuous."""
+    from scipy.ndimage import gaussian_filter
+    from loadshift_q.mixed_terrain import stage_parameters,SPACING
+    rng=np.random.default_rng(seed^0x0A9E13);n=int(round((8.+2*width)/SPACING))+1;fields=[]
+    for sigma in (1.2,3.4,8.):
+        noise=gaussian_filter(rng.normal(size=(n,n)),sigma,mode='reflect');fields.append(noise/max(float(noise.std()),1e-9))
+    noise=.25*fields[0]+.45*fields[1]+.30*fields[2];noise=(noise-noise.mean())*stage_parameters(stage)['roughness_m']/max(float(np.ptp(noise)),1e-9)
+    def relief(x, y):
+        r=np.clip(outside_depth(x,y)/APRON_RELIEF_RAMP_M,0.,1.);ramp=r*r*(3-2*r)
+        return ramp*map_coordinates(noise,((np.asarray(x)+width)/SPACING,(np.asarray(y)+width)/SPACING),order=1,mode='nearest')
+    return relief
+
+
+def apron_stones(stage, seed, surface, width=V11_APRON_M):
+    """v13: stones and fragments on the inner APRON_ROCK_BAND_M of the apron at the tile's mean density (mixed_terrain sizes and shapes),
+    standing on surface(points) -> heights. Returns the meshes."""
+    from loadshift_q.mixed_terrain import stage_parameters,COLORS,_prism
+    from scipy.spatial import ConvexHull
+    p=stage_parameters(stage);t=(stage-1)/8;rng=np.random.default_rng(seed^0x5A0E13);band=APRON_ROCK_BAND_M
+    area=(8.+2*band)**2-64.;meshes=[];occupied=[]
+    for component in ('rocks','rubble'):
+        target=int(round(p[component]*area/64.));placed=0
+        for attempt in range(target*40):
+            if placed==target:break
+            radius=rng.uniform(.085+.065*t,.16+.20*t) if component=='rocks' else rng.uniform(.07+.04*t,.15+.11*t)
+            point=rng.uniform(-band,8.+band,2);depth=float(outside_depth(*point))
+            if depth<radius+.05 or depth>band-radius:continue
+            if any(np.linalg.norm(point-q)<.8*(radius+r) for q,r in occupied):continue
+            ring=point+radius*np.stack((np.cos(np.arange(8)*np.pi/4),np.sin(np.arange(8)*np.pi/4)),-1)
+            base=float(surface(np.vstack((point,ring))).min())
+            height=p['rock_height_m' if component=='rocks' else 'rubble_height_m']*rng.uniform(.35,1.)
+            if component=='rocks':
+                height=min(height,2.5*radius);pts=rng.normal(size=(18,3));pts/=np.linalg.norm(pts,axis=1)[:,None]
+                pts*=np.array([radius,radius*rng.uniform(.65,1.),height]);mesh=trimesh.convex.convex_hull(pts)
+                mesh.apply_transform(trimesh.transformations.rotation_matrix(rng.uniform(0,2*math.pi),(0,0,1)))
+                mesh.apply_translation((point[0],point[1],base+height-mesh.vertices[:,2].max()))
+            else:
+                height=min(height,.9*radius);angles=np.linspace(0,2*np.pi,8,endpoint=False)+rng.uniform(-.1,.1,8)
+                poly=np.column_stack([np.cos(angles)*radius,np.sin(angles)*radius*rng.uniform(.65,1.3)/2])*rng.uniform(.85,1.1,(8,1))
+                poly=poly[ConvexHull(poly).vertices];a=rng.uniform(0,2*math.pi)
+                poly=poly@np.array([[math.cos(a),-math.sin(a)],[math.sin(a),math.cos(a)]]).T+point
+                mesh=_prism(poly,base-.08,base+height)
+            mesh.visual.face_colors=COLORS[component];mesh.metadata['component']=component
+            meshes.append(mesh);occupied.append((point,radius));placed+=1
+    return meshes
+
+
+def apron_cost(lower, upper, resolution=.1):
+    """v13: (n, n) geodesic cost factor, APRON_COST outside the tile and 1 on it."""
+    axis=lower+np.arange(round((upper-lower)/resolution)+1)*resolution;x,y=np.meshgrid(axis,axis,indexing='ij')
+    return np.where(outside_depth(x,y)>1e-9,APRON_COST,1.)
 
 
 def weld(ground, apron):
@@ -180,7 +258,8 @@ def draw_obstacles(stage, seed, start, goal):
             else:continue
             break
         else:
-            walls=[o for o in objects if o['component']=='walls'];field=distance_field(goal,walls,lower=geodesic_extent()[0],upper=geodesic_extent()[1])
+            walls=[o for o in objects if o['component']=='walls'];lower,upper=geodesic_extent()
+            field=distance_field(goal,walls,cost=apron_cost(lower,upper) if ROUGH_APRON else None,lower=lower,upper=upper)
             i,j=np.rint(start/.1).astype(int)
             if np.isfinite(field[i,j]):return objects+crossing,field,attempt
     raise ValueError('Cannot place a reachable obstacle set after 100 redraws')
@@ -274,8 +353,15 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     # The progress field with the tall rocks' crossing cost (stage-6 400); the wall-only field of draw_obstacles still proves reachability.
     lower,upper=geodesic_extent()
     walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights,lower=lower,upper=upper)
-    if costly:field=distance_field(goal,walls,cost=cost,lower=lower,upper=upper)
-    if TERRAIN_VARIANT in APRON_VARIANTS:meshes[0]=weld(meshes[0],apron_grid(ground,V11_APRON_M))
+    if ROUGH_APRON:cost=np.maximum(cost,apron_cost(lower,upper))
+    if costly or ROUGH_APRON:field=distance_field(goal,walls,cost=cost,lower=lower,upper=upper)
+    if ROUGH_APRON:
+        # v13: the welded apron with relief, then stones on it (heights from the relief over the edge-continued ground)
+        relief=apron_relief(stage,seed);apron=apron_grid(ground,V11_APRON_M,relief,APRON_RELIEF_ROWS_M)
+        def surface(points):
+            points=np.asarray(points);return heights(np.clip(points,0.,8.))+relief(points[:,0],points[:,1])
+        meshes[0]=weld(meshes[0],apron);meshes.extend(apron_stones(stage,seed,surface))
+    elif TERRAIN_VARIANT in APRON_VARIANTS:meshes[0]=weld(meshes[0],apron_grid(ground,V11_APRON_M))
     elif TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
@@ -290,4 +376,5 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
                     obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')+(('curbs','gaps') if CROSSINGS else ())},obstacle_redraws=redraws,
                     geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT in APRON_VARIANTS else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
     if CROSSINGS:metadata['crossings']=_crossings.VERSION
+    if ROUGH_APRON:metadata['apron']=APRON_VERSION
     return meshes,origin,metadata
