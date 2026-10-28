@@ -14,6 +14,8 @@ from loadshift_q.mission_speed import goal_velocity
 from loadshift_q.isaac.delivery import DeliveryCfg, DeliveryEnv, goal_relative, cargo_lost, cargo_motion, delivery_failure, unsafe_contact
 
 
+import json,os
+PLAN_DEBUG=os.environ.get('LOADSHIFT_PLAN_DEBUG','0')=='1'  # print world 0's plan every 25 steps (diagnosis only)
 TRAIL_STEP_M=.25  # planned stepping: the trail is marked every 0.25 m walked (route_field's visit cost is per 0.25 m step)
 
 
@@ -301,6 +303,7 @@ def arrival_reward(env):
 def plan_obs(env):
     """Planned stepping (2026-10-28): task.plan_inputs of the latest plan. The route waypoints relative to the base and, per foot, the
     planned foothold minus the foot (a swinging foot keeps the foothold it lifted off for), both in the base yaw frame, and the feasible flags."""
+    if not hasattr(env,'plan_contacts'):return torch.zeros(env.num_envs,task.PLAN_INPUTS,device=env.device)  # the managers size the terms first
     data=env.scene['robot'].data;base=data.root_link_pos_w.torch;yaw=math_utils.yaw_quat(data.root_link_quat_w.torch)
     feet=data.body_link_pos_w.torch[:,env.foot_body_ids];swinging=~env.plan_contacts
     target=torch.where(swinging[...,None],env.swing_targets,env.plan_targets);feasible=torch.where(swinging,env.swing_feasible,env.plan_feasible)
@@ -318,7 +321,7 @@ def foothold_reward(env):
     """Planned stepping: task.foothold_score of every foot that lands this step after swinging to a feasible foothold, per second (one
     touchdown pays the term weight times its score)."""
     if not hasattr(env,'plan_contacts'):return torch.zeros(env.num_envs,device=env.device)
-    landed=foot_contacts(env)&~env.plan_contacts&env.swing_feasible
+    landed=foot_contacts(env)&~env.plan_contacts&env.swing_feasible&(env.swing_steps>=round(task.MIN_SWING_S/env.step_dt))
     feet=env.scene['robot'].data.body_link_pos_w.torch[:,env.foot_body_ids]
     error=torch.linalg.vector_norm(feet[...,:2]-env.swing_targets[...,:2],dim=-1)
     return (task.foothold_score(error)*landed).sum(-1)/env.step_dt
@@ -479,11 +482,13 @@ class GoalReachEnv(DeliveryEnv):
         if task.PLANNED_STEPPING:  # 2026-10-28: the replanned route and footholds, the trail, the swing targets and the touchdown tally
             names=self.scene['robot'].body_names;feet_names=[names[i] for i in self.foot_body_ids]
             if [n[:2] for n in feet_names]!=['LF','LH','RF','RH']:raise RuntimeError(f'route_field expects the feet LF, LH, RF, RH, got {feet_names}')
-            self.trail=rf.TrailMap(self.num_envs,self.device);self.trail_xy=torch.full((self.num_envs,2),float('nan'),device=self.device)
+            # the trail on the 0.2 m route grid (32 x 32 cells for the same 6.4 m): a quarter of the 0.1 m map's 168 MB at 5120 worlds
+            self.trail=rf.TrailMap(self.num_envs,self.device,cells=32,resolution=rf.ROUTE_CELL_M);self.trail_xy=torch.full((self.num_envs,2),float('nan'),device=self.device)
             self.plan_waypoints=zeros(3,2);self.plan_targets=zeros(4,3);self.plan_feasible=zeros(4).bool();self.plan_blocked=zeros().bool()
             self.swing_targets=zeros(4,3);self.swing_feasible=zeros(4).bool();self.plan_contacts=torch.ones(self.num_envs,4,dtype=torch.bool,device=self.device)
             self.plan_fresh=torch.ones(self.num_envs,dtype=torch.bool,device=self.device);self.plan_tick=0
             self.touchdowns=zeros();self.touchdowns_close=zeros();self.touchdown_error_sum=zeros();self.plan_step_errors=zeros(4)
+            self.swing_steps=torch.zeros(self.num_envs,4,dtype=torch.long,device=self.device);self.plan_heading=zeros()
         self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12);self.dock_progress=zeros()
         # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
         self.dock_q=zeros(12);self.dock_offset=zeros(12);self.dock_feet_b=zeros(4,3);self.dock_up_b=zeros(3);self.dock_drop=zeros()
@@ -689,12 +694,16 @@ class GoalReachEnv(DeliveryEnv):
         foothold of every foot that lifts off, mark the trail every TRAIL_STEP_M walked, and replan the due worlds (a fresh episode at once,
         the others every task.PLAN_PERIOD steps, in task.PLAN_CHUNK chunks)."""
         data=self.scene['robot'].data;feet=data.body_link_pos_w.torch[:,self.foot_body_ids];contacts=foot_contacts(self)
-        landed=contacts&~self.plan_contacts&self.swing_feasible
+        landed=contacts&~self.plan_contacts&self.swing_feasible&(self.swing_steps>=round(task.MIN_SWING_S/self.step_dt))
         error=torch.linalg.vector_norm(feet[...,:2]-self.swing_targets[...,:2],dim=-1)
         self.touchdowns+=landed.sum(-1);self.touchdowns_close+=(landed&(error<.05)).sum(-1);self.touchdown_error_sum+=(error*landed).sum(-1)
         self.plan_step_errors=torch.where(landed,error,torch.full_like(error,float('nan')))
-        lift=self.plan_contacts&~contacts
+        # a foot that lifts off freezes the current foothold, unless it only scuffed (back down within MIN_SWING_S): then it keeps the
+        # foothold of the swing it is in, and a scuff never counts as a touchdown
+        lift=self.plan_contacts&~contacts&(self.swing_steps==0)
         self.swing_targets=torch.where(lift[...,None],self.plan_targets,self.swing_targets);self.swing_feasible=torch.where(lift,self.plan_feasible,self.swing_feasible)
+        long_swing=self.swing_steps>=round(task.MIN_SWING_S/self.step_dt)
+        self.swing_steps=torch.where(~contacts,self.swing_steps+1,torch.where(long_swing,torch.zeros_like(self.swing_steps),self.swing_steps))
         self.plan_contacts=contacts
         base=data.root_link_pos_w.torch
         moved=~(torch.linalg.vector_norm(base[:,:2]-self.trail_xy,dim=-1)<TRAIL_STEP_M)  # nan (fresh) counts as moved
@@ -704,14 +713,21 @@ class GoalReachEnv(DeliveryEnv):
         self.plan_tick+=1;ids=due.nonzero().flatten()
         if not len(ids):return
         speed=torch.linalg.vector_norm(data.root_lin_vel_w.torch[:,:2],dim=-1);goal=observed_goal(self)[:,:2];grid=self.geodesic_grid
+        q=math_utils.yaw_quat(data.root_link_quat_w.torch);body_yaw=2*torch.atan2(q[:,2],q[:,3])  # xyzw (as height_scan)
         for lo in range(0,len(ids),task.PLAN_CHUNK):
             chunk=ids[lo:lo+task.PLAN_CHUNK]
             fence_lo=grid.origins[chunk%len(grid.distances)] if grid is not None else None  # the operating area: the 8 x 8 m tile
             out=rf.plan(self.onboard_map,base[chunk,:2],feet[chunk],goal[chunk],env_ids=chunk,fence_lo=fence_lo,fence_hi=None if fence_lo is None else fence_lo+8.,
-                        trail=self.trail,ahead=task.stride_ahead(speed[chunk]),mark_trail=False)
+                        trail=self.trail,ahead=task.stride_ahead(speed[chunk]),mark_trail=False,yaw=body_yaw[chunk])
             self.plan_waypoints[chunk]=out['waypoints'];self.plan_targets[chunk]=out['footholds']
-            self.plan_feasible[chunk]=out['feasible'];self.plan_blocked[chunk]=out['blocked_ahead']
+            self.plan_feasible[chunk]=out['feasible'];self.plan_blocked[chunk]=out['blocked_ahead'];self.plan_heading[chunk]=out['heading']
         self.plan_fresh[ids]=False
+        if PLAN_DEBUG and self.plan_tick%25==1:
+            yaw=math_utils.yaw_quat(data.root_link_quat_w.torch[:1]);yaw=float(2*torch.atan2(yaw[0,2],yaw[0,3]))
+            print(json.dumps({'plan_debug':{'tick':self.plan_tick,'base':base[0,:2].tolist(),'yaw':yaw,'goal':goal[0].tolist(),'heading':float(self.plan_heading[0]),
+                              'waypoints':self.plan_waypoints[0].tolist(),'targets':self.plan_targets[0,:,:2].tolist(),'feet':feet[0,:,:2].tolist(),
+                              'feasible':self.plan_feasible[0].tolist(),'blocked':bool(self.plan_blocked[0]),'known':float(self.onboard_map.key[0].ge(0).float().mean()),
+                              'fence_lo':(grid.origins[0].tolist() if grid is not None else None)}}),flush=True)
 
     def _load_start_bank(self):
         """Dock skill: the saved real stop poses (stop-states.pt) reordered to this articulation's joint order."""
@@ -769,7 +785,7 @@ class GoalReachEnv(DeliveryEnv):
         if hasattr(self,'onboard_map'):self.onboard_map.reset(ids);self.goal_drift[ids]=0.;self.onboard_fresh[ids]=True  # a new episode starts blind
         if hasattr(self,'trail'):
             self.trail.reset(ids);self.trail_xy[ids]=float('nan');self.plan_fresh[ids]=True;self.plan_contacts[ids]=True
-            self.swing_feasible[ids]=False;self.plan_feasible[ids]=False;self.plan_blocked[ids]=False
+            self.swing_feasible[ids]=False;self.plan_feasible[ids]=False;self.plan_blocked[ids]=False;self.swing_steps[ids]=0
             self.touchdowns[ids]=0;self.touchdowns_close[ids]=0;self.touchdown_error_sum[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.off_tile_steps[ids]=0;self.off_tile_max[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
@@ -816,7 +832,10 @@ class GoalReachEnv(DeliveryEnv):
         if hasattr(self,'onboard_map'):self._onboard_sense()
         if hasattr(self,'trail'):
             self._plan_step();errors=self.plan_step_errors[torch.isfinite(self.plan_step_errors)]
+            yaw=math_utils.yaw_quat(self.scene['robot'].data.root_link_quat_w.torch);yaw=2*torch.atan2(yaw[:,2],yaw[:,3])  # xyzw (as height_scan)
+            off=torch.remainder(self.plan_heading-yaw+math.pi,2*math.pi)-math.pi
             result[4].setdefault('log',{}).update({'Plan/feasible_share':float(self.plan_feasible.float().mean()),'Plan/blocked_share':float(self.plan_blocked.float().mean()),
+                                                   'Plan/heading_error_rad':float(off.abs().mean()),'Plan/touchdowns_per_s':float(torch.isfinite(self.plan_step_errors).sum()/self.num_envs/self.step_dt),
                                                    **({'Plan/touchdown_error_m':float(errors.mean()),'Plan/touchdown_within_5cm':float((errors<.05).float().mean())} if len(errors) else {})})
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()

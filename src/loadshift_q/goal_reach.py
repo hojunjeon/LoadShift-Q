@@ -33,7 +33,7 @@ LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 import os as _os
-_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v11')
+_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # default v13 since 2026-10-28 (planned stepping; v11 before)
 TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
@@ -90,18 +90,20 @@ if ONBOARD_PERCEPTION:
 # happens to catch"). route_field replans on the onboard map (every PLAN_PERIOD steps, a 1/PLAN_PERIOD share of the worlds at a time); the
 # actor reads PLAN_INPUTS after the onboard inputs: three waypoints of the route in the base yaw frame, per foot the planned foothold minus
 # the foot (base yaw frame; the swinging foot keeps the foothold it lifted off for), and the four feasible flags. A touchdown of a foot that
-# swung to a feasible foothold earns FOOTHOLD_WEIGHT x (2 exp(-(error / FOOTHOLD_SIGMA_M)^2) - 1): +1 on it, 0 at 0.067 m, -1 far off.
+# swung to a feasible foothold earns FOOTHOLD_WEIGHT x exp(-(error / FOOTHOLD_SIGMA_M)^2) (positive only: a signed score penalised the
+# untrained 0.4 m touchdowns and would pay shuffling under MIN_SWING_S instead of stepping; DTC's tracking rewards are positive too).
 # The footholds belong to the body STRIDE_TIME_S x speed ahead on the route (Raibert: the swing time plus half the stance time of a trot).
-# Selected by LOADSHIFT_PLANNED=1 until a policy has trained on it; a 1114-input checkpoint widens through expand_plan.
-PLANNED_STEPPING = ONBOARD_PERCEPTION and _os.environ.get('LOADSHIFT_PLANNED', '0') == '1'
+# LOADSHIFT_PLANNED=0 selects the 1114 layout (to replay the onboard baseline); a 1114-input checkpoint widens through expand_plan.
+PLANNED_STEPPING = ONBOARD_PERCEPTION and _os.environ.get('LOADSHIFT_PLANNED', '1') == '1'  # default on since 2026-10-28 (0: the 1114 layout)
 INPUTS_1114, LAYOUT_1114 = INPUTS_706+ONBOARD_INPUTS, 'goal-reach-1114-onboard-v1'
 PLAN_INPUTS = 22
 PLAN_SCALE_M = 1.
 PLAN_PERIOD = 5
-PLAN_CHUNK = 512
+PLAN_CHUNK = 256  # 512 peaked at 7.57 GB with 5120 worlds (smoke 2026-10-28; the 1114 baseline 7.19 GB)
 FOOTHOLD_WEIGHT = .25
 FOOTHOLD_SIGMA_M = .08
 STRIDE_TIME_S, STRIDE_MIN_M, STRIDE_MAX_M = .45, .1, .5
+MIN_SWING_S = .1  # a contact gap shorter than this is a scuff, not a step: it neither scores nor freezes a new foothold (smoke 2026-10-28)
 if PLANNED_STEPPING:
     LAYOUT, INPUTS = 'goal-reach-1136-plan-v1', INPUTS_1114+PLAN_INPUTS
 
@@ -113,8 +115,8 @@ def plan_inputs(waypoints, targets, feasible):
 
 
 def foothold_score(error):
-    """Touchdown score in -1..1 from the distance [m] between the foot and the foothold it swung to."""
-    return 2.*torch.exp(-(error/FOOTHOLD_SIGMA_M).square())-1.
+    """Touchdown score in 0..1 from the distance [m] between the foot and the foothold it swung to."""
+    return torch.exp(-(error/FOOTHOLD_SIGMA_M).square())
 
 
 def stride_ahead(speed):
@@ -149,6 +151,9 @@ def expand_plan(saved):
     expanded['infos'] = infos
     return expanded
 NUM_ENVS = NUM_ENVS_ONBOARD if ONBOARD_PERCEPTION else NUM_ENVS_706
+# planned stepping on terrain v13: 5120 worlds held 7.44 GB (the 1114 baseline 7.06 GB, the guard 7.4 GB); 512 fewer worlds free about 0.37 GB
+NUM_ENVS_PLANNED = 4608
+if PLANNED_STEPPING:NUM_ENVS = NUM_ENVS_PLANNED
 INPUTS_704 = 704
 WIDENABLE = (INPUTS_701, INPUTS_704)
 CRITERIA=json.loads(Path(__file__).with_name('criteria.json').read_text(encoding='utf-8'))['tasks'][CONTRACT]

@@ -47,6 +47,10 @@ ROUTE_CELL_M = .2     # the cost-to-go grid (2 x 2 map cells)
 RELAX_ITERS = 72      # wavefront sweeps on the route grid (32 x 32 cells: a detour path is at most ~60 cells)
 WAYPOINTS_M = (.4, .8, 1.2)
 STRIDE_AHEAD_M = .25  # the footholds belong to the body this far ahead on the route (one trot half-cycle, foothold_plan.STEP_LENGTH_M)
+# The body turns toward the route over several steps (2026-10-28 GPU smoke: training worlds start at a random yaw; footholds laid out at the
+# route heading at once sat behind a robot facing away, 1.2-1.35 rad mean heading error and 0.6-0.75 m touchdown errors). The footholds
+# use the body yaw turned toward the route by at most MAX_TURN_RAD (about 1 rad/s over a 0.3 s trot half-cycle).
+MAX_TURN_RAD = .3
 _BIG = 1e4
 _MOVES = ((1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (1, -1), (-1, 1), (-1, -1))
 
@@ -284,12 +288,14 @@ def footholds(h, known, score, origin, res, body_xy, heading, foot_xyz):
     return target, feasible
 
 
-def plan(onboard, base_xy, foot_xyz, goal_xy, env_ids=None, fence_lo=None, fence_hi=None, path_steps=0, trail=None, ahead=None, mark_trail=True):
+def plan(onboard, base_xy, foot_xyz, goal_xy, env_ids=None, fence_lo=None, fence_hi=None, path_steps=0, trail=None, ahead=None, mark_trail=True,
+         yaw=None):
     """One replan for envs env_ids (default all): base_xy [B, 2], foot_xyz [B, 4, 3], goal_xy [B, 2] in the world; fence_lo/hi [B, 2] the
     operating area (optional). Returns dict(waypoints [B, len(WAYPOINTS_M), 2], footholds [B, 4, 3], feasible [B, 4], heading [B],
     blocked_ahead [B] (the route does not move: the robot is boxed in by what it has seen), known_share [B], path [B, K, 2] (the descended
     route; at least path_steps route cells long, for pictures)). trail: a TrailMap, marked here at base_xy before planning. ahead [B]: how far
-    along the route the body the footholds belong to stands (default STRIDE_AHEAD_M)."""
+    along the route the body the footholds belong to stands (default STRIDE_AHEAD_M). yaw [B]: the body yaw now; the footholds then use it
+    turned toward the route heading by at most MAX_TURN_RAD (foot_heading), else the route heading."""
     if trail is not None and mark_trail:trail.mark(base_xy, env_ids)  # the env marks by distance walked instead (mark_trail=False)
     h, known, origin, *visits = window(onboard, base_xy, env_ids, trail=trail)
     res = onboard.resolution;B, n, _ = h.shape
@@ -312,6 +318,7 @@ def plan(onboard, base_xy, foot_xyz, goal_xy, env_ids=None, fence_lo=None, fence
     ahead = along(path, torch.stack((a, torch.full_like(a, .5)), -1))
     d = ahead[:, 1]-base_xy;heading = torch.atan2(d[:, 1], d[:, 0])
     moved = torch.linalg.vector_norm(path[:, -1]-base_xy, dim=-1) > ROUTE_CELL_M
-    target, feasible = footholds(h, known, score, origin, res, ahead[:, 0], heading, foot_xyz)
-    return dict(waypoints=waypoints, footholds=target, feasible=feasible, heading=heading, blocked_ahead=~moved,
+    foot_heading = heading if yaw is None else yaw+(torch.remainder(heading-yaw+math.pi, 2*math.pi)-math.pi).clamp(-MAX_TURN_RAD, MAX_TURN_RAD)
+    target, feasible = footholds(h, known, score, origin, res, ahead[:, 0], foot_heading, foot_xyz)
+    return dict(waypoints=waypoints, footholds=target, feasible=feasible, heading=heading, foot_heading=foot_heading, blocked_ahead=~moved,
                 known_share=known.float().mean((1, 2)), path=path)
