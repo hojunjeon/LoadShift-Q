@@ -114,10 +114,13 @@ def plane_fit(h, w, k, res):
     m_h = F.conv2d(wh[:, None], kern[:3], padding=r)    # Sh, Sxh, Syh
     shh = _box(wh*h, k)
     S, Sx, Sy, Sxx, Syy, Sxy = m_w.unbind(1);Sh, Sxh, Syh = m_h.unbind(1)
-    A = torch.stack((torch.stack((Sxx, Sxy, Sx), -1), torch.stack((Sxy, Syy, Sy), -1), torch.stack((Sx, Sy, S), -1)), -2)
-    A = A+torch.eye(3, device=h.device, dtype=h.dtype)*1e-6
-    sol = torch.linalg.solve(A, torch.stack((Sxh, Syh, Sh), -1)[..., None])[..., 0]
-    a, b, c = sol.unbind(-1)
+    # the 3 x 3 normal equations [[Sxx Sxy Sx] [Sxy Syy Sy] [Sx Sy S]] (a b c) = (Sxh Syh Sh) by Cramer's rule, element-wise
+    Sxx, Syy, S = Sxx+1e-6, Syy+1e-6, S+1e-6
+    c00, c01, c02 = Syy*S-Sy*Sy, Sxy*S-Sy*Sx, Sxy*Sy-Syy*Sx
+    det = (Sxx*c00-Sxy*c01+Sx*c02).clamp_min(1e-12)
+    a = (Sxh*c00-Sxy*(Syh*S-Sy*Sh)+Sx*(Syh*Sy-Syy*Sh))/det
+    b = (Sxx*(Syh*S-Sy*Sh)-Sxh*c01+Sx*(Sxy*Sh-Syh*Sx))/det
+    c = (Sxx*(Syy*Sh-Syh*Sy)-Sxy*(Sxy*Sh-Syh*Sx)+Sxh*c02)/det
     var = (shh-a*Sxh-b*Syh-c*Sh)/S.clamp_min(1.)
     ok = S >= 3
     slope = torch.where(ok, torch.rad2deg(torch.atan(torch.hypot(a, b))), torch.zeros_like(a))
@@ -239,7 +242,8 @@ def along(points, distances):
     """Points [B, K, 2] (a polyline per env) at the given arc lengths [D] (the end point beyond its length): [B, D, 2]."""
     seg = torch.linalg.vector_norm(points[:, 1:]-points[:, :-1], dim=-1)
     s = torch.cat((torch.zeros_like(seg[:, :1]), seg.cumsum(1)), 1)
-    d = torch.as_tensor(distances, device=points.device, dtype=points.dtype)[None].expand(len(points), -1)
+    d = torch.as_tensor(distances, device=points.device, dtype=points.dtype)
+    d = (d[None] if d.dim() == 1 else d).expand(len(points), -1)  # [D] for every env or [B, D]
     d = torch.minimum(d, s[:, -1:])
     i = torch.searchsorted(s.contiguous(), d.contiguous()).clamp(1, points.shape[1]-1)
     s0, s1 = s.gather(1, i-1), s.gather(1, i);t = ((d-s0)/(s1-s0).clamp_min(1e-9)).clamp(0., 1.)[..., None]
@@ -280,12 +284,13 @@ def footholds(h, known, score, origin, res, body_xy, heading, foot_xyz):
     return target, feasible
 
 
-def plan(onboard, base_xy, foot_xyz, goal_xy, env_ids=None, fence_lo=None, fence_hi=None, path_steps=0, trail=None):
+def plan(onboard, base_xy, foot_xyz, goal_xy, env_ids=None, fence_lo=None, fence_hi=None, path_steps=0, trail=None, ahead=None, mark_trail=True):
     """One replan for envs env_ids (default all): base_xy [B, 2], foot_xyz [B, 4, 3], goal_xy [B, 2] in the world; fence_lo/hi [B, 2] the
     operating area (optional). Returns dict(waypoints [B, len(WAYPOINTS_M), 2], footholds [B, 4, 3], feasible [B, 4], heading [B],
     blocked_ahead [B] (the route does not move: the robot is boxed in by what it has seen), known_share [B], path [B, K, 2] (the descended
-    route; at least path_steps route cells long, for pictures)). trail: a TrailMap, marked here at base_xy before planning."""
-    if trail is not None:trail.mark(base_xy, env_ids)
+    route; at least path_steps route cells long, for pictures)). trail: a TrailMap, marked here at base_xy before planning. ahead [B]: how far
+    along the route the body the footholds belong to stands (default STRIDE_AHEAD_M)."""
+    if trail is not None and mark_trail:trail.mark(base_xy, env_ids)  # the env marks by distance walked instead (mark_trail=False)
     h, known, origin, *visits = window(onboard, base_xy, env_ids, trail=trail)
     res = onboard.resolution;B, n, _ = h.shape
     outside = None
@@ -303,7 +308,8 @@ def plan(onboard, base_xy, foot_xyz, goal_xy, env_ids=None, fence_lo=None, fence
     path = corner[:, None]+(cells.to(h.dtype)+.5)*ROUTE_CELL_M
     path = path+(base_xy-path[:, 0])[:, None]  # the robot stands anywhere in its route cell: shift the route to start at the robot
     waypoints = along(path, WAYPOINTS_M)
-    ahead = along(path, (STRIDE_AHEAD_M, .5))
+    a = torch.full((B,), STRIDE_AHEAD_M, device=h.device, dtype=h.dtype) if ahead is None else ahead
+    ahead = along(path, torch.stack((a, torch.full_like(a, .5)), -1))
     d = ahead[:, 1]-base_xy;heading = torch.atan2(d[:, 1], d[:, 0])
     moved = torch.linalg.vector_norm(path[:, -1]-base_xy, dim=-1) > ROUTE_CELL_M
     target, feasible = footholds(h, known, score, origin, res, ahead[:, 0], heading, foot_xyz)

@@ -75,7 +75,8 @@ def task_profile(args):
     return _GOAL_FIXED[1]
 
 GOAL_CODE_FILES=('src/loadshift_q/goal_reach.py','src/loadshift_q/geodesic.py','src/loadshift_q/goal_terrain.py','src/loadshift_q/isaac/goal_reach.py',
-                 'src/loadshift_q/promotion_rule.py','src/loadshift_q/gate_calibration.py','src/loadshift_q/criteria.json','scripts/gate_calibration.py')
+                 'src/loadshift_q/promotion_rule.py','src/loadshift_q/gate_calibration.py','src/loadshift_q/criteria.json','scripts/gate_calibration.py',
+                 'src/loadshift_q/route_field.py','src/loadshift_q/foothold_plan.py')  # 2026-10-28: planned stepping
 _GOAL_FIXED=None
 
 def select_task(args,infos=None):
@@ -1042,7 +1043,8 @@ def runner_for(env,folder=None,learning_rate=3.e-4):
     if goal_task(getattr(env,'args',None)):cfg.algorithm.gamma=goal_reach.ppo_gamma()  # trainlog 114: .995 for the approach skill
     from importlib.metadata import version
     cfg=handle_deprecated_rsl_rl_cfg(cfg,version("rsl-rl-lib")).to_dict()
-    if goal_task(getattr(env,"args",None)) and goal_reach.ONBOARD_PERCEPTION and goal_reach.MIRROR_LOSS_COEFF>0 and hasattr(getattr(env,"env",None),"scene"):
+    # the mirror loss stays with the 1114 layout: at 0.05 it raised falls and kept the bias (stage-7 2400); planned stepping has no mirror map
+    if goal_task(getattr(env,"args",None)) and goal_reach.ONBOARD_PERCEPTION and not goal_reach.PLANNED_STEPPING and goal_reach.MIRROR_LOSS_COEFF>0 and hasattr(getattr(env,"env",None),"scene"):
         cfg["algorithm"]["symmetry_cfg"]=mirror_cfg(env)
     runner=OnPolicyRunner(env,cfg,log_dir=str(log_root(folder)) if folder else None,device=env.device)
     if getattr(runner.alg,"symmetry",None) is not None:
@@ -1098,6 +1100,10 @@ def load_policy(runner,path,pretrained=False,upgrade=False):
             # 2026-10-23: the ground-truth policy becomes the onboard-perception student (known flags, ground truth to the critic only)
             saved=goal_reach.expand_onboard(saved);widened=True
             print(json.dumps({"onboard_upgrade":{"checkpoint":str(path),**saved["infos"]["onboard_upgrade"]}}),flush=True)
+        if goal_reach.PLANNED_STEPPING and saved["actor_state_dict"]["mlp.0.weight"].shape[1]==goal_reach.INPUTS_1114:
+            # 2026-10-28: the onboard student gets the planned route and footholds as zero columns (same actions and values)
+            saved=goal_reach.expand_plan(saved);widened=True
+            print(json.dumps({"plan_upgrade":{"checkpoint":str(path),**saved["infos"]["plan_upgrade"]}}),flush=True)
         if widened:
             runner.alg.load(saved,None,True)
             runner.current_learning_iteration=saved["iter"]
@@ -1809,7 +1815,9 @@ class Trainer:
             "profile_change":getattr(args,"profile_change",None),
             **({"settle_curriculum":self.settle_curriculum.state(),"ppo_gamma":goal_reach.ppo_gamma()} if goal_task(args) else {}),
             **({"distill":self.distill} if goal_task(args) and getattr(self,"distill",None) else {}),
-            **({"mirror_loss_coeff":goal_reach.MIRROR_LOSS_COEFF} if goal_task(args) and goal_reach.ONBOARD_PERCEPTION else {}),
+            **({"mirror_loss_coeff":goal_reach.MIRROR_LOSS_COEFF} if goal_task(args) and goal_reach.ONBOARD_PERCEPTION and not goal_reach.PLANNED_STEPPING else {}),
+            **({"planned_stepping":{"route_field":__import__("loadshift_q.route_field",fromlist=["VERSION"]).VERSION,"foothold_weight":goal_reach.FOOTHOLD_WEIGHT,
+                                    "plan_period":goal_reach.PLAN_PERIOD}} if goal_task(args) and goal_reach.PLANNED_STEPPING else {}),
             **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {}),
             **({"approach_skill":approach_skill_record()} if goal_task(args) and goal_reach.APPROACH_SKILL else {})}
 

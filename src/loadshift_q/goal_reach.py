@@ -85,6 +85,69 @@ NUM_ENVS_706, NUM_ENVS_ONBOARD = 8192, 5120
 ONBOARD_PERIOD = 2  # control steps between depth sweeps: 25 Hz at 20 ms (a real elevation map updates at about 20 Hz)
 if ONBOARD_PERCEPTION:
     LAYOUT, INPUTS, PRIVILEGED = 'goal-reach-1114-onboard-v1', INPUTS_706+ONBOARD_INPUTS, PRIVILEGED_706+ONBOARD_INPUTS
+# Planned stepping (2026-10-28, user: "the robot cannot see the whole obstacle field from the start: plan a rough route at the start, then
+# judge in real time where to put each foot, when to push and which joints; no detour along the easy outer path, no flailing until a foot
+# happens to catch"). route_field replans on the onboard map (every PLAN_PERIOD steps, a 1/PLAN_PERIOD share of the worlds at a time); the
+# actor reads PLAN_INPUTS after the onboard inputs: three waypoints of the route in the base yaw frame, per foot the planned foothold minus
+# the foot (base yaw frame; the swinging foot keeps the foothold it lifted off for), and the four feasible flags. A touchdown of a foot that
+# swung to a feasible foothold earns FOOTHOLD_WEIGHT x (2 exp(-(error / FOOTHOLD_SIGMA_M)^2) - 1): +1 on it, 0 at 0.067 m, -1 far off.
+# The footholds belong to the body STRIDE_TIME_S x speed ahead on the route (Raibert: the swing time plus half the stance time of a trot).
+# Selected by LOADSHIFT_PLANNED=1 until a policy has trained on it; a 1114-input checkpoint widens through expand_plan.
+PLANNED_STEPPING = ONBOARD_PERCEPTION and _os.environ.get('LOADSHIFT_PLANNED', '0') == '1'
+INPUTS_1114, LAYOUT_1114 = INPUTS_706+ONBOARD_INPUTS, 'goal-reach-1114-onboard-v1'
+PLAN_INPUTS = 22
+PLAN_SCALE_M = 1.
+PLAN_PERIOD = 5
+PLAN_CHUNK = 512
+FOOTHOLD_WEIGHT = .25
+FOOTHOLD_SIGMA_M = .08
+STRIDE_TIME_S, STRIDE_MIN_M, STRIDE_MAX_M = .45, .1, .5
+if PLANNED_STEPPING:
+    LAYOUT, INPUTS = 'goal-reach-1136-plan-v1', INPUTS_1114+PLAN_INPUTS
+
+
+def plan_inputs(waypoints, targets, feasible):
+    """The PLAN_INPUTS: waypoints [E, 3, 2] and foothold-minus-foot targets [E, 4, 3] in the base yaw frame over PLAN_SCALE_M clipped to
+    +-2, then the four feasible flags."""
+    return torch.cat(((waypoints/PLAN_SCALE_M).clamp(-2., 2.).flatten(1), (targets/PLAN_SCALE_M).clamp(-2., 2.).flatten(1), feasible.float()), -1)
+
+
+def foothold_score(error):
+    """Touchdown score in -1..1 from the distance [m] between the foot and the foothold it swung to."""
+    return 2.*torch.exp(-(error/FOOTHOLD_SIGMA_M).square())-1.
+
+
+def stride_ahead(speed):
+    """How far ahead on the route the body of the next footholds stands [m], from the horizontal speed [m/s]."""
+    return (speed*STRIDE_TIME_S).clamp(STRIDE_MIN_M, STRIDE_MAX_M)
+
+
+def expand_plan(saved):
+    """A 1114-input onboard checkpoint widened to the planned-stepping layout with the same actions and values: the actor's first weight gets
+    PLAN_INPUTS zero columns at its end; the critic's (1114 policy inputs, then PRIVILEGED) gets them after the policy inputs. Adam moments
+    padded as in expand_near_goal. `saved` is not modified."""
+    import copy
+    if not PLANNED_STEPPING:raise ValueError('expand_plan needs PLANNED_STEPPING')
+    actor, critic = saved['actor_state_dict']['mlp.0.weight'], saved['critic_state_dict']['mlp.0.weight']
+    if actor.shape[1] != INPUTS_1114 or critic.shape[1] != INPUTS_1114+PRIVILEGED:raise ValueError(f'Expected {INPUTS_1114}/{INPUTS_1114+PRIVILEGED} inputs, got {actor.shape[1]}/{critic.shape[1]}')
+    order = [('actor_state_dict', k) for k in saved['actor_state_dict']]+[('critic_state_dict', k) for k in saved['critic_state_dict']]
+    state = saved['optimizer_state_dict'].get('state', {})
+    def widen(tensor, fill):
+        pad = fill(tensor).expand(tensor.shape[0], PLAN_INPUTS) if fill else tensor.new_zeros(tensor.shape[0], PLAN_INPUTS)
+        return torch.cat((tensor[:, :INPUTS_1114], pad, tensor[:, INPUTS_1114:]), 1)
+    row_mean = lambda tensor:tensor.mean(1, keepdim=True)
+    expanded = copy.deepcopy(saved)
+    for kind in ('actor_state_dict', 'critic_state_dict'):
+        expanded[kind]['mlp.0.weight'] = widen(saved[kind]['mlp.0.weight'], None)
+        index = order.index((kind, 'mlp.0.weight'))
+        if index in state:
+            moments = expanded['optimizer_state_dict']['state'][index]
+            moments['exp_avg'] = widen(saved['optimizer_state_dict']['state'][index]['exp_avg'], None)
+            moments['exp_avg_sq'] = widen(saved['optimizer_state_dict']['state'][index]['exp_avg_sq'], row_mean)
+    infos = dict(expanded.get('infos') or {})
+    infos['observation_layout'] = LAYOUT;infos['plan_upgrade'] = {'from': LAYOUT_1114, 'to': LAYOUT, 'added': PLAN_INPUTS}
+    expanded['infos'] = infos
+    return expanded
 NUM_ENVS = NUM_ENVS_ONBOARD if ONBOARD_PERCEPTION else NUM_ENVS_706
 INPUTS_704 = 704
 WIDENABLE = (INPUTS_701, INPUTS_704)
