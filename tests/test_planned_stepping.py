@@ -47,3 +47,19 @@ def test_expand_plan_refuses_without_planned_stepping_or_other_widths(monkeypatc
     with pytest.raises(ValueError):gr.expand_plan(_checkpoint(gr.INPUTS_1114, gr.INPUTS_1114+gr.PRIVILEGED))
     monkeypatch.setattr(gr, 'PLANNED_STEPPING', True)
     with pytest.raises(ValueError):gr.expand_plan(_checkpoint(gr.INPUTS_706, gr.INPUTS_706+gr.PRIVILEGED_706))
+
+
+def test_plan_inset_draws_feet_in_the_base_frame_and_skips_rows_without_a_plan():
+    import importlib.util, math
+    from pathlib import Path
+    from PIL import Image, ImageDraw
+    spec = importlib.util.spec_from_file_location('wf_inset', Path(__file__).parents[1]/'scripts'/'delivery_workflow.py')
+    wf = importlib.util.module_from_spec(spec);spec.loader.exec_module(wf)
+    yaw = math.pi/2;base = [3., 4., .6]  # facing +y: a foot 0.45 m forward, 0.3 m left sits at world (+3 - 0.3, +4 + 0.45)
+    feet = [[2.7, 4.45, 0.], [2.7, 3.55, 0.], [3.3, 4.45, 0.], [3.3, 3.55, 0.]]
+    state = dict(position=base, base_yaw_rad=yaw, feet_xyz=feet, plan_swing_footholds=feet, plan_feasible=[True]*4, plan_waypoints=[], foot_contacts=[True]*4)
+    img = Image.new('RGB', (300, 300));assert wf.draw_plan_inset(ImageDraw.Draw(img), state, (0, 0))
+    half, k = wf.PLAN_INSET_PX/2, wf.PLAN_INSET_PX/2/wf.PLAN_INSET_M
+    lf = img.getpixel((round(half-.3*k), round(half-.45*k)));rh = img.getpixel((round(half+.3*k), round(half+.45*k)))
+    assert lf == wf.PLAN_FOOT_COLORS[0] and rh == wf.PLAN_FOOT_COLORS[3]  # LF up-left, RH down-right
+    assert not wf.draw_plan_inset(ImageDraw.Draw(img), dict(position=base), (0, 0))

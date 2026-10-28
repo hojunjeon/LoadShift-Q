@@ -1151,6 +1151,30 @@ def hud_lines(checkpoint,level,seed,t,state):
         f"STOP: qualified {state.get('qualified_stop_s',0):.2f}/0.50s | diagnostic still feet {state.get('settled_feet_supported','?')}/4 | circle diagnostic inside {state.get('feet_in_goal','?')}/4 in-circle contact {state.get('supported_feet_in_goal','?')}/4",
         "Foot goal distances [m] "+str([round(v,3) for v in state.get('foot_goal_distances_m',[])])+" | contact "+str(state.get('foot_contacts',[]))]
 
+PLAN_INSET_PX,PLAN_INSET_M=240,1.6  # planned stepping (2026-10-28): the top-view inset, metres from the base to its edge
+PLAN_FOOT_COLORS=((31,119,180),(23,190,207),(214,39,40),(255,127,14))  # LF, LH, RF, RH
+
+def draw_plan_inset(draw,state,corner):
+    """Planned stepping: a base-centred top view (forward up) of the route waypoints (white), each foot's planned foothold (ring in the
+    foot's colour; the swinging foot's frozen one; grey ring = not feasible) and the feet (dot, filled when in contact). Rows without the
+    plan fields draw nothing. Returns True when drawn."""
+    import math
+    feet=state.get('feet_xyz');plan=state.get('plan_swing_footholds') or state.get('plan_footholds');base=state.get('position')
+    if not feet or not plan or not base:return False
+    yaw=state.get('base_yaw_rad') or 0.;c,s=math.cos(yaw),math.sin(yaw);x0,y0=corner;half=PLAN_INSET_PX/2;k=half/PLAN_INSET_M
+    def px(p):
+        dx,dy=p[0]-base[0],p[1]-base[1];fx,fy=c*dx+s*dy,-s*dx+c*dy  # base yaw frame: forward fx, left fy
+        return x0+half-fy*k,y0+half-fx*k
+    draw.rectangle((x0,y0,x0+PLAN_INSET_PX,y0+PLAN_INSET_PX),fill=(15,20,28),outline=(90,90,90))
+    way=[px(w) for w in state.get('plan_waypoints') or []]
+    if way:draw.line([px(base)]+way,fill=(235,235,235),width=2)
+    feasible=state.get('plan_feasible') or [True]*4;contacts=state.get('foot_contacts') or [True]*4
+    for f in range(4):
+        u,v=px(plan[f]);r=7;draw.ellipse((u-r,v-r,u+r,v+r),outline=PLAN_FOOT_COLORS[f] if feasible[f] else (120,120,120),width=2)
+        a,b=px(feet[f]);r=5;draw.ellipse((a-r,b-r,a+r,b+r),fill=PLAN_FOOT_COLORS[f] if contacts[f] else None,outline=PLAN_FOOT_COLORS[f],width=2)
+    u,v=px(base);draw.polygon([(u,v-9),(u-6,v+6),(u+6,v+6)],outline=(255,215,0))
+    return True
+
 def annotate_video(video,rows,checkpoint,level,seed):
     """Label renderer frames with their synchronized state; preserve the raw recorder clip."""
     import numpy as np
@@ -1163,6 +1187,7 @@ def annotate_video(video,rows,checkpoint,level,seed):
         lines=hud_lines(checkpoint,level,seed,t,rows[min(int(t/.02),len(rows)-1)])
         draw.rectangle((0,0,frame.width,7+23*len(lines)),fill=(15,20,28))
         for row,text in enumerate(lines):draw.text((12,6+23*row),text,font=font,fill="white")
+        draw_plan_inset(draw,rows[min(int(t/.02),len(rows)-1)],(frame.width-PLAN_INSET_PX-12,frame.height-PLAN_INSET_PX-12))
         return np.asarray(frame)
     target=video.with_name("mission-labeled.mp4")
     with VideoFileClip(str(video)) as clip:

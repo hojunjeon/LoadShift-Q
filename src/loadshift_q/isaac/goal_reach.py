@@ -875,7 +875,9 @@ class GoalReachEnv(DeliveryEnv):
                    off_tile_share=float(self.off_tile_steps[index]/self.metric_steps[index].clamp_min(1)),off_tile_max_m=float(self.off_tile_max[index]),
                    **({'planned_touchdowns':int(self.touchdowns[index]),'touchdown_within_5cm_share':float(self.touchdowns_close[index]/self.touchdowns[index].clamp_min(1)),
                        'touchdown_error_mean_m':float(self.touchdown_error_sum[index]/self.touchdowns[index].clamp_min(1)),'plan_blocked':bool(self.plan_blocked[index]),
-                       'plan_footholds':self.plan_targets[index].tolist(),'plan_feasible':self.plan_feasible[index].tolist(),'plan_waypoints':self.plan_waypoints[index].tolist()} if hasattr(self,'trail') else {}),
+                       'plan_footholds':self.plan_targets[index].tolist(),'plan_feasible':self.plan_feasible[index].tolist(),'plan_waypoints':self.plan_waypoints[index].tolist(),
+                       'plan_swing_footholds':torch.where(~self.plan_contacts[index,:,None],self.swing_targets[index],self.plan_targets[index]).tolist(),
+                       'feet_xyz':self.scene['robot'].data.body_link_pos_w.torch[index,self.foot_body_ids].tolist()} if hasattr(self,'trail') else {}),
                    median_swing_apex_m=float(values.quantile(.5)) if len(values) and max(counts)<=512 else None,swing_metric_overflow=max(counts)>512,
                    cargo_mass=float(self.payload_mass[index]),cargo_friction=float(self.payload_friction[index]),
                    docking_diagnostic={'belly_clearance_m':row.get('belly_clearance_m'),'roll_deg':row['roll_deg'],'pitch_deg':row['pitch_deg'],'cargo_lost':row['cargo_lost']})
