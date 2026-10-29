@@ -96,9 +96,11 @@ def build(source, target, move=False, gzip_windows=False):
     records = []
     for path in sorted(p for p in source.rglob("*") if p.is_file()):
         rel = path.relative_to(source)
-        # PNG/JPG frames are review stills of the published videos (20 % of the tree); a copy publish records them and leaves them in runs/ (user 2026-10-29).
-        if not move and path.suffix.lower() in STILLS:
-            records.append({"from": rel.as_posix(), "to": None, "bytes": path.stat().st_size, "sha256": sha256(path), "stored": "not published: video still, kept in the source"})
+        # PNG/JPG frames are review stills of the published videos (20 % of the tree) and training windows filled the LFS budget;
+        # a copy publish records both and leaves them in runs/ (user 2026-10-29).
+        if not move and (path.suffix.lower() in STILLS or rel.parts[0] == "training-windows"):
+            records.append({"from": rel.as_posix(), "to": None, "bytes": path.stat().st_size, "sha256": sha256(path),
+                            "stored": "not published: " + ("video still" if path.suffix.lower() in STILLS else "training window") + ", kept in the source"})
             continue
         dest = picks.get(path, target/"data"/rel)
         if gzip_windows and rel.parts[0] == "training-windows" and path.suffix == ".json":dest = dest.with_name(dest.name+".gz")
@@ -179,7 +181,7 @@ def write_summary(folder, run, stage, name):
         if notes:lines += ["", "## 영상 관찰", ""]+[f"- 미션 {i+1}: {o}" for i, o in notes]
     else:
         lines += ["정식 미션 기록이 없다(이 시기의 증거 형식에는 평가 파일이 없다). 원본은 data/에 있다."]
-    lines += ["", "## 자료", "", "- `model.pt`: 이 체크포인트의 정책.", "- `data/`: 원본 증거(평가, 시계열, 심사 기록, 훈련 기록). 영상 정지 화면은 게시하지 않는다. `data/layout.json`은 옛 경로와 SHA를 담는다.", ""]
+    lines += ["", "## 자료", "", "- `model.pt`: 이 체크포인트의 정책.", "- `data/`: 원본 증거(평가, 시계열, 심사 기록). 영상 정지 화면과 훈련 기록은 게시하지 않는다. `data/layout.json`은 옛 경로와 SHA를 담는다.", ""]
     (folder/"summary.md").write_text("\n".join(lines), encoding="utf-8")
 
 
@@ -248,13 +250,10 @@ def publish(model_dir, session, extra_windows=(), entries=None):
     if staging.exists():shutil.rmtree(staging, ignore_errors=True)
     if staging.exists():staging = target.with_name(target.name+f".partial-{os.getpid()}")
     build(model_dir, staging, move=False)
-    for window in extra_windows:
-        dest = staging/"data"/"training-windows"/(Path(window).name+".gz")
-        dest.parent.mkdir(parents=True, exist_ok=True)
-        with open(window, "rb") as src, gzip.GzipFile(dest, "wb", compresslevel=6, mtime=0) as dst:shutil.copyfileobj(src, dst, 1 << 22)
+    for window in extra_windows:  # recorded, not copied (user 2026-10-29: training windows stay out of Git)
         layout = json.loads((staging/"data/layout.json").read_text(encoding="utf-8"))
-        layout["files"].append({"from": str(window), "to": dest.relative_to(staging).as_posix(), "bytes": Path(window).stat().st_size,
-                                "sha256": sha256(window), "stored": "gzip of the original bytes"})
+        layout["files"].append({"from": str(window), "to": None, "bytes": Path(window).stat().st_size,
+                                "sha256": sha256(window), "stored": "not published: training window, kept in the source"})
         (staging/"data/layout.json").write_text(json.dumps(layout, ensure_ascii=False, indent=1)+"\n", encoding="utf-8")
     install(staging, target)
     write_summary(target, run, stage, name)

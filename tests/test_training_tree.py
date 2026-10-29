@@ -1,5 +1,4 @@
 """training/ layout (2026-10-11): readable checkpoint names, trainlog versions, byte-preserving layout, readable execution names."""
-import gzip
 import hashlib
 import json
 from datetime import datetime
@@ -41,16 +40,19 @@ def test_build_keeps_every_byte_and_pulls_out_model_and_videos(tmp_path):
     assert "u0500-v058" in summary and "| 1 |" in summary and "도착" in summary and "미도착" in summary and "심사 전" in summary
 
 
-def test_published_windows_are_gzip_of_the_original_bytes(tmp_path, monkeypatch):
-    run = tmp_path/"runs/delivery/goal-reach-20261011";model = run/"stage_1/model_500";model.mkdir(parents=True)
+def test_training_windows_are_recorded_not_published(tmp_path, monkeypatch):
+    run = tmp_path/"runs/delivery/goal-reach-20261011";model = run/"stage_1/model_500";(model/"training-windows").mkdir(parents=True)
     (model/"model_500.pt").write_bytes(b"p");(model/"freeze.json").write_text(json.dumps({"frozen_at": "2026-10-11T06:10:00+09:00"}))
+    (model/"training-windows/episodes-0-37.json").write_text("[]")
     window = tmp_path/"episodes-37-500.json";window.write_bytes(b'[{"a": 1}]'*1000)
     monkeypatch.setattr(tt, "TREE", tmp_path/"training")
     monkeypatch.setattr(tt, "trainlog_entries", lambda root=None: [(datetime(2026, 10, 11, 2, 34), 58, "goal reach")])
     target = tt.publish(model, "goal-reach-20261011", [window])
     assert target == tmp_path/"training/02-goal-reach/stage1/u0500-v058" and (model/"model_500.pt").is_file()  # publish copies
-    stored = target/"data/training-windows/episodes-37-500.json.gz"
-    assert gzip.decompress(stored.read_bytes()) == window.read_bytes()
+    assert not (target/"data/training-windows").exists() and window.is_file()
+    layout = {r["from"]: r for r in json.loads((target/"data/layout.json").read_text(encoding="utf-8"))["files"]}
+    assert layout[str(window)]["to"] is None and layout[str(window)]["sha256"] == hashlib.sha256(window.read_bytes()).hexdigest()
+    assert layout["training-windows/episodes-0-37.json"]["to"] is None
     assert (tmp_path/"training/README.md").is_file() and (tmp_path/"training/02-goal-reach/README.md").is_file()
 
 

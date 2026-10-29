@@ -162,7 +162,7 @@
 - 원본은 `runs/delivery/<session_id>/stage_<S>/model_<N>/`, 실행 정보는 논리 run의 `runtime/<순번>-<작업>-s<S>-u<시작>/`다(프로그램 전용). session_id는 재시작·승급으로 바뀌지 않는다. 끝난 세션·지난 실험은 `runs/_archive/`, 새 실험은 명시적 `--run runs/experiments/<주제>/`를 쓴다.
 - 게시는 `scripts/training_tree.py publish`로 한다. 정책 진단은 해당 체크포인트의 `data/diagnostics/<id>/`에 둔다. 진단·CPU 미리보기는 정식 승급·운영 복구 증거가 아니다.
 - PPO 로그는 `logs/learning/<session_id>/<실행 이름>/`, Detach 로그는 같은 세션의 `launches/<시각>-<라벨>/`, 컨트롤러 로그는 `logs/controllers/`, 운영자 파일은 `logs/operator/`, 지난 로그는 `logs/_archive/`에 둔다. 검증 게시본은 `docs/verification/<주제>-<yyyymmdd>/`다. 루트에 산출물을 만들지 않는다.
-- 모든 완료 경계(200n, 이전 500n)의 pt·성공/실패 전체 mp4·시계열·수치·리뷰를 보존한다. READY 뒤 게시하고, 심사 뒤 다시 게시해 결정을 반영한다. `data/layout.json`에 원본 경로·크기·SHA를 기록하고 원본과 대조한다. 훈련 기록은 gzip으로 게시하고 압축 해제 SHA를 대조한다.
+- 모든 완료 경계(200n, 이전 500n)의 pt·성공/실패 전체 mp4·시계열·수치·리뷰를 보존한다. READY 뒤 게시하고, 심사 뒤 다시 게시해 결정을 반영한다. `data/layout.json`에 원본 경로·크기·SHA를 기록하고 원본과 대조한다. 훈련 기록과 영상 정지 화면(png·jpg)은 게시하지 않고 `layout.json`에 원본 경로·크기·SHA만 남긴다(사용자 지시 2026-10-29, LFS 한도). 원본은 `runs/`에 보존한다.
 - 같은 해시를 중복 게시하지 않는다. 게시 실패는 재시도하며 실패 원본을 지우지 않는다. interrupt_N을 경계로 바꾸지 않는다.
 - 이동은 쓰는 프로세스 종료 후 같은 볼륨에서 수행한다. 전후 크기·SHA를 확인한다. runs/logs 이동은 `path-redirects.json`과 `runs/_archive/moves-<날짜>.json`, 게시본 이동은 `training/migration-<날짜>.json`에 남긴다. 계보·증거 바이트를 고쳐 쓰거나 옛 경로를 재생성하지 않는다.
 
