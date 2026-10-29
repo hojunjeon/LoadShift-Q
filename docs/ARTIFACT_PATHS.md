@@ -27,6 +27,7 @@ training/
 - 버전 `v<TTT>`는 그 체크포인트를 동결하기 전에 쓴 마지막 trainlog 번호다. 같은 단계·같은 업데이트라도 학습 방법이 다르면 버전이 다르다. 판정·기록만 바꾼 경우는 trainlog가 없으므로 버전도 그대로다.
 - 새 run 번호는 다른 출발점에서 새로 학습할 때만 붙인다(과제 변경, 처음부터 학습, 다른 사전학습 정책). 번호와 세션의 대응은 `src/loadshift_q/training_tree.py`의 `RUNS`에 있다.
 - 게시: `python scripts/training_tree.py publish runs/delivery/<session>/stage_<S>/model_<N> [--window <훈련 기록 json> …]`. 원본을 복사하고, 훈련 기록은 gzip으로 저장한다(압축 해제 바이트의 SHA를 원본과 대조). summary.md와 README 표를 다시 만든다. 심사 뒤 같은 명령을 다시 실행하면 결정이 반영된다.
+- 영상 정지 화면(png·jpg)은 게시하지 않는다(사용자 지시 2026-10-29). `layout.json`은 그 파일을 `"to": null`로 기록하고, 원본은 `runs/`에 남는다. 이전에 게시한 35,411개(8.7 GB)는 Git 추적에서 뺐다. 목록과 마지막 커밋은 `training/removed-stills-20261029.json`에 있다.
 - 검증 기록: `docs/verification/<주제>-<yyyymmdd>/`.
 
 ## 프로그램 원본: `runs/`, `logs/` (Git 제외, 사람이 볼 필요 없음)

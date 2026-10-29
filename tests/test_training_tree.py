@@ -54,6 +54,20 @@ def test_published_windows_are_gzip_of_the_original_bytes(tmp_path, monkeypatch)
     assert (tmp_path/"training/README.md").is_file() and (tmp_path/"training/02-goal-reach/README.md").is_file()
 
 
+def test_publish_leaves_png_frames_in_the_source(tmp_path, monkeypatch):
+    run = tmp_path/"runs/delivery/goal-reach-20261011";model = run/"stage_1/model_500";frames = model/"operator-review/video-frames"
+    frames.mkdir(parents=True);(frames/"m0-001.png").write_bytes(b"png");(model/"full-sweep/trial-0").mkdir(parents=True)
+    (model/"full-sweep/trial-0/frame-0000.PNG").write_bytes(b"png");(frames/"m0-002.jpg").write_bytes(b"jpg");(model/"model_500.pt").write_bytes(b"p")
+    (model/"freeze.json").write_text(json.dumps({"frozen_at": "2026-10-11T06:10:00+09:00"}))
+    monkeypatch.setattr(tt, "TREE", tmp_path/"training")
+    monkeypatch.setattr(tt, "trainlog_entries", lambda root=None: [(datetime(2026, 10, 11, 2, 34), 58, "goal reach")])
+    target = tt.publish(model, "goal-reach-20261011")
+    assert not [p for p in target.rglob("*") if p.suffix.lower() in (".png", ".jpg")] and (frames/"m0-001.png").is_file()
+    layout = {r["from"]: r for r in json.loads((target/"data/layout.json").read_text(encoding="utf-8"))["files"]}
+    assert layout["operator-review/video-frames/m0-001.png"]["to"] is None and layout["full-sweep/trial-0/frame-0000.PNG"]["sha256"]
+    assert layout["model_500.pt"]["to"] == "model.pt"
+
+
 def test_execution_folders_get_readable_ordered_names(tmp_path):
     from pathlib import Path
     # delivery_workflow imports Isaac Lab; run only this pure helper.

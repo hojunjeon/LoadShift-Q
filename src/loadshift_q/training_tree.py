@@ -20,6 +20,7 @@ TREE = ROOT/"training"
 RUNS = {"20261001-143859": ("01-delivery-bellydock", 1, "이전 과제: 배 도킹 운송 (delivery, 49→300 입력)"),
         "goal-reach-20261011": ("02-goal-reach", 58, "현재 과제: 목표 도달형 험지 운송 (goal-reach-v1, 701 입력)")}
 LABELLED = ("mission-labeled.mp4", "mission_0000.mp4")
+STILLS = (".png", ".jpg", ".jpeg")
 
 
 def sha256(path):
@@ -95,6 +96,10 @@ def build(source, target, move=False, gzip_windows=False):
     records = []
     for path in sorted(p for p in source.rglob("*") if p.is_file()):
         rel = path.relative_to(source)
+        # PNG/JPG frames are review stills of the published videos (20 % of the tree); a copy publish records them and leaves them in runs/ (user 2026-10-29).
+        if not move and path.suffix.lower() in STILLS:
+            records.append({"from": rel.as_posix(), "to": None, "bytes": path.stat().st_size, "sha256": sha256(path), "stored": "not published: video still, kept in the source"})
+            continue
         dest = picks.get(path, target/"data"/rel)
         if gzip_windows and rel.parts[0] == "training-windows" and path.suffix == ".json":dest = dest.with_name(dest.name+".gz")
         before = sha256(path); size = path.stat().st_size
@@ -174,7 +179,7 @@ def write_summary(folder, run, stage, name):
         if notes:lines += ["", "## 영상 관찰", ""]+[f"- 미션 {i+1}: {o}" for i, o in notes]
     else:
         lines += ["정식 미션 기록이 없다(이 시기의 증거 형식에는 평가 파일이 없다). 원본은 data/에 있다."]
-    lines += ["", "## 자료", "", "- `model.pt`: 이 체크포인트의 정책.", "- `data/`: 원본 증거(평가, 시계열, 프레임, 심사 기록, 훈련 기록). `data/layout.json`은 옛 경로와 SHA를 담는다.", ""]
+    lines += ["", "## 자료", "", "- `model.pt`: 이 체크포인트의 정책.", "- `data/`: 원본 증거(평가, 시계열, 심사 기록, 훈련 기록). 영상 정지 화면은 게시하지 않는다. `data/layout.json`은 옛 경로와 SHA를 담는다.", ""]
     (folder/"summary.md").write_text("\n".join(lines), encoding="utf-8")
 
 
