@@ -27,7 +27,7 @@ import math
 import re
 from pathlib import Path
 
-from loadshift_q.training_gate import LEGACY_LAYOUT, layout_of
+from loadshift_q.training_gate import LEGACY_LAYOUT, body_tilt_deg, layout_of
 
 TRAIN_TAIL_UPDATES = 250
 TRAIN_MIN_EPISODES = 1000
@@ -46,12 +46,12 @@ def _window_rows(path):
     training window, cached by name, size and mtime. The policy count is the completed PPO updates of the policy that ran the episode's
     rollout (None before 2026-10-11 P0-B)."""
     path = Path(path); stat = path.stat()
-    cache = CACHE/f"u-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "p-": with the policy count (older caches: "a-", "l-", "t-")
+    cache = CACHE/f"b-{path.parent.parent.name}-{path.stem}-{stat.st_size}-{int(stat.st_mtime)}.json"  # "b-": body tilt falls (older caches: "u-", "a-", "l-", "t-")
     if cache.is_file():return json.loads(cache.read_text(encoding="utf-8"))
     rows = []
     for x in json.loads(path.read_text(encoding="utf-8")):
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
-        safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
+        safety = bool(x.get("cargo_lost")) or body_tilt_deg(x) > FALL_TILT_DEG
         goal=x.get('docking_contract') in ('goal-reach-v1','goal-reach-v2','goal-reach-v3','goal-reach-v4','goal-reach-v5','goal-reach-v6','goal-reach-v7','goal-reach-v8','goal-reach-v9','goal-reach-v10','goal-reach-v12')
         contact=goal and bool(x.get('unsafe_body_contact'))  # not a fall (user 2026-10-20), never a success
         from loadshift_q.goal_reach import STAGE_GATE_DOCKING
@@ -178,8 +178,8 @@ def validation_rates(execution, completed, report=None):
     data = json.loads(path.read_text(encoding="utf-8")); rates = {}
     for x in data["rows"]:
         stage = (x.get("terrain_parameters") or {}).get("stage", (x.get("level") or 0)+1)
-        safety = bool(x.get("cargo_lost")) or max(abs(x.get("roll_deg") or 0.), abs(x.get("pitch_deg") or 0.)) > FALL_TILT_DEG
-        contact = bool(x.get("unsafe_body_contact"))  # ends the episode; not a fall (user 2026-10-20), never a success
+        safety = bool(x.get("cargo_lost")) or body_tilt_deg(x) > FALL_TILT_DEG
+        contact =bool(x.get("unsafe_body_contact"))  # ends the episode; not a fall (user 2026-10-20), never a success
         from loadshift_q.goal_reach import STAGE_GATE_DOCKING
         docked = bool(x.get("arrived")) and bool(x.get("docked")) and not safety and not contact
         success = docked if STAGE_GATE_DOCKING else (bool(x.get("arrived")) and not safety and not contact)

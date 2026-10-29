@@ -2279,7 +2279,7 @@ def test_goal_reach_trial_separates_transport_from_docking_and_keeps_policy_io_o
     delivered=workflow.run_trial(local,tmp_path/"delivered",tmp_path/"x.pt",False,False,0)
     assert delivered["success"] and not delivered["fall"] and not delivered["cargo_loss"] and delivered["max_tilt_deg"]<45
     post=delivered["docking_diagnostic"]["post_arrival"]
-    assert (post["rows"],post["fall"],post["max_tilt_deg"])==(4,True,50.)  # the docking fall stays on record
+    assert (post["rows"],post["fall"])==(4,True) and post["max_tilt_deg"]==pytest.approx(50.,abs=.1)  # the docking fall stays on record (body tilt: roll 50 and the arrival pitch)
     assert read_json(tmp_path/"delivered"/"teacher-trajectory.json")["dataset"]=="policy-io.npz"
     recorded_mission(workflow,monkeypatch,final=walk[-1],script=walk)
     failed=workflow.run_trial(local,tmp_path/"failed",tmp_path/"x.pt",False,False,0)

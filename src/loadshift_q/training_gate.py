@@ -43,6 +43,13 @@ def layout_of(schema):
         return GOAL_LAYOUT
     return OBSERVATION_LAYOUT if schema==SCHEMA else LEGACY_LAYOUT
 
+def body_tilt_deg(sample):
+    """Tilt of the body from upright [deg] of one recorded sample, acos(cos roll x cos pitch): the angle the formal fall_end judges,
+    acos(-g_z), from the recorded roll = atan2(-g_y, -g_z) and pitch = atan2(g_x, |g_yz|). The larger of |roll| and |pitch| alone missed a
+    diagonal tip (s7 4200 trial 13: 45.11 deg tilt, 44.98 deg per axis; the mission ended as a fall but was recorded as none)."""
+    roll,pitch=math.radians(sample.get("roll_deg") or 0.),math.radians(sample.get("pitch_deg") or 0.)
+    return math.degrees(math.acos(max(-1.,min(1.,math.cos(roll)*math.cos(pitch)))))
+
 @dataclass(frozen=True)
 class Schedule:
     """Stage-local evidence boundaries. They generate evidence; they never end, judge or promote training."""
@@ -104,7 +111,7 @@ def evidence_seeds(checkpoint_sha256, master, completed, scope, count):
 def needs_correction(episodes):
     recent=episodes[-10:]
     if len(recent)<10:return None
-    if sum(t.get("cargo_lost",False) or t.get("unsafe_body_contact",t.get("body_contact",False)) or max(abs(t.get("roll_deg",0)),abs(t.get("pitch_deg",0)))>45 for t in recent)>=8:
+    if sum(t.get("cargo_lost",False) or t.get("unsafe_body_contact",t.get("body_contact",False)) or body_tilt_deg(t)>45 for t in recent)>=8:
         return "Repeated cargo loss/falls in 8 of the last 10 episodes"
     # The 25% .1m practice worlds cannot hide failed navigation of the actual full missions.
     full=[]

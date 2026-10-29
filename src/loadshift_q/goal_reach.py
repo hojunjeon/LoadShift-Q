@@ -129,7 +129,12 @@ def foothold_score(error):
 # min(speed / PROGRESS_CAP, 1) per second, the cosine between its horizontal motion and the route heading 0.8 m ahead: 0 on the route,
 # -0.69 /s at 1 rad and 1.6 m/s. A penalty, not a bonus, so moving earns nothing by itself; no speed threshold to creep under.
 # Unlike trainlog 116 (withdrawn) the progress term stays as it was and the heading comes from the onboard route, not the geodesic descent.
-ROUTE_HEADING_WEIGHT = 1.5
+# WITHDRAWN at s7 4263 (4200 review, trainlog 125): 1.5 -> 0. In 253 updates the travel-route error fell only 1.146 -> 1.087 rad and every
+# formal mission of 4000 and 4200 (27 of 27, flat stage 1 too) still walked right of the route, while the validation batches lost safety
+# (3800 / 4000 / 4200: falls 0.068 / 0.069 / 0.086, body contact 0.164 / 0.160 / 0.188, arrival 0.663 / 0.649 / 0.635). The goal and
+# route inputs are exact and the cameras, cross slopes and mission layouts are balanced: the policy itself is handed (as at 2200, trainlog
+# 120-121). The heading point is the route 0.5 m ahead (route_field), not 0.8 m as written above.
+ROUTE_HEADING_WEIGHT = 0.
 ROUTE_HEADING_NEAR_M = .5  # off within this distance of the goal: the stop and the docking own the last half metre
 
 
@@ -880,7 +885,7 @@ def split_transport(rows):
 
 def phase_outcome(rows):
     """Fall (tilt > FALL_TILT_DEG), cargo loss, the largest tilt and any body contact (a diagnostic, not a fall: user 2026-10-20) over one phase's rows."""
-    tilt = lambda r:max(abs(r.get('roll_deg') or 0.), abs(r.get('pitch_deg') or 0.))
+    from loadshift_q.training_gate import body_tilt_deg as tilt  # the tilt the formal fall_end ends a mission on (s7 4200 review)
     return dict(rows=len(rows), fall=any(tilt(r)>FALL_TILT_DEG for r in rows), cargo_loss=any(r.get('cargo_lost') for r in rows),
                 max_tilt_deg=max((tilt(r) for r in rows), default=None),
                 body_contact=any(r.get('body_contact') or r.get('unsafe_body_contact') for r in rows))

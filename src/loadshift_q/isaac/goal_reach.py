@@ -455,7 +455,7 @@ class GoalReachCfg(DeliveryCfg):
         self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
         if task.PLANNED_STEPPING:
             self.rewards.foothold=RewardTermCfg(func=foothold_reward,weight=task.FOOTHOLD_WEIGHT)
-            self.rewards.route_heading=RewardTermCfg(func=route_heading_reward,weight=task.ROUTE_HEADING_WEIGHT)
+            if task.ROUTE_HEADING_WEIGHT:self.rewards.route_heading=RewardTermCfg(func=route_heading_reward,weight=task.ROUTE_HEADING_WEIGHT)  # withdrawn at s7 4263
         self.rewards.undesired_contacts=RewardTermCfg(func=approach_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
         self.terminations.dock_timeout=TerminationTermCfg(func=dock_timeout)  # v12: the settle phase and the scripted lowering are gone

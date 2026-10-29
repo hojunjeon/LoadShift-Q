@@ -206,6 +206,24 @@ def test_goal_contract_numeric_gate_and_calibration_do_not_require_docking(tmp_p
     assert not task.numeric_success(trial,[{**rows[0],'distance':.3}]) and not task.numeric_success(trial,[{**rows[0],'speed':.4}])
 
 
+def test_a_diagonal_tip_is_judged_on_the_body_tilt_the_formal_mission_ends_on(monkeypatch,tmp_path):
+    """s7 4200 trial 13: the formal fall_end ended the mission on acos(-g_z) = 45.11 deg, but the record took max(|roll|, |pitch|) = 44.98 deg
+    and saw no fall. Every judge now uses the body tilt, acos(cos roll x cos pitch)."""
+    import loadshift_q.promotion_rule as rule
+    from loadshift_q.training_gate import body_tilt_deg, needs_correction
+    th,a=math.radians(45.11),math.radians(37.)
+    g=(-math.sin(th)*math.cos(a),math.sin(th)*math.sin(a),-math.cos(th))
+    tip=dict(roll_deg=math.degrees(math.atan2(-g[1],-g[2])),pitch_deg=math.degrees(math.atan2(g[0],math.hypot(g[1],g[2]))))
+    assert max(abs(tip['roll_deg']),abs(tip['pitch_deg']))<45<body_tilt_deg(tip) and body_tilt_deg(tip)==pytest.approx(45.11)
+    assert body_tilt_deg({'roll_deg':30.,'pitch_deg':0.})==pytest.approx(30.) and body_tilt_deg({})==0.
+    outcome=task.phase_outcome([{**tip,'cargo_lost':False}])
+    assert outcome['fall'] and outcome['max_tilt_deg']==pytest.approx(45.11)
+    window=tmp_path/'run'/'training-windows'/'w.json';window.parent.mkdir(parents=True)
+    window.write_text(json.dumps([dict(tip,terrain_parameters={'stage':7},training_sample_kind='full-mission',arrived=False,cargo_lost=False)]),encoding='utf-8')
+    monkeypatch.setattr(rule,'CACHE',tmp_path/'cache');assert rule._window_rows(window)[0][3] is True
+    assert needs_correction([{**tip}]*10)
+
+
 def test_scripted_docking_after_a_valid_arrival_cannot_cancel_the_delivery_but_stays_on_record(monkeypatch,tmp_path):
     """P0-A (2026-10-11). The design review reproduced it: arrival, 0 deg, cargo kept, then a 10 N belly touch at HFE 0.8 rad (below
     HFE_MIN) latched the docking failure and turned the whole mission into a fall."""
