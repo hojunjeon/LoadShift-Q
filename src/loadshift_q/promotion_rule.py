@@ -24,6 +24,7 @@ alpha .95-.70 missions but crouched and stood still in both alpha-0 formal missi
 """
 import json
 import math
+import re
 from pathlib import Path
 
 from loadshift_q.training_gate import LEGACY_LAYOUT, layout_of
@@ -76,6 +77,17 @@ def formal_safety_failure(trial):
     return bool(trial.get("fall")) and not (trial.get("touchdown_speed") or 0.) > TOUCHDOWN_SPEED
 
 
+def rollback_floor(rollback):
+    """Stage count of the checkpoint a rollback restarted from; the older runs' policies above it, up to the actual count, were discarded.
+
+    2026-10-29 (7th-stage 4000 review): restored_policy_count also subtracts an earlier rollback's lost updates, so the correct from the
+    latest policy at 3947 (after the 3601 rollback to model_2200) recorded (1978, 3947) and dropped 3601..3946 of its own lineage."""
+    count = rollback.get("checkpoint_stage_updates")
+    if isinstance(count, int):return count
+    m = re.search(r"_(\d+)\.pt$", str(rollback.get("checkpoint") or ""))
+    return int(m[1]) if m else rollback["restored_policy_count"]
+
+
 def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
     """Training windows of the frozen policy's own lineage that overlap (upto-tail, upto], newest first, as (path, share, superseded).
 
@@ -90,7 +102,9 @@ def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
     while run and run.is_dir() and run not in seen:
         seen.add(run)
         manifest = run/"manifest.json"
-        meta = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else {}
+        # A run whose startup failed has no manifest; its run-link.json still names the source (2026-10-29: 108 -> 107 -> 106 broke here).
+        link = run/"run-link.json"
+        meta = json.loads(manifest.read_text(encoding="utf-8")) if manifest.is_file() else (json.loads(link.read_text(encoding="utf-8")) if link.is_file() else {})
         # Counts are stage-local: an earlier stage's windows reuse the same numbers, so the lineage stops at the stage entry.
         if level is None:level = meta.get("level")
         elif meta.get("level") is not None and meta.get("level") != level:break
@@ -102,7 +116,7 @@ def lineage_windows(execution, upto, tail=TRAIN_TAIL_UPDATES):
         if isinstance(start, int):superseded = start if superseded is None else min(superseded, start)
         rollback = meta.get("rollback")
         if isinstance(rollback, dict) and isinstance(rollback.get("restored_policy_count"), int) and isinstance(rollback.get("actual_count"), int):
-            discarded.append((rollback["restored_policy_count"], rollback["actual_count"]))
+            discarded.append((rollback_floor(rollback), rollback["actual_count"]))
         source = meta.get("source_run")
         run = Path(resolve_path(source)) if source else None
     return found

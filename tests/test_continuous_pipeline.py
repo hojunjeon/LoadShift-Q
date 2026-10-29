@@ -867,6 +867,11 @@ def test_correct_records_the_rollback_and_keeps_the_actual_count(workflow,tmp_pa
     assert [(r["kind"],r["restored_policy_count"],r["lost_policy_updates"],r["actual_count"]) for r in rollbacks[:3]]==[
         ("correct-rollback",0,320,320),("correct-rollback",200,120,320),("correct-rollback",70,250,320)]  # the weights' own count, not the file name
     assert rollbacks[1]["checkpoint"]==str(older) and rollbacks[3] is None  # restarting from the failed checkpoint itself loses nothing
+    assert rollbacks[1]["checkpoint_stage_updates"]==200
+    # 2026-10-29: the newest policy of a lineage that was rolled back earlier keeps that rollback; its lost updates are not a new rollback.
+    carried={"kind":"correct-rollback","actual_count":250,"restored_policy_count":70,"lost_policy_updates":180,"checkpoint":"model_100.pt"}
+    newest=torch.load(save("interrupt_320b.pt",320,rollback=carried),weights_only=False)["infos"]
+    assert workflow.correct_rollback(run/"interrupt_320b.pt",newest,0,320)==carried
 
 # ---- Repair regressions: the Trainer loop (evidence debt, crash state, late stop, pointer, provenance, startup failures) ----------
 

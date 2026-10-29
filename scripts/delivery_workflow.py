@@ -2230,12 +2230,15 @@ def gpu_job_live():
 
 def correct_rollback(checkpoint,infos,level,actual):
     """An explicit rollback is recorded: the weights embody fewer of this stage's updates than the count that continues."""
-    try:restored=max(0,stage_counter(infos)["stage_updates"]-int((infos.get("rollback") or {}).get("lost_policy_updates",0))) if infos and infos.get("level")==level else 0
-    except ValueError:restored=0
-    restored=min(restored,actual)
+    try:counted=stage_counter(infos)["stage_updates"] if infos and infos.get("level")==level else 0
+    except ValueError:counted=0
+    # 2026-10-29: a correct from the newest policy discards nothing; it keeps the lineage's earlier rollback (as continue does) instead of
+    # recording that rollback's lost updates as a new one (the 3947 correct dropped 3601..3946 from the promotion statistics).
+    if counted>=actual:return (infos or {}).get("rollback")
+    restored=min(max(0,counted-int(((infos or {}).get("rollback") or {}).get("lost_policy_updates",0))),actual)
     if restored>=actual:return None
     return {"kind":"correct-rollback","actual_count":actual,"restored_policy_count":restored,"lost_policy_updates":actual-restored,"checkpoint":str(checkpoint),
-        "note":"Weights restart from the rollback checkpoint; the completed count stays the actual count."}
+        "checkpoint_stage_updates":counted,"note":"Weights restart from the rollback checkpoint; the completed count stays the actual count."}
 
 def promotion_source(path):
     """The run `resume` starts from. A request that only an ancestor holds is delivered to `path` when `path` is the newest same-stage run."""

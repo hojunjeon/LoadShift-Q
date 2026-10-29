@@ -1,0 +1,48 @@
+{
+  "event_id": "s7-u4000-5153da2a55ec4f4f",
+  "ready_sha256": "5153da2a55ec4f4f3d5067b601a0152a0ab9d270543877e89a2b78de9cbef83d",
+  "decision": "maintain",
+  "decided_by": "conductor (Claude desktop Code session, Opus 5.5), full autonomy",
+  "decided_at": "2026-10-29",
+  "promotion": false,
+  "reason": "The route_heading correction (trainlog 124) had run 53 updates at this freeze; its effect is judged at 4200 (300-update condition at 4248). Formal 13/14 with no fall or cargo loss and stage 7 2/2, but the stage gate fails on training statistics (lineage tail 3750-3999: success 0.433, safety 0.075). No falsification condition fired. Mission 8 (start stall with the goal behind) is one mission and the validation start-stall rate did not move (0.22 % vs 0.20 %), so it is a watch item, not a correction. Two record defects found by the numeric gate were fixed (promotion statistics lineage).",
+  "qh": {
+    "numeric": {"path": "operator-review/qh-numeric.json", "routing": "claude-opus-5-5 (319 responses)", "recommendation": "maintain",
+      "summary": "Formal 13/14, falls and cargo loss 0, stage 7 2/2; fail 8 (stage 2, 23.1 kg): goal behind (-2.73 rad), stood on four feet from 0.94 s to the timeout with nearly constant actions. Docking track 5/14 (3800: 7/14): 4 belly gaps 0.103-0.124 m above the 0.10 m bound, 4 failed only the leg-fold condition (HFE 0.85, KFE 1.7 rad). Training lineage tail 3750-3999: success 0.433, safety 0.075 (tool 0.462/0.087 over the 108 window only). Before/after the correction (3750-3946 -> 3947-3999): success 0.426 -> 0.462, off-goal stops 0.400 -> 0.352, falls 0.068 -> 0.081 (18-25 kg 0.084 -> 0.112). Travel-route error 1.14 rad; all 13 moving missions right of the route; touchdown error 0.354-0.367 m. Lateral deviation stages 1-5 -2.79 -> -1.97 m, stages 6-7 -3.69 -> -4.43 m; outer band 6/14. No falsification condition met."},
+    "video": {"path": "operator-review/qh-video.json, operator-review/visual-trials.json", "routing": "claude-opus-5-5 (341 responses)", "recommendation": "maintain",
+      "summary": "12/14 pass; fail 8 (stood at the start 27.5 s, the plan line pointing about 135 deg behind-right); fail 12 is an evidence defect: from 11.2 s the camera is inside a wall, stop and lowering not visible. Falls and cargo loss 0, stage 7 2/2. Every moving mission turns in place for 0-2.5 s; 5, 6, 13 walk with the route 60-90 deg to the left for seconds. No outer-band walking seen. Lowering ends with the legs out in all seen missions (asymmetric in 3, 5, 6, 10). Camera occluded in 4, 11, 12."}
+  },
+  "stage_gate": {"passed": false, "problems": ["training success 0.433 < 0.85", "training safety failures 0.075 > 0.03"], "formal": {"passed": 13, "total": 14, "needed": 11, "current_stage_passed": 2}, "tool": "scripts/gate_calibration.py calibrate (operator-review/calibration.json), required_action criterion_change for trial 12 (rejected, see disagreements)"},
+  "disagreements": "Trial 12: numeric pass, video fail. The conductor viewed the stop, settle end and last frames: from the settle the frame is filled by a wall (camera inside the wall); the video gate itself wrote it is not a motion failure. This is a recording defect, not a loose criterion, so the calibrate suggestion (tighten) is rejected and trial 12 counts by the numeric gate (pass). Trial 8: both fail (real failure). Conductor's own look at all 13 arrivals (stop, settle end, last frame; scratchpad contact sheets m4000-sheet-0/1): every stop is on the yellow circle, the cargo box stands upright, no fall; every lowering ends in the low crouch with the knees out seen at 3800; mission 4 is partly hidden by a wall.",
+  "hypotheses_mission_8": [
+    {"id": "S1", "claim": "route_heading makes standing the cheapest answer when the route points behind (penalty is 0 at zero speed)", "check": "validation start-stall rate before and after the correction", "result": "not supported so far: 0.22 % at 4000 vs 0.20 % at 3800 (numeric gate); kept as a watch item"},
+    {"id": "S2", "claim": "a fixed point of the policy for a goal straight behind (turn-in-place never starts)", "check": "policy-io of trial 8: nearly constant actions from 0.94 s", "result": "consistent; no training sign yet"},
+    {"id": "S3", "claim": "the start pose or terrain blocks the turn", "check": "video of trial 8", "result": "not seen: flat start, no contact"}
+  ],
+  "record_defects_fixed": {
+    "rollback": {"before": "correct from the newest policy (interrupt_3947, after the 3601 rollback to model_2200) recorded the earlier rollback's lost updates as a new rollback (restored 1978, actual 3947); lineage_windows discarded policies 1978..3946 of the frozen policy's own lineage", "after": "correct_rollback keeps the checkpoint's own rollback record when the checkpoint holds the actual count; lineage_windows discards from the rollback checkpoint's stage count (checkpoint_stage_updates, else the file name count, else restored_policy_count)"},
+    "failed_start_link": {"before": "108's source_run is 107 (startup failed, no manifest), so the lineage walk stopped at 107", "after": "a run without manifest.json is followed through run-link.json (source_run, level)"},
+    "effect": "lineage_windows(109, 4000) now lists 108, 106, 105, 104 windows (3601..4000) instead of 108 only; the 4200 gate counts the full 250-update tail",
+    "tests": "tests/test_goal_reach.py::test_a_correct_from_the_newest_policy_keeps_its_own_lineage_in_the_statistics (new), tests/test_continuous_pipeline.py::test_correct_records_the_rollback_and_keeps_the_actual_count (extended); that test fails at HEAD too (FileNotFoundError on runtime evaluation.json, one of the 49 HEAD failures)"
+  },
+  "operations": {
+    "vram": "After the 4000 sweep the training VRAM stayed at 7511 MiB (7325 before); the 7400 MiB / 180 s guard repair-stopped at 12:07:29 (interrupt_4005.pt). Continue 109 from interrupt_4005 (sha256 95a34b72...a92c), first update 4006. Guard now 7600 MiB / 180 s, the AGENTS.md fallback threshold (7.6 GB).",
+    "stall_alarm": "the waiter's 240 min STALLED at 11:49 was the 4000 sweep (14 missions, 09:45-11:52), not a stall"
+  },
+  "watch": [
+    "Plan/travel_route_error_rad (1.14) and Plan/heading_error_rad (1.01) must fall by 4248; formal right-of-route count at 4200 (13/13 now)",
+    "falls (tilt>45): 0.068 -> 0.081 after the correction, 18-25 kg 0.112; stop at 0.13 for 50 updates",
+    "start stalls with the goal or route behind: validation start-stall rate (0.22 %), formal missions like 8",
+    "stage 6-7 curbs skirted to the right and outer band (6/14); lateral deviation stages 6-7 -4.43 m",
+    "docking track 5/14: belly gap 0.103-0.124 m in 4 missions, 4 failed only the leg-fold condition (HFE 0.85, KFE 1.7 rad); the basis of the leg-fold condition is questioned twice (3800, 4000) and must be checked before stage 9",
+    "recording camera inside walls (4, 11, 12): the video gate cannot judge stop and lowering there",
+    "VRAM after each boundary sweep (+190 MiB that stays)"
+  ],
+  "falsification": [
+    "travel-route error not below 0.5 rad at 4248, or formal 4200 right of the line in 12+ of 14: reconsider the route as the velocity command (hierarchical)",
+    "falls (tilt>45) above 0.13 for 50 updates or body-contact ends above 0.30 for 30 updates: lower ROUTE_HEADING_WEIGHT to 0.5",
+    "validation arrival below 0.55 at 4200 (3800 0.663, 4000 0.649): halve the weight",
+    "stuck terminations above 0.45 sustained, or the validation start-stall rate above 1 %: the robot stalls rather than turn"
+  ],
+  "next_review": "4200 (route_heading effect)"
+}

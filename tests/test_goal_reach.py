@@ -981,6 +981,24 @@ def test_lineage_windows_drop_the_policies_a_rollback_discarded(tmp_path):
     assert exact and [r[8] for r in rows]==[3240]  # 3300 was trained by a discarded policy; 3570 belongs to the newer run
 
 
+def test_a_correct_from_the_newest_policy_keeps_its_own_lineage_in_the_statistics(tmp_path):
+    """2026-10-29 (4000 review): the 3947 correct recorded the 3601 rollback's lost updates as a new rollback (1978, 3947) and dropped 3601..3946."""
+    import loadshift_q.promotion_rule as rule
+    real={"kind":"correct-rollback","actual_count":3601,"restored_policy_count":1632,"lost_policy_updates":1969,"checkpoint":"stage_7/model_2200/model_2200.pt"}
+    recorded={"kind":"correct-rollback","actual_count":3947,"restored_policy_count":1978,"lost_policy_updates":1969,"checkpoint":"106/interrupt_3947.pt"}
+    branch,r104,r106,r107,r108=(tmp_path/n for n in ("97","104","106","107","108"))
+    for run,meta,window in ((branch,{"level":6,"start_completed":3493},"episodes-3493-3600"),(r104,{"level":6,"start_completed":3601,"source_run":str(branch),"rollback":real},"episodes-3601-3800"),
+                            (r106,{"level":6,"start_completed":3910,"source_run":str(r104),"rollback":real},"episodes-3910-3947"),
+                            (r108,{"level":6,"start_completed":3947,"source_run":str(r107),"rollback":recorded},"episodes-3947-4000")):
+        (run/"training-windows").mkdir(parents=True);(run/"manifest.json").write_text(json.dumps(meta));(run/"training-windows"/f"{window}.json").write_text("[]")
+    r107.mkdir();(r107/"run-link.json").write_text(json.dumps({"level":6,"source_run":str(r106)}))  # startup failed: no manifest, no windows
+    windows={w.stem:sup for w,_,sup in rule.lineage_windows(r108,4000,tail=600)}
+    row=lambda c:[None]*8+[c]
+    kept=lambda name,counts:[r[8] for r in rule.tail_rows([row(c) for c in counts],1.,windows[name],4000,tail=600)[0]]
+    assert kept("episodes-3601-3800",[3750,3799])==[3750,3799] and kept("episodes-3910-3947",[3920])==[3920]
+    assert kept("episodes-3493-3600",[3550])==[]  # the branch the real rollback discarded
+
+
 @pytest.mark.parametrize("width",[701,704])
 def test_near_goal_upgrade_keeps_actions_values_and_puts_the_critic_columns_before_the_privileged_inputs(width):
     """2026-10-14: a 701-input (704-v2: 704-input) goal-reach checkpoint widened to 706 acts and values identically for any added inputs."""
