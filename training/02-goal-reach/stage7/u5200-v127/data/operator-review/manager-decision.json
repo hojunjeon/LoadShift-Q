@@ -1,0 +1,90 @@
+{
+ "event_id": "s7-u5200-bfc0523422399660",
+ "ready_sha256": "bfc0523422399660858feba60b193512559076379772165ce22316ba7c2cbc43",
+ "checkpoint_sha256": "22e4d2b56535d2645a3eb64ef247fa4835e3a696fa2aecdeafd7184f34959075",
+ "decision": "correct",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-03",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "train",
+  "formal": "12/14 (needed 11), stage 7 1/2; formal safety failure: trial 4 (stage 5, 24.1 kg) fall + cargo loss",
+  "large_sample": "validation-5200: supported stop 0.6239 (>= 0.60), safety 0.1126 (> 0.10, about 58 missions over)"
+ },
+ "reason": "Both evaluators agree on all 14 trials (pass 12; fail 4 fall and cargo loss on a 0.6-0.8 m step at stage 5, fail 13 stalled 31 s on a 37.5 deg slope at stage 7). The deadline rule fails on two clauses: the formal fall of trial 4 and validation safety 0.1126 > 0.10. The registered falsification of the 5000 decision fired: validation falls 0.107 >= 0.085, so the noise-cap hypothesis H1 is rejected.",
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "correct",
+   "summary": "formal 12/14, stage 7 1/2, formal fall+cargo loss in trial 4; validation safety 0.1126; falls +0.031 over 3800-B (about 5.1 SE), 18-25 kg +0.049; the 3800 value 0.068-0.076 in three draws is that policy's normal value and every run continued from it drifts toward 0.10; planned footholds followed in 0 % (trial 4) and 5.3 % (trial 13) within 5 cm; trial 6 passed at 44.92 deg tilt; docking track 8/14 (blocked by the 0.10 m gap bound and HFE 0.85 rad)"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "correct",
+   "summary": "pass 12/14, stage 7 1/2 (trial 6 conditional: camera inside a wall after the stop); trial 4 wedged between a post and a ditch on a steep slope, rolled over, cargo on the ground; trial 13 stuck behind a triple wall; no start stall, no near-circle stall; lowering ends asymmetric in 8 of 11"
+  }
+ },
+ "disagreements": "none: calibration agree_pass 12, agree_fail 2 (4, 13)",
+ "tool_notes": "The Bash tool runs nothing (since the 10-30 reboot). The conductor computed the validation breakdown (operator-review/conductor-validation-stats.json) and saved both evaluators' JSON from their transcripts.",
+ "correction_of_the_conductor_reading": "The conductor first read the 2400-3600 validations (falls 0.049-0.143) as swings under unchanged rewards. They were trained with the 0.08 m foothold width; trainlog 123 changed it to 0.25 m at 3600 and restarted from 2200. In the 0.25 m line the falls move one way: 3800 0.068 -> 4800 0.098, and 0.099 / 0.107 after 200 updates from 3800 (numeric evaluator).",
+ "hypotheses_drift": {
+  "H1_noise_cap": {
+   "result": "rejected: with std 0.2 the falls reached 0.107 in 193 updates (0.099 with 0.3 in 200)"
+  },
+  "H6_training_signal_pushes_toward_falls": {
+   "claim": "In the current reward set every PPO step that is neutral for the noisy policy moves the deterministic policy toward a riskier gait (falls about 0.10).",
+   "check": "all three runs continued from 3800 (108-112, 114, 115)",
+   "result": "consistent: 0.069 -> 0.098 in 1000 updates, 0.099 and 0.107 in 200; the noisy training batch stays flat (success 0.42-0.50). Which term pushes is not known (foothold, progress are candidates)."
+  },
+  "H7_heavy_cargo": {
+   "result": "not the drift cause: falls rise in every mass band (5-11 kg +0.017, 11-18 +0.024, 18-25 +0.049); heavy cargo is the main remaining failure, watched"
+  },
+  "H8_single_reward_change_after_3800": {
+   "result": "rejected: route heading (withdrawn), wall band and std 0.2 runs all drifted"
+  },
+  "H9_draw_variance": {
+   "result": "rejected: 0.107 vs 0.068-0.076 for three draws of 3800 (about 5.1 SE)"
+  }
+ },
+ "change": [
+  {
+   "what": "policy",
+   "before": "stage_7 run 115 interrupt_5201.pt",
+   "after": "stage_7/model_3800/model_3800.pt (sha256 8544bc73...5497), third rollback",
+   "why": "3800 is the only recorded policy that meets the deadline rule (formal 13/14, falls 0, stage 7 2/2; validation 0.663/0.071 and 0.613/0.080)."
+  },
+  {
+   "what": "goal-reach learning rate (goal_reach.LEARNING_RATE, delivery_workflow.task_profile)",
+   "before": 0.0001,
+   "after": 2.5e-05,
+   "why": "mitigation of H6, not a cure: a quarter step moves the policy about as far in 199 updates as 50 updates at 1e-4; 3800 -> 4000 (200 updates at 1e-4) kept falls at 0.069. The next boundary (5400) should then stay near the 3800 level and can be promoted under the deadline rule. The legacy delivery profile keeps 1e-4.",
+   "record": "--profile-change with both profile hashes; user instruction 2026-11-02 \"수단과 방법을 가리지 말고 성과 만들어내\" and the conductor's full autonomy (2026-10-13)"
+  }
+ ],
+ "not_changed": "rewards, action std cap 0.2, wall band (band-cost2-v1), terrain v13, plan inputs 1136, 4608 worlds, deadline rule, boundary interval 200",
+ "effect_on_goals": {
+  "terrain": "learning of new crossings slows to a quarter; stage 7 is promoted on the 3800 level, not on further learning",
+  "safety": "expected near 3800 (validation falls about 0.07-0.08); the root drift stays and comes back in stage 8 unless found",
+  "stop": "unchanged (3800 had 13/13 stops inside the circle)",
+  "efficiency": "next boundary 5400 is 199 updates away (about 3 h of training at 4608 worlds) plus about 4 h of evidence; stage 8 starts at once if 5400 passes"
+ },
+ "plan_after_promotion": "At stage 8 start, review the learning rate: a new terrain may need the 1e-4 step. Look for the term behind H6 with a short diagnosis before stage 8 drifts.",
+ "watch": [
+  "5400 validation falls, safety, body contact vs 3800-B (0.076, 0.080, 0.197)",
+  "training success, stuck and body-contact ends in the first 50 updates at 2.5e-5 (collapse check)",
+  "heavy cargo (18-25 kg) falls 0.165 at 5200, 0.116 at 3800-B",
+  "step climbing with one or no foot in contact (formal trial 4 type) and slope stall (trial 13 type)",
+  "docking track 8/14 at 5200: gap bound 0.10 m and HFE 0.85 rad basis before stage 9 (numeric evaluator)",
+  "VRAM after each boundary (guard 7600 MiB, 180 s)"
+ ],
+ "falsification": [
+  "5400 validation falls >= 0.085 or safety > 0.10: the low step does not hold the 3800 level; H6 is in the signal faster than the step; look at the fall penalty and the foothold and progress terms",
+  "training success below 0.30 over 50 updates: repair stop and investigate",
+  "falls (tilt > 45) above 0.13 for 50 updates or body-contact ends above 0.30 for 30 updates: repair stop and investigate"
+ ],
+ "next_review": "stage_7/model_5400"
+}

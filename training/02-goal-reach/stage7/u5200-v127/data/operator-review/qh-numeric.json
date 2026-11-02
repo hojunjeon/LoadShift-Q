@@ -1,0 +1,760 @@
+{
+ "evaluator": "qh-numeric",
+ "event": "s7-u5200",
+ "ready_sha256": "bfc0523422399660858feba60b193512559076379772165ce22316ba7c2cbc43",
+ "checkpoint_sha256": "22e4d2b56535d2645a3eb64ef247fa4835e3a696fa2aecdeafd7184f34959075",
+ "freeze_sha256": "0f46615e9ad3b30f8634310d2b518f9819d6ee540103f6be6bc7d5a599217fc4",
+ "tool_note": "Bash를 쓰지 않음(고장). Read, Grep, Glob만 사용. 영상, png, visual-review.json, visual-* 파일은 열지 않음. validation-*.json 원본과 training-windows/episodes-5007-5200.json은 한 줄 3 MB 초과 파일이라 읽지 못함(validation-200.json에서 Read 1회와 Grep -o 시도는 실패함). 검증 값은 conductor-validation-stats.json을 쓰고 내부 일관성을 검산함. 7단계 검증 이력은 이전 심사 기록(manager-decision.json, qh-numeric.json)에 적힌 값을 인용함. 학습 배치 값은 기준서의 TensorBoard 인용 값임.",
+ "integrity": {
+  "contract": "goal-reach-v12",
+  "terrain": "mixed-natural-obstacles-v13",
+  "observation_layout": "goal-reach-1136-plan-v1",
+  "alpha": 0.0,
+  "sweep": "1→7→1→7 두 순회, 14개 미션(round 0: 미션 0~6, round 1: 미션 7~13). 모든 미션 recording.complete true, frames_missing 0. seed 14개가 모두 다름",
+  "checkpoint_sha": "READY, freeze, evaluation 세 파일에서 22e4d2b5…9075로 일치",
+  "freeze_sha": "READY와 evaluation에서 0f46615e…7fc4로 일치",
+  "source_checkpoint": "freeze.source_checkpoint_sha256 8544bc73…5497 = 기준서의 model_3800. 롤백 기록: actual_count 5007, restored_policy_count 1831, state.json의 restored_policy_count 2024(=1831+193)",
+  "code_drift": "READY와 evaluation 모두 {} (없음)",
+  "not_verified": "READY.json 자체 SHA, READY에 적힌 evaluation.json 파일 SHA(09ca7210…)를 Bash 없이 재계산하지 못함"
+ },
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 12.68,
+   "numeric_pass": true,
+   "success_v12_with_docking": false,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 6.38,
+    "deadline_s": 22.52,
+    "final_distance_m": 0.116,
+    "stop_stance_offset_m": 0.043,
+    "settle_stance_offset_m": 0.044,
+    "settle_max_tilt_deg": 4.86
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 14.91,
+   "belly_hold": {
+    "verified": false,
+    "clearance_m": 0.12,
+    "note": "하강 정체 7.64~12.38 s, dock_timeout. 11.0 s 행: 간격 0.1205 m(상한 0.10 초과), min_hfe 0.839 rad(하한 0.85 미달), 발 4개, 속도 0.002 m/s"
+   },
+   "one_or_no_contact_share": 0.147,
+   "median_swing_apex_m": 0.135,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.25,
+   "note": "목표 방향 -2.16 rad(오른쪽 뒤)에서 정상 출발. 정지 상태 cargo_relative x -0.163 m(시작 -0.02 m)"
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 5.43,
+   "numeric_pass": true,
+   "success_v12_with_docking": false,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 5.88,
+    "deadline_s": 31.41,
+    "final_distance_m": 0.077,
+    "stop_stance_offset_m": 0.041,
+    "settle_stance_offset_m": 0.043,
+    "settle_max_tilt_deg": 5.65
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 16.44,
+   "belly_hold": {
+    "verified": false,
+    "clearance_m": 0.108,
+    "note": "하강 정체 6.82~11.88 s, 간격 상한 0.10 m 초과. 관절 접힘 값은 확인하지 않음"
+   },
+   "one_or_no_contact_share": 0.172,
+   "median_swing_apex_m": 0.175,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.26
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 5.35,
+   "numeric_pass": true,
+   "success_v12_with_docking": false,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 7.54,
+    "deadline_s": 40.96,
+    "final_distance_m": 0.038,
+    "stop_stance_offset_m": 0.035,
+    "settle_stance_offset_m": 0.046,
+    "settle_max_tilt_deg": 4.59
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 18.77,
+   "belly_hold": {
+    "verified": false,
+    "clearance_m": 0.117,
+    "note": "하강 정체 8.60~13.54 s, 간격 상한 0.10 m 초과"
+   },
+   "one_or_no_contact_share": 0.189,
+   "median_swing_apex_m": 0.155,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.3,
+   "note": "목표 방향 -2.16 rad(오른쪽 뒤)에서 정상 출발"
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "cargo_kg": 19.64,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 6.24,
+    "deadline_s": 40.05,
+    "final_distance_m": 0.067,
+    "stop_stance_offset_m": 0.053,
+    "settle_stance_offset_m": 0.037,
+    "settle_max_tilt_deg": 6.98
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 29.17,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.089
+   },
+   "one_or_no_contact_share": 0.183,
+   "median_swing_apex_m": 0.133,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.19
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "cargo_kg": 24.11,
+   "numeric_pass": false,
+   "success_v12_with_docking": false,
+   "failure": "넘어짐 + 화물 손실(정식 안전 실패)",
+   "supported_stop": {
+    "yes": false,
+    "time_s": null,
+    "deadline_s": 40.7,
+    "final_distance_m": 6.09,
+    "min_distance_m": 1.837
+   },
+   "fall": true,
+   "cargo_loss": true,
+   "max_tilt_deg": 173.67,
+   "body_contact": {
+    "any": true,
+    "first_body_contact_s": "약 12.5 s(넘어진 뒤)",
+    "unsafe_flag_first_s": 9.94,
+    "termination": "base_contact"
+   },
+   "belly_hold": {
+    "verified": false,
+    "clearance_m": null,
+    "note": "정지 없음"
+   },
+   "one_or_no_contact_share": 0.618,
+   "median_swing_apex_m": 0.088,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 2.22,
+   "failure_defect": "확인한 값: 2.02 s에 1.07 m/s, 피치 -30.6°로 오르막 진행. 6.02 s에 목표 1.87 m에서 거의 멈춤(0.04 m/s). 8.02 s에 앞발 지면 높이 0.51/0.28 m, 뒷발 -0.26/-0.32 m(앞뒤 차 약 0.6~0.8 m), 발 1개 접지, FR 걸음 6.2회/s, 계획 착지 83회 중 5 cm 안 0 %, 평균 오차 0.25 m. 측지 거리 2.25 m(직선 2.18 m, 비 1.03). 6~9.9 s에 목표에서 1.87 → 2.6 m로 뒤로 밀리고 롤이 12 → 32°로 커짐. 9.94 s에 롤 32.3°, 피치 -33.9°(합성 기울기 약 45.4°), 발 1개 접지로 넘어짐. 기록은 5 s 더 이어짐. 추정: 앞발로 높은 턱을 휘저으며 오르다 무거운 화물(24.1 kg)과 함께 뒤로 넘어졌다. 사용자 지적 2('계획 없이 발을 휘젓기')에 해당한다."
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "cargo_kg": 21.09,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 11.58,
+    "deadline_s": 58.49,
+    "final_distance_m": 0.032,
+    "stop_stance_offset_m": 0.061,
+    "settle_stance_offset_m": 0.048,
+    "settle_max_tilt_deg": 6.59
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 41.28,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.084
+   },
+   "one_or_no_contact_share": 0.333,
+   "median_swing_apex_m": 0.158,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.57,
+   "note": "6단계에서 몸통 접촉과 고착이 없음(5000 미션 5형이 재발하지 않음). 최대 기울기 41.3°"
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "cargo_kg": 18.8,
+   "numeric_pass": true,
+   "success_v12_with_docking": false,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 16.48,
+    "deadline_s": 57.23,
+    "final_distance_m": 0.209,
+    "min_distance_m": 0.015,
+    "stop_stance_offset_m": 0.093,
+    "settle_stance_offset_m": 0.052,
+    "settle_max_tilt_deg": 5.92
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 44.92,
+   "belly_hold": {
+    "verified": false,
+    "clearance_m": 0.092,
+    "note": "하강 정체 17.56~22.48 s. 20.0 s 행: 간격 0.092 m(통과), 배 중심이 원 중심에서 0.209 m(통과), 발 3개, 속도 0.001 m/s, 롤 -3.3°. 막은 값: min_hfe_abs 0.812 rad < HFE_MIN 0.85(folded false), dock_allowed false"
+   },
+   "one_or_no_contact_share": 0.341,
+   "median_swing_apex_m": 0.178,
+   "outer_band": {
+    "off_tile_share": 0.149,
+    "off_tile_max_m": 0.281,
+    "used": true
+   },
+   "path_over_straight": 2.46,
+   "near_fall": "10.58 s, 목표 2.54 m: 피치 -42.8°, 롤 14.7°(evaluation 최대 합성 기울기 44.92°, 넘어짐 기준까지 0.08°). 발 1개(FR) 접지, FL·RL 발 속도 3.5·3.1 m/s, z -1.16 m(목표 z -0.12)에서 오르는 중",
+   "braking": "15.2 s(d 0.24 m) 0.94 m/s → 15.4 s(d 0.098) 0.63 m/s → 15.6 s(d 0.020) 0.44 m/s. 0.2초 창 감속도 1.56, 0.95 m/s²(화물 받침 마찰 한계 0.78 m/s²보다 큼). 원 중심(0.015 m)을 지나 0.209 m에서 정지(약 0.19 m 넘어감). 원 입구 속도가 제동 곡선 √(2·0.78·0.24)=0.61 m/s보다 큼",
+   "cargo_slide": "cargo_relative xy (-0.124, -0.093) @15.6 s → (-0.021, +0.099) @20.0 s, 이동 약 0.22 m(기준 좌표계는 미확인)",
+   "note": "7단계 통과. 큰 우회(경로 비 2.46)와 바깥 띠 사용 14.9 %. 발 1개 접지와 기울기 44.9°로 아슬아슬하게 오름"
+  },
+  {
+   "trial": 7,
+   "stage": 1,
+   "cargo_kg": 8.7,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 6.46,
+    "deadline_s": 29.62,
+    "final_distance_m": 0.063,
+    "stop_stance_offset_m": 0.054,
+    "settle_stance_offset_m": 0.047,
+    "settle_max_tilt_deg": 5.86
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 12.98,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.093
+   },
+   "one_or_no_contact_share": 0.225,
+   "median_swing_apex_m": 0.156,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.26
+  },
+  {
+   "trial": 8,
+   "stage": 2,
+   "cargo_kg": 22.32,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 6.4,
+    "deadline_s": 30.64,
+    "final_distance_m": 0.112,
+    "stop_stance_offset_m": 0.058,
+    "settle_stance_offset_m": 0.033,
+    "settle_max_tilt_deg": 6.42
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 15.05,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.099
+   },
+   "one_or_no_contact_share": 0.169,
+   "median_swing_apex_m": 0.165,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.26
+  },
+  {
+   "trial": 9,
+   "stage": 3,
+   "cargo_kg": 12.55,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 5.76,
+    "deadline_s": 31.09,
+    "final_distance_m": 0.041,
+    "stop_stance_offset_m": 0.061,
+    "settle_stance_offset_m": 0.025,
+    "settle_max_tilt_deg": 5.12
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 20.49,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.095
+   },
+   "one_or_no_contact_share": 0.186,
+   "median_swing_apex_m": 0.169,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.29
+  },
+  {
+   "trial": 10,
+   "stage": 4,
+   "cargo_kg": 10.04,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 6.94,
+    "deadline_s": 40.59,
+    "final_distance_m": 0.054,
+    "stop_stance_offset_m": 0.061,
+    "settle_stance_offset_m": 0.039,
+    "settle_max_tilt_deg": 5.64
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 15.2,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.087
+   },
+   "one_or_no_contact_share": 0.249,
+   "median_swing_apex_m": 0.155,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.32
+  },
+  {
+   "trial": 11,
+   "stage": 5,
+   "cargo_kg": 22.05,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 9.48,
+    "deadline_s": 49.66,
+    "final_distance_m": 0.035,
+    "stop_stance_offset_m": 0.055,
+    "settle_stance_offset_m": 0.031,
+    "settle_max_tilt_deg": 5.72
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 20.28,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.1
+   },
+   "one_or_no_contact_share": 0.185,
+   "median_swing_apex_m": 0.131,
+   "outer_band": {
+    "off_tile_share": 0.111,
+    "off_tile_max_m": 0.246,
+    "used": true
+   },
+   "path_over_straight": 1.45,
+   "note": "목표 방향 -2.47 rad(오른쪽 뒤)에서 정상 출발. 바깥 띠 사용 11.1 %"
+  },
+  {
+   "trial": 12,
+   "stage": 6,
+   "cargo_kg": 15.63,
+   "numeric_pass": true,
+   "success_v12_with_docking": true,
+   "failure": null,
+   "supported_stop": {
+    "yes": true,
+    "time_s": 9.02,
+    "deadline_s": 42.76,
+    "final_distance_m": 0.12,
+    "stop_stance_offset_m": 0.057,
+    "settle_stance_offset_m": 0.04,
+    "settle_max_tilt_deg": 4.0
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 25.61,
+   "belly_hold": {
+    "verified": true,
+    "clearance_m": 0.095
+   },
+   "one_or_no_contact_share": 0.344,
+   "median_swing_apex_m": 0.121,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.32
+  },
+  {
+   "trial": 13,
+   "stage": 7,
+   "cargo_kg": 7.98,
+   "numeric_pass": false,
+   "success_v12_with_docking": false,
+   "failure": "시간 초과(먼 곳, 급경사 위 정지 고착)",
+   "supported_stop": {
+    "yes": false,
+    "time_s": null,
+    "deadline_s": 48.14,
+    "final_distance_m": 3.994,
+    "min_distance_m": 3.937
+   },
+   "fall": false,
+   "cargo_loss": false,
+   "body_contact": false,
+   "max_tilt_deg": 44.41,
+   "belly_hold": {
+    "verified": false,
+    "clearance_m": null,
+    "note": "정지 없음"
+   },
+   "one_or_no_contact_share": 0.222,
+   "median_swing_apex_m": 0.157,
+   "outer_band": {
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "used": false
+   },
+   "path_over_straight": 1.14,
+   "failure_defect": "확인한 값: 출발은 정상(2.02 s에 1.02 m/s, 목표 4.51 m). 2~16 s 동안 목표 4.5~4.7 m 근처에서 피치 -28~-38°로 오름(z -0.93 → 0.13 m). 10 s에 발 1개 접지, 발 1개 이하 비율 누적 0.63, 앞뒤 발 높이 차 약 0.7~0.9 m, 측지 거리 8.18 m(출발 6.10 m보다 큼). 약 17 s부터 48.14 s(약 31 s)까지 발 4개 접지로 정지(속도 0.0003~0.002 m/s), 피치 -37.5°, 롤 12.5~13.2°, 목표 3.99 m, 목표 방향 오차 1.27 rad(몸 기준 왼쪽 앞), 측지 거리 6.29 m(출발 6.10 m보다 큼), plan_blocked false. 계획 착지 131회 중 5 cm 안 5.3 %, 평균 오차 0.24 m. 목표가 몸보다 약 1.0 m 높음. 추정: 급경사 오르막에서 막다른 쪽으로 올라가 정책이 출력을 멈춤(7단계 200 미션 13과 같은 형태)."
+  }
+ ],
+ "formal": {
+  "rule": "stage-gate-deadline-v1 정식 조항(stage-gate-v2와 같음). 미션 성공 = 지지 정지 + 넘어짐·화물 손실 없음(STAGE_GATE_DOCKING False, goal_reach.stop_success)",
+  "falls_or_cargo_loss": "1건(미션 4: 넘어짐과 화물 손실). formal_safety_failure true",
+  "current_stage_passed": "1/2(미션 6 통과, 미션 13 실패). 조건 1 이상: 통과",
+  "pooled": "12/14 = 0.857, 필요 11(ceil(0.75×14)): 통과",
+  "failed_trials": [
+   4,
+   13
+  ],
+  "passed": false,
+  "blocking": [
+   "정식 안전 실패: 미션 4 넘어짐 + 화물 손실"
+  ],
+  "belly_hold_track": "8/14(미션 3, 5, 7, 8, 9, 10, 11, 12), 지지 정지 12건 중 8건. 실패 4건(미션 0, 1, 2, 6)은 모두 round 0에서 나왔고 하강 정체 뒤 dock_timeout이다. 배 간격 0.108~0.120 m(미션 0~2) 또는 HFE 접힘 0.812 rad < 0.85(미션 6). round 0은 지지 정지 6건 중 2건, round 1은 6건 중 6건(두 순회 차이의 원인은 미확인)",
+  "max_tilt_deg_non_fall": "미션 6 44.92°, 미션 13 44.41°, 미션 5 41.28° (기준 45°)"
+ },
+ "large_sample": {
+  "source": "promotion_rule.evaluate는 validation-windows/validation-5200.json이 있으면 학습 행 대신 검증 배치를 쓴다(validation_rates). 결정적 정책, 미션 4608개, 모두 7단계 지형. 성공 = 도착이면서 넘어짐·화물 손실·unsafe 접촉이 아님. 안전 = 화물 손실 또는 몸 기울기 > 45°",
+  "validation_5200": {
+   "supported_stop_success": 0.6239,
+   "fall": 0.107,
+   "cargo_lost": 0.0056,
+   "safety": 0.1126,
+   "body_contact_no_fall": 0.1044,
+   "any_body_contact": 0.2166,
+   "start_stall": "0.0015(약 7건)",
+   "timeout_near_goal": 0.0122,
+   "timeout_far": 0.1454,
+   "docking_verified": 0.2667,
+   "median_one_or_no_contact_share": 0.3277,
+   "median_swing_apex_m": 0.1449
+  },
+  "consistency_check": "확인함. 종류 합 0.6239+0.107+0.0056+0.1044+0.0015+0.0122+0.1454 = 1.0000. 질량대 n 1414+1610+1584 = 4608. 질량대 넘어짐 건수 90+142+261 = 493 = 0.1070×4608. 지지 정지 987+1060+828 = 2875 = 0.6239×4608. 배 유지 377+484+368 = 1229 = 0.2667×4608. 안전 0.1126 = 넘어짐 + 화물 손실. 기준서 표(0.624/0.107/0.0056/0.217/7건/0.145 m)와 일치. any_body_contact(0.2166)는 넘어짐+접촉(0.2114)보다 0.005 크다. 시간 초과 행의 접촉을 포함하는 것으로 추정함",
+  "cross_check_scope": "evaluation.json과 READY.json에는 검증 배치 요약이 없다(Grep 확인). 따라서 두 파일과의 대조는 무결성(SHA, 계약, 지형, 관측 구조)에 그친다. 검증 원본 행은 직접 다시 세지 못했다.",
+  "deadline_v1": {
+   "success": "0.6239 ≥ 0.60 통과(여유 +0.024, 약 110건, 약 3.4 SE)",
+   "safety": "0.1126 > 0.10 실패(초과 +0.0126, 약 58건, 약 2.7 SE)",
+   "earlier_stages": "검증 배치에 이전 단계 행이 없어 해당 없음",
+   "passed": false,
+   "blocking": [
+    "검증 안전 실패 0.1126 > 0.10"
+   ]
+  },
+  "stage_gate_v2": {
+   "passed": false,
+   "blocking": [
+    "성공 0.624 < 0.85",
+    "안전 0.113 > 0.03",
+    "정식 안전 실패(미션 4)"
+   ]
+  },
+  "training_tail": {
+   "used_by_rule": false,
+   "window": "(4950, 5200]. 롤백 하한 3800 때문에 실행 115의 5007~5200(193 업데이트, 에피소드 43735, freeze.training_window)만 해당한다",
+   "tensorboard_5008_5200": "성공 0.42~0.50, 접근 완료 0.28~0.51, 몸통 접촉 0.11~0.20, 고착 0.19~0.30, 화물 손실 0.002~0.006, 잡음 0.200 (기준서 인용, 재계산하지 못함)",
+   "deadline_v1_if_used": "성공 0.42~0.50 < 0.60이라 실패"
+  }
+ },
+ "result_summary": {
+  "deadline_v1": {
+   "passed": false,
+   "blocking": [
+    "정식: 미션 4 넘어짐과 화물 손실",
+    "큰 표본: 검증 안전 0.1126 > 0.10"
+   ],
+   "passing_clauses": [
+    "검증 지지 정지 0.624 ≥ 0.60",
+    "정식 12/14 ≥ 11",
+    "7단계 1/2 ≥ 1"
+   ]
+  },
+  "stage_gate_v2": {
+   "passed": false,
+   "blocking": [
+    "검증 성공 0.624 < 0.85",
+    "검증 안전 0.113 > 0.03",
+    "정식 미션 4 넘어짐과 화물 손실"
+   ]
+  }
+ },
+ "validation_decomposition": {
+  "by_kind_delta": {
+   "5000_to_5200": "지지 정지 +0.023(0.601 → 0.624), 넘어짐 +0.008(0.099 → 0.107), 화물 손실 +0.0008, 접촉(넘어짐 아님) -0.020(0.125 → 0.104), 원 근처 시간 초과 -0.013(0.026 → 0.012), 먼 곳 시간 초과 +0.001, 출발 정지 +0.0006",
+   "3800B_to_5200": "지지 정지 +0.011(0.613 → 0.624), 넘어짐 +0.031(0.076 → 0.107), 화물 손실 +0.0015, 접촉(넘어짐 아님) -0.013, 원 근처 시간 초과 -0.005, 먼 곳 시간 초과 -0.025, 출발 정지 -0.001",
+   "reading": "3800B 대비 줄어든 먼 곳 시간 초과(-0.025)와 접촉(-0.013)은 대부분 넘어짐(+0.031)으로 옮겨 갔다. 지지 정지는 거의 늘지 않았다(+0.011, 약 1.1 SE). 로봇이 멈추는 대신 무리하게 넘다가 넘어진다는 해석은 추정이다."
+  },
+  "significance": "넘어짐 SE(n 4608): 5200 0.0046, 3800B 0.0039. 5200-3800B = +0.031(약 5.1 SE, 잡음 밖), 5200-5000 = +0.008(약 1.3 SE, 잡음 안), 5200-3800A = +0.039",
+  "by_mass_fall": {
+   "5-11kg": "3800A 0.029 / 3800B 0.046 / 5000 0.078 / 5200 0.064 (3800B 대비 +0.017, 약 2.0 SE)",
+   "11-18kg": "0.059 / 0.065 / 0.068 / 0.088 (+0.024, 약 2.5 SE)",
+   "18-25kg": "0.106 / 0.116 / 0.146 / 0.165 (+0.049, 약 4.0 SE)"
+  },
+  "by_mass_5200": {
+   "success": "0.698 / 0.658 / 0.523",
+   "safety": "0.071 / 0.095 / 0.168",
+   "any_body_contact": "0.165 / 0.197 / 0.283",
+   "docking_verified": "0.267 / 0.301 / 0.232"
+  },
+  "by_stage": "측정 불가: 검증 4608행이 모두 7단계 지형이다",
+  "by_obstacle_kind": "측정 불가: by_family에는 mixed 하나만 있다"
+ },
+ "watch_items": {
+  "1_falsification_noise_cap": {
+   "values": {
+    "fall": "0.107 (조건 ≥ 0.085: 맞음)",
+    "any_body_contact": "0.2166 (조건 ≥ 0.22: 아님, 0.003 모자람)"
+   },
+   "judgment": "확인함. 두 조건은 '또는'이므로 넘어짐 조건 하나로 반증 조건 1이 발동한다. 잡음 상한 가설 H1은 기각된다. 지휘자의 1차 계산 0.107을 검산했고 일치한다. 잡음 상한을 0.3에서 0.2로 낮춘 뒤에도 3800에서 193 업데이트 만에 넘어짐이 5000(0.3, 200 업데이트)과 같은 수준까지 올랐다(차이 1.3 SE). 등록된 다음 조치는 학습 신호 자체(디딤 보상, 진행 항목)를 조사하는 것이다."
+  },
+  "2_training_collapse": {
+   "values": "학습 성공 0.42~0.50(50 업데이트 평균, 5008~5200, 기준서 인용)",
+   "judgment": "0.30 미만이 아니므로 첫 조건은 발동하지 않는다. '100 업데이트 동안 계속 하락'은 TensorBoard 이진 파일을 읽지 못해 측정하지 못했다. 기준서에 범위만 있어 추세 방향은 미확인이다."
+  },
+  "3_training_batch_safety": {
+   "values": "몸통 접촉 종료 0.11~0.20(조건 0.30 초과 30 업데이트: 아님). 화물 손실 0.002~0.006",
+   "judgment": "몸통 접촉 조건은 발동하지 않는다. 학습 배치의 넘어짐(45° 초과)은 학습 창을 읽지 못해 측정 불가다. 검증 넘어짐 0.107 < 0.13이다(참고값이며 조건은 학습 배치 기준이다)."
+  },
+  "4_gait": {
+   "median_swing_apex_m": "검증 3800A 0.138 / 3800B 0.138 / 4800 0.158 / 5000 0.161 / 5200 0.145",
+   "one_or_no_contact_share": "검증 0.291 / 0.301 / 0.330 / 0.307 / 0.328",
+   "formal_5200": "발 들림 0.088~0.178 m(넘어진 미션 4가 0.088 m로 가장 낮음), 발 1개 이하 0.147~0.618(미션 4 0.618, 미션 6 0.341, 미션 12 0.344, 미션 5 0.333)",
+   "judgment": "잡음 상한을 낮춘 뒤 발 들림은 0.161 → 0.145 m로 일부 줄었지만 3800보다 아직 +0.007 m 높다. 발 1개 이하 비율은 0.328로 4800과 함께 가장 높다. 넘어짐은 발 들림보다 발 1개 이하 비율과 함께 움직였다(추정, 배치 5개의 비교)."
+  },
+  "5_near_circle_timeout": {
+   "formal": "0/14",
+   "validation": "0.0122 (3800A 0.0132, 3800B 0.0174, 5000 0.0256)",
+   "judgment": "3800 수준으로 돌아왔다. 재발하지 않았다."
+  },
+  "6_stage6_box_hang": {
+   "formal": "6단계 미션 5와 12 모두 통과, 몸통 접촉 0, 최대 기울기 41.3°와 25.6°",
+   "validation": "단계·장애물 분해 불가",
+   "judgment": "정식에서는 재발하지 않았다. 대신 5단계 미션 4에서 높은 턱 오르기 중 넘어짐이라는 다른 형태가 나왔다."
+  },
+  "7_belly_hold_track": {
+   "formal_5200": "8/14",
+   "formal_history": "3800 7/14, 4800 7/14, 5000 4/14",
+   "validation": "3800A 0.261 / 3800B 0.240 / 4800 0.219 / 5000 0.225 / 5200 0.267",
+   "per_stop_validation": "0.427 (5000 0.374, 3800B 0.392)",
+   "judgment": "개선했다. 검증 0.267은 이 계보에서 가장 높다. 실패 원인은 배 간격 상한 0.10 m와 HFE 0.85 rad다."
+  },
+  "8_start_stall": {
+   "formal": "0/14. 오른쪽 뒤 목표(미션 0 -2.16, 2 -2.16, 11 -2.47 rad)와 오른쪽 목표(미션 13 -1.58 rad) 모두 출발함",
+   "validation": "약 7건(0.15 %), 4800 102건, 5000 4건",
+   "judgment": "재발하지 않았다."
+  }
+ },
+ "validation_history_stage7": {
+  "same_lineage_1136_plan": [
+   {
+    "policy": "3800A (실행 104)",
+    "fall": 0.068,
+    "safety": 0.071,
+    "contact": 0.164
+   },
+   {
+    "policy": "4000 (실행 108, 3800+200)",
+    "fall": 0.069
+   },
+   {
+    "policy": "4200",
+    "fall": 0.086,
+    "contact": 0.188
+   },
+   {
+    "policy": "4400",
+    "fall": 0.082,
+    "safety": 0.086
+   },
+   {
+    "policy": "4800 (실행 112, 3800+1000 연속)",
+    "fall": 0.098,
+    "safety": 0.103,
+    "contact": 0.231
+   },
+   {
+    "policy": "3800B (재추첨)",
+    "fall": 0.076,
+    "safety": 0.08,
+    "contact": 0.197
+   },
+   {
+    "policy": "3800 잡음 0.1",
+    "fall": 0.074,
+    "safety": 0.077
+   },
+   {
+    "policy": "5000 (3800+200, 잡음 상한 0.3)",
+    "fall": 0.099,
+    "safety": 0.104,
+    "contact": 0.228
+   },
+   {
+    "policy": "5200 (3800+193, 잡음 상한 0.2)",
+    "fall": 0.107,
+    "safety": 0.113,
+    "contact": 0.217
+   }
+  ],
+  "earlier_layouts_not_comparable": "1114-onboard 계보: 2200 안전 0.052, 2400 0.067, 3400 0.070. 그 이전 600~1800은 안전 0.053~0.082(5120 월드). 관측 구조가 달라 같은 계보로 비교하지 않는다.",
+  "source": "이전 심사 manager-decision.json·qh-numeric.json의 기록 값과 conductor-validation-stats.json. 원본 행은 재계산하지 못함. 3600의 넘어짐은 기록을 찾지 못함",
+  "judgment": "확인한 사실: 3800 정책의 넘어짐은 세 번 추첨에서 0.068, 0.076, 0.074였다(퍼짐 0.008). 200 업데이트 뒤의 4000도 0.069였다. 따라서 3800의 약 0.07은 그 정책의 보통 값이고 좋은 쪽으로 튄 값이 아니다. 반면 3800에서 학습을 이어간 세 경로는 모두 넘어짐이 올랐다: 실행 108~112는 1000 업데이트 동안 0.069 → 0.098, 실행 114는 200 업데이트에 0.099, 실행 115는 193 업데이트에 0.107. 추정: 현재 학습 신호로 이 계보는 넘어짐 약 0.10 쪽으로 간다. 3800은 그 앞에 있던 안전한 지점이다. 첫 200 업데이트(실행 108)에서만 오르지 않은 이유는 미확인이다(그때 코드와 보상이 달랐다)."
+ },
+ "stop_section": {
+  "position": "지지 정지 12건의 최종 거리 0.032~0.209 m로 모두 원 안. 미션 6이 0.209 m로 가장 가장자리이고 원 중심을 0.19 m 넘어가 섰다",
+  "stance": "정지 때 발 거리 0.035~0.093 m(5000: 0.073~0.135 m, 개선), 정리 뒤 0.025~0.052 m, 정리 중 최대 기울기 4.0~7.0°",
+  "braking": "측정한 것은 미션 6 하나다. 원 입구(0.24 m) 0.94 m/s, 0.2초 창 최대 감속도 1.56 m/s²로 화물 받침 마찰 한계 0.78 m/s²를 넘는다. 나머지 11건은 대형 시계열과 도구 제약으로 계산하지 못했다",
+  "cargo_slide": "미션 6: 진입부터 정지 뒤까지 약 0.22 m. 미션 0 정지 상태 x -0.163 m, 미션 6과 13 오르막에서 x -0.170 m(시작 약 -0.02 m). 받침 뒤 끝에 닿는 것으로 추정하지만 받침 치수와 좌표계는 미확인이다"
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "정식 안전 실패: 미션 4(5단계, 24.1 kg) 넘어짐과 화물 손실",
+   "마감용 큰 표본 안전 실패 0.1126 > 0.10 (검증 배치)",
+   "등록된 반증 조건 1 발동: 검증 넘어짐 0.107 ≥ 0.085, H1(잡음 상한) 기각",
+   "검증 넘어짐이 3800B보다 +0.031(약 5.1 SE), 18~25 kg 0.165(+0.049)",
+   "7단계 미션 13: 37.5° 사면에서 약 31 s 정지해 시간 초과",
+   "미션 6: 기울기 44.92°로 넘어짐 기준까지 0.08°"
+  ]
+ },
+ "issues": [
+  "학습 창 episodes-5007-5200.json과 validation-*.json 원본은 한 줄 3 MB가 넘어 이 도구로 읽을 수 없다. 학습 꼬리, 학습 배치 넘어짐, 검증 이력 원본 재계산을 하지 못했다. Bash가 복구되거나 요약 파일이 생기기 전까지 수치 게이트는 지휘자 통계에 의존한다.",
+  "넘어짐 표류는 잡음 상한과 무관하게 재현된다(0.3: +0.023, 0.2: +0.031, 둘 다 약 200 업데이트). 5000 결정의 반증 규칙대로 학습 신호(디딤 보상, 진행 항목)를 조사해야 한다. 3800의 낮은 넘어짐은 같은 정책 세 번 추첨으로 재현된 보통 값이다.",
+  "계획 디딤 추종이 거의 없다. 미션 4는 착지 83회 중 5 cm 안 0 %(평균 오차 0.25 m), 미션 13은 131회 중 5.3 %(0.24 m). 정식 넘어짐(미션 4)과 아슬아슬한 통과(미션 6, 발 1개 접지와 44.9°)는 사용자 지적 2('계획 없이 발을 휘젓다 우연히 넘어감')의 수치 형태다.",
+  "미션 6의 통과는 기울기 44.92°(기준 45°보다 0.08° 낮음)에서 나왔다. 기준 45°는 사용자 정의(넘어짐 = 45° 초과)라 근거가 있다. 그러나 이 미션의 통과를 안정된 험지 극복의 근거로 쓰면 안 된다.",
+  "배 유지 실패를 막은 값은 둘이다. 첫째, 배 간격 상한 0.10 m(미션 0~2: 0.108~0.120 m). 둘째, HFE_MIN 0.85 rad(미션 6 0.812, 미션 0 0.839). criteria.json은 'fold 0.85/1.7 rad가 영상 통과 동작을 막지 않았다'는 근거를 계약 v6/v7 하드코딩 하강 시기에 기록했다. 계약 v12(학습 도킹)의 정지 자세로 다시 측정하지 않았다. 단계 승급을 막지 않지만 9단계 85 % 목표 전에 근거를 다시 확인해야 한다.",
+  "배 유지 실패 4건이 모두 round 0(첫 순회)에서 나왔다(round 0 2/6, round 1 6/6). 표본이 작아 우연일 수 있다. AGENTS의 '첫 미션 평가 초기화' 가설과 함께 확인 대상으로 남긴다(미확인).",
+  "바깥 띠(타일 밖) 사용: 미션 6(7단계, 14.9 %, 최대 0.28 m), 미션 11(5단계, 11.1 %, 0.25 m). 사용자 지적 1에 해당한다.",
+  "미션 6의 제동: 원 입구 0.94 m/s, 0.2초 감속도 1.56 m/s²(받침 마찰 한계 0.78 m/s²의 2배)이고 원 중심을 0.19 m 넘어갔다. 화물은 약 0.22 m 움직였다. '급제동하지 않는다'와 '화물이 미끄러지지 않는다' 목표에 어긋난다. 다른 미션은 측정하지 못했다.",
+  "검증 화물 손실 0.0056(약 26건)은 비교한 배치 가운데 가장 높다(3800A 0.0028). 오르막에서 cargo_relative x가 약 -0.17 m에 머문다(받침 끝 추정).",
+  "선택지(지휘자 결정 사항): 기록상 마감용 기준을 충족한 정책은 3800뿐이다(검증 0.663/0.071, 0.613/0.080, 정식 13/14). 5000 결정은 벽 띠가 actor 입력에 닿지 않는다고 확인했다(H2). 롤백 승급을 검토한다면 3800 정식 증거가 지금 평가 코드와 같은 판정 경로인지 먼저 확인하라."
+ ],
+ "recommendation": "correct",
+ "reason": "확인한 사실: 마감용 기준(stage-gate-deadline-v1)은 두 조항에서 실패한다. 정식에서는 미션 4에 넘어짐과 화물 손실이 있다. 큰 표본에서는 검증 안전 실패가 0.1126 > 0.10이다. 나머지 조항(검증 지지 정지 0.624 ≥ 0.60, 정식 12/14, 7단계 1/2)은 통과한다. stage-gate-v2는 모든 큰 표본 조항과 정식 안전에서 실패한다. 5000 결정이 등록한 반증 조건 1(검증 넘어짐 ≥ 0.085)이 0.107로 발동해 잡음 상한 가설은 기각된다. 넘어짐 증가는 3800B 대비 약 5.1 SE로 잡음 밖이고, 18~25 kg에서 가장 크다(+0.049). 이는 AGENTS의 안전 악화 예외에 해당하므로 1000 업데이트를 기다리지 않는다. 원 근처 시간 초과(0.012), 출발 정지(7건), 배 유지(8/14, 검증 0.267), 정지 자세(발 거리 0.035~0.093 m)는 개선되었거나 3800 수준이다. 그러나 1순위인 험지 안전은 나빠졌다. 승급을 권고하지 않는다. 학습 신호 조사와 교정이 필요하다. 3800 롤백 승급은 지휘자가 결정할 일이다.",
+ "evidence_level": {
+  "confirmed": [
+   "14개 미션의 판정과 값(evaluation.json)",
+   "미션 4의 넘어짐 시각, 기울기, 발 높이, 디딤 추종(시계열 표본 행)",
+   "미션 13의 정지 구간과 자세(시계열 표본 행)",
+   "미션 6의 최대 기울기 시점, 제동 속도, 배 유지를 막은 HFE 값(시계열 표본 행, docking.py)",
+   "검증 5200 값의 내부 일관성과 기준서 표의 일치",
+   "정식 조항과 큰 표본 조항 결과(promotion_rule.py 규칙 적용)",
+   "반증 조건 1의 값"
+  ],
+  "inferred": [
+   "미션 4가 높은 턱을 휘저으며 오르다 넘어졌다는 동작 해석",
+   "미션 13이 막다른 급경사 위에서 정책 출력을 멈췄다는 해석",
+   "넘어짐 표류가 학습 신호에서 온다는 해석",
+   "cargo_relative x 약 -0.17 m가 받침 끝이라는 해석",
+   "배 유지 round 차이의 원인"
+  ],
+  "not_measured": [
+   "학습 배치 넘어짐(45° 초과)과 학습 성공 100 업데이트 추세",
+   "검증 원본 행 재계산, 단계별·장애물 종류별 분해",
+   "미션 6 밖의 제동 감속도와 화물 받침 이동",
+   "READY.json 자체 SHA",
+   "미션 1과 2의 HFE/KFE 접힘 값"
+  ]
+ }
+}
