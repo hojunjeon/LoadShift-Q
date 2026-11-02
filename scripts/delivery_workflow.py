@@ -1537,8 +1537,9 @@ class Trainer:
         for group in self.runner.alg.optimizer.param_groups:group["lr"]=args.learning_rate
         self.runner.logger.init_logging_writer()
         self.completed=self.window_from=self.runner.current_learning_iteration
+        # 2026-11-02: any earlier run of this logical run counts; runs 113 and 114 each repeated the 4800 batch (1.75 h of GPU) because only their own folder was checked
         if goal_task(self.args) and (goal_reach.DOCK_SKILL or goal_reach.APPROACH_SKILL) and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
-                not (self.folder/'validation-windows'/f'validation-{self.args.start_completed}.json').exists() and \
+                not any(self.folder.parent.glob(f'*/validation-windows/validation-{self.args.start_completed}.json')) and \
                 (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
             self.validate(self.args.start_completed)
         if goal_task(self.args) and goal_reach.APPROACH_SKILL and getattr(self.args,"validate_pair_at",None) and getattr(self.args,"validation_noise",None):

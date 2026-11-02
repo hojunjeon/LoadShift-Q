@@ -1012,14 +1012,14 @@ def saved_policy(tmp_path,count=1500):
         next_episode=215955,master_seed=7)},path)
     return path
 
-@pytest.mark.parametrize("start,existing,expected",[(6000,False,True),(6001,False,False),(6000,True,False)])
+@pytest.mark.parametrize("start,existing,expected",[(6000,False,True),(6001,False,False),(6000,True,False),(6000,"sibling",False)])
 def test_startup_validation_uses_the_restored_runner_before_collecting_observations(workflow,tmp_path,monkeypatch,start,existing,expected):
     stubbed_native(workflow,monkeypatch)
     source=saved_policy(tmp_path,start)
     run=tmp_path/"runs/delivery/recovery";run.mkdir()
     boundary=workflow.boundary_root(run,0,start);boundary.mkdir(parents=True,exist_ok=True)
     (boundary/f"model_{start}.pt").write_bytes(source.read_bytes())
-    if existing:write_json(run/"validation-windows"/f"validation-{start}.json",{})
+    if existing:write_json((run if existing is True else run.parent/"earlier-run")/"validation-windows"/f"validation-{start}.json",{})
     restored={key:{"weight":torch.ones(1)} for key in ("actor_state_dict","critic_state_dict","optimizer_state_dict")}
     def load(runner,path,pretrained=False):
         assert path==source and not pretrained
