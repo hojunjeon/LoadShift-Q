@@ -69,7 +69,7 @@ def task_profile(args):
     fixed=provenance()
     if not goal_task(args):return fixed
     if _GOAL_FIXED is None or _GOAL_FIXED[0] is not fixed:
-        profile={**fixed['profile'],'num_envs':goal_reach.NUM_ENVS}
+        profile={**fixed['profile'],'num_envs':goal_reach.NUM_ENVS,'learning_rate':goal_reach.LEARNING_RATE}  # 2026-11-03: trainlog 128
         extra={name:optional_digest(ROOT/name) for name in GOAL_CODE_FILES}
         _GOAL_FIXED=(fixed,{**fixed,'code':{**fixed['code'],**extra},'profile':profile,'profile_sha256':hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()})
     return _GOAL_FIXED[1]

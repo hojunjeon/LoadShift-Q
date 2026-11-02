@@ -901,6 +901,13 @@ def test_trainer_infos_carry_the_curriculum_for_a_goal_task_and_the_cfg_follows_
     assert 'settle_curriculum' not in other.infos(10) and 'settle_offset' not in other.durable_fields()  # delivery runs keep their records unchanged
 
 
+def test_goal_profile_overrides_the_learning_rate_and_the_legacy_profile_keeps_it(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT/'scripts'));import delivery_workflow as wf
+    goal=wf.task_profile(NS(task=task.TASK));legacy=wf.task_profile(NS(task='delivery'))
+    assert task.LEARNING_RATE==2.5e-5 and goal['profile']['learning_rate']==task.LEARNING_RATE and goal['profile']['num_envs']==task.NUM_ENVS
+    assert legacy['profile']['learning_rate']==.0001 and goal['profile_sha256']!=legacy['profile_sha256']
+
+
 def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_100(monkeypatch):
     monkeypatch.setattr(task,"APPROACH_SKILL",False)  # the docking-skill reward table (TRAIN_SKILL may be approach)
     from loadshift_q.isaac.goal_reach import GoalReachCfg
