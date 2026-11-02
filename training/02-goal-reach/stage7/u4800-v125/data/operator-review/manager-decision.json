@@ -1,0 +1,57 @@
+{
+  "event_id": "s7-u4800-e979c40c96991154",
+  "ready_sha256": "e979c40c96991154c75d861157543a8eac4a25f0ce42aa77cd8c5ea2850ef4e1",
+  "checkpoint_sha256": "7c38a9b422e446d36bc01047821ab3e38def09c3435c541ab2293e0123836432",
+  "decision": "correct",
+  "decided_by": "conductor",
+  "decided_at": "2026-11-02",
+  "promotion": false,
+  "user_context": "User 2026-11-02: one week left; goal is a trained physical-AI model that performs the target behaviour; chose the deadline promotion rule to finish the 9 stages (stage-gate-deadline-v1: formal clauses unchanged, large sample success >= 0.60 and safety <= 0.10).",
+  "reason": "QH: numeric maintain (conditional: correct if validation falls exceed 0.10 or the start stall grows), video correct; all 14 trials agree (pass 11; fail 2 and 4 start stall, 10 fall and cargo loss at a trench, stage 4). Both rules fail: formal safety (trial 10), validation success 0.594 < 0.60, validation safety 0.103 > 0.10. The registered falsification of S1 holds: validation falls 0.098 >= 0.08. The deterministic validation has drifted for 1000 updates (success 0.663 -> 0.594, falls 0.068 -> 0.098, body contact 0.164 -> 0.230, heavy-cargo safety 0.109 -> 0.162) while the noisy training batch stayed flat (mission success 0.437 -> 0.435).",
+  "qh": {
+    "numeric": {"file": "operator-review/qh-numeric.json", "recommendation": "maintain", "summary": "formal 11/14, stage 7 2/2; trial 10 fall + cargo loss (stage 4, 6.27 kg, 74 % of the time with <= 1 foot on the ground, pitch 10 -> 47 deg in 0.4 s at 1.0-1.6 m/s); trials 2 and 4 start stall with the goal behind on the right; validation success 0.594; training tail about 0.46; the evaluator's Bash did not run, so the conductor computed the validation falls (conductor_addendum)"},
+    "video": {"file": "operator-review/qh-video.json", "visual_trials": "operator-review/visual-trials.json", "recommendation": "correct", "summary": "pass 11/14, stage 7 2/2; trial 10 fell sideways crossing a trench and the cargo left the tray; trials 2 and 4 did not move at all (goal visible beyond an obstacle plate); no outer-band use; lowering ends with splayed legs; trial 6 occluded after 26 s; frames from the pipeline PNG (no ffmpeg)"},
+    "routing": {"qh-numeric": {"ordered": "opus (claude-opus-5-5)", "measured": "claude-opus-5-5 x177"}, "qh-video": {"ordered": "opus (claude-opus-5-5)", "measured": "claude-opus-5-5 x2138"}},
+    "tool_fault": "Both evaluators' Bash ran no command (Git Bash 5.3.15 after the 10-30 Windows update reboots; the conductor's Bash fails the same way). The conductor saved their reports and computed the validation statistics with PowerShell-launched Python."
+  },
+  "disagreements": [],
+  "calibration": "operator-review/calibration.json: 14/14 agree (agree_pass 11, agree_fail 3), training_health none",
+  "validation_trend": {
+    "3800": {"success": 0.663, "fall": 0.068, "contact": 0.164, "heavy_18_25_safety": 0.109, "one_or_no_foot_share": 0.291, "swing_apex_m": 0.130},
+    "4400": {"success": 0.592, "fall": 0.082, "cargo": 0.0037, "contact": 0.196, "heavy_18_25_safety": 0.123, "one_or_no_foot_share": 0.298, "swing_apex_m": 0.138, "start_stall": 102},
+    "4800": {"success": 0.594, "fall": 0.098, "cargo": 0.0054, "contact": 0.230, "heavy_18_25_safety": 0.162, "one_or_no_foot_share": 0.339, "swing_apex_m": 0.148, "start_stall": 102}
+  },
+  "hypotheses_safety_drift": {
+    "S1": {"claim": "the route_heading penalty caused the safety loss", "status": "rejected: the penalty was withdrawn at 4263 and validation falls kept rising to 0.098"},
+    "D1": {"claim": "the deterministic mean policy drifts under training at the 0.3 noise cap; the noisy training batch hides it (training success flat 0.42-0.44, foothold reward and touchdown rate flat)", "status": "supported; the gait of the deterministic policy got more aerial (one-or-no-foot share 0.291 -> 0.339, swing apex 0.130 -> 0.148 m)"},
+    "D2": {"claim": "the foothold reward (0.25 since 3600) pushes an aerial gait", "status": "weakened: training touchdowns 8.2-8.6/s and the foothold reward 0.09-0.10 are flat over 3600-4800"},
+    "D3": {"claim": "faster walking trades safety", "status": "rejected: seconds per metre 2.25 / 2.33 / 2.24 (3800 / 4400 / 4800)"},
+    "D4": {"claim": "validation sample noise", "status": "rejected: falls +0.030 is about 7 standard errors (n = 4608 each)"}
+  },
+  "start_stall": {"claim": "H2: the deterministic policy has fixed stop points (goal behind) that the training noise hides", "evidence": "validation 2.21 % at 4400 and 4800 (102 each) vs 0.11 % in the noisy training batch; formal 2/14 at 4800", "check": "validation batch of the 3800 policy with action noise 0.1 before learning resumes (validation-3800-noise0.1.json), compared with validation-3800.json"},
+  "change": {
+    "rollback": {"from": "stage_7/model_4800/model_4800.pt (7c38a9b4...)", "to": "stage_7/model_3800/model_3800.pt", "why": "the best measured policy of stage 7 (validation success 0.663, falls 0.068); the 1000 updates since then lowered the deterministic validation without any training gain"},
+    "wall_band": {"before": "geodesic.WALL_MARGIN 0.3 m band blocked (infinite distance): progress 0 inside, -1 on entry, cap on exit; the training stuck timer (finite 0.3 m improvement only) never resets while walking along a wall", "after": "band traversable at BAND_COST 2 per step, one Dijkstra (geodesic.BAND_VERSION band-cost2-v1); wall bodies and the outer BORDER band stay blocked; neighbour difference <= 0.2 m; free cells change <= 0.117 m in the unit test layout", "why": "stuck is the largest training end (0.17-0.33 of ends); the band defect is confirmed in code (4400 review H3)"},
+    "promotion_rule": {"before": "stage-gate-v2: training/validation success >= 0.85, safety <= 0.03, earlier stages >= 0.80", "after": "stage-gate-deadline-v1: success >= 0.60, safety <= 0.10, earlier stages >= 0.60; formal clauses unchanged", "why": "user decision 2026-11-02"},
+    "diagnostic": "correct --validate-pair-at 3800 --validation-noise 0.1 before learning"
+  },
+  "unchanged": ["rewards other than the progress field near walls", "noise cap 0.3", "foothold reward 0.25", "terrain v13", "1136 inputs", "4608 worlds", "performance power mode"],
+  "operations": [
+    "10-30 08:23/08:31/08:34 Windows update reboots ended run 111 without a save; continued from autosave_4550 (run 112, crash-rollback of 50 updates).",
+    "Run 113 (11-02, performance mode) rebuilt the 4800 sweep (READY 10:46); RAM commit free fell to about 10 GB with 14 terrain workers."
+  ],
+  "watch": [
+    "validation at 5000 (first boundary after the rollback): success, falls, contact, heavy-cargo safety, one-or-no-foot share; the drift returning would point at D1",
+    "training stuck ends (0.17-0.33 before) after the band change",
+    "start stall: noise 0.1 diagnostic vs deterministic",
+    "RAM commit free and VRAM with performance mode",
+    "belly hold track (7/14) and splayed legs after lowering"
+  ],
+  "falsification": [
+    "5000 validation success < 0.62 or falls >= 0.08: the drift returned within 200 updates; lower the noise cap (D1) or examine the training batch",
+    "training stuck ends do not fall below 0.15 in 1000 updates: the band was not the main stuck cause; look at obstacle-plate stalls and flailing",
+    "noise 0.1 validation start stall not below 1 %: H2 rejected; the stall is in the mean policy itself, look at the observation for goals behind",
+    "falls (tilt > 45) above 0.13 for 50 updates or body-contact ends above 0.30 for 30 updates: repair-stop and investigate"
+  ],
+  "next_review": "stage_7/model_5000"
+}
