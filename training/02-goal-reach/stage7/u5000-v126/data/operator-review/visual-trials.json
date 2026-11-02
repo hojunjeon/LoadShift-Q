@@ -1,0 +1,215 @@
+{
+ "reviewer": "qh-video (Opus, claude-opus-5-5); evaluator Bash did not run and it has no file-writing tool, conductor saves this file",
+ "ready_sha256": "a7473c956c5a68af9f28f3221a563813457b06456a63a88a187e3c8629682f03",
+ "method": "pre-extracted pipeline PNG in full-sweep/trial-k/frame-*.png. HUD time shows that frame-0100 = 4.00 s, so the 25-frame step is 1 s (the 4800 note 'about 0.5 s' was wrong). Frames whose image actually loaded: t0 0000,0100,0175,0252; t1 0000,0075,0125,0204; t2 0000,0200,0500,1061; t3 0000,0050,0100,0175,0288; t4 0000,0050,0100,0150,0200,0358; t5 0000,0100,0150,0200,0300,0600,1095; t6 0050,0100,0150,0250,0300,0408; t7 0000,0125,0225,0311; t8 0000,0100,0200,0500,0852; t9 0000,0075,0150,0216; t10 0000,0100,0200,0346; t11 0000,0075,0250,0391; t12 0000,0100,0200,0340; t13 0000,0100,0200,0342. Many other Read calls returned 'media removed: request limit' and are not counted. Braking was not checked at 0.1 s steps. evaluation.json was not opened. Stage was taken from the HUD Stage label. Cargo mass was not seen.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "1단계 평지. 출발 즉시 보행했고 휘젓기는 없었다. 7 s에 원 바로 앞에서 감속했다. 10.1 s(마지막 프레임)에 몸이 원 위에 낮게 내려가 있고 화물은 상자 안에 있다. 다리는 몸 바깥으로 퍼졌고 앞다리 하나가 앞으로 뻗었다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0100",
+    "frame-0175",
+    "frame-0252"
+   ],
+   "unseen": "1~3 s, 5~6 s, 8~10 s(정지 직전·하강 과정). 0.1 s 단위 제동 미확인."
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "2단계. 3 s에 낮은 긴 판을 걸어서 넘었다(오르기). 5 s에 원 바로 앞에 있다. 8.2 s에 원 위에 섰고 다리를 굽혀 몸이 낮다. 화물은 상자 안에 있다. 넘어짐은 없다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0075",
+    "frame-0125",
+    "frame-0204"
+   ],
+   "unseen": "1~2 s, 4 s, 6~7 s. 하강 끝 자세는 정면 시점이라 다리 대칭을 판정하지 못했다."
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "verdict": "fail",
+   "visual_pass": false,
+   "observation": "3단계. 출발 정지는 없었다. 낮은 판 쪽으로 진행해 8 s에 원 가장자리에 도착했다. 원은 오른 앞다리 아래에 있고 몸 중심은 원 밖이다. 이후 8 s, 20 s, 42.4 s(마지막) 프레임에서 같은 자리에 걷는 자세로 서 있다. 원 안으로 들어가지 않고 시간 초과로 끝났다. 넘어짐과 화물 이탈은 없다.",
+   "defect": "원 근처 정지·시간 초과(몸 중심이 원 밖에서 34 s 이상 정지)",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0200",
+    "frame-0500",
+    "frame-1061"
+   ],
+   "unseen": "1~7 s 장애물 통과 과정, 9~19 s, 21~42 s(작은 발 움직임 여부)."
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "4단계. 2 s에 긴 판 위로 올라가 벽 옆을 지났다. 4 s에는 도랑을 넘어 원 앞에 있다(오르기 + 넘기). 7 s와 11.5 s(마지막)에 몸이 원 위에 낮게 내려가 있다. 왼 앞다리는 앞·옆으로 뻗었고 뒷다리는 옆으로 퍼졌다(비대칭). 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0050",
+    "frame-0100",
+    "frame-0175",
+    "frame-0288"
+   ],
+   "unseen": "1 s, 3 s(도랑 건너는 순간), 5~6 s(정지 직전·직후)."
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "5단계. 출발 정지는 없었다. 2 s에 벽 왼쪽 끝으로 돌아갔고(우회) 4 s에 낮은 판 위를 지났다. 6 s에 원 1.5 m 앞이고 8 s에 원 위에서 감속했다. 14.3 s(마지막)에 몸이 낮게 내려가 있다. 왼 앞다리는 옆으로, 왼 뒷다리는 뒤로 뻗었다(비대칭). 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0050",
+    "frame-0100",
+    "frame-0150",
+    "frame-0200",
+    "frame-0358"
+   ],
+   "unseen": "9~13 s 하강 과정. 0.1 s 단위 제동 미확인."
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "verdict": "fail",
+   "visual_pass": false,
+   "observation": "6단계. 출발 정지는 없었다. 4 s에 긴 경사 판 위로 올라갔다(오르기). 6 s에 판을 내려와 이중 벽과 상자 아래 비탈에 몸이 앞으로 숙여졌다(머리 아래). 8 s, 12 s, 24 s, 43.8 s 프레임에서 몸 위치와 자세가 같다. 원까지 약 2 m 앞 지점에 시간 초과까지 끼어 있었다. 몸은 뒤집히지 않았고 화물은 상자 안에 있다.",
+   "defect": "장애물(벽·상자) 아래 비탈에서 고착, 시간 초과",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0100",
+    "frame-0150",
+    "frame-0200",
+    "frame-0300",
+    "frame-0600",
+    "frame-1095"
+   ],
+   "unseen": "1~3 s, 5 s, 9~11 s, 13~23 s, 25~43 s. 고착 중 다리를 휘저었는지는 보지 못했다."
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "7단계. 2 s에 바위밭 경사를 따라 이중 기둥 옆으로 진행했다. 4~6 s에 세운 판 사이를 따라 올라갔고 판·벽은 우회했다. 10 s에 원 위에서 제동했다. 12 s와 16.3 s(마지막)에 몸이 원 위에 낮게 내려가 있다. 왼 앞다리는 옆으로 뻗었다. 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0050",
+    "frame-0100",
+    "frame-0150",
+    "frame-0250",
+    "frame-0300",
+    "frame-0408"
+   ],
+   "unseen": "0 s, 3 s, 5 s, 7~9 s, 11 s, 13~15 s."
+  },
+  {
+   "trial": 7,
+   "stage": 1,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "1단계 평지. 5 s에 원에 도착했다. 9 s와 12.4 s에 몸이 원 위에 낮게 내려가 있다. 왼 앞다리는 앞·옆으로 뻗었고 오른 앞다리는 옆으로 펼쳤다(비대칭). 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0125",
+    "frame-0225",
+    "frame-0311"
+   ],
+   "unseen": "1~4 s, 6~8 s."
+  },
+  {
+   "trial": 8,
+   "stage": 2,
+   "verdict": "fail",
+   "visual_pass": false,
+   "observation": "2단계. 출발 정지는 없었다. 4 s에 긴 낮은 판을 넘어 원 2 m 앞에 있다. 8 s, 20 s, 34.1 s(마지막) 프레임에서 원 가장자리에 걷는 자세로 같은 자리에 서 있다. 노란 원은 몸 앞부분 아래에 있고 몸 중심은 원 가장자리 밖이다. 시간 초과로 끝났다. 넘어짐과 화물 이탈은 없다.",
+   "defect": "원 근처 정지·시간 초과(원 가장자리에서 약 26 s 정지)",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0100",
+    "frame-0200",
+    "frame-0500",
+    "frame-0852"
+   ],
+   "unseen": "1~3 s, 5~7 s, 9~19 s, 21~33 s."
+  },
+  {
+   "trial": 9,
+   "stage": 3,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "3단계. 3 s에 긴 판을 넘었다. 상자와 도랑은 오른쪽으로 우회했다. 6 s에 원 위에서 제동했다. 8.6 s(마지막)에 몸이 원 위에 낮게 내려가 있다. 왼 앞다리는 앞·옆으로 뻗었고 오른 뒷다리는 옆으로 퍼졌다. 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0075",
+    "frame-0150",
+    "frame-0216"
+   ],
+   "unseen": "1~2 s, 4~5 s, 7 s."
+  },
+  {
+   "trial": 10,
+   "stage": 4,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "4단계. 출발 정지는 없었다. 4 s에 세운 벽 뒤쪽 긴 판을 따라 지났다(벽에 몸이 가려 오르기·우회 구분은 하지 못함). 8 s에 원 위에 섰다. 13.8 s(마지막)에 몸이 낮게 내려가 있다. 다리는 네 개 모두 바깥으로 퍼졌다. 화물은 상자 안에 있다. 4800 trial 10형 도랑 넘어짐은 없다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0100",
+    "frame-0200",
+    "frame-0346"
+   ],
+   "unseen": "1~3 s, 5~7 s, 9~13 s. 4 s는 벽 뒤에 가려 보이지 않음."
+  },
+  {
+   "trial": 11,
+   "stage": 5,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "5단계. 3 s에 긴 경사 판 위를 걸어서 넘었다(오르기, 몸 앞이 아래로 기움). 10 s에 원 위에 섰다. 15.6 s(마지막)에 몸이 낮게 내려가 있다. 다리는 바깥으로 퍼졌고 왼 앞다리가 옆으로 더 뻗었다. 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0075",
+    "frame-0250",
+    "frame-0391"
+   ],
+   "unseen": "1~2 s, 4~9 s(판을 내려오는 과정과 정지 직전), 11~15 s."
+  },
+  {
+   "trial": 12,
+   "stage": 6,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "6단계. 4 s에 기울어진 큰 판 위로 올라갔다(오르기). 8 s에 판을 내려와 바위밭을 지나 원 2 m 앞에 있다. 13.6 s(마지막)에 몸이 원 위에 낮게 내려가 있다. 오른 앞다리는 앞으로 뻗었고 왼 앞다리는 옆으로 펼쳤다(비대칭). 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0100",
+    "frame-0200",
+    "frame-0340"
+   ],
+   "unseen": "1~3 s, 5~7 s, 9~13 s(정지 직전·직후)."
+  },
+  {
+   "trial": 13,
+   "stage": 7,
+   "verdict": "pass",
+   "visual_pass": true,
+   "observation": "7단계. 출발 때 카메라 앞을 상자가 가린다. 4 s에 휘어진 긴 판 위로 올라가 건넜다(오르기). 세운 벽은 오른쪽으로 우회했다. 8 s에 원 위에 섰다. 13.7 s(마지막)에 몸이 낮게 내려가 있다. 왼 앞다리는 옆으로 길게 뻗었고 오른 앞다리는 앞으로 뻗었다(비대칭). 화물은 상자 안에 있다.",
+   "frames_viewed": [
+    "frame-0000",
+    "frame-0100",
+    "frame-0200",
+    "frame-0342"
+   ],
+   "unseen": "1~3 s, 5~7 s, 9~13 s."
+  }
+ ]
+}

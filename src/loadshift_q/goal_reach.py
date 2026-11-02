@@ -355,7 +355,10 @@ DOCK_SKILL_STD_MAX=.1
 # (validation success 0.42-0.50 on those tiles), while the noisy training policy (action std 0.32-0.60) gets out of it (training success
 # 0.73-0.82 on the same tile class): PPO rarely sees the stall the deployed policy makes. The approach policy's action std is clamped to
 # APPROACH_STD_MAX before every update so that training meets the deterministic behaviour more closely, as DOCK_SKILL_STD_MAX did for docking.
-APPROACH_STD_MAX=.3
+# Stage-7 5000 review (2026-11-02, trainlog 127): 0.3 -> 0.2. The std sat at the 0.3 cap from 3600 on; twice in a row (3800 -> 4800, and
+# 3800 -> 5000 after the rollback) the noisy training batch stayed flat while the deterministic validation drifted (falls 0.076 -> 0.099,
+# swing apex 0.138 -> 0.161 m in 200 updates).
+APPROACH_STD_MAX=.2
 # Discount of the approach policy (stage-7 400 review, 2026-10-22, trainlog 114). gamma .99 at the 20 ms control step sees about 2 s:
 # the 8 s stuck cost (-138) weighs -2.5 and an arrival 6 s away (+100) +4.9, while a fall now costs the full -200. On the stage-7 slopes
 # (worlds that kept moving failed 0.050..0.068/s, 3..6x the break-even rate) standing still became the better bet: validation stalls

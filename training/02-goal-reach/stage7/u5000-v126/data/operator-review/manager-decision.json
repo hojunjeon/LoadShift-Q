@@ -1,0 +1,97 @@
+{
+ "event_id": "s7-u5000-a7473c956c5a68af",
+ "ready_sha256": "a7473c956c5a68af9f28f3221a563813457b06456a63a88a187e3c8629682f03",
+ "checkpoint_sha256": "e714578131bac844bc48f52aa18a7fd7d22b140f0c29de2cae2eea3231586ad5",
+ "decision": "correct",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-02",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "problems": [
+   "training safety failures 0.104 > 0.1"
+  ],
+  "formal": "11/14 (needed 11), falls and cargo loss 0, stage 7 2/2",
+  "large_sample": "validation-5000: supported stop 0.6009 (>= 0.60), safety 0.1037 (> 0.10, about 17 missions over)"
+ },
+ "reason": "Both evaluators agree on all 14 trials (pass 11; fail 2 and 8 near-circle stall, 5 body hung under a box on a down slope at stage 6; no fall, no cargo loss). The deadline rule fails on one clause only: validation safety 0.1037 > 0.10. The registered falsification of the 4800 decision fired: validation falls 0.099 >= 0.085 and body contact 0.228 >= 0.22, 200 updates after the rollback to 3800. The drift repeated itself.",
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "correct",
+   "summary": "formal 11/14, stage 7 2/2; deadline large sample fails on safety 0.1037; falsification fired (falls +0.023 over 3800-B, about 3.9 SE: 5-11 kg +0.032, 18-25 kg +0.031); near-circle timeouts 0.017 -> 0.026; planned footholds almost not followed (within 5 cm 0-4.6 %)"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "promote only if the large-sample clause passes",
+   "summary": "pass 11/14, stage 7 2/2, no fall or cargo loss; fail 2 and 8 stood at the circle edge, 5 hung under a wall and box; no start stall; lowering ends with splayed, asymmetric legs (as at 4800); 4-7 frames per trial (the Read tool hit its media limit)"
+  }
+ },
+ "disagreements": "none: calibration agree_pass 11, agree_fail 3 (2, 5, 8)",
+ "tool_notes": "The Bash tool of this session and of the evaluators runs nothing (since the 10-30 reboot). The conductor computed the validation breakdown (operator-review/conductor-validation-stats.json) and saved both evaluators' JSON from their transcripts. The numeric evaluator could not read the 3 MB one-line training window file.",
+ "hypotheses_drift": {
+  "H1_noise_cap": {
+   "claim": "With the action std pinned at the 0.3 cap (Policy/mean_std 0.300 from 3602 to 5000), PPO improves the noisy policy while the mean action drifts to a higher-swing, less safe gait that only the deterministic validation sees.",
+   "check": "training batch vs validation over the same updates",
+   "result": "consistent: twice the noisy training batch stayed flat (success 0.437 -> 0.435 over 3800-4800; 0.40-0.51 over 4800-5000, body contact ends 0.12-0.22) while the deterministic validation drifted (falls 0.076 -> 0.099, swing apex 0.138 -> 0.161 m within 200 updates)"
+  },
+  "H2_wall_band": {
+   "claim": "The band-cost2 geodesic change (4800) pushed the robot along walls and raised contact and falls.",
+   "check": "did the drift happen without it?",
+   "result": "rejected as necessary: 3800 -> 4800 (old code) drifted the same way (falls 0.098, apex 0.158 m). The band does not reach the actor inputs (rf.plan uses only the grid origins)."
+  },
+  "H3_foothold_reward": {
+   "claim": "The foothold reward (0.25) pulls for long, high steps.",
+   "check": "foothold reward trend",
+   "result": "weak: Episode_Reward/foothold 0.088 -> 0.099 over 3600-5000, the same slow rise before 3800 when the validation was safe; touchdown within 5 cm stays 0-4.6 %. Not rejected; kept as a watch item."
+  },
+  "H4_draw_variance": {
+   "claim": "The validation difference is a draw effect.",
+   "check": "same 3800 policy on two draws",
+   "result": "rejected for falls: spread 0.008, drift +0.023 (about 3 times the spread)"
+  },
+  "H5_noise_only_start_stall": {
+   "claim": "Action noise removes falls as well as start stalls.",
+   "check": "3800 with noise 0.1",
+   "result": "rejected: falls 0.074 vs 0.068/0.076 deterministic; only the start stall goes (12 -> 0)"
+  }
+ },
+ "change": [
+  {
+   "what": "policy",
+   "before": "stage_7 run 114 interrupt_5007.pt",
+   "after": "stage_7/model_3800/model_3800.pt (sha256 8544bc73...5497), second rollback",
+   "why": "3800 is the only recorded policy that meets the deadline rule (formal 13/14, falls 0, stage 7 2/2; validation 0.663/0.071 and 0.613/0.080). The 5000 weights hold the drift."
+  },
+  {
+   "what": "goal_reach.APPROACH_STD_MAX",
+   "before": 0.3,
+   "after": 0.2,
+   "why": "H1: bring the trained (noisy) policy closer to the deterministic one so that PPO sees and corrects what the deployed policy does"
+  }
+ ],
+ "not_changed": "rewards, wall band (band-cost2-v1, judged at 1000 updates), terrain v13, plan inputs 1136, 4608 worlds, deadline rule, boundary interval 200",
+ "effect_on_goals": {
+  "terrain": "less exploration noise can slow learning of new crossings; training success is flat at 0.40-0.51 anyway and is not what promotes (the validation is)",
+  "safety": "expected to hold the 3800 level (falls about 0.07-0.08) instead of drifting",
+  "stop": "near-circle stalls (2 formal, validation 0.026) are not addressed by this change; watch",
+  "efficiency": "the start validation is skipped since commit 0cec6c4; the next boundary is 5200 (actual count 5007 -> 5200 is 193 updates)"
+ },
+ "watch": [
+  "5200 validation falls, body contact, swing apex vs 3800-B (0.076, 0.197, 0.138 m)",
+  "training success and stuck ends in the first 50 updates with std 0.2 (collapse check)",
+  "near-circle timeouts (formal 2 and 8 type; validation 0.0256)",
+  "stage-6 hang under a box on a down slope (formal 5)",
+  "docking track 4/14 at 5000 (7/14 at 3800 and 4800)",
+  "VRAM after each boundary (5000: 7705 MiB, repair stop by the guard)"
+ ],
+ "falsification": [
+  "5200 validation falls >= 0.085 or body contact >= 0.22: H1 rejected; the drift is in the training signal itself (look at the foothold reward and the progress terms)",
+  "training success below 0.30 over 50 updates or a falling trend over 100 updates after the change: std 0.2 starves exploration; go back to 0.3 and look elsewhere",
+  "falls (tilt > 45) above 0.13 for 50 updates or body-contact ends above 0.30 for 30 updates: repair stop and investigate"
+ ],
+ "next_review": "stage_7/model_5200"
+}
