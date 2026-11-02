@@ -3,7 +3,7 @@ import math
 import numpy as np
 import trimesh
 from scipy.ndimage import map_coordinates
-from loadshift_q.geodesic import distance_field, wall_mask
+from loadshift_q.geodesic import BAND_VERSION, distance_field, wall_mask
 from loadshift_q import crossings as _crossings
 
 
@@ -377,7 +377,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
                     counts={k:sum(m.metadata['component']==k for m in meshes) for k in (*COLORS,'boxes','walls') if k!='ground'},
                     obstacles=objects,wall_footprints=[o for o in objects if o['component']=='walls'],geodesic=field,
                     obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')+(('curbs','gaps') if CROSSINGS else ())},obstacle_redraws=redraws,
-                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT in APRON_VARIANTS else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1')
+                    geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT in APRON_VARIANTS else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1',geodesic_band=BAND_VERSION)
     if CROSSINGS:metadata['crossings']=_crossings.VERSION
     if ROUGH_APRON:metadata['apron']=APRON_VERSION
     return meshes,origin,metadata

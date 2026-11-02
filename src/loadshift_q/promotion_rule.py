@@ -21,6 +21,10 @@ is training_gate.SCHEMA) is judged by perceptive rows alone, a legacy 49-input p
 observation_layout field is a legacy row. Neither layout's episodes prove the other's capability.
 Goal-reach rows count only without the command scaffold (alpha 0, 2026-10-11): the stage-1 500 policy arrived in 93 % of its
 alpha .95-.70 missions but crouched and stood still in both alpha-0 formal missions, so scaffolded rows do not prove the exam policy.
+Deadline rule (user decision 2026-11-02, stage 7 at 4800: finish the 9 stages within one week). The user chose the formal sweep
+as the main evidence: no formal fall or cargo loss, >= 1 of 2 current-stage missions, >= 75 % of all missions (unchanged), and the
+large-sample check relaxed to supported stop >= 0.60 and safety failures <= 0.10 (stage-gate-v2: 0.85 / 0.03; stage-7 4400 validation
+was 0.592 / 0.086). The measured rates are still reported in full at every review.
 """
 import json
 import math
@@ -31,13 +35,14 @@ from loadshift_q.training_gate import LEGACY_LAYOUT, body_tilt_deg, layout_of
 
 TRAIN_TAIL_UPDATES = 250
 TRAIN_MIN_EPISODES = 1000
-TRAIN_SUCCESS_MIN = .85
-TRAIN_SAFETY_MAX = .03
+TRAIN_SUCCESS_MIN = .60  # stage-gate-v2: .85
+TRAIN_SAFETY_MAX = .10  # stage-gate-v2: .03
 EARLIER_STAGE_MIN_EPISODES = 300
-EARLIER_STAGE_SUCCESS_MIN = .80
+EARLIER_STAGE_SUCCESS_MIN = .60  # stage-gate-v2: .80
 FORMAL_POOLED_MIN = .75
 CURRENT_STAGE_FORMAL_MIN = 1
 FALL_TILT_DEG = 45.
+RULE = 'stage-gate-deadline-v1'
 CACHE = Path(__file__).resolve().parents[2]/"logs"/"operator"/"window-summaries"
 
 
@@ -213,7 +218,7 @@ def accepted_layouts(report):
 
 
 def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=None):
-    """stage-gate-v2 result for one frozen 500n full sweep. `calibration` is gate_calibration.calibrate's output."""
+    """Stage-gate result (RULE) for one frozen 200n full sweep. `calibration` is gate_calibration.calibrate's output."""
     stage = report["level"]+1; problems = []
     if report.get('schema')=='delivery701-goal-v1':
         from loadshift_q.goal_reach import CONTRACT as GOAL_CONTRACT
@@ -258,7 +263,7 @@ def evaluate(report, calibration, base, contracts=None, terrains=None, layouts=N
     if current_formal < CURRENT_STAGE_FORMAL_MIN:problems.append(f"formal current stage {current_formal} < {CURRENT_STAGE_FORMAL_MIN} of 2")
     needed = math.ceil(FORMAL_POOLED_MIN*len(trials)-1e-9)
     if sum(passed) < needed:problems.append(f"formal {sum(passed)}/{len(trials)} < {needed}")
-    return {"rule": "stage-gate-v2", "passed": not problems, "problems": problems, "training": training, "layouts": sorted(layouts),
+    return {"rule": RULE, "passed": not problems, "problems": problems, "training": training, "layouts": sorted(layouts),
         "docking_safety_events": docking_safety, "settle_safety_events": settle_safety,
         "formal": {"passed": sum(passed), "total": len(trials), "needed": needed, "current_stage_passed": current_formal},
         "thresholds": {"train_tail_updates": TRAIN_TAIL_UPDATES, "train_min_episodes": TRAIN_MIN_EPISODES, "train_success_min": TRAIN_SUCCESS_MIN,

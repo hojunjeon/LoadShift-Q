@@ -1725,3 +1725,18 @@ def test_distillation_schedule_and_teacher_view():
     view=task.teacher_view(policy,privileged)
     assert torch.equal(view[:,48:235],privileged[:,17:204]) and torch.equal(view[:,240:461],privileged[:,204:425])
     assert not view[:,:48].any() and not view[:,235:240].any() and not view[:,461:].any() and not policy.any()  # only the scan columns change
+
+
+def test_wall_margin_band_is_traversable_and_smooth():
+    """Stage-7 4400 review (2026-11-02): a body centre beside a wall (inside WALL_MARGIN) has a finite distance that still falls toward the
+    goal, the wall body stays blocked, and neighbouring cells differ by at most one band step (no progress spikes)."""
+    from loadshift_q import geodesic
+    wall={'xy':[4.,4.],'yaw':math.pi/2,'length':3.,'width':.2}
+    field=distance_field((6.,4.),[wall])
+    beside=field[43,30:51]  # x = 4.3 m (0.2 m from the face), y = 3..5 m
+    assert np.isfinite(beside).all() and beside[10]<beside[0] and beside[10]<beside[-1]
+    assert np.isinf(field[40,40]) and field[43,40]<field[37,40]
+    finite=np.where(np.isfinite(field),field,np.nan)
+    jump=max(np.nanmax(np.abs(np.diff(finite,axis=0))),np.nanmax(np.abs(np.diff(finite,axis=1))))
+    assert jump<=geodesic.BAND_COST*geodesic.RESOLUTION+1e-5
+    assert np.isinf(distance_field((4.25,4.),[wall])).all()  # a goal inside the band is still refused

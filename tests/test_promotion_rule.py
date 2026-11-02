@@ -68,7 +68,7 @@ def test_fall_low_training_success_or_two_formal_failures_block(tmp_path, monkey
     assert not evaluate(*sweep(tmp_path/"a", good, [True]*4, falls=(0,)), contracts={V5})["passed"]
     assert not evaluate(*sweep(tmp_path/"b", good, [False, True, False, True]), contracts={V5})["passed"]
     assert not evaluate(*sweep(tmp_path/"c", good, [True, False, True, False]), contracts={V5})["passed"]
-    weak = lineage(tmp_path, {(250, 500): [record(2, "full-mission", i % 5 != 0) for i in range(1500)]}, name="weak")
+    weak = lineage(tmp_path, {(250, 500): [record(2, "full-mission", i % 2 != 0) for i in range(1500)]}, name="weak")  # 50 %: below the deadline rule (0.60) as well
     assert not evaluate(*sweep(tmp_path/"d", weak, [True]*4), contracts={V5})["passed"]
 
 
