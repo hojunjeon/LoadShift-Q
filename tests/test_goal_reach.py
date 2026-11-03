@@ -1450,6 +1450,24 @@ def test_stuck_end_gives_another_attempt_without_making_giving_up_cheaper():
 
 
 
+def test_off_area_end_ends_training_off_the_tile_like_a_fall():
+    """Stage-8 200 review: training ends an episode whose body is more than OFF_AREA_M outside its tile (the fall penalty, once);
+    a world on the tile or inside the allowed strip goes on, and formal missions never end for it."""
+    from loadshift_q.isaac import goal_reach as env_task
+    xy=torch.tensor([[4.,4.],[-1.4,3.],[-1.6,3.],[9.2,9.2],[20.,4.]])  # world 4 sits on the second tile (origin 12, 0): 0 m off
+    env=NS(cfg=NS(evaluation=False),num_envs=5,step_dt=.02,reach_arrived=torch.zeros(5,dtype=torch.bool),
+           geodesic_grid=NS(origins=torch.tensor([[0.,0.]]*4+[[12.,0.]]),distances=[0]*5),
+           scene={'robot':NS(data=NS(root_link_pos_w=NS(torch=torch.cat((xy,torch.zeros(5,1)),1))))})
+    monkey=env_task.delivery_failure;env_task.delivery_failure=lambda e:torch.tensor([False,False,False,True,False])
+    try:
+        assert task.OFF_AREA_M==1.5
+        assert env_task.off_area_end(env).tolist()==[False,False,True,True,False]  # 1.70 m off at the corner (9.2, 9.2)
+        assert env_task.off_area_reward(env).tolist()==[0.,0.,50.,0.,0.]  # x 0.02 s x -200 = -200 once; a fall step is not charged twice
+        env.reach_arrived[2]=True;assert not env_task.off_area_end(env)[2]
+        env.cfg.evaluation=True;assert not env_task.off_area_end(env).any()
+    finally:env_task.delivery_failure=monkey
+
+
 def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():
     """Stage-5 800 review: set_geodesic resets the stuck baseline, so a first episode is not ended for a straight-line baseline it can never beat."""
     from loadshift_q.isaac import goal_reach as env_task

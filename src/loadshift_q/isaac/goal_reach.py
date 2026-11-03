@@ -271,6 +271,21 @@ def stuck_end(env):
     return ~env.reach_arrived&(env.distance>.5)&((now-env.stuck_since)>=task.STUCK_WINDOW_S)
 
 
+def off_area_end(env):
+    """Training only (stage-8 200): the body is more than task.OFF_AREA_M outside its 8 x 8 m tile, before the stop."""
+    grid=getattr(env,'geodesic_grid',None)
+    if env.cfg.evaluation or grid is None:return torch.zeros_like(env.reach_arrived)
+    xy=env.scene['robot'].data.root_link_pos_w.torch[:,:2]
+    local=xy-grid.origins[torch.arange(env.num_envs,device=xy.device)%len(grid.distances)]
+    depth=torch.linalg.vector_norm(torch.clamp(torch.maximum(-local,local-8.),min=0.),dim=-1)
+    return ~env.reach_arrived&(depth>task.OFF_AREA_M)
+
+
+def off_area_reward(env):
+    """One-off at the off-area end, weight -200 (the failure penalty); not on a step that is already a fall or a cargo loss."""
+    return (off_area_end(env)&~delivery_failure(env)).float()/env.step_dt
+
+
 def stuck_reward(env):
     """One-off at the stuck end, weight -task.TIMEOUT_PENALTY: 1 + the time and stall costs left until the deadline, in timeout-penalty units."""
     if not hasattr(env,'stuck_best'):return torch.zeros_like(env.distance)
@@ -474,6 +489,8 @@ class GoalReachCfg(DeliveryCfg):
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
             self.terminations.stuck=TerminationTermCfg(func=stuck_end)  # stage-5 600: training only, another attempt instead of standing to the deadline
             self.rewards.stuck=RewardTermCfg(func=stuck_reward,weight=-task.TIMEOUT_PENALTY)
+            self.terminations.off_area=TerminationTermCfg(func=off_area_end)  # stage-8 200: training only, leaving the work area ends like a fall
+            self.rewards.off_area=RewardTermCfg(func=off_area_reward,weight=-200.)
 
 
 class GoalReachEnv(DeliveryEnv):

@@ -429,6 +429,13 @@ REPLAY_SHARE=0.
 # only: the episode ends when the geodesic distance has not improved by STUCK_PROGRESS_M for STUCK_WINDOW_S (outside 0.5 m of the goal, before
 # the stop). The end costs the timeout penalty plus the time and stall costs the world would have paid until its deadline (STUCK_COST_RATE per
 # second), so giving up early is never cheaper than standing; the restart gives the tile another attempt.
+# Off-area end (stage-8 200 review, 2026-11-04, trainlog 130): on stage 8 the apron (the tile edge height carried 3 m outward, roughness only)
+# is far easier than the 32 deg tile, so the policy spent 0.438 of its validation time off the tile (stage 7: 0.17) and 723 of its 896 falls
+# happened there (stage 7: 136 of 313; on-tile falls 173 vs 177). 155 falls went over the apron's 3 m edge, off the world (formal trial 15),
+# against the user's 2026-10-19 rule. Training only: the episode ends when the body is more than OFF_AREA_M outside its tile, with the fall
+# penalty, so leaving the work area is as costly as a fall. 1.5 m keeps every recorded formal pass (stage-7 5400 max 1.43 m, stage-8 200 max
+# 1.16 m) and the 0.8-1.2 m strips beside edge obstacles that v8 data found harmless. Formal missions and validation are unchanged.
+OFF_AREA_M=1.5
 STUCK_WINDOW_S=8.
 STUCK_PROGRESS_M=.3
 STUCK_COST_RATE=2.
