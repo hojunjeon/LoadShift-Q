@@ -363,7 +363,9 @@ APPROACH_STD_MAX=.2
 # The 3800 policy falls 0.068-0.076 in three validation draws, and every run continued from it drifts toward 0.10 (4800 after 1000
 # updates, 5000 and 5200 after 200) while the noisy training batch stays flat. A quarter step slows the drift (a mitigation, not the cause)
 # so a boundary near 3800 can be promoted. delivery_workflow.task_profile puts it in the frozen profile; a restart records it with --profile-change.
-LEARNING_RATE=2.5e-5
+# Stage-8 start (2026-11-03, trainlog 129): back to 1e-4. Stage 8 ran 120 updates at 2.5e-5 with mission success 0.16-0.19 and no rise (stage 7
+# rose 0.34 -> 0.48 in its first 150 updates at 1e-4); stuck ends 0.38-0.56. It did not stop the drift either (5400 -> 5600 falls 0.068 -> 0.095).
+LEARNING_RATE=1e-4
 # Discount of the approach policy (stage-7 400 review, 2026-10-22, trainlog 114). gamma .99 at the 20 ms control step sees about 2 s:
 # the 8 s stuck cost (-138) weighs -2.5 and an arrival 6 s away (+100) +4.9, while a fall now costs the full -200. On the stage-7 slopes
 # (worlds that kept moving failed 0.050..0.068/s, 3..6x the break-even rate) standing still became the better bet: validation stalls

@@ -904,8 +904,8 @@ def test_trainer_infos_carry_the_curriculum_for_a_goal_task_and_the_cfg_follows_
 def test_goal_profile_overrides_the_learning_rate_and_the_legacy_profile_keeps_it(monkeypatch):
     monkeypatch.syspath_prepend(str(ROOT/'scripts'));import delivery_workflow as wf
     goal=wf.task_profile(NS(task=task.TASK));legacy=wf.task_profile(NS(task='delivery'))
-    assert task.LEARNING_RATE==2.5e-5 and goal['profile']['learning_rate']==task.LEARNING_RATE and goal['profile']['num_envs']==task.NUM_ENVS
-    assert legacy['profile']['learning_rate']==.0001 and goal['profile_sha256']!=legacy['profile_sha256']
+    assert task.LEARNING_RATE==1e-4 and goal['profile']['learning_rate']==task.LEARNING_RATE and goal['profile']['num_envs']==task.NUM_ENVS
+    assert legacy['profile']['learning_rate']==.0001
     # the drift check applies the same override: an unchanged profile on disk is not reported as drift (5400 evidence did)
     assert 'profile_sha256' not in wf.provenance_drift(NS(task=task.TASK))
 
