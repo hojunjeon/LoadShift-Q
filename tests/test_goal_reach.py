@@ -906,6 +906,8 @@ def test_goal_profile_overrides_the_learning_rate_and_the_legacy_profile_keeps_i
     goal=wf.task_profile(NS(task=task.TASK));legacy=wf.task_profile(NS(task='delivery'))
     assert task.LEARNING_RATE==2.5e-5 and goal['profile']['learning_rate']==task.LEARNING_RATE and goal['profile']['num_envs']==task.NUM_ENVS
     assert legacy['profile']['learning_rate']==.0001 and goal['profile_sha256']!=legacy['profile_sha256']
+    # the drift check applies the same override: an unchanged profile on disk is not reported as drift (5400 evidence did)
+    assert 'profile_sha256' not in wf.provenance_drift(NS(task=task.TASK))
 
 
 def test_goal_cfg_defaults_to_the_reference_and_formal_policy_arrival_bonus_is_100(monkeypatch):

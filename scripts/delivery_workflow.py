@@ -149,7 +149,7 @@ def provenance_drift(args=None):
     now=disk_provenance();was=task_profile(args);drift={}
     if goal_task(args):
         now['code'].update({name:optional_digest(ROOT/name) for name in GOAL_CODE_FILES})
-        profile={**now['profile'],'num_envs':goal_reach.NUM_ENVS};now['profile_sha256']=hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()
+        profile={**now['profile'],'num_envs':goal_reach.NUM_ENVS,'learning_rate':goal_reach.LEARNING_RATE};now['profile_sha256']=hashlib.sha256(json.dumps(profile,sort_keys=True).encode()).hexdigest()  # same override as task_profile (2026-11-03: trainlog 128 missed it)
     for name,value in was["code"].items():
         if now["code"].get(name)!=value:drift[name]={"at_process_start":value,"on_disk_now":now["code"].get(name)}
     for key in ("profile_sha256","asset_sha256","runtime_sha256"):
