@@ -1,0 +1,639 @@
+{
+ "evaluator": "qh-numeric",
+ "event": "s8-u200",
+ "ready_sha256": "ceb6380bd8e0bed03e1c0b1ab1878c0ce51bdf7a5e0916663d9246543539e774",
+ "checkpoint_sha256": "cb3b603331b3c475d9af22e33b9094fbd4a156230f292c29cb22b776c1975511",
+ "freeze_sha256": "0ecdc2c1b7f14ac4fe8f2802d2c1d94364dd959b93a5417164ab8e578fb6f7de",
+ "tool_note": "Bash 고장. Read, Grep, Glob만 사용. mp4, png, visual-review.json, visual-* 파일은 열지 않음. validation-200.json과 training-windows/episodes-122-200.json은 3 MB가 넘는 한 줄이라 Grep content/-o가 빈 결과를 돌려줌. 행 단위 분해 불가. 검증 값은 conductor-validation-stats.json을 쓰고 질량 구간 건수로 검산함. 학습 배치 값은 기준서의 TensorBoard 인용 값임. 미션별 진입 속도, 0.2초 최대 감속도, 화물 미끄러짐은 5~13 MB 시계열의 전 행 적분이 필요해 계산하지 않음(측정 불가, 도구 제약).",
+ "integrity": {
+  "contract": "goal-reach-v12",
+  "terrain": "mixed-natural-obstacles-v13",
+  "observation_layout": "goal-reach-1136-plan-v1",
+  "alpha": 0.0,
+  "checkpoint_sha": "freeze, READY, evaluation에서 cb3b6033…5511로 일치",
+  "freeze_sha": "READY와 evaluation에서 0ecdc2c1…6f7de로 일치",
+  "sweep": "1→8→1→8 두 순회, 미션 16개(round 0: 0~7, round 1: 8~15). seed 16개 모두 다름. complete/video_size_ok/frames_missing 0이 16×3=48건",
+  "code_drift": "{} (없음)",
+  "training_window": "episodes-122-200.json, 에피소드 21421건, 업데이트 122~200 (실행 118만 포함, 실행 117의 1~121은 미포함)",
+  "record_check": "freeze.stage_entry에 lost_policy_updates 3370이 있다. 이 값은 start_relation 'later-than-certified'(5601 > 5400)와 함께 있어 3800 롤백 기록이 복사된 것으로 추정한다. 기록 확인 필요",
+  "not_verified": "READY.json 파일 SHA(ceb6380b…)는 Bash 없이 재계산하지 못함"
+ },
+ "trials": [
+  {
+   "trial": 0,
+   "round": 0,
+   "stage": 1,
+   "cargo_kg": 17.44,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": false,
+   "belly_hold_reason": "간격 0.114 m > 0.10",
+   "terrain": {
+    "max_tilt_deg": 13.2,
+    "body_contact": false,
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "one_or_no_contact_share": 0.134,
+    "path_over_straight": 1.48,
+    "geodesic_over_straight": 1.03,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 8.6,
+    "deadline_s": 32.1,
+    "final_distance_m": 0.129,
+    "stance_offset_m": 0.046,
+    "settle_max_tilt_deg": 4.8
+   }
+  },
+  {
+   "trial": 1,
+   "round": 0,
+   "stage": 2,
+   "cargo_kg": 6.54,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 14.4,
+    "body_contact": "회복 접촉 10행(0.2 s)",
+    "off_tile_share": 0.091,
+    "off_tile_max_m": 0.12,
+    "one_or_no_contact_share": 0.239,
+    "path_over_straight": 1.46,
+    "geodesic_over_straight": 1.05,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 8.12,
+    "deadline_s": 37.9,
+    "final_distance_m": 0.12,
+    "stance_offset_m": 0.04,
+    "settle_max_tilt_deg": 4.5
+   }
+  },
+  {
+   "trial": 2,
+   "round": 0,
+   "stage": 3,
+   "cargo_kg": 22.4,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": false,
+   "belly_hold_reason": "간격 0.0997 m 통과, 정지 통과(0.0002 m/s), HFE 0.84979 < 0.85 rad로 0.0002 rad 부족",
+   "terrain": {
+    "max_tilt_deg": 22.1,
+    "body_contact": "회복 접촉 5행",
+    "off_tile_share": 0.196,
+    "off_tile_max_m": 0.61,
+    "one_or_no_contact_share": 0.089,
+    "path_over_straight": 1.29,
+    "geodesic_over_straight": 1.05,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 6.76,
+    "deadline_s": 31.5,
+    "final_distance_m": 0.124,
+    "stance_offset_m": 0.049,
+    "settle_max_tilt_deg": 5.5
+   }
+  },
+  {
+   "trial": 3,
+   "round": 0,
+   "stage": 4,
+   "cargo_kg": 21.58,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 25.0,
+    "body_contact": false,
+    "off_tile_share": 0.393,
+    "off_tile_max_m": 0.63,
+    "one_or_no_contact_share": 0.139,
+    "path_over_straight": 1.67,
+    "geodesic_over_straight": 1.14,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 9.8,
+    "deadline_s": 49.8,
+    "final_distance_m": 0.051,
+    "stance_offset_m": 0.055,
+    "settle_max_tilt_deg": 7.2
+   }
+  },
+  {
+   "trial": 4,
+   "round": 0,
+   "stage": 5,
+   "cargo_kg": 16.83,
+   "numeric_pass": false,
+   "failure": "시간 초과(55.7 s). 약 5.0초부터 타일 가장자리(발 1개가 타일 밖 0.34 m)에서 pitch -27°, 속도 약 0으로 50.7초 정지. 계획 경로는 막히지 않았고(plan_blocked false, 목적지 방향 경로점), LF 디딤은 불가. 남은 거리 6.63 m, 측지 8.91→7.02. 넘어짐·화물 손실 없음",
+   "belly_hold": false,
+   "terrain": {
+    "max_tilt_deg": 28.4,
+    "body_contact": false,
+    "off_tile_share": 0.032,
+    "off_tile_max_m": 0.34,
+    "one_or_no_contact_share": 0.022,
+    "path_over_straight": 0.59,
+    "geodesic_over_straight": 1.16,
+    "stuck_s": 50.7
+   },
+   "stop": null,
+   "note": "belly_clearance_m -1.60은 목적지 지면 기준 값이라 먼 곳에서는 의미가 없다"
+  },
+  {
+   "trial": 5,
+   "round": 0,
+   "stage": 6,
+   "cargo_kg": 9.57,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": false,
+   "belly_hold_reason": "간격 0.132 m > 0.10",
+   "terrain": {
+    "max_tilt_deg": 33.3,
+    "body_contact": false,
+    "off_tile_share": 0.228,
+    "off_tile_max_m": 0.69,
+    "one_or_no_contact_share": 0.207,
+    "path_over_straight": 1.61,
+    "geodesic_over_straight": 1.2,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 9.58,
+    "deadline_s": 63.7,
+    "final_distance_m": 0.042,
+    "stance_offset_m": 0.04,
+    "settle_max_tilt_deg": 4.8
+   }
+  },
+  {
+   "trial": 6,
+   "round": 0,
+   "stage": 7,
+   "cargo_kg": 17.03,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": false,
+   "belly_hold_reason": "간격 0.107 m > 0.10",
+   "terrain": {
+    "max_tilt_deg": 37.9,
+    "body_contact": false,
+    "off_tile_share": 0.098,
+    "off_tile_max_m": 0.19,
+    "one_or_no_contact_share": 0.221,
+    "path_over_straight": 1.67,
+    "geodesic_over_straight": 1.46,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 11.76,
+    "deadline_s": 67.1,
+    "final_distance_m": 0.249,
+    "stance_offset_m": 0.033,
+    "settle_max_tilt_deg": 6.1
+   },
+   "note": "정지 위치 0.249 m: 원 반경 0.25 m의 경계에서 0.001 m 안쪽"
+  },
+  {
+   "trial": 7,
+   "round": 0,
+   "stage": 8,
+   "cargo_kg": 7.6,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 42.7,
+    "body_contact": "6.10초 1행(pitch 34°, 하강 사면, 회복)",
+    "off_tile_share": 0.194,
+    "off_tile_max_m": 0.53,
+    "one_or_no_contact_share": 0.464,
+    "path_over_straight": 1.99,
+    "geodesic_over_straight": 2.01,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 15.28,
+    "deadline_s": 64.7,
+    "final_distance_m": 0.186,
+    "stance_offset_m": 0.049,
+    "settle_max_tilt_deg": 5.1
+   },
+   "note": "넘어짐 기준 45°까지 2.3° 여유. 발 1개 이하 접지 46 %"
+  },
+  {
+   "trial": 8,
+   "round": 1,
+   "stage": 1,
+   "cargo_kg": 9.99,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 10.7,
+    "body_contact": false,
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "one_or_no_contact_share": 0.169,
+    "path_over_straight": 1.36,
+    "geodesic_over_straight": 1.06,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 5.78,
+    "deadline_s": 25.4,
+    "final_distance_m": 0.063,
+    "stance_offset_m": 0.041,
+    "settle_max_tilt_deg": 5.4
+   }
+  },
+  {
+   "trial": 9,
+   "round": 1,
+   "stage": 2,
+   "cargo_kg": 24.05,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 13.9,
+    "body_contact": "회복 접촉 1행",
+    "off_tile_share": 0.361,
+    "off_tile_max_m": 0.97,
+    "one_or_no_contact_share": 0.134,
+    "path_over_straight": 1.45,
+    "geodesic_over_straight": 1.08,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 7.74,
+    "deadline_s": 34.4,
+    "final_distance_m": 0.114,
+    "stance_offset_m": 0.047,
+    "settle_max_tilt_deg": 8.7
+   }
+  },
+  {
+   "trial": 10,
+   "round": 1,
+   "stage": 3,
+   "cargo_kg": 20.08,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 14.5,
+    "body_contact": false,
+    "off_tile_share": 0.393,
+    "off_tile_max_m": 1.1,
+    "one_or_no_contact_share": 0.207,
+    "path_over_straight": 1.31,
+    "geodesic_over_straight": 1.06,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 6.52,
+    "deadline_s": 36.8,
+    "final_distance_m": 0.171,
+    "stance_offset_m": 0.045,
+    "settle_max_tilt_deg": 6.7
+   }
+  },
+  {
+   "trial": 11,
+   "round": 1,
+   "stage": 4,
+   "cargo_kg": 18.46,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 19.0,
+    "body_contact": "회복 접촉 4행",
+    "off_tile_share": 0.222,
+    "off_tile_max_m": 0.6,
+    "one_or_no_contact_share": 0.162,
+    "path_over_straight": 1.64,
+    "geodesic_over_straight": 1.12,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 9.5,
+    "deadline_s": 51.7,
+    "final_distance_m": 0.09,
+    "stance_offset_m": 0.063,
+    "settle_max_tilt_deg": 7.5
+   }
+  },
+  {
+   "trial": 12,
+   "round": 1,
+   "stage": 5,
+   "cargo_kg": 5.18,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": true,
+   "terrain": {
+    "max_tilt_deg": 28.3,
+    "body_contact": false,
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "one_or_no_contact_share": 0.275,
+    "path_over_straight": 1.3,
+    "geodesic_over_straight": 1.16,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 7.36,
+    "deadline_s": 37.5,
+    "final_distance_m": 0.088,
+    "stance_offset_m": 0.05,
+    "settle_max_tilt_deg": 5.5
+   }
+  },
+  {
+   "trial": 13,
+   "round": 1,
+   "stage": 6,
+   "cargo_kg": 10.65,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": false,
+   "belly_hold_reason": "간격 0.1195 m > 0.10",
+   "terrain": {
+    "max_tilt_deg": 42.2,
+    "body_contact": false,
+    "off_tile_share": 0.0,
+    "off_tile_max_m": 0.0,
+    "one_or_no_contact_share": 0.49,
+    "path_over_straight": 1.98,
+    "geodesic_over_straight": 1.15,
+    "stuck_s": "미계산(도착 25.12 s로 느림)"
+   },
+   "stop": {
+    "arrival_s": 25.12,
+    "deadline_s": 40.8,
+    "final_distance_m": 0.119,
+    "stance_offset_m": 0.073,
+    "settle_max_tilt_deg": 8.3
+   },
+   "note": "넘어짐 기준까지 2.8° 여유, 발 1개 이하 접지 49 %"
+  },
+  {
+   "trial": 14,
+   "round": 1,
+   "stage": 7,
+   "cargo_kg": 10.86,
+   "numeric_pass": true,
+   "failure": null,
+   "belly_hold": false,
+   "belly_hold_reason": "간격 0.127 m > 0.10",
+   "terrain": {
+    "max_tilt_deg": 39.3,
+    "body_contact": false,
+    "off_tile_share": 0.275,
+    "off_tile_max_m": 1.16,
+    "one_or_no_contact_share": 0.272,
+    "path_over_straight": 2.38,
+    "geodesic_over_straight": 1.4,
+    "stuck_s": 0
+   },
+   "stop": {
+    "arrival_s": 17.16,
+    "deadline_s": 58.4,
+    "final_distance_m": 0.05,
+    "stance_offset_m": 0.029,
+    "settle_max_tilt_deg": 6.9
+   }
+  },
+  {
+   "trial": 15,
+   "round": 1,
+   "stage": 8,
+   "cargo_kg": 9.18,
+   "numeric_pass": false,
+   "failure": "넘어짐 + 화물 손실(안전 실패). 월드 밖 추락",
+   "belly_hold": false,
+   "terrain": {
+    "max_tilt_deg": 176.6,
+    "body_contact": "추락 뒤(z -38 m 이하)에만 4행",
+    "off_tile_share": 0.884,
+    "off_tile_max_m": 6.58,
+    "one_or_no_contact_share": 0.484,
+    "path_over_straight": 1.78,
+    "geodesic_over_straight": 2.51,
+    "stuck_s": "해당 없음"
+   },
+   "timeline": "출발 타일 (0.8, 7.2), 목적지 (0.83, 1.94): 타일 가장자리에서 0.8 m 떨어져 가장자리와 나란한 경로, 2.74 m 오르막(평균 27.5°). 1.5 s에 1.46 m/s로 -x(바깥) 방향 이동. 이때 계획 경로점은 타일 안쪽·목적지 방향(+x, -y), heading 오차 1.32 rad. 측지 최솟값 12.91(약 1.78 s). 2.0~3.0 s에 pitch -15~-30°, roll 28°로 휘청임. 이후 앞치마에서 6초 배회, 측지 12.9→22.0 증가. 8.0 s에 타일 밖 2.47 m. 이때도 계획 경로점은 타일 쪽(+x)인데 몸은 바깥·+y로 0.68 m/s 이동, 5 cm 안 착지 0.014, 착지 오차 평균 0.41 m. 8.06 s 이후 측지 null(field 밖). 9.10 s에 타일 밖 3.16 m(앞치마 3 m 끝)에서 기울기 45° 초과 후 허공 추락(z -132 m). 14.1 s base_contact 종료",
+   "stop": null
+  }
+ ],
+ "formal": {
+  "stop_success": "14/16 = 0.875 (필요 0.75 = 12개)",
+  "current_stage": "8단계 1/2 (미션 7 통과, 미션 15 안전 실패)",
+  "falls": 1,
+  "cargo_loss": 1,
+  "failures": [
+   "미션 4 (5단계, 50.7초 정지로 시간 초과)",
+   "미션 15 (8단계, 앞치마 끝 추락, 화물 손실)"
+  ],
+  "conductor_check": "지휘자 1차 계산(14/16, 실패 4·15)과 일치",
+  "stop_quality": "도착 14건 모두 원 0.25 m 안(0.042~0.249 m). 정지 자세 0.029~0.073 m. 정리 단계 최대 기울기 4.5~8.7°. 진입 속도·감속도·화물 미끄러짐은 측정 불가(도구 제약)",
+  "near_fall_margin": "max_tilt 42.7°(미션 7), 42.2°(미션 13), 39.3°(미션 14). 넘어짐 기준 45°까지 2.3~5.7°"
+ },
+ "large_sample": {
+  "source": "conductor-validation-stats.json s8_200_run118 (결정적 정책, 8단계 지형만, n=4608). 질량 구간 합 1408+1575+1625=4608, 가중합 검산: 지지 정지 1175/4608=0.255, 넘어짐 896/4608=0.1944, 안전 실패 923/4608=0.2003 일치. 7개 종료 범주 합 0.9999",
+  "supported_stop": {
+   "value": 0.255,
+   "threshold": ">=0.60",
+   "pass": false,
+   "se": 0.0064,
+   "gap_se": 54
+  },
+  "safety_fail": {
+   "value": 0.2003,
+   "threshold": "<=0.10",
+   "pass": false,
+   "se": 0.0059,
+   "gap_se": 17,
+   "fall": 0.1944,
+   "cargo_lost": 0.0059
+  },
+  "earlier_stage": {
+   "value": null,
+   "threshold": ">=0.60",
+   "pass": "측정 불가",
+   "reason": "REPLAY_SHARE 0이라 학습 배치에 이전 단계가 없고, 검증 배치는 levels [7]만 포함. 정식 7단계 미션 6과 14는 통과"
+  },
+  "other": {
+   "body_contact_no_fall": 0.2454,
+   "any_body_contact": 0.4451,
+   "timeout_far": 0.286,
+   "timeout_near_goal": 0.0117,
+   "start_stall": 0.0015,
+   "docking_verified": 0.0729,
+   "median_one_or_no_contact_share": 0.3062
+  },
+  "by_mass": {
+   "5-11kg": {
+    "n": 1408,
+    "supported_stop": 0.327,
+    "safety": 0.145,
+    "fall": 0.138
+   },
+   "11-18kg": {
+    "n": 1575,
+    "supported_stop": 0.271,
+    "safety": 0.189,
+    "fall": 0.184
+   },
+   "18-26kg": {
+    "n": 1625,
+    "supported_stop": 0.177,
+    "safety": 0.259,
+    "fall": 0.254
+   }
+  },
+  "trend": "7단계 지형 5400: 0.651/0.072, 5600: 0.606/0.098. 8단계 지형 8-200: 0.255/0.200. 지형이 달라 같은 조건의 비교가 아니다",
+  "training_batch_tb": "실행 117(2.5e-5): 성공 0.163/0.185/0.156, 고착 0.381/0.560/0.457, 몸통 접촉 0.181/0.237/0.196. 실행 118(1e-4, 123~200): 성공 0.139/0.164, 고착 0.382/0.573, 몸통 접촉 0.192/0.256, 화물 0.003~0.005 (기준서 인용, 재계산 불가)"
+ },
+ "stage_gate_numeric_view": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "problems": [
+   "정식: 넘어짐 1건, 화물 손실 1건(미션 15). 0건 조항 불통과",
+   "큰 표본: 지지 정지 0.255 < 0.60",
+   "큰 표본: 안전 실패 0.200 > 0.10",
+   "이전 단계 조항: 측정 불가"
+  ],
+  "passed_clauses": [
+   "정식 전체 14/16 >= 75 %",
+   "정식 8단계 1/2 >= 1",
+   "무결성(SHA, 두 순회, 새 seed)"
+  ],
+  "stage_gate_v2": {
+   "passed": false,
+   "problems": [
+    "0.255 < 0.85",
+    "0.200 > 0.03",
+    "정식 넘어짐·화물 손실 1건"
+   ]
+  }
+ },
+ "check_items": {
+  "1_5400_falsification_validation_safety": {
+   "value": 0.2003,
+   "threshold": 0.15,
+   "fired": true,
+   "check": "(896 넘어짐 + 27 화물 손실)/4608 = 0.2003. 지휘자 계산과 일치"
+  },
+  "2_training_collapse": {
+   "first_50": "성공 0.163 (실행 117). 5400 반증 조건 '50 업데이트 성공 0.30 미만'이 발동함. 넘어짐 50 업데이트 값은 기준서에 없음(측정 불가)",
+   "first_200": "성공 0.163→0.185→0.156→0.139→0.164. 평평하며 급락이나 0 정체는 아님. 7단계 시작(0.342→0.366→0.481)과 달리 오르지 않음",
+   "trainlog_129": "1e-4 재시작(123) 뒤 78 업데이트만 경과. 150 업데이트(약 272까지) 조건은 미판정. 지금까지 0.139/0.164로 0.25 미만이고, 2.5e-5 구간(0.156~0.185)과 차이가 없음. 학습률이 원인이 아니라는 쪽으로 기울어짐(추정, 판정은 272에서)",
+   "body_contact_ends": "0.18~0.26 (7단계 5200 반증 기준 0.156 초과)"
+  },
+  "3_drift_H6": {
+   "values": "검증 넘어짐 0.068(5400, 7단계 지형) → 0.095(5600, 7단계) → 0.194(8-200, 8단계)",
+   "separation": "구분 불가. 8-200 검증은 8단계 지형만 있다. 학습 성공이 첫 50 업데이트부터 낮으므로 넘어짐 증가의 대부분은 지형 변화로 생긴 것으로 추정한다. 정식 1~7단계 14건은 넘어짐 0건",
+   "smallest_check": "model_200을 7단계 지형 검증 배치로 1회 실행한다(또는 interrupt_5601을 8단계 검증 배치로 실행). 7단계 넘어짐이 0.095 안팎이면 증가분은 지형 효과다"
+  },
+  "4_heavy_cargo": {
+   "18_26kg_safety": 0.259,
+   "5_11kg_safety": 0.145,
+   "ratio": 1.79,
+   "trend": "18~26 kg 안전 실패 0.098(5400) → 0.140(5600) → 0.259(8-200). 정식 무거운 화물 미션 5건(2, 3, 9, 10, 11)은 모두 통과. 정식 안전 실패(미션 15)는 9.18 kg 가벼운 화물"
+  },
+  "5_slope_stall_one_foot": {
+   "slope_stall": "미션 4(5단계): 타일 가장자리 사면에서 pitch -27°, 50.7초 정지. 7단계 미션 13과 같은 유형. 계획 경로는 막히지 않음. 검증 timeout_far 0.286(5400 0.143의 2배)",
+   "one_foot": "발 1개 이하 접지 비율: 미션 7 0.464, 미션 13 0.490, 미션 15 0.484, 그 외 0.02~0.28. 검증 중앙값 0.306(5400 0.294, 5600 0.317)"
+  },
+  "6_belly_hold": {
+   "value": "8/14 도착(8/16 미션). 5400은 7/14",
+   "gap_bound_0.10": "실패 6건 중 5건이 간격 0.107~0.132 m로 실패",
+   "hfe_0.85": "미션 2: 간격 0.0997 m, 정지(0.0002 m/s), HFE 0.84979 rad로 0.0002 rad 부족해 실패. 기준 근거 확인 필요",
+   "validation_docking_verified": "0.0729 (도착 기준이 아니라 전체 미션 기준)"
+  },
+  "7_outer_band": {
+   "missions_off_tile": "12/16 (5400은 7/14)",
+   "over_0.5m": "9/16 (2, 3, 5, 7, 9, 10, 11, 14, 15)",
+   "max_share_excluding_15": 0.393,
+   "trial_15": "앞치마 끝 너머로 추락(6.58 m, share 0.884)"
+  },
+  "8_vram": {
+   "value": "실행 117: VRAM-HIGH 7697 MiB (2026-11-03 23:34, 기준 7600 초과). 실행 118 시작(23:53) 뒤 2026-11-04 05:22까지 VRAM-HIGH 없음",
+   "other": "STALLED 이벤트 2026-11-04 05:06 (completed 200, 240.3분). 스윕 생성(02:54~05:18) 동안 학습이 200에서 멈춰 있었음. 정상 대기인지 운영 정체인지 지휘자 확인 필요",
+   "source": "logs/operator/conductor-wait.log. 수치 측정값은 이 기록만 있음"
+  }
+ },
+ "core_question": {
+  "where_failures_concentrate": {
+   "confirmed": [
+    "정식 8단계 실패 1건(미션 15)은 장애물(상자, 도랑, 벽, 건널목)이 아닌 곳에서 생겼다. 위치는 출발 코너의 가파른 오르막(평균 27.5°)과 타일 가장자리 0.8 m 옆이다. 로봇은 앞치마로 나가 3 m 끝을 넘어 추락했다(9.10 s, 타일 밖 3.16 m)",
+    "정식 5단계 실패(미션 4)도 타일 가장자리 사면에서 정지한 것이다(발 1개가 타일 밖 0.34 m, pitch -27°)",
+    "검증 실패는 이동 도중에 몰린다. 7단계 5400 대비 넘어짐 2.9배(0.068→0.194), 몸통 접촉 종료 2.1배(0.117→0.245), 먼 곳 시간 초과 2.0배(0.143→0.286)다. 목적지 근처 시간 초과(0.017→0.012)와 출발 정지(0.001→0.0015)는 늘지 않았다",
+    "7단계와 다른 점(코드 확인): goal_terrain.obstacle_parameters와 crossings.parameters는 6단계 이상에서 같다. 바뀐 것은 mixed_terrain 자연 지면뿐이다. 경사 28→32°, 산악 강도 0.5→0.75, 돌 0.32→0.42 m, 잔돌 0.22→0.28 m, 턱 0.22→0.28 m, 거칠기 0.20→0.25 m, 돌 86→100개, 잔돌 54→66개, 흙 전이 40→44°",
+    "8단계 정식 타일의 측지/직선 비율은 2.01(미션 7)과 2.51(미션 15)이다. 7단계는 1.46과 1.40, 1~6단계는 1.03~1.20이다"
+   ],
+   "not_measured": "검증 행을 family, 경사, 턱 높이, 위치로 나누는 일은 도구 제약으로 하지 못했다(모든 행이 family 'mixed'). 지휘자는 실패 행별로 실패 지점의 타일 좌표, 타일 가장자리 거리, off_tile_max_m, 국부 경사, 0.3 m 안의 돌 높이를 conductor-validation-stats.json에 추가해야 한다"
+  },
+  "capability_or_rule": {
+   "rule_defect_confirmed": "앞치마 끝(타일 밖 3 m, 측지 field는 2.6 m에서 끝남)은 아직 낭떠러지다. 미션 15의 넘어짐과 화물 손실은 이 끝에서 생겼다. 사용자 지시(2026-10-19, 월드 밖 추락 금지)에 어긋나는 지형 결함이다. 같은 장면에서 정책 결함도 확인했다. 계획 경로점이 타일 쪽을 가리키는데 정책은 6초 동안 바깥으로 걸었다",
+   "early_stuck_end": "아니다(계산 근거). 고착 종료 문턱은 8초에 0.3 m(측지 비용 단위, 0.0375 m/s 해당)다. 정식 성공의 평균 측지 진행은 최소 0.23 m/s(미션 13)로 문턱의 6배 이상이다. 고착 종료가 없는 결정적 검증에서도 먼 곳 시간 초과가 0.286이고, 미션 4는 50.7초 정지했다. 따라서 고착 종료 0.38~0.57은 실제 정지를 반영한 것으로 추정한다",
+   "capability_gap": "추정: 주원인은 능력 부족이다. 근거는 다음과 같다. 학습 성공이 단계 전환 직후부터 0.14~0.19로 평평하다. 두 학습률에서 차이가 없다. 정식 8단계 1건은 몸통 접촉과 42.7° 기울기로 아슬아슬하게 통과했다. 미션 15에서 계획 추종이 무너졌다(5 cm 안 착지 0.014, 오차 0.41 m)",
+   "impassable_tiles": "미확인. 검증 25.5 %는 통과하므로 모든 타일이 불가능한 것은 아니다. foothold_plan.STEP_CLIMB_MAX_M 0.30보다 8단계 명목 돌 높이(0.42 m)가 크다. 그래서 GT 지도로 경로가 없는 타일의 비율을 재야 한다"
+  }
+ },
+ "hypotheses": [
+  {
+   "id": "H-A",
+   "cause": "앞치마 끝 낭떠러지와 타일 이탈 정책(지형 규칙 결함 + 정책 결함)",
+   "evidence": "미션 15: 3.16 m에서 추락. 정식 12/16이 타일 밖 사용(5400 7/14)",
+   "smallest_check": "validation-200에서 넘어짐 행 중 off_tile_max_m >= 2.6 m(또는 최종 z가 지면보다 1 m 이상 아래)인 비율을 센다. 크면 월드 경계를 낭떠러지가 아닌 형태로 바꾸는 일(앞치마 연장 또는 영역 이탈 종료)과 정책 수정을 분리해 검토한다"
+  },
+  {
+   "id": "H-B",
+   "cause": "8단계 자연 지면(32°, 산악 0.75, 돌 0.42 m, 턱 0.28 m)에서 계획 추종과 자세 유지 능력 부족",
+   "evidence": "8단계만 자연 지면 매개변수가 바뀜. 실패가 이동 중에 몰림. 미션 7 기울기 42.7°, 발 1개 이하 접지 46 %. 미션 15 착지 오차 0.41 m",
+   "smallest_check": "validation-200의 실패 행을 실패 지점의 국부 경사(<25, 25~35, >35°)와 0.3 m 안의 최대 돌 높이(<0.24, 0.24~0.32, >0.32 m)로 나누고, 같은 구간의 5400(7단계) 비율과 비교한다"
+  },
+  {
+   "id": "H-C",
+   "cause": "돌 비용 구간(0.24/0.32 m, 6단계 보정)이 8단계 돌 높이에 맞지 않아 진행 field가 왜곡되고 온보드 route_field와 충돌한다",
+   "evidence": "8단계 측지/직선 2.01~2.51 (다른 단계 <= 1.46)",
+   "smallest_check": "검증 타일별 geodesic_start/straight 비율을 1.2 미만, 1.2~1.6, 1.6 초과로 나누고 구간별 지지 정지율을 비교한다. 비율이 높을수록 실패하면 field를 조사한다"
+  },
+  {
+   "id": "H-D",
+   "cause": "넘을 수 없는 타일(경로가 STEP_CLIMB_MAX 0.30 m와 SLOPE_BODY_MAX 55°를 넘는 경우)",
+   "evidence": "명목 돌 0.42 m > 0.30. 직접 증거 없음",
+   "smallest_check": "8단계 타일 20~40개에서 GT 지도로 route_field/plan_route를 돌려(7단계 운동학 걷기 검사와 같은 방법) 경로가 없는 타일의 비율을 센다"
+  },
+  {
+   "id": "H-E",
+   "cause": "표류(H6)가 지형 효과와 섞임",
+   "evidence": "5400→5600 넘어짐 0.068→0.095",
+   "smallest_check": "interrupt_5601(시작 정책)을 8단계 검증 배치로 1회 실행한다. 8-200과 넘어짐이 비슷하면(약 0.19) 지형 효과다"
+  }
+ ],
+ "issues": [
+  "앞치마 끝(타일 밖 3 m)이 낭떠러지다. 정식 미션 15가 여기서 추락했다. 사용자 지시 2026-10-19 위반",
+  "HFE 0.85 rad 기준이 미션 2를 0.0002 rad 차이로 실패시켰다(간격 0.0997 m, 정지 0.0002 m/s). v12 근거 확인 필요",
+  "간격 상한 0.10 m가 배 유지 실패 6건 중 5건을 만들었다(0.107~0.132 m). 9단계 85 % 목표 전에 근거 확인 필요",
+  "evaluation의 belly_clearance_m은 목적지 지면 기준이다. 먼 곳에서는 의미가 없다(미션 4 -1.60, 미션 15 -132.8)",
+  "validation-*.json과 학습 창은 한 줄 3 MB 이상이라 수치 게이트가 행을 읽지 못한다. 지형 요소별 분해용 요약 파일이 필요하다",
+  "돌 비용 구간 0.24/0.32 m는 6단계에 보정되었다. 8단계 명목 돌 높이 0.42 m에 대한 근거가 없다",
+  "freeze.stage_entry.lost_policy_updates 3370이 start_relation later-than-certified와 함께 기록됐다. 과거 롤백 값 복사로 추정. 기록 확인 필요",
+  "미션 15에서 추락 뒤(z -38 m 이하) body_contact 플래그가 켜진다. 판정에는 영향 없음",
+  "STALLED 이벤트(200에서 240분)가 운영 정체인지 확인 필요"
+ ],
+ "recommendation": "correct",
+ "reason": "마감용 기준은 세 조항에서 불통과다. 정식 넘어짐·화물 손실 각 1건, 검증 지지 정지 0.255 < 0.60, 안전 실패 0.200 > 0.10. 5400의 두 반증 조건(검증 안전 실패 > 0.15, 50 업데이트 학습 성공 < 0.30)이 발동했다. 안전 악화는 1000 업데이트 대기의 예외이므로 바로 조치한다. 먼저 사용자 지시와 어긋나는 앞치마 끝 낭떠러지의 영향을 H-A 검사로 정량화한다. 다음으로 검증 실패를 지형 요소별로 나눠(H-B, H-C, H-D) 능력 부족과 넘을 수 없는 타일을 구분한다. 학습률은 trainlog 129 조건을 약 272 업데이트에서 판정한다. 보상만 바꿔 수치를 맞추는 교정은 이 분해 전에는 권하지 않는다."
+}

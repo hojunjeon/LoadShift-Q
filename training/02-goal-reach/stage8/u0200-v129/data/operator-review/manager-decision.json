@@ -1,0 +1,95 @@
+{
+ "event_id": "s8-u200-ceb6380bd8e0bed0",
+ "ready_sha256": "ceb6380bd8e0bed03e1c0b1ab1878c0ce51bdf7a5e0916663d9246543539e774",
+ "checkpoint_sha256": "cb3b603331b3c475d9af22e33b9094fbd4a156230f292c29cb22b776c1975511",
+ "decision": "correct",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-04",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "criterion_change",
+  "problems": [
+   "formal fall + cargo loss in trial 15 (stage 8, off the world at the apron edge)",
+   "validation supported stop 0.255 < 0.60",
+   "validation safety 0.200 > 0.10"
+  ],
+  "formal": "14/16 (needed 12), stage 8 1/2 (trial 7 pass, trial 15 fail)"
+ },
+ "reason": "Both evaluators recommend correct. The stage-8 excess falls are off the tile: validation falls on the tile 173 (stage-7 5400: 177), off it 723 (136), 155 of them over the 3 m apron edge off the world (0); off-tile time share 0.438 (0.17). The apron carries the tile-edge height outward with roughness only, so on 32 deg stage-8 tiles it is the easier road. Falling off the world breaks the user rule of 2026-10-19.",
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "correct",
+   "summary": "formal 14/16, stage 8 1/2; trial 15 left the tile on the start slope, wandered the apron 6 s (plan pointed back inside, footholds within 5 cm 0.014) and fell over the apron edge at 3.16 m; validation 0.255/0.200; stage 8 changes only the natural ground (32 deg, mountain 0.75, rocks 0.42 m, ledges 0.28 m); stuck end not too early; hypotheses H-A apron, H-B ground capability, H-C rock cost bands, H-D impassable tiles, H-E drift"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "correct",
+   "summary": "pass 13/16; trial 15 tilted on the ridge and fell below the terrain, cargo separated; trial 4 wedged at a wall end on a slope 48 s; trial 7 camera hidden by the ridge from 7 s (not judged)"
+  }
+ },
+ "disagreements": "trial 7: numeric pass, video fail. The video evaluator states the fail is an evidence defect (camera hidden from 7 s to the end). The numeric record shows a supported stop at 15.28 s, 0.186 m from the centre, max tilt 42.7 deg, no fall, no cargo loss: a real pass. Calibration proposes criterion_change; rejected, the criterion is right and the camera is the defect (watch item).",
+ "conductor_frames": "trial 15 frames 0225 (9 s: on the ridge, roll 26 deg, geodesic infinite = outside the field) and 0250 (10 s: falling below the terrain mesh, roll -86 deg, cargo away from the body).",
+ "conductor_check_H_A": {
+  "source": "off_tile_max_m of every fall row (tilt > 45) in validation-5400.json and validation-200.json",
+  "stage7_5400": {
+   "falls": 313,
+   "on_tile": 177,
+   "off_0_1": 123,
+   "off_1_2.6": 13,
+   "off_2.6_plus": 0,
+   "off_tile_share_mean": 0.17
+  },
+  "stage8_200": {
+   "falls": 896,
+   "on_tile": 173,
+   "off_0_1": 394,
+   "off_1_2.6": 174,
+   "off_2.6_plus": 155,
+   "off_tile_share_mean": 0.438
+  }
+ },
+ "hypotheses": {
+  "H-A apron use and apron-edge cliff": "confirmed by the breakdown above",
+  "H-B stage-8 natural ground capability": "rejected as the cause of the safety loss (on-tile falls 173 vs 177); still open for the low supported stop",
+  "H-D impassable tiles": "not measured; 25.5 % of validation missions succeed",
+  "learning rate (trainlog 129)": "88 updates at 1e-4, not judged; the judgment moves to the stage-8 400 boundary because this correction overlaps it"
+ },
+ "change": [
+  {
+   "what": "training-only off-area end (isaac.goal_reach.off_area_end / off_area_reward, goal_reach.OFF_AREA_M)",
+   "before": "none (the apron is walkable to its 3 m edge, a cliff)",
+   "after": "the episode ends when the body is more than 1.5 m outside its tile, with the -200 failure penalty once; not in formal missions or the boundary validation batch",
+   "why": "leaving the work area costs as much as a fall, so the policy stops using the apron as a road; 1.5 m keeps every recorded formal pass (max 1.43 m) and the 0.8-1.2 m edge strips",
+   "record": "trainlog 130"
+  }
+ ],
+ "policy": "continue from runtime/118-correct-s8-u0122/interrupt_210.pt (correct, no rollback)",
+ "not_changed": "terrain v13 and its apron, formal judgment, other rewards, learning rate 1e-4, std cap 0.2, plan inputs 1136, 4608 worlds, deadline rule",
+ "effect_on_goals": {
+  "terrain": "the policy must cross the tile instead of walking round on the apron; success may dip at first",
+  "safety": "off-tile and off-world falls should fall (723 off-tile falls, 155 off the world)",
+  "stop": "unchanged",
+  "efficiency": "shorter paths (no apron detours); next boundary 400 about 3 h of training plus about 2.5 h of evidence"
+ },
+ "watch": [
+  "first 50 updates: Episode_Termination/off_area share, falls, success (collapse below 0.05 -> repair stop)",
+  "stage-8 400 validation: off-tile falls (723 -> under half), falls over 2.6 m (155 -> near 0), off-tile time share (0.438 -> 0.25 or less), safety, supported stop",
+  "learning rate 1e-4 (trainlog 129) judged at 400",
+  "H-D impassable tiles if off_area ends stay above 0.20 after 100 updates",
+  "camera occlusion on high ridges (formal trial 7): the clip must show the robot",
+  "heavy cargo 18-25 kg (stage-8 200 safety 0.259)",
+  "belly hold: HFE 0.85 rad failed trial 2 by 0.0002 rad; gap bound 0.10 m failed 5 of 6",
+  "VRAM (the Codex desktop app held about 1.3 GB at 23:31 on 11-03)"
+ ],
+ "falsification": [
+  "stage-8 400 validation off-tile falls not under half of 723: the end has no effect; look at the apron itself (a slope-continuing apron, a berm at its end)",
+  "off_area ends above 0.20 after 100 updates: the policy cannot cross the tile (H-B, H-D)",
+  "training success below 0.05 over 50 updates: repair stop and investigate"
+ ],
+ "next_review": "stage_8/model_400"
+}
