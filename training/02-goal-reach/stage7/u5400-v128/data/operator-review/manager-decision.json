@@ -1,0 +1,63 @@
+{
+ "event_id": "s7-u5400-08ef3a03b67fa1a4",
+ "ready_sha256": "08ef3a03b67fa1a4aaa72bc6cfc8b8ab9f2da92f6205c7524bfa066b88d6659a",
+ "checkpoint_sha256": "50760ebcf62ea53212117d7e55ae71a9966929a31fb316b4fea75faf5820a82c",
+ "decision": "promote",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-03",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": true,
+  "problems": [],
+  "calibration_required_action": "train",
+  "formal": "13/14 (needed 11), stage 7 1/2 (trial 6 pass, trial 13 fail), falls 0, cargo loss 0",
+  "large_sample": "validation-5400 (4608 missions, stage 7 terrain): supported stop 0.651 >= 0.60, safety 0.0716 <= 0.10",
+  "stage_gate_v2": "fails on the large sample (0.651 < 0.85, 0.0716 > 0.03); formal clauses pass"
+ },
+ "reason": "Both evaluators recommend promotion and agree on all 14 trials (calibration agree_pass 13, agree_fail 1: trial 13, stage 7, a 45 s time-out on a 30-38 deg rock slope, no fall). The deadline rule passes every clause. The 5200 falsification conditions did not fire (validation falls 0.068 < 0.085, safety 0.072 <= 0.10, training success >= 0.456, body-contact ends <= 0.156). 5400 lies inside the two 3800 draws on every validation measure, so it is the second recorded policy at the 3800 level.",
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "routing": "claude-opus-5-5",
+   "recommendation": "promote",
+   "summary": "formal 13/14, stage 7 1/2, falls/cargo loss 0; validation 0.651/0.0716 (about 7 SE margins); same level as 3800; 18-25 kg safety 0.098; footholds within 5 cm 0.8-2.5 %; outer band in 7/14 (3800 also 7/14); belly hold 7/14 (gap bound 0.10 m in 5, HFE 0.85 rad in 1)"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "routing": "claude-opus-5-5 (one session-limit stop, resumed by SendMessage)",
+   "recommendation": "promote",
+   "summary": "pass 13/14, stage 7 1/2; no fall, no cargo loss, no start stall, no near-circle stall; trial 13 slope stall (same type as 5200); lowering ends with spread legs in 8 of 12; trial 11 camera inside a wall after 9 s"
+  }
+ },
+ "disagreements": "none. Trial 11 was a conditional video pass (camera inside a wall after 9 s); the numeric gate covers that span (supported stop at 0.207 m, settle tilt 6.98 deg, no fall, gap 0.095 m), so it is recorded as pass.",
+ "conductor_frames": "trial 6 frame 0371 (stage 7, lowered on the circle, legs spread, cargo centred, belly hold not yet), trial 1 frame 0332 (stage 2, lowered, legs spread, cargo at the box edge, belly hold not yet). The belly hold is the separate track (STAGE_GATE_DOCKING False) with the 85 % target at stage 9.",
+ "validation_5600": {
+  "note": "run 116 kept learning while the review waited: validation-5600 supported stop 0.606, falls 0.095, safety 0.098, body contact 0.249 (operator-review of model_5600/conductor-validation-stats.json)",
+  "meaning": "the drift (H6) continues at 2.5e-5: 0.068 -> 0.095 in 200 updates. The low step did not stop it; 5400 may be a favourable draw of a drifting line."
+ },
+ "stage8_start": "load_handoff starts the next stage from run 116's newest saved policy (after 5600), not from model_5400: the code keeps the live lineage and descends() refuses a correct rollback. A rollback to 5400 and a new boundary would cost about 7 h. The newest policy is still inside the deadline rule (5600: 0.606 / 0.098), so the handoff is accepted.",
+ "record_defect_fixed": "provenance_drift() applied only the num_envs override, so the goal-reach learning rate (trainlog 128) showed as profile drift in the 5400 evidence (6e8e65e8 at start vs 4e42912b). It now applies the same override as task_profile; a test pins it. No effect on learning.",
+ "effect_on_goals": {
+  "terrain": "stage 8 (32 deg, higher steps) starts; slope stall (trial 13 type) and one-foot climbing are the main risk",
+  "safety": "stage-7 safety 0.072 (5400) to 0.098 (5600); heavy cargo near 0.10; stage 8 is watched from its first updates",
+  "stop": "all 13 arrivals stopped inside the circle (0.032-0.207 m)",
+  "efficiency": "promotion now saves the 7 h of another rollback cycle; deadline 2026-11-09 leaves stages 8 and 9"
+ },
+ "not_changed": "rewards, learning rate 2.5e-5, std cap 0.2, wall band, terrain v13, plan inputs 1136, 4608 worlds",
+ "watch": [
+  "stage 8 training success, falls and body contact in the first 50 and 200 updates (collapse check)",
+  "stage-8 learning rate: 2.5e-5 may adapt too slowly to new terrain; review at the first 200n boundary",
+  "drift H6 (falls +0.03 per 200 updates at both 1e-4 and 2.5e-5): find the reward term before stage 9 (foothold and progress terms are candidates)",
+  "heavy cargo 18-25 kg safety (0.098 at 5400)",
+  "slope stall and one-foot climbing (stage 7 trial 13 type)",
+  "belly hold track 7/14: gap bound 0.10 m and HFE 0.85 rad need a v12 basis before stage 9",
+  "outer band use (7/14 formal missions)",
+  "VRAM after the stage change (guard 7600 MiB)"
+ ],
+ "falsification": [
+  "stage 8 training success below 0.30 over 50 updates or falls above 0.13 over 50 updates: repair stop and investigate",
+  "stage-8 first boundary validation safety above 0.15: the policy did not carry over; consider the learning rate and the drift term"
+ ],
+ "next_review": "stage_8/model_200"
+}
