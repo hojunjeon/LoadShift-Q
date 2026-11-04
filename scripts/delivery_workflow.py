@@ -144,6 +144,16 @@ def benchmark_metadata(infos):
                 episode_start=infos['next_episode'],rollback=infos.get('rollback'),
                 learning_strategy=(infos.get('learning_strategy') or {}).get('version','legacy-goal0m-v1'))
 
+def stage_validation_exists(folder, level, completed):
+    """True if an earlier execution of this logical run at the same level wrote validation-<completed>.json.
+    2026-11-04 (stage-8 400): the counter is per stage, so validation-400.json of stages 4-7 had skipped the stage-8 400 batch."""
+    for path in Path(folder).parent.glob(f'*/validation-windows/validation-{completed}.json'):
+        try:link=json.loads((path.parent.parent/'run-link.json').read_text(encoding='utf-8'))
+        except (OSError,ValueError):link={}
+        if link.get('level',level)==level:return True  # a folder with no recorded level counts, as before
+    return False
+
+
 def provenance_drift(args=None):
     """Files whose on-disk hash differs now from what this process started with (empty when nothing changed)."""
     now=disk_provenance();was=task_profile(args);drift={}
@@ -1540,7 +1550,7 @@ class Trainer:
         self.completed=self.window_from=self.runner.current_learning_iteration
         # 2026-11-02: any earlier run of this logical run counts; runs 113 and 114 each repeated the 4800 batch (1.75 h of GPU) because only their own folder was checked
         if goal_task(self.args) and (goal_reach.DOCK_SKILL or goal_reach.APPROACH_SKILL) and not self.schedule.smoke and self.schedule.scopes(self.args.start_completed or 0) and \
-                not any(self.folder.parent.glob(f'*/validation-windows/validation-{self.args.start_completed}.json')) and \
+                not stage_validation_exists(self.folder,self.args.level,self.args.start_completed) and \
                 (boundary_root(self.folder,self.args.level,self.args.start_completed)/f'model_{self.args.start_completed}.pt').exists():
             self.validate(self.args.start_completed)
         if goal_task(self.args) and goal_reach.APPROACH_SKILL and getattr(self.args,"validate_pair_at",None) and getattr(self.args,"validation_noise",None):

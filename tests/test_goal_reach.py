@@ -1393,6 +1393,20 @@ def test_goal_reach_training_does_not_replay_whole_earlier_stage_batches():
 
 
 
+def test_startup_validation_counts_only_the_same_stage(tmp_path):
+    """Stage-8 400: validation-400.json of an earlier stage must not skip this stage's 400 batch."""
+    import importlib.util
+    spec=importlib.util.spec_from_file_location("wf_sval",ROOT/"scripts"/"delivery_workflow.py");wf=importlib.util.module_from_spec(spec);spec.loader.exec_module(wf)
+    def run(name,level,files=()):
+        d=tmp_path/name;(d/"validation-windows").mkdir(parents=True);(d/"run-link.json").write_text(json.dumps({"level":level}),encoding="utf-8")
+        for f in files:(d/"validation-windows"/f).write_text("{}",encoding="utf-8")
+        return d
+    run("77-stage-s7-u0000",6,["validation-400.json"]);now=run("120-continue-s8-u0400",7)
+    assert not wf.stage_validation_exists(now,7,400)
+    run("119-correct-s8-u0210",7,["validation-400.json"])
+    assert wf.stage_validation_exists(now,7,400) and not wf.stage_validation_exists(now,7,600)
+
+
 def test_approach_skill_clamps_the_action_std():
     """Stage-4 1000 review: the deterministic approach policy stalls where the noisy training policy escapes; its std is clamped
     (0.3, stage-7 5000 review: 0.2)."""
