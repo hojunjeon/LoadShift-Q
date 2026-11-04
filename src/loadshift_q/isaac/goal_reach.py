@@ -272,13 +272,21 @@ def stuck_end(env):
 
 
 def off_area_end(env):
-    """Training only (stage-8 200): the body is more than task.OFF_AREA_M outside its 8 x 8 m tile, before the stop."""
+    """The body is more than cfg.off_area_m outside its 8 x 8 m tile, before the stop. Training (stage-8 200): task.OFF_AREA_M with the fall
+    penalty. Formal missions and the validation batch (stage-8 400, the work-area geofence): task.OFF_AREA_EVAL_M, an undelivered end."""
     grid=getattr(env,'geodesic_grid',None)
-    if env.cfg.evaluation or grid is None:return torch.zeros_like(env.reach_arrived)
+    if grid is None:return torch.zeros_like(env.reach_arrived)
     xy=env.scene['robot'].data.root_link_pos_w.torch[:,:2]
     local=xy-grid.origins[torch.arange(env.num_envs,device=xy.device)%len(grid.distances)]
     depth=torch.linalg.vector_norm(torch.clamp(torch.maximum(-local,local-8.),min=0.),dim=-1)
-    return ~env.reach_arrived&(depth>task.OFF_AREA_M)
+    return ~env.reach_arrived&(depth>getattr(env.cfg,'off_area_m',task.OFF_AREA_M))
+
+
+def body_bump(env):
+    """Training (stage-8 400, trainlog 131): body contact over 1 N before the supported stop, on a step that is not a fall or cargo loss;
+    weight -task.BODY_BUMP_RATE per second. The bump no longer ends the episode (train_recover_contacts)."""
+    contact=mdp.illegal_contact(env,1.,env.base_sensor_cfg)
+    return (contact&(env.dock.phase<2)&~delivery_failure(env)).float()
 
 
 def off_area_reward(env):
@@ -423,11 +431,15 @@ def feet_air_time(env, threshold=.5):
 
 
 SETTLE_REFERENCE=task.SETTLE_OFFSET_REF  # the class body below names a field `task`, so the module is not reachable there
+TRAIN_RECOVER=task.TRAIN_RECOVER_CONTACTS
+OFF_AREA_TRAIN=task.OFF_AREA_M
 
 
 @configclass
 class GoalReachCfg(DeliveryCfg):
-    recover_approach_contacts: bool = True  # formal missions only (BatchedDockingState): a recovered bump before the stop does not void the belly hold
+    recover_approach_contacts: bool = True  # formal missions (BatchedDockingState): a recovered bump before the stop does not void the belly hold
+    train_recover_contacts: bool = TRAIN_RECOVER  # stage-8 400 (trainlog 131): training and validation recover the same way
+    off_area_m: float = OFF_AREA_TRAIN  # make_cfg sets task.OFF_AREA_EVAL_M for formal missions and the validation batch
     task: str = task.TASK
     bridge_practice: bool = False
     full_missions_only: bool = True
@@ -491,6 +503,7 @@ class GoalReachCfg(DeliveryCfg):
             self.rewards.stuck=RewardTermCfg(func=stuck_reward,weight=-task.TIMEOUT_PENALTY)
             self.terminations.off_area=TerminationTermCfg(func=off_area_end)  # stage-8 200: training only, leaving the work area ends like a fall
             self.rewards.off_area=RewardTermCfg(func=off_area_reward,weight=-200.)
+            if task.TRAIN_RECOVER_CONTACTS:self.rewards.body_bump=RewardTermCfg(func=body_bump,weight=-task.BODY_BUMP_RATE)
 
 
 class GoalReachEnv(DeliveryEnv):
@@ -907,6 +920,8 @@ class GoalReachEnv(DeliveryEnv):
                    steps_per_foot_per_s=(self.contact_steps[index]/(self.metric_steps[index]*self.step_dt).clamp_min(self.step_dt)).tolist(),
                    one_or_no_contact_share=float(self.low_contact_steps[index]/self.metric_steps[index].clamp_min(1)),
                    off_tile_share=float(self.off_tile_steps[index]/self.metric_steps[index].clamp_min(1)),off_tile_max_m=float(self.off_tile_max[index]),
+                   approach_contact=bool(self.dock.approach_contact[index]),off_area_limit_m=float(getattr(self.cfg,'off_area_m',task.OFF_AREA_M)),
+                   left_work_area=bool(off_area_end(self)[index]) if self.geodesic_grid is not None else False,  # trainlog 131: recovered bumps, the geofence end
                    **({'planned_touchdowns':int(self.touchdowns[index]),'touchdown_within_5cm_share':float(self.touchdowns_close[index]/self.touchdowns[index].clamp_min(1)),
                        'touchdown_error_mean_m':float(self.touchdown_error_sum[index]/self.touchdowns[index].clamp_min(1)),'plan_blocked':bool(self.plan_blocked[index]),
                        'plan_footholds':self.plan_targets[index].tolist(),'plan_feasible':self.plan_feasible[index].tolist(),'plan_waypoints':self.plan_waypoints[index].tolist(),

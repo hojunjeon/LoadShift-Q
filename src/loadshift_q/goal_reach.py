@@ -436,6 +436,23 @@ REPLAY_SHARE=0.
 # penalty, so leaving the work area is as costly as a fall. 1.5 m keeps every recorded formal pass (stage-7 5400 max 1.43 m, stage-8 200 max
 # 1.16 m) and the 0.8-1.2 m strips beside edge obstacles that v8 data found harmless. Formal missions and validation are unchanged.
 OFF_AREA_M=1.5
+# Work-area geofence (stage-8 400 review, 2026-11-05, trainlog 131): the off-area end did not move the 400 validation (off-tile falls 723 -> 719,
+# past 2.6 m 155 -> 184, off-tile time 0.438 -> 0.407) and formal trial 7 walked 6.5 m off its tile and fell off the world, against the
+# user's 2026-10-19 rule (nothing falls off the world, as in reality; no walls). The 3 m apron ends in the 1 m gap to the next tile, an
+# artificial cliff. A real delivery robot stops at its work-area geofence, so formal missions and the validation batch now end there: the body
+# more than OFF_AREA_EVAL_M outside the tile ends the mission undelivered (a failure, not a fall). 2.4 m keeps the front feet (about 0.45 m
+# ahead of the body) inside the 3 m apron and every recorded formal pass (max 1.43 m). Training keeps OFF_AREA_M.
+OFF_AREA_EVAL_M=2.4
+# Recovered body contacts in training (stage-8 400 review, trainlog 131). Training and the validation batch ended an episode at any body
+# contact over 1 N with the -200 failure penalty, while a formal mission (user 2026-10-20: a recovered bump is a defect, not a fall) runs on
+# and passes if the robot recovers: 29 of the 65 formal stage-7/8 missions with a body contact passed (45 %). On stage 8 the contact end
+# was 0.236 of the training episodes (stage 7: 0.184) and 0.240 of the 400 validation missions, so a bump on a ledge cost as much as a fall
+# and the robot learned to avoid climbing (stuck end 0.457 vs 0.251 at stage 7). Training and validation now run on after a bump before the
+# stop (BatchedDockingState recover_approach_contacts, as in formal missions); the fall (tilt past FALL_TILT_DEG), the cargo loss and a hard
+# impact still end the episode with -200, and each second of body contact before the stop costs BODY_BUMP_RATE (a 0.5 s scrape costs a
+# tenth of the stop bonus).
+TRAIN_RECOVER_CONTACTS=True
+BODY_BUMP_RATE=20.
 STUCK_WINDOW_S=8.
 STUCK_PROGRESS_M=.3
 STUCK_COST_RATE=2.

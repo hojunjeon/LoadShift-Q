@@ -276,7 +276,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             # approach mode ends a training episode 1 s after the stop; a validation mission must run on into the docking (6200 pair re-check: 0 % docked)
             if getattr(cfg.terminations,'approach_done',None) is not None:cfg.terminations.approach_done=None
             if getattr(cfg.terminations,'stuck',None) is not None:cfg.terminations.stuck=None  # stage-5 600: the validation runs to the formal deadline
-            if getattr(cfg.terminations,'off_area',None) is not None:cfg.terminations.off_area=None  # stage-8 200: and off the tile as a formal mission does
+            cfg.off_area_m=goal_reach.OFF_AREA_EVAL_M  # stage-8 400 (trainlog 131): the work-area geofence of a formal mission (was: no off-area end)
     else:cfg=DeliveryCfg()
     cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)
     # The CPU live preview world (scripts/live_viewer.py): one fresh full mission of the learner's stage, never a training batch. It
@@ -294,6 +294,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'approach_done',None) is not None:
         cfg.terminations.approach_done=None  # 6400: the approach-mode stop+1 s end was set before evaluation was known and cut every formal docking
     if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'stuck',None) is not None:cfg.terminations.stuck=None
+    if cfg.evaluation and hasattr(cfg,'off_area_m'):cfg.off_area_m=goal_reach.OFF_AREA_EVAL_M  # stage-8 400: formal missions end at the work-area geofence
     # Every training stage has a composite mesh. Rebuild only after every world has ended its first episode; a world that ends
     # earlier restarts on its own tile meanwhile instead of idling. Single-world evidence and the unloaded flat baseline do not defer.
     if record_dir is None and not baseline and not preview:

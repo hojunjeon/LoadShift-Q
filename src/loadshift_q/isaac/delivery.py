@@ -457,7 +457,8 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.completed_updates=0
         self.last_episode=None
         self.path=[]
-        self.dock=BatchedDockingState(self.num_envs,self.device,recover_approach_contacts=bool(getattr(self.cfg,'recover_approach_contacts',False) and getattr(self.cfg,'evaluation',False)))
+        # goal-reach training and validation recover too since the stage-8 400 review (train_recover_contacts, trainlog 131)
+        self.dock=BatchedDockingState(self.num_envs,self.device,recover_approach_contacts=bool(getattr(self.cfg,'recover_approach_contacts',False) and (getattr(self.cfg,'evaluation',False) or getattr(self.cfg,'train_recover_contacts',False))))
         # Evidence only: the command in the policy observation that drove the last action.
         self._telemetry_policy_command=torch.full((self.num_envs,3),float("nan"),device=self.device)
         self._telemetry_previous_distance=torch.full_like(self.distance,float("nan"))

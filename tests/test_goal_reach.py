@@ -1478,8 +1478,26 @@ def test_off_area_end_ends_training_off_the_tile_like_a_fall():
         assert env_task.off_area_end(env).tolist()==[False,False,True,True,False]  # 1.70 m off at the corner (9.2, 9.2)
         assert env_task.off_area_reward(env).tolist()==[0.,0.,50.,0.,0.]  # x 0.02 s x -200 = -200 once; a fall step is not charged twice
         env.reach_arrived[2]=True;assert not env_task.off_area_end(env)[2]
-        env.cfg.evaluation=True;assert not env_task.off_area_end(env).any()
+        # stage-8 400 (trainlog 131): formal missions and validation end at the work-area geofence OFF_AREA_EVAL_M instead of never
+        env.reach_arrived[2]=False;env.cfg.evaluation=True;env.cfg.off_area_m=task.OFF_AREA_EVAL_M
+        assert task.OFF_AREA_EVAL_M==2.4
+        assert env_task.off_area_end(env).tolist()==[False,False,False,False,False]  # 1.6 m and 1.70 m stay inside the geofence
+        env.scene['robot'].data.root_link_pos_w.torch[2,0]=-2.5;assert env_task.off_area_end(env).tolist()==[False,False,True,False,False]
     finally:env_task.delivery_failure=monkey
+
+
+def test_body_bump_costs_a_recovered_contact_before_the_stop(monkeypatch):
+    """Stage-8 400 (trainlog 131): training recovers body contacts before the stop (train_recover_contacts) and charges BODY_BUMP_RATE per
+    second of contact; after the stop, or on a fall step, the bump is not charged."""
+    from loadshift_q.isaac import goal_reach as env_task
+    env=NS(base_sensor_cfg=None,dock=NS(phase=torch.tensor([0,1,2,0])))
+    monkeypatch.setattr(env_task.mdp,'illegal_contact',lambda e,threshold,cfg:torch.tensor([True,True,True,True]))
+    monkeypatch.setattr(env_task,'delivery_failure',lambda e:torch.tensor([False,False,False,True]))
+    assert env_task.body_bump(env).tolist()==[1.,1.,0.,0.]
+    assert task.TRAIN_RECOVER_CONTACTS and task.BODY_BUMP_RATE==20.
+    import dataclasses
+    fields={f.name:(f.default if f.default is not dataclasses.MISSING else f.default_factory()) for f in dataclasses.fields(env_task.GoalReachCfg) if f.name in ('train_recover_contacts','off_area_m')}
+    assert fields=={'train_recover_contacts':True,'off_area_m':task.OFF_AREA_M}
 
 
 def test_new_map_starts_the_stuck_end_from_the_geodesic_distance():

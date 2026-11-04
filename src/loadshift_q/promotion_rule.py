@@ -14,6 +14,8 @@ Practice episodes (0 m, near) never count. Integrity and calibration are checked
 Safety (user 2026-10-20, applied to the training and validation rows 2026-10-21, devlog 226): a safety failure is a fall (tilt past
 FALL_TILT_DEG) or a cargo loss. An unsafe body contact ends a training or validation episode before the robot can show whether it
 recovers, so it is not counted as a fall; the episode is not a success either, and the contacts are reported apart ("contact").
+Since the stage-8 400 review (2026-11-05, trainlog 131) goal-reach training and validation recover a bump before the stop as a formal
+mission does; "contact" is then only a hard impact or a bump after the stop, and the recovered bumps are in the row's approach_contact.
 Training rows count only under an accepted docking contract and the current terrain contract (mixed_terrain.CONTRACT): the
 v4 terrain (2026-10-08) made every stage steeper and put obstacles on the route, so v3 successes do not prove v4 capability.
 They also count only in the observation layout of the policy under test (2026-10-09): a perceptive 300-input policy (the report's schema
