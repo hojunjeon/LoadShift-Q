@@ -24,7 +24,9 @@ LEGACY_ACTOR_INPUTS = 49
 PIPELINE = "continuous-stage-v1"
 STAGE_COUNT = 9
 # Stage-local update count of each frozen full sweep. User 2026-10-12: 500n -> 200n (from goal-reach stage 3, 1161).
-BOUNDARY_INTERVAL = 200
+# User 2026-11-05 (stage-8 800 review, deadline 2026-11-09): 200n -> 400n. The learner pauses about 5 h per boundary for the validation
+# batch (1.9 h) and the formal sweep (3.2 h); at 200n only about 39 % of the wall clock trained, at 400n about 56 %.
+BOUNDARY_INTERVAL = 400
 SWEEP_INTERVAL = BOUNDARY_INTERVAL
 CURRENT_STAGE = "current-stage"
 FULL_SWEEP = "full-sweep"

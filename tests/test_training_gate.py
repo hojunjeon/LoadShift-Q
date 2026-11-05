@@ -16,7 +16,7 @@ from loadshift_q.training_gate import (BOUNDARY_INTERVAL as B,SCHEMA,PIPELINE,CU
 from loadshift_q.docking import DockingState,BRAKE_RADIUS
 
 def test_boundaries_are_absolute():
-    assert B==200  # user 2026-10-12: 500n -> 200n
+    assert B==400  # user 2026-10-12: 500n -> 200n; user 2026-11-05: 200n -> 400n
     assert [next_boundary(i) for i in (0,49,B-1,B,B+1,2*B-1,2*B)]==[B,B,B,2*B,2*B,2*B,3*B]
     with pytest.raises(ValueError):next_boundary(-1)
     assert scenario_seed(42,7,"train")==scenario_seed(42,7,"train")
