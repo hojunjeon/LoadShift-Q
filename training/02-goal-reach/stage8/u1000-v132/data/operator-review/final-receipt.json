@@ -1,0 +1,8 @@
+{
+  "event_id": "s8-u1000-98c5162ce1689ff0",
+  "ready_sha256": "98c5162ce1689ff0e27960d0a7714b4ada899df06f1cca36579a4133a20ab978",
+  "decision": "correct",
+  "reason": "Not promotable: validation 0.313/0.211 against 0.60/0.10 and one formal fall with cargo loss (trial 14, stage 7). Correct: the conductor found and both evaluators confirmed a training defect. The stage-7 onboard switch recorded distill.start 2001 in the stage-local count; the promotion to stage 8 restarted the count at 0 and distilling(completed, 2001) stayed true for updates 1-1001 (distill_beta 34.35 -> 17.68, teacher executed 1.0 in all 1002 logged updates, actor entropy fixed at -2.2885818). The frozen stage-7 teacher (interrupt_1433.pt) executed every action, the actor learned only by behaviour cloning and PPO trained the critic only. So stage-8 training statistics were the teacher's, and trainlog 129-132 never reached the actor. Trainlog 133 (commit 05596ff) ends any distillation recorded in another stage or past its window; run 126 resumed at 1002 from interrupt_1002.pt (sha 206ca8bc) and the first update logged distill_done, no distill_bc, critic_warmup 0 and a moving entropy (-2.2906). No other correction is stacked: 131/132 act on the actor for the first time and are judged at the 1200 validation.",
+  "evidence": "runs/delivery/goal-reach-20261011/stage_8/model_1000/operator-review/manager-decision.json",
+  "decided_at": "2026-11-06"
+}

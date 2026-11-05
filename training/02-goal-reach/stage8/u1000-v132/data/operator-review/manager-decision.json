@@ -1,0 +1,205 @@
+{
+ "event_id": "s8-u1000-98c5162ce1689ff0",
+ "ready_sha256": "98c5162ce1689ff0e27960d0a7714b4ada899df06f1cca36579a4133a20ab978",
+ "checkpoint_sha256": "6ea550fdc417848bbbbc44729b66ca9f92668e6a634131fe5019819211fd3589",
+ "decision": "correct",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-06",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "train",
+  "problems": [
+   "training success 0.313 < 0.6",
+   "training safety failures 0.211 > 0.1",
+   "formal safety failures in trials [14]"
+  ],
+  "formal": "14/16 (needed 12), stage 8 1/2 (trial 15 pass, trial 7 timeout), fall and cargo loss in trial 14 (stage 7)"
+ },
+ "reason": "Not promotable: validation 0.313/0.211 against 0.60/0.10 and one formal fall with cargo loss (trial 14, stage 7). Correct: the conductor found and both evaluators confirmed a training defect. The stage-7 onboard switch recorded distill.start 2001 in the stage-local count; the promotion to stage 8 restarted the count at 0 and distilling(completed, 2001) stayed true for updates 1-1001 (distill_beta 34.35 -> 17.68, teacher executed 1.0 in all 1002 logged updates, actor entropy fixed at -2.2885818). The frozen stage-7 teacher (interrupt_1433.pt) executed every action, the actor learned only by behaviour cloning and PPO trained the critic only. So stage-8 training statistics were the teacher's, and trainlog 129-132 never reached the actor. Trainlog 133 (commit 05596ff) ends any distillation recorded in another stage or past its window; run 126 resumed at 1002 from interrupt_1002.pt (sha 206ca8bc) and the first update logged distill_done, no distill_bc, critic_warmup 0 and a moving entropy (-2.2906). No other correction is stacked: 131/132 act on the actor for the first time and are judged at the 1200 validation.",
+ "correction": {
+  "trainlog": 133,
+  "commit": "05596ffe3bde95c905b4a664b6e133eb72d49330",
+  "before": "distilling = completed < start+200 (no lower bound); distill_beta unbounded above; a distillation record travels across promotions",
+  "after": "distilling needs start <= completed; beta clamped to 0..1; distill_finished ends a record that is done, from another level, above the count or past its window; distill_active stamps the level and marks done",
+  "resume": {
+   "run": "runtime/126-continue-s8-u1002",
+   "from": "runtime/125-continue-s8-u1001/interrupt_1002.pt",
+   "from_sha256": "206ca8bcee1a4e0642a0691eccb646839c296f0d64b139faa17ebda0a375085a",
+   "first_update": 1003,
+   "checks": "distill_done logged; no distill_bc; critic_warmup 0; entropy -2.2886 -> -2.2906"
+  },
+  "tests": "clean copies, 7 test files: HEAD 44 failed / new 44 failed (same), 0 new failures, 244 -> 244 passed; the new distillation test passes",
+  "critic_rewarm": "not added. Numeric suggested ~50 critic-only updates (critic fitted to teacher returns). The student imitated the teacher to distill_bc 0.0085, so the value mismatch is expected to be small (estimate); the falsification below catches a collapse within 50 updates."
+ },
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "model": "claude-opus-5-5 (subagent jsonl)",
+   "recommendation": "correct",
+   "summary": "formal 14/16, stage 8 1/2; distillation defect confirmed from 1002 logged updates and the old code; trial 7 went down into a geodesically blocked low slope and froze 52 s while the plan pointed back up; trial 14 left the tile east against a NW plan, descended at 1.2-1.8 m/s pitch 43 deg and rolled over (cargo lost); trial 15 went south off the tile (2.28 m) and climbed back; belly hold 7/16 (failures 0.102-0.112 m); validation stop 0.279 -> 0.313, safety 0.206 -> 0.211; 99.2 % of validation stops pass off the tile"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "model": "claude-opus-5-5 (subagent jsonl)",
+   "recommendation": "correct",
+   "summary": "pass 14/16; trial 14 roll-over on the side slope at the end of a grey slab and cargo on the ground (seen in the 5 s after-fall recording); trial 7 wedged in a narrow gap between a box wall and an S-berm, leaning, 52 s with no retreat; trial 15 did not cross head-on, went near the lower tile edge then over low berm ends and a rock ridge; 1 s frames only"
+  }
+ },
+ "disagreements": [
+  "Verdicts: none (calibration agree on all 16: 14 agree_pass, 2 agree_fail).",
+  "Trial 7 direction: numeric calls it H-O (against the plan, geodesic 9.55 -> 13.78 m); video says not away from the goal (straight-line 5.84 -> 4.33 m). Both are true: the robot moved toward the goal in a straight line into a low pocket that the geodesic route does not pass, while the plan pointed along y 2.19 and later back uphill. Resolved as \"ignores the plan and enters a blocked pocket, then freezes\" (H-O plus H-F), not a straight-line departure.",
+  "Belly hold: numeric 7/16 (docking_verified) vs video 1/16 (only trial 3 shows verified in the last frame). The videos end while the HUD still shows lower/hold (e.g. trial 1 ends at 9.36 s, stop at 7.82 s + settle + 3 s lowering + 1 s hold would end later). Measurement question about the recording window, not about the policy; the belly track does not gate stages. Put on the watch list."
+ ],
+ "brief_errata": [
+  "belly hold 7/16, not 8/16 (verified trials 1, 3, 4, 5, 8, 9, 13)"
+ ],
+ "conductor_check": {
+  "validation_1000": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.3132,
+    "fall": 0.2036,
+    "cargo_lost": 0.0072,
+    "left_work_area": 0.102,
+    "hard_contact_end": 0.0,
+    "start_stall": 0.0039,
+    "timeout_near_goal": 0.0132,
+    "timeout_far": 0.357,
+    "approach_contact": 0.209,
+    "approach_contact_and_stop": 0.0334,
+    "safety_fail": 0.2107,
+    "docking_verified": 0.1055
+   },
+   "falls_by_place": {
+    "falls": 938,
+    "on_tile": 214,
+    "off_0_1": 508,
+    "off_1_2.6": 216,
+    "off_2.6_plus": 0
+   },
+   "off_tile_share_mean": 0.409,
+   "missions_off_tile_over_1.5m": 0.2274
+  },
+  "validation_800": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.2793,
+    "fall": 0.2001,
+    "cargo_lost": 0.0061,
+    "left_work_area": 0.0987,
+    "hard_contact_end": 0.0,
+    "start_stall": 0.0028,
+    "timeout_near_goal": 0.0132,
+    "timeout_far": 0.3997,
+    "approach_contact": 0.2355,
+    "approach_contact_and_stop": 0.0388,
+    "safety_fail": 0.2062,
+    "docking_verified": 0.0987
+   },
+   "falls_by_place": {
+    "falls": 922,
+    "on_tile": 238,
+    "off_0_1": 477,
+    "off_1_2.6": 207,
+    "off_2.6_plus": 0
+   }
+  },
+  "ho_hf_diagnostic": {
+   "800": {
+    "n": 4608,
+    "geodesic_grew_share": 0.4117,
+    "grew_kinds": {
+     "cargo_lost": 0.008,
+     "fall": 0.209,
+     "left_work_area": 0.239,
+     "start_stall": 0.001,
+     "timeout_far": 0.542
+    },
+    "timeout_far": 1842,
+    "far_end_over_start_median": 1.035,
+    "far_end_over_start_gt1": 0.559,
+    "far_lt_half_progress": 0.864,
+    "far_frozen_at_end_share": 0.661,
+    "far_off_tile_gt0": 0.629,
+    "far_body_contact_end": 0.206,
+    "far_pitch_abs_gt20": 0.647,
+    "stops_off_tile_share": 0.989,
+    "stops_off_tile_share_gt0.3time": 0.647,
+    "plan_feasible_share": 1.0,
+    "plan_blocked_share": 0.184
+   },
+   "1000": {
+    "n": 4608,
+    "geodesic_grew_share": 0.3911,
+    "grew_kinds": {
+     "cargo_lost": 0.008,
+     "fall": 0.224,
+     "left_work_area": 0.26,
+     "timeout_far": 0.508
+    },
+    "timeout_far": 1645,
+    "far_end_over_start_median": 1.033,
+    "far_end_over_start_gt1": 0.557,
+    "far_lt_half_progress": 0.875,
+    "far_frozen_at_end_share": 0.657,
+    "far_off_tile_gt0": 0.653,
+    "far_body_contact_end": 0.192,
+    "far_pitch_abs_gt20": 0.666,
+    "stops_off_tile_share": 0.992,
+    "stops_off_tile_share_gt0.3time": 0.695,
+    "plan_feasible_share": 1.0,
+    "plan_blocked_share": 0.206
+   }
+  },
+  "distill_log": {
+   "stage7_runs_4801_5601": "no distill fields (normal PPO)",
+   "stage8_1_1001": "distill_beta 34.35 -> 17.68, teacher executed 1.0",
+   "teacher": "runtime/80-continue-s7-u1236/interrupt_1433.pt sha 47e24726"
+  },
+  "idle_gpu": "READY 01:02, repair stop at 1001 01:10 (control written 21:27 took effect after the boundary); GPU idle 01:11 -> 08:04 until the conductor woke",
+  "stage_gate_training": {
+   "8": {
+    "episodes": 4608,
+    "success": 1442,
+    "safety": 971,
+    "docked": 486,
+    "contact": 297,
+    "success_rate": 0.3129340277777778,
+    "safety_rate": 0.2107204861111111,
+    "docked_rate": 0.10546875,
+    "contact_rate": 0.064453125
+   },
+   "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\124-continue-s8-u0653\\validation-windows\\validation-1000.json"
+  }
+ },
+ "hypotheses": {
+  "H-D distillation carry-over (actor never trained by PPO in stage 8)": "confirmed by logs and code; corrected (133)",
+  "H-B stage-8 ground too hard a step": "untested on the actor (curriculum ran on teacher success); blend 0.75 at 1002",
+  "H-F freeze on slopes": "validation far timeouts 0.357, 0.657 frozen at the end; trial 7 froze 52 s",
+  "H-O ignores the plan toward edge or low ground": "validation geodesic grew 0.391; 0.992 of stops off the tile; trials 7, 14, 15",
+  "H-U fast descents on steep ground": "trial 14 1.2-1.8 m/s pitch 43 deg before the roll"
+ },
+ "not_changed": "trainlog 131 and 132 rules, terrain v13 and blend 0.75, formal success rule, fall definition (tilt over 45 deg), geofence 2.4 m, learning rate 1e-4, std cap 0.2, 1136 inputs, 4608 worlds, deadline rule, boundary 400n",
+ "effect_on_goals": {
+  "schedule": "the actor trains on stage-8 rewards for the first time; the deadline large-sample clause (0.60/0.10) remains far (0.313/0.211). Reported to the user with the measured values.",
+  "user_dislike": "99.2 % of validation stops pass off the tile (apron); the actor never received the reward signal on this until now"
+ },
+ "watch": [
+  "first 50 updates after 1002: training success (now the student), base_contact ends, stuck, value loss, entropy",
+  "stage-8 1200 validation: supported stop vs 0.313, safety vs 0.211, geodesic-grew 0.391, on-tile stop 0.015, far timeouts 0.357",
+  "terrain_blend steps now driven by student success (0.75 -> 1.0)",
+  "H-F freeze and H-O plan ignoring, sixth stage-8 review",
+  "heavy cargo 18-26 kg validation safety 0.287",
+  "belly hold 7/16 (failures 0.102-0.112 m) and the video recording window that ends before the hold",
+  "tilt margin: trials 6 43.7, 15 43.5, 7 42.9 deg",
+  "VRAM (guard 7900 MiB)"
+ ],
+ "falsification": [
+  "within 50 updates after 1002: training base_contact ends above 0.25 or training success below 0.05 -> look for critic mismatch, add a short critic rewarm",
+  "stage-8 1200 validation supported stop below 0.283 (0.313 - 0.03) -> PPO resumption hurt the student; find the cause",
+  "stage-8 1200 validation not above 0.313 and blend 1.0 -> H-F/H-O candidates (retreat/retry learning, plan following) with their own checks"
+ ],
+ "next_review": "stage_8/model_1200"
+}
