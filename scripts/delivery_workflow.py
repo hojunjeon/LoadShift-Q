@@ -350,7 +350,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         @configclass
         class MixedCfg(t.SubTerrainBaseCfg):
             function=mixed_terrain
-            stage: int=1
+            stage: float=1  # an int stage, or a curriculum stage such as 7.25 (trainlog 132)
             heading: float=0.
             distance: float=2.
             start_xy: tuple=(4.,4.)
@@ -376,7 +376,13 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             cfg.route_sampling=ROUTE_SAMPLING
             cfg.episode_length_s=math.ceil(approach_deadline(cfg.level,max(r["distance"] for r in cfg.tile_routes))+8.)
             cfg.events.reset_base.params["pose_range"]={"yaw":(-math.pi,math.pi)}
-        sub=MixedCfg(stage=cfg.level+1,heading=cfg.goal_heading,distance=args.distance if per_tile else cfg.mission_distance,
+        # trainlog 132: a training batch of a curriculum stage builds blended ground (goal_reach.TerrainCurriculum, args.terrain_blend kept
+        # current by the trainer); formal missions, the validation batch and the preview always build the full stage.
+        blend=getattr(args,'terrain_blend',None)
+        training_batch=record_dir is None and not preview and not getattr(args,'validation_batch',False) and not getattr(args,'validation_family',None)
+        cfg.terrain_blend=float(blend) if goal_task(args) and training_batch and blend is not None and float(blend)<1. and cfg.level==args.level else 1.
+        cfg.terrain_stage=cfg.level+1 if cfg.terrain_blend>=1. else round(cfg.level+cfg.terrain_blend,4)
+        sub=MixedCfg(stage=cfg.terrain_stage,heading=cfg.goal_heading,distance=args.distance if per_tile else cfg.mission_distance,
             start_xy=start_xy,per_tile_route=per_tile)
         if goal_task(args):sub.contract=goal_reach.TERRAIN
         sub.size=(8.,8.)
@@ -384,7 +390,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
         cfg.scene.terrain.terrain_type="generator"
         cfg.scene.terrain.max_init_terrain_level=0
         from loadshift_q.mixed_terrain import clear_prefetch
-        if rows*cols>1:prefetch_batch_tiles(cfg.level+1,rows*cols,cfg.goal_heading,args.distance if per_tile else cfg.mission_distance,start_xy,seed,per_tile,
+        if rows*cols>1:prefetch_batch_tiles(cfg.terrain_stage,rows*cols,cfg.goal_heading,args.distance if per_tile else cfg.mission_distance,start_xy,seed,per_tile,
             **({'contract':goal_reach.TERRAIN} if goal_task(args) else {}))
         else:clear_prefetch()  # a single world keeps the generator's global seed stream
         cfg.scene.terrain.terrain_generator=t.TerrainGeneratorCfg(seed=seed,size=(8.,8.),num_rows=rows,num_cols=cols,
@@ -617,6 +623,8 @@ class EpisodeEnv:
         self.episode=getattr(args,"episode_start",0);self.history=[];self.control=folder/"control.json"
         self.last_camera="overview";self.completed_updates=0;self.is_open=False;self.audit=None
         self.settle_counts=[0,0]  # training episodes that ended their settle phase since the trainer last drained them: [settled, timed out]
+        self.mission_counts=[0,0]  # trainlog 132: training missions since the trainer last drained them: [successes, ended]
+        self.map_blend=None  # trainlog 132: the terrain-curriculum blend of the live map (1 = the full stage)
         self.deferred=False;self.held=None;self.fresh=None;self.rebuilt=False;self.window_report=None;self.glass=None
         self.env=None;self.wrapped=None;self.context=None
         self.pacer=GpuPacer(provenance()["runtime_mode"])
@@ -740,8 +748,11 @@ class EpisodeEnv:
             "goal_sampling":"random heading, fixed mission distance","goal_heading":cfg.goal_heading,
             "observation_layout":layout_for(self.args) if cfg.perception else LEGACY_LAYOUT}  # every terminal row carries it; the promotion rule counts one layout
         if family=="mixed":
-            from loadshift_q.mixed_terrain import CONTRACT,prefetch_stats,stage_parameters
-            self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=stage_parameters(cfg.level+1))
+            from loadshift_q.mixed_terrain import CONTRACT,prefetch_stats,terrain_parameters
+            # trainlog 132: the ground this map was built on (a blended curriculum stage such as 7.25, else the stage itself)
+            self.scenario.update(terrain_contract=CONTRACT,terrain_parameters=terrain_parameters(getattr(cfg,'terrain_stage',cfg.level+1)),
+                                 terrain_blend=getattr(cfg,'terrain_blend',1.))
+            self.map_blend=getattr(cfg,'terrain_blend',1.)
             if goal_task(self.args):self.scenario.update(task=goal_reach.TASK,schema=goal_reach.SCHEMA,terrain_contract=goal_reach.TERRAIN)
             if hasattr(cfg,"terrain_batch_layout"):self.scenario["terrain_batch_layout"]=cfg.terrain_batch_layout
             if cfg.scene.num_envs>1:self.scenario["terrain_prefetch"]={**prefetch_stats(),"workers":TILE_WORKERS}
@@ -781,6 +792,14 @@ class EpisodeEnv:
     def count_settle(self,terminal):
         """goal-reach-v6 curriculum input: a training episode that ended its settle phase counts once, as settled or as timed out (a fall during the phase is neither)."""
         if terminal.get("settle_over"):self.settle_counts[0 if terminal.get("settled") else 1]+=1
+        # trainlog 132 curriculum input: every training mission, a success as in Delivery/mission_success
+        counts=self.__dict__.setdefault("mission_counts",[0,0])  # an env built without __init__ (CPU fakes) starts its counts here
+        counts[1]+=1;counts[0]+=bool(terminal.get("arrived") and speed_ok(terminal) and not terminal.get("cargo_lost"))
+
+    def drain_mission_counts(self):
+        """(successes, ended, map blend) of the training missions since the last call. The trainer reads them once per completed update."""
+        counts=(*self.__dict__.get("mission_counts",(0,0)),getattr(self,"map_blend",None));self.mission_counts=[0,0]
+        return counts
 
     def drain_settle_counts(self):
         """(settled, timed out) training episodes since the last call. The trainer reads them once per completed update."""
@@ -1481,6 +1500,7 @@ class Trainer:
         self.completed=0;self.window_from=0;self.window_skip=0;self.phase="training"
         self.stage_request=None;self.pid=os.getpid();self.live_version=0;self.viewer=None
         self.settle_curriculum=goal_reach.SettleCurriculum()  # goal-reach-v6; prepare() takes the checkpoint's saved value
+        self.terrain_curriculum=goal_reach.TerrainCurriculum(args.level+1)  # trainlog 132; prepare() takes the checkpoint's saved value
         self.gamma_rewarm=False;self.gamma_rewarm_until=None  # trainlog 114
         self.distill=None;self.teacher_params=None  # 2026-10-26 teacher-student distillation (goal_reach.DISTILL_UPDATES)
         self.init_durable()  # from args.rollback and the start count, before anything that can fail: an early failed start still records restored vs actual
@@ -1499,6 +1519,8 @@ class Trainer:
         self.source_hash=digest(self.checkpoint)
         if goal_task(args):  # goal-reach-v6: the settle target and its window travel with the weights (continue, correct, rollback, stage change)
             self.settle_curriculum=goal_reach.SettleCurriculum.from_infos(saved.get("infos"));args.settle_offset=self.settle_curriculum.offset
+            # trainlog 132: the terrain blend of this stage travels with the weights; another stage's (or none) starts the stage's curriculum
+            self.terrain_curriculum=goal_reach.TerrainCurriculum.from_infos(saved.get("infos"),args.level+1);args.terrain_blend=self.terrain_curriculum.blend
             # trainlog 114: a checkpoint trained with another discount re-warms the critic (its values have the old scale)
             self.gamma_rewarm=float((saved.get("infos") or {}).get("ppo_gamma",.99))!=goal_reach.ppo_gamma()
             # 2026-10-23: the switch to onboard perception re-warms the critic longer (new ground-truth inputs start at zero weight)
@@ -1703,12 +1725,27 @@ class Trainer:
         runner.logger.log(it=completed,start_it=0,total_it=self.schedule.next(completed),collect_time=collected,learn_time=learned,
             loss_dict=loss,learning_rate=runner.alg.learning_rate,action_std=runner.alg.get_policy().output_std,rnd_weight=None)
         env.completed_updates=env.env.completed_updates=completed
-        if goal_task(self.args):self.advance_settle_curriculum(completed)
+        if goal_task(self.args):self.advance_settle_curriculum(completed);self.advance_terrain_curriculum(completed)
         self.render_actual_gui("rollout",capture=True)
         print(json.dumps({"completed_updates":completed,"boundary":self.schedule.next(completed),"next_sweep":self.schedule.next(completed,FULL_SWEEP),
             "loss":loss,"collect_s":collected,"learn_s":learned,"transitions_per_s":env.num_envs*runner.cfg["num_steps_per_env"]/(collected+learned),
             "vram_peak_mib":torch.cuda.max_memory_reserved()/2**20,
-            **({"settle_offset":self.settle_curriculum.offset} if goal_task(self.args) else {})}),flush=True)
+            **({"settle_offset":self.settle_curriculum.offset,"terrain_blend":self.terrain_curriculum.blend} if goal_task(self.args) else {})}),flush=True)
+
+    def advance_terrain_curriculum(self,completed):
+        """trainlog 132: the training missions that ended in the update that just completed feed the terrain curriculum. A raised blend reaches
+        the next rebuilt map (args.terrain_blend, read by make_cfg); the live map keeps its ground until every world has ended its mission."""
+        curriculum=self.terrain_curriculum;before=curriculum.blend
+        drain=getattr(self.env,"drain_mission_counts",None)
+        successes,ended,map_blend=drain() if drain else (0,0,None)
+        raised=curriculum.record(successes,ended,map_blend)
+        self.args.terrain_blend=curriculum.blend
+        writer=self.runner.logger.writer
+        if writer is not None:
+            writer.add_scalar("Curriculum/terrain_blend",curriculum.blend,completed)
+            if curriculum.last_rate is not None:writer.add_scalar("Curriculum/terrain_rate",curriculum.last_rate,completed)
+        if raised:print(json.dumps({"terrain_curriculum":{"completed_updates":completed,"from":before,"to":curriculum.blend,"rate":curriculum.last_rate,
+            "terrain_stage":curriculum.terrain_stage}}),flush=True)
 
     def advance_settle_curriculum(self,completed):
         """goal-reach-v6: the update that just completed feeds the settle-target curriculum. The training episodes that ended settled or at the settle time
@@ -1850,7 +1887,7 @@ class Trainer:
             "source_run":str(args.source_run) if getattr(args,"source_run",None) is not None else None,"session_id":getattr(args,"session_id",None),
             "migration":getattr(args,"migration",None),"stage_entry":getattr(args,"stage_entry",None),"rollback":getattr(args,"rollback",None),
             "profile_change":getattr(args,"profile_change",None),
-            **({"settle_curriculum":self.settle_curriculum.state(),"ppo_gamma":goal_reach.ppo_gamma()} if goal_task(args) else {}),
+            **({"settle_curriculum":self.settle_curriculum.state(),"terrain_curriculum":self.terrain_curriculum.state(),"ppo_gamma":goal_reach.ppo_gamma()} if goal_task(args) else {}),
             **({"distill":self.distill} if goal_task(args) and getattr(self,"distill",None) else {}),
             **({"mirror_loss_coeff":goal_reach.MIRROR_LOSS_COEFF} if goal_task(args) and goal_reach.ONBOARD_PERCEPTION and not goal_reach.PLANNED_STEPPING else {}),
             **({"planned_stepping":{"route_field":__import__("loadshift_q.route_field",fromlist=["VERSION"]).VERSION,"foothold_weight":goal_reach.FOOTHOLD_WEIGHT,
@@ -2070,6 +2107,7 @@ class Trainer:
         stopped=sum(bool(r.get("arrived")) and not r.get("unsafe_body_contact") and not r.get("cargo_lost") for r in first)
         print(json.dumps({"validation":{"completed_updates":completed,"missions":worlds,"recorded":len(first),"unfinished":running,"missing":missing,
             "stop_rate":stopped/max(worlds,1),"delivered_rate":delivered/max(worlds,1),"seconds":round(time.monotonic()-started,1)}}),flush=True)
+        self.env.mission_counts=[0,0]  # trainlog 132: validation missions never feed the training terrain curriculum
         self.runner.alg.train_mode()
 
     def promotion_problem(self,promotion):

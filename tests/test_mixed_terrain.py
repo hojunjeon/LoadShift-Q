@@ -71,3 +71,19 @@ def test_v4_ledges_stand_one_step_above_their_own_ground():
             ground=surface_heights(meshes[0].vertices,meshes[0].faces,np.array([q['xy'] for q in ledges]))
             # 5 cm: the generator samples its 0.2 m grid bilinearly, the mesh is triangulated (measured up to 2.4 cm apart).
             assert all(q['top_m']-g<=meta['parameters']['step_height_m']+.05 for q,g in zip(ledges,ground))
+
+
+def test_terrain_parameters_blend_two_stages_for_the_curriculum():
+    """trainlog 132: a curriculum stage such as 7.25 takes the ground 25 % of the way from stage 7 to 8; an integer stage is unchanged."""
+    from loadshift_q.mixed_terrain import terrain_parameters,_key
+    a,b,m=stage_parameters(7),stage_parameters(8),terrain_parameters(7.25)
+    assert terrain_parameters(8)==b and terrain_parameters(8.)==b
+    assert m['stage']==7.25 and abs(m['rock_height_m']-(a['rock_height_m']+.25*(b['rock_height_m']-a['rock_height_m'])))<1e-12
+    assert m['macro_slope_deg']==29. and m['rocks']==round(86+.25*14) and isinstance(m['rocks'],int)
+    for bad in (0,9.5,True,'8'):
+        with pytest.raises(ValueError):terrain_parameters(bad)
+    assert _key(8.,1,0.,5.,(4.,4.))[0]==8 and isinstance(_key(8.,1,0.,5.,(4.,4.))[0],int) and _key(7.25,1,0.,5.,(4.,4.))[0]==7.25
+    digest=lambda m:hashlib.sha256(m.vertices.tobytes()+m.faces.tobytes()).hexdigest()
+    seven,blend,eight=(trimesh.util.concatenate(build_scene(s,17,.2,5.6,start_xy=(1.,1.))[0]) for s in (7,7.5,8))
+    assert len({digest(seven),digest(blend),digest(eight)})==3
+    assert build_scene(7.5,17,.2,5.6,start_xy=(1.,1.))[2]['parameters']['stage']==7.5

@@ -820,6 +820,63 @@ class SettleCurriculum:
         return True
 
 
+# Terrain curriculum (stage-8 600 review, 2026-11-05, trainlog 132). The same lineage stopped 0.651 of its validation missions on stage-7 ground
+# and 0.26-0.30 on stage-8 ground; 400 updates on stage 8 kept the training success at 0.11-0.20. The training batches of a curriculum stage
+# use ground blended from the previous stage (mixed_terrain.terrain_parameters: stage-1+blend), raised by TERRAIN_BLEND_STEP when the last
+# TERRAIN_WINDOW updates on maps built at the current blend succeeded at least TERRAIN_RATE_MIN, or after TERRAIN_MAX_UPDATES such updates
+# (the deadline, user 2026-11-02). Formal missions and the validation batch always run the full stage; rows on a blended map carry
+# terrain_parameters.stage = stage-1+blend, so the promotion rule never counts them as the stage.
+TERRAIN_CURRICULUM_STAGES=(8,9)
+TERRAIN_BLEND_START=.25
+TERRAIN_BLEND_STEP=.25
+TERRAIN_WINDOW=20
+TERRAIN_RATE_MIN=.40
+TERRAIN_MAX_UPDATES=150
+
+
+class TerrainCurriculum:
+    """The ground blend of one stage's training batches: TERRAIN_BLEND_START..1 (1 = the full stage). Saved in every checkpoint
+    (infos['terrain_curriculum']) with its stage; a checkpoint of another stage, or without one, starts the stage afresh."""
+    def __init__(self, stage, blend=None, window=(), counted=0):
+        self.stage = int(stage)
+        if blend is None:blend = TERRAIN_BLEND_START if self.stage in TERRAIN_CURRICULUM_STAGES else 1.
+        self.blend = round(float(blend), 4)
+        if not 0.<self.blend<=1.:raise ValueError(f'Terrain blend {self.blend} is outside (0, 1]')
+        self.window = [(int(s), int(n)) for s, n in window][-TERRAIN_WINDOW:]
+        self.counted = int(counted)  # updates counted at this blend
+        self.last_rate = None
+
+    @classmethod
+    def from_infos(cls, infos, stage):
+        saved = (infos or {}).get('terrain_curriculum')
+        if isinstance(saved, dict) and int(saved.get('stage', -1)) == int(stage):
+            return cls(stage, saved['blend'], saved.get('window', ()), saved.get('counted', 0))
+        return cls(stage)
+
+    def state(self):
+        return {'stage': self.stage, 'blend': self.blend, 'window': [list(e) for e in self.window], 'counted': self.counted}
+
+    @property
+    def terrain_stage(self):
+        """The ground of a training batch: stage-1+blend, the stage itself at blend 1."""
+        return self.stage if self.blend >= 1. else round(self.stage-1+self.blend, 4)
+
+    @property
+    def rate(self):
+        n = sum(e for _, e in self.window)
+        return sum(s for s, _ in self.window)/n if n else None
+
+    def record(self, successes, ended, map_blend):
+        """One completed update: training missions that ended in it (successes, ended) on a map built at map_blend. Only updates on a map of
+        the current blend count. True when this update raised the blend."""
+        if self.blend >= 1. or map_blend is None or abs(float(map_blend)-self.blend) > 1e-6 or ended <= 0:return False
+        self.window.append((int(successes), int(ended)));del self.window[:-TERRAIN_WINDOW];self.counted += 1
+        rate = self.last_rate = self.rate
+        if not ((len(self.window) >= TERRAIN_WINDOW and rate >= TERRAIN_RATE_MIN) or self.counted >= TERRAIN_MAX_UPDATES):return False
+        self.blend = min(1., round(self.blend+TERRAIN_BLEND_STEP, 4));self.window = [];self.counted = 0
+        return True
+
+
 def curriculum_offset(infos):
     """The settle target of a formal mission: the checkpoint's curriculum value. A checkpoint without one was trained to SETTLE_OFFSET_REF (v5)."""
     return SettleCurriculum.from_infos(infos).offset if isinstance((infos or {}).get('settle_curriculum'), dict) else SETTLE_OFFSET_REF

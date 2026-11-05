@@ -1800,3 +1800,24 @@ def test_wall_margin_band_is_traversable_and_smooth():
     jump=max(np.nanmax(np.abs(np.diff(finite,axis=0))),np.nanmax(np.abs(np.diff(finite,axis=1))))
     assert jump<=geodesic.BAND_COST*geodesic.RESOLUTION+1e-5
     assert np.isinf(distance_field((4.25,4.),[wall])).all()  # a goal inside the band is still refused
+
+
+def test_terrain_curriculum_raises_the_blend_on_its_own_maps_and_travels_with_the_stage():
+    """trainlog 132: stage 8 starts at blend 0.25 (ground 7.25); only updates on maps of the current blend count; 20 of them at a pooled
+    success of 0.40 raise it by 0.25, and so do TERRAIN_MAX_UPDATES of them; the value travels in infos with its stage."""
+    c=task.TerrainCurriculum(8)
+    assert c.blend==.25 and c.terrain_stage==7.25 and task.TerrainCurriculum(7).blend==1. and task.TerrainCurriculum(7).terrain_stage==7
+    assert not c.record(100,100,1.) and not c.record(100,100,None) and not c.record(0,0,.25) and c.window==[]  # another map, or no mission
+    for i in range(task.TERRAIN_WINDOW-1):assert not c.record(40,100,.25)
+    assert c.record(40,100,.25) and c.blend==.5 and c.window==[] and c.terrain_stage==7.5
+    slow=task.TerrainCurriculum(8,.5)
+    for i in range(task.TERRAIN_MAX_UPDATES-1):assert not slow.record(10,100,.5)
+    assert slow.record(10,100,.5) and slow.blend==.75
+    top=task.TerrainCurriculum(8,1.)
+    assert top.terrain_stage==8 and not top.record(100,100,1.)
+    c.record(30,100,.5);saved={'terrain_curriculum':c.state()}
+    back=task.TerrainCurriculum.from_infos(saved,8)
+    assert back.state()==c.state() and back.counted==1
+    assert task.TerrainCurriculum.from_infos(saved,9).blend==task.TERRAIN_BLEND_START  # a new stage starts its own curriculum
+    assert task.TerrainCurriculum.from_infos({},8).blend==task.TERRAIN_BLEND_START
+    with pytest.raises(ValueError):task.TerrainCurriculum(8,0.)

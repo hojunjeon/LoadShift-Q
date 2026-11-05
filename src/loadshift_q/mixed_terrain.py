@@ -39,6 +39,25 @@ def stage_parameters(stage):
                 spacing_m=SPACING)
 
 
+BLENDED = ('roughness_m','rock_height_m','rubble_height_m','step_height_m','mountain_strength','macro_slope_deg','residual_slope_limit_deg',
+           'soil_transition_limit_deg')
+
+
+def terrain_parameters(stage):
+    """stage_parameters, plus the ground between two stages for the training terrain curriculum (stage-8 600 review, 2026-11-05):
+    a stage such as 7.25 takes every ground value 25 % of the way from stage 7 to stage 8 (counts rounded). An integer stage is exactly
+    stage_parameters. The obstacle and crossing sets of stages 6..9 are the same, so only the ground changes."""
+    if isinstance(stage, bool) or not isinstance(stage, (int, float)) or not 1 <= stage <= 9:
+        raise ValueError("stage must be a number from 1 to 9")
+    if float(stage).is_integer():return stage_parameters(int(stage))
+    low = int(math.floor(stage)); w = float(stage)-low
+    a, b = stage_parameters(low), stage_parameters(low+1)
+    p = dict(a, stage=round(float(stage), 4), terrain_profile=f"{a['terrain_profile']} -> {b['terrain_profile']} {w:.2f}")
+    for k in BLENDED:p[k] = a[k]+(b[k]-a[k])*w
+    for k in ('rocks','rubble','ledges'):p[k] = int(round(a[k]+(b[k]-a[k])*w))
+    return p
+
+
 def _prism(polygon, bottom, top):
     """A jagged convex stone slab with exact vertical sides and level top."""
     n = len(polygon)
@@ -57,7 +76,7 @@ def build_scene(stage, seed, heading, distance=2., size=(8.,8.), start_xy=(4.,4.
         from loadshift_q.goal_terrain import build_obstacles
         return build_obstacles(stage,seed,heading,distance,size,start_xy)
     if contract!=CONTRACT:raise ValueError('Unknown terrain contract: '+str(contract))
-    p = stage_parameters(stage)
+    p = terrain_parameters(stage)
     if tuple(size) != (8.,8.) or not math.isfinite(heading) or not 0 <= distance <= 8.:
         raise ValueError("Expected an 8m tile, finite heading and 0..8m mission")
     rng = np.random.default_rng(seed)
@@ -266,8 +285,13 @@ def _tile(stage,seed,heading,distance,start_xy,contract=CONTRACT):
     return meshes,origin
 
 
+def _stage(stage):
+    """An integer stage stays an int (keys, metadata and JSON keep '8'); a curriculum stage such as 7.25 stays a float."""
+    return int(stage) if float(stage).is_integer() else round(float(stage),4)
+
+
 def _key(stage,seed,heading,distance,start_xy):
-    return int(stage),int(seed),float(heading),float(distance),tuple(float(v) for v in start_xy)
+    return _stage(stage),int(seed),float(heading),float(distance),tuple(float(v) for v in start_xy)
 
 
 def batch_tile_seeds(seed,count):

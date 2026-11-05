@@ -129,11 +129,11 @@ def apron_relief(stage, seed, width=V11_APRON_M):
     """v13: relief(x, y) of the apron: mixed_terrain's three-scale ground noise with the stage roughness (peak to peak), faded in over
     APRON_RELIEF_RAMP_M outside the tile edge so the seam stays continuous."""
     from scipy.ndimage import gaussian_filter
-    from loadshift_q.mixed_terrain import stage_parameters,SPACING
+    from loadshift_q.mixed_terrain import terrain_parameters,SPACING
     rng=np.random.default_rng(seed^0x0A9E13);n=int(round((8.+2*width)/SPACING))+1;fields=[]
     for sigma in (1.2,3.4,8.):
         noise=gaussian_filter(rng.normal(size=(n,n)),sigma,mode='reflect');fields.append(noise/max(float(noise.std()),1e-9))
-    noise=.25*fields[0]+.45*fields[1]+.30*fields[2];noise=(noise-noise.mean())*stage_parameters(stage)['roughness_m']/max(float(np.ptp(noise)),1e-9)
+    noise=.25*fields[0]+.45*fields[1]+.30*fields[2];noise=(noise-noise.mean())*terrain_parameters(stage)['roughness_m']/max(float(np.ptp(noise)),1e-9)
     def relief(x, y):
         r=np.clip(outside_depth(x,y)/APRON_RELIEF_RAMP_M,0.,1.);ramp=r*r*(3-2*r)
         return ramp*map_coordinates(noise,((np.asarray(x)+width)/SPACING,(np.asarray(y)+width)/SPACING),order=1,mode='nearest')
@@ -143,9 +143,9 @@ def apron_relief(stage, seed, width=V11_APRON_M):
 def apron_stones(stage, seed, surface, width=V11_APRON_M):
     """v13: stones and fragments on the inner APRON_ROCK_BAND_M of the apron at the tile's mean density (mixed_terrain sizes and shapes),
     standing on surface(points) -> heights. Returns the meshes."""
-    from loadshift_q.mixed_terrain import stage_parameters,COLORS,_prism
+    from loadshift_q.mixed_terrain import terrain_parameters,COLORS,_prism
     from scipy.spatial import ConvexHull
-    p=stage_parameters(stage);t=(stage-1)/8;rng=np.random.default_rng(seed^0x5A0E13);band=APRON_ROCK_BAND_M
+    p=terrain_parameters(stage);t=(stage-1)/8;rng=np.random.default_rng(seed^0x5A0E13);band=APRON_ROCK_BAND_M
     area=(8.+2*band)**2-64.;meshes=[];occupied=[]
     for component in ('rocks','rubble'):
         target=int(round(p[component]*area/64.));placed=0
