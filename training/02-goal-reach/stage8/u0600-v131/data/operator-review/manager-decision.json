@@ -1,0 +1,154 @@
+{
+ "event_id": "s8-u600-24c5cd2721515336",
+ "ready_sha256": "24c5cd2721515336e91e937b2558253e412ecc0ac7634c7ac1b90ab5ca9e6009",
+ "checkpoint_sha256": "97b6c0bf85964fa1f48daec401e1b618d8f2cd16e21ae2fdcdf4149f5d26b16b",
+ "decision": "hold",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-05",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "train",
+  "problems": [
+   "training success 0.298 < 0.6",
+   "training safety failures 0.200 > 0.1",
+   "formal safety failures in trials [15]"
+  ],
+  "formal": "14/16 (needed 12), stage 8 1/2 (trial 7 pass, trial 15 fall + cargo loss)"
+ },
+ "reason": "Both evaluators recommend correct (numeric and video agree on all 16 missions). The conductor holds because trainlog 131 was applied 173 updates ago and its pre-registered decision for the stagnation is at update 727 (falsification 3: training success not above 0.20 -> stage-8 terrain curriculum, H-B). No exception applies: validation safety 0.194 -> 0.200 is under the 0.224 limit (falsification 2), training falls (base_contact end, now falls and hard impacts) 0.150-0.157 are under 0.236 (falsification 1), no collapse (training success 0.165-0.195, up from 0.137). The curriculum code needs 1-2 h to build and test anyway; training goes on meanwhile.",
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "routing": {
+    "claude-opus-5-5": 140
+   },
+   "recommendation": "correct",
+   "summary": "formal 14/16, stage 8 1/2; trial 15 left the plan (waypoints pointed north into the tile), slid onto the south apron, descended ~35 deg at up to 1.75 m/s, braked ~6.9 m/s2 with 0-1 feet supported, rolled to 55 deg, cargo lost at 5.16 s, no body contact; trial 6 (stage 7) froze 53.5 s before a descent; validation stop 0.298 (+0.04), safety 0.200, falls 875 -> 887 (geofence moved the far falls to left_work_area, it did not remove falls); on-tile-only 0.006 has a selection bias; same lineage 0.651 on stage-7 terrain vs 0.26-0.30 on stage 8 -> curriculum first; local slope bound 44 deg vs fall 45 deg leaves 1-2 deg"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "routing": {
+    "claude-opus-5-5": 588
+   },
+   "recommendation": "correct",
+   "summary": "trial 15 went from the start corner downhill away from the goal to the tile edge and fell off screen at ~5 s (same form as 200 trial 15 and 400 trial 7); trial 7 climbed a row of slabs and went round a block over a ridge; a sand corridor was visible in trial 15, so the ground is not judged impossible; trial 6 stood 54 s under a double slab wall; apron use suspected in 5, 7, 14 (camera cannot tell); 49 frames at 1 s spacing"
+  }
+ },
+ "disagreements": "none: calibration agree_pass/agree_fail on all 16.",
+ "rejected_proposals": [
+  "qh-video (a): boundary walls (terrain v8) - rejected, user 2026-10-19 evening: no walls (\"벽에 낑겨서 못가는게 말이 되냐\")"
+ ],
+ "brief_errata": [
+  "trial 6 is stage 7, not stage 4 (both evaluators)",
+  "conductor stats: hard_contact_end 0.0 was wrong; 332 validation missions (0.072) ended on a hard contact after a recovered one (approach_contact and unsafe_body_contact, no fall). The promotion rule counts them as failures, not safety failures. The recovered contacts that stopped (202) have unsafe_body_contact False and count as successes: no counting defect."
+ ],
+ "conductor_check": {
+  "validation_600": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.2984,
+    "fall": 0.1925,
+    "cargo_lost": 0.0074,
+    "left_work_area": 0.0983,
+    "hard_contact_end": 0.0,
+    "start_stall": 0.0015,
+    "timeout_near_goal": 0.0161,
+    "timeout_far": 0.3859,
+    "approach_contact": 0.23,
+    "approach_contact_and_stop": 0.0438,
+    "safety_fail": 0.1999,
+    "docking_verified": 0.0957
+   },
+   "falls_by_place": {
+    "falls": 887,
+    "on_tile": 220,
+    "off_0_1": 494,
+    "off_1_2.6": 173,
+    "off_2.6_plus": 0
+   },
+   "off_tile_share_mean": 0.409,
+   "missions_off_tile_over_1.5m": 0.2237
+  },
+  "validation_400": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.2578,
+    "fall": 0.1899,
+    "cargo_lost": 0.0039,
+    "left_work_area": 0.0,
+    "hard_contact_end": 0.2398,
+    "start_stall": 0.0015,
+    "timeout_near_goal": 0.0115,
+    "timeout_far": 0.2956,
+    "approach_contact": 0.0,
+    "approach_contact_and_stop": 0.0,
+    "safety_fail": 0.1938,
+    "docking_verified": 0.0783
+   },
+   "falls_by_place": {
+    "falls": 875,
+    "on_tile": 156,
+    "off_0_1": 402,
+    "off_1_2.6": 133,
+    "off_2.6_plus": 184
+   }
+  },
+  "tensorboard_run123": {
+   "450-499": {
+    "mission_success": 0.195,
+    "base_contact": 0.157,
+    "stuck": 0.466
+   },
+   "500-549": {
+    "mission_success": 0.165,
+    "base_contact": 0.15,
+    "stuck": 0.437
+   }
+  },
+  "stage_gate_training": {
+   "8": {
+    "episodes": 4608,
+    "success": 1374,
+    "safety": 921,
+    "docked": 441,
+    "contact": 333,
+    "success_rate": 0.2981770833333333,
+    "safety_rate": 0.19986979166666666,
+    "docked_rate": 0.095703125,
+    "contact_rate": 0.072265625
+   },
+   "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\123-continue-s8-u0427\\validation-windows\\validation-600.json"
+  }
+ },
+ "hypotheses": {
+  "H-C contact end punishes recoverable bumps": "partly confirmed: validation stop +0.04, training success +0.03..0.06; stuck unchanged (0.44) -> not the main cause",
+  "H-B stage-8 ground is a step too far for the policy": "strongest: same lineage 0.651 on stage-7 terrain vs 0.26-0.30 on stage 8; pre-registered test at 727",
+  "H-D fast descent and hard braking cause the falls": "one formal case (trial 15); validation descent speeds not measured yet",
+  "H-O the policy leaves the tile toward low ground against the plan": "three reviews in a row on stage 8 (200 t15, 400 t7, 600 t15); 82 % of validation missions leave the tile"
+ },
+ "prepared_change": {
+  "what": "stage-8 terrain curriculum (H-B): training batches use ground parameters interpolated between stage 7 and stage 8, raised by the training success; formal missions and the validation batch stay full stage 8",
+  "when": "at update ~727 if training success has not gone above 0.20 (falsification 3 of trainlog 131)"
+ },
+ "not_changed": "trainlog 131 rules, terrain v13, formal success rule, geofence 2.4 m, learning rate 1e-4, std cap 0.2, 1136 inputs, 4608 worlds, deadline rule",
+ "effect_on_goals": {
+  "schedule": "evidence takes ~4.4 h per 200 updates (formal 2.5 h, validation 1.9 h) and training ~63 updates/h: a 200-update boundary costs ~7.6 h wall clock. Stages 8 and 9 at 0.60/0.10 by 11-09 are unlikely at the current trend (+0.04 per 200 updates, estimate); reported to the user with the measured values."
+ },
+ "watch": [
+  "update 727: training success over 627-727 (falsification 3), base_contact end, stuck, cargo loss",
+  "stage-8 800 validation: supported stop, safety (0.224 limit), hard-contact ends 0.072, left_work_area 0.098, falls on tile 220",
+  "descent speed before falls (trial-15 type, H-D)",
+  "start-corner departure away from the goal (H-O)",
+  "heavy cargo 18-26 kg validation safety 0.280",
+  "belly hold 9/16, 4 of 5 failures at 0.104-0.111 m",
+  "local slope 43-44 deg vs fall 45 deg (trial 14 43.1 deg)",
+  "VRAM: guard raised to 7900 MiB at 03:50 (desktop apps)"
+ ],
+ "falsification": [
+  "training success not above 0.20 by ~727: apply the stage-8 terrain curriculum",
+  "stage-8 800 validation safety above 0.224 or training falls above 0.236: withdraw trainlog 131"
+ ],
+ "next_review": "stage_8/model_800"
+}
