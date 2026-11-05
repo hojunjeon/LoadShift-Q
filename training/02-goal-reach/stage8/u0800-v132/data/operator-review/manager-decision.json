@@ -1,0 +1,208 @@
+{
+ "event_id": "s8-u800-b32ce53c8b74af58",
+ "ready_sha256": "b32ce53c8b74af58deb820af9ef9bae8caae23afccc7fd2d610b99cebd0ba90c",
+ "checkpoint_sha256": "b3f99e7b8bcd9ac148bf655cbac5b4bdd9ace7fd215f65c33b1d75513d27611b",
+ "decision": "hold",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-05",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "train",
+  "problems": [
+   "training success 0.279 < 0.6",
+   "training safety failures 0.206 > 0.1",
+   "formal safety failures in trials [14]"
+  ],
+  "formal": "13/16 (needed 12), stage 8 1/2 (trial 7 pass, trial 15 timeout), fall in trial 14 (stage 7)"
+ },
+ "reason": "Not promotable: validation 0.279/0.206 against 0.60/0.10 and one formal fall. Hold, not correct: trainlog 132 (stage-8 terrain curriculum, training batches only) was applied 147 updates ago and is at blend 0.5 (ground stage 7.5); its training success rose 0.146 -> 0.335-0.440 on the blended ground, and whether it carries to full stage 8 can only be judged once the blend reaches 1.0 (update ~990 at the latest). No falsification fired: validation stop 0.279 >= 0.268, safety 0.206 <= 0.224, training falls 0.08-0.10 <= 0.236. The other causes (H-F freezing on slopes, H-O leaving against the plan) have no check yet that separates them from H-B; a second correction now would mix the effects. Numeric recommends hold, video recommends correct (escape learning, anti-departure signal); the conductor records both as the next candidates.",
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "routing": {
+    "claude-opus-5-5": 131
+   },
+   "recommendation": "hold",
+   "summary": "formal 13/16, stage 8 1/2; trial 4 (stage 5) followed the north edge against the plan and stuck on its body 49 s; trial 14 (stage 7) climbed at 1.85 m/s nose-up, hit an obstacle (6.7 m/s2), tilt over 45 deg for 0.12 s (max 47.2) and recovered; trial 15 (stage 8) went east downhill against the plan, off the tile 1.46 m, froze 70 s before a 32 deg slope; belly hold 7/16 (5 of 6 failures over 0.10 m); validation stop 0.298 -> 0.279, safety 0.200 -> 0.206; H-F and H-O the next candidates"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "routing": {
+    "claude-opus-5-5": 479
+   },
+   "recommendation": "correct",
+   "summary": "pass 13/16; all three failures stand still on a slope with no retreat or turn; trial 15 left the start corner away from the goal (fourth stage-8 review in a row); slab end climb is a repeated bottleneck (5, 6, 7, 14); stop poses mostly with legs splayed; 1 s frames only"
+  }
+ },
+ "disagreements": "none on the verdicts (calibration agree on all 16). Interpretation error resolved: qh-video reported the 5 s after-fall recording missing in trial 14. The fall is at 3.30 s and the video ends at 8.3 s = 3.3 + 5 s, so the recording is there; the evaluator saw 1 s frames from 4 s on. The conductor viewed 3.04-3.52 s at 0.1 s: the robot climbs the end of the grey trench slab nose-up, pitch about 47 deg at 3.32 s, back to 33 deg at 3.52 s, upright, no roll-over. It counts as a fall under the user definition (tilt over 45 deg, 2026-10-20); it is a 0.12 s exceedance that the robot recovered.",
+ "brief_errata": [
+  "belly hold 7/16, not 8/16 (trial 0 failed on the fold condition HFE 0.830 < 0.85 rad at clearance 0.096 m)",
+  "trial 14 fall time 3.30 s; duration 8.3 s includes the 5 s recording"
+ ],
+ "conductor_check": {
+  "validation_800": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.2793,
+    "fall": 0.2001,
+    "cargo_lost": 0.0061,
+    "left_work_area": 0.0987,
+    "hard_contact_end": 0.0,
+    "start_stall": 0.0028,
+    "timeout_near_goal": 0.0132,
+    "timeout_far": 0.3997,
+    "approach_contact": 0.2355,
+    "approach_contact_and_stop": 0.0388,
+    "safety_fail": 0.2062,
+    "docking_verified": 0.0987
+   },
+   "falls_by_place": {
+    "falls": 922,
+    "on_tile": 238,
+    "off_0_1": 477,
+    "off_1_2.6": 207,
+    "off_2.6_plus": 0
+   },
+   "off_tile_share_mean": 0.4021,
+   "missions_off_tile_over_1.5m": 0.2161
+  },
+  "validation_600": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.2984,
+    "fall": 0.1925,
+    "cargo_lost": 0.0074,
+    "left_work_area": 0.0983,
+    "hard_contact_end": 0.0,
+    "start_stall": 0.0015,
+    "timeout_near_goal": 0.0161,
+    "timeout_far": 0.3859,
+    "approach_contact": 0.23,
+    "approach_contact_and_stop": 0.0438,
+    "safety_fail": 0.1999,
+    "docking_verified": 0.0957
+   },
+   "falls_by_place": {
+    "falls": 887,
+    "on_tile": 220,
+    "off_0_1": 494,
+    "off_1_2.6": 173,
+    "off_2.6_plus": 0
+   }
+  },
+  "ho_hf_diagnostic": {
+   "600": {
+    "n": 4608,
+    "geodesic_grew_share": 0.3819,
+    "grew_kinds": {
+     "cargo_lost": 0.009,
+     "fall": 0.222,
+     "left_work_area": 0.254,
+     "start_stall": 0.001,
+     "timeout_far": 0.515
+    },
+    "timeout_far": 1778,
+    "far_end_over_start_median": 1.011,
+    "far_end_over_start_gt1": 0.51,
+    "far_lt_half_progress": 0.88,
+    "far_frozen_at_end_share": 0.677,
+    "far_off_tile_gt0": 0.655,
+    "far_body_contact_end": 0.198,
+    "far_pitch_abs_gt20": 0.691,
+    "stops_off_tile_share": 0.996,
+    "stops_off_tile_share_gt0.3time": 0.704,
+    "plan_feasible_share": 1.0,
+    "plan_blocked_share": 0.203
+   },
+   "800": {
+    "n": 4608,
+    "geodesic_grew_share": 0.4117,
+    "grew_kinds": {
+     "cargo_lost": 0.008,
+     "fall": 0.209,
+     "left_work_area": 0.239,
+     "start_stall": 0.001,
+     "timeout_far": 0.542
+    },
+    "timeout_far": 1842,
+    "far_end_over_start_median": 1.035,
+    "far_end_over_start_gt1": 0.559,
+    "far_lt_half_progress": 0.864,
+    "far_frozen_at_end_share": 0.661,
+    "far_off_tile_gt0": 0.629,
+    "far_body_contact_end": 0.206,
+    "far_pitch_abs_gt20": 0.647,
+    "stops_off_tile_share": 0.989,
+    "stops_off_tile_share_gt0.3time": 0.647,
+    "plan_feasible_share": 1.0,
+    "plan_blocked_share": 0.184
+   }
+  },
+  "tensorboard_run124": {
+   "650-699 (7.25)": {
+    "mission_success": 0.374,
+    "base_contact": 0.077,
+    "stuck": 0.215
+   },
+   "700-749 (7.5)": {
+    "mission_success": 0.44,
+    "base_contact": 0.104,
+    "stuck": 0.356
+   },
+   "750-799 (7.5)": {
+    "mission_success": 0.335,
+    "base_contact": 0.082,
+    "stuck": 0.251
+   }
+  },
+  "terrain_blend": {
+   "654": 0.25,
+   "693": 0.5,
+   "800": 0.5
+  },
+  "promotion_rule_counts_blended_rows": "no: promotion_rule reads terrain_parameters.stage (7.25/7.5), so blended training rows never count as stage 8",
+  "stage_gate_training": {
+   "8": {
+    "episodes": 4608,
+    "success": 1287,
+    "safety": 950,
+    "docked": 455,
+    "contact": 364,
+    "success_rate": 0.279296875,
+    "safety_rate": 0.20616319444444445,
+    "docked_rate": 0.09874131944444445,
+    "contact_rate": 0.07899305555555555
+   },
+   "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\124-continue-s8-u0653\\validation-windows\\validation-800.json"
+  },
+  "boundary_cost": "training paused 12:09 -> ~17:20 (validation 1.9 h, formal 3.2 h); a 200-update cycle is ~8.2 h of which ~3.2 h trains"
+ },
+ "hypotheses": {
+  "H-B stage-8 ground too hard a step": "training success 0.146 -> 0.34-0.44 on blended ground (supports); transfer to full stage 8 not seen yet (blend 0.5)",
+  "H-F the policy freezes on slopes instead of retreating or turning": "validation timeouts far 0.400 (largest class); of them 0.66 still at the end and 0.65 pitch over 20 deg; formal 4/14/15 all stand still; check: freeze length in validation timeouts needs time series (not recorded in rows)",
+  "H-O the policy leaves against the plan toward the edge or low ground": "validation missions ending farther than they started 0.382 -> 0.412; 0.99 of the supported stops left the tile and 0.65 spent over 30 % of their time off it; formal 4, 14, 15 and 7 went to the edge while the plan pointed inside",
+  "H-U fast climbs and descents on steep ground": "trial 14 1.85 m/s nose-up into an obstacle; 600 trial 15 1.75 m/s downhill"
+ },
+ "not_changed": "trainlog 131 and 132 rules, terrain v13, formal success rule, fall definition (tilt over 45 deg), geofence 2.4 m, learning rate 1e-4, std cap 0.2, 1136 inputs, 4608 worlds, deadline rule",
+ "effect_on_goals": {
+  "schedule": "at the observed rates the deadline large-sample clause (0.60/0.10) for stage 8 and 9 is not reachable by 2026-11-09 (estimate: the best rate so far +0.04 per 200 updates; 0.32 to go). Reported to the user with the measured values; the review interval (200n) and the deadline rule are user decisions.",
+  "user_dislike": "stage-8 successes use the apron (0.99 left the tile): the user dislikes apron-only routes; the curriculum aims at crossing the tile itself"
+ },
+ "watch": [
+  "terrain_blend steps (0.75 by ~843 at the latest, 1.0 by ~993) and training success at each step",
+  "stage-8 1000 validation: supported stop (0.268 limit), safety (0.224 limit), geodesic-grew share 0.412, on-tile stop 0.015, timeouts far 0.400",
+  "freezing on slopes (H-F): share of far timeouts still at the end 0.66",
+  "start-corner departure against the plan (H-O), fifth stage-8 review",
+  "heavy cargo 18-26 kg validation safety 0.281",
+  "belly hold 7/16, failures 0.105-0.131 m",
+  "tilt margin: trial 5 44.2 deg, trial 14 47.2 deg for 0.12 s",
+  "VRAM 7641 MiB after the restart (guard 7900)"
+ ],
+ "falsification": [
+  "stage-8 1000 validation supported stop below 0.268 or safety above 0.224: withdraw trainlog 131/132 effects in that order of evidence",
+  "blend 1.0 reached and full-stage-8 validation not above 0.30: H-B is not the main cause; apply the H-F/H-O candidate with its own check"
+ ],
+ "next_review": "stage_8/model_1000"
+}
