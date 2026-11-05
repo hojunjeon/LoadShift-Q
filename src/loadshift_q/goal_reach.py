@@ -64,11 +64,27 @@ FINE_COLUMNS, COARSE_COLUMNS = (48, 235), (240, 461)
 
 def distill_beta(completed, start):
     """Probability that the teacher's action is executed at `completed` (distillation started at `start`)."""
-    return max(0., 1.-(completed-start)/DISTILL_BETA_UPDATES) if DISTILL_BETA_UPDATES > 0 else 0.
+    return min(1., max(0., 1.-(completed-start)/DISTILL_BETA_UPDATES)) if DISTILL_BETA_UPDATES > 0 else 0.
 
 
 def distilling(completed, start):
-    return start is not None and DISTILL_UPDATES > 0 and completed < start+DISTILL_UPDATES
+    # start <= completed: the stage-local count restarts at a promotion, so a start above the count belongs to an earlier stage (trainlog 133)
+    return start is not None and DISTILL_UPDATES > 0 and start <= completed < start+DISTILL_UPDATES
+
+
+def distill_finished(distill, completed, level):
+    """True when a recorded distillation can no longer run (trainlog 133, 2026-11-06). The stage-7 switch recorded start 2001 in the
+    stage-local count; stage 8 restarted the count at 0, so distilling(0..1001, 2001) held and for 1001 stage-8 updates the frozen stage-7
+    teacher executed every action while the actor learned only by imitation. A distillation is over once it was marked done, it began in
+    another stage (its recorded level, or a start above the count), or its window has passed."""
+    if not distill or distill.get("done"):
+        return True
+    start = distill.get("start")
+    if start is None:
+        return False
+    if distill.get("level") is not None and distill["level"] != level:
+        return True
+    return not distilling(completed, start)
 
 
 def teacher_view(policy, privileged):

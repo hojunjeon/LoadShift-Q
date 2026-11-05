@@ -1668,8 +1668,12 @@ class Trainer:
         return loss,collected,learned
 
     def distill_active(self):
-        if goal_task(self.args) and getattr(self,"distill",None) and self.distill.get("start") is None:self.distill["start"]=self.completed  # the first update of the switch
-        return bool(goal_task(self.args) and getattr(self,"distill",None) and goal_reach.distilling(self.completed,self.distill.get("start")))
+        d=getattr(self,"distill",None)
+        if not (goal_task(self.args) and d) or d.get("done"):return False
+        if d.get("start") is None:d.update(start=self.completed,level=self.args.level)  # the first update of the switch, in this stage's count
+        if goal_reach.distill_finished(d,self.completed,self.args.level):  # trainlog 133: an old stage's or a passed window never runs again
+            d["done"]=True;print(json.dumps({"distill_done":{**d,"completed":self.completed,"current_level":self.args.level}}),flush=True);return False
+        return goal_reach.distilling(self.completed,d["start"])
 
     def teacher_act(self,obs):
         """The ground-truth teacher's mean action on obs (2026-10-26): its 706-input actor, padded with zero columns for the onboard flags,

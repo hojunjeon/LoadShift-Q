@@ -1781,6 +1781,11 @@ def test_distillation_schedule_and_teacher_view():
     import torch
     assert task.distill_beta(100,100)==1. and task.distill_beta(100+task.DISTILL_BETA_UPDATES//2,100)==.5 and task.distill_beta(100+task.DISTILL_BETA_UPDATES,100)==0.
     assert task.distilling(100,100) and not task.distilling(100+task.DISTILL_UPDATES,100) and not task.distilling(5,None)
+    # trainlog 133: a start recorded in an earlier stage's count never distils after the promotion restarts the count (stage 8, start 2001)
+    assert not task.distilling(0,2001) and not task.distilling(1001,2001) and task.distill_beta(0,2001)==1.
+    assert task.distill_finished({"start":2001},1001,7) and task.distill_finished({"start":2001,"level":6},2100,7) and task.distill_finished({"done":True},0,7)
+    assert not task.distill_finished({"start":None},5,7) and not task.distill_finished({"start":2001,"level":7},2100,7)
+    assert task.distill_finished({"start":2001,"level":7},2001+task.DISTILL_UPDATES,7) and task.distill_finished(None,0,7)
     policy=torch.zeros(2,task.INPUTS_706+task.ONBOARD_INPUTS);privileged=torch.arange(2*(task.PRIVILEGED_706+task.ONBOARD_INPUTS),dtype=torch.float).reshape(2,-1)
     view=task.teacher_view(policy,privileged)
     assert torch.equal(view[:,48:235],privileged[:,17:204]) and torch.equal(view[:,240:461],privileged[:,204:425])
