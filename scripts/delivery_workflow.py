@@ -1672,7 +1672,10 @@ class Trainer:
         if not (goal_task(self.args) and d) or d.get("done"):return False
         if d.get("start") is None:d.update(start=self.completed,level=self.args.level)  # the first update of the switch, in this stage's count
         if goal_reach.distill_finished(d,self.completed,self.args.level):  # trainlog 133: an old stage's or a passed window never runs again
-            d["done"]=True;print(json.dumps({"distill_done":{**d,"completed":self.completed,"current_level":self.args.level}}),flush=True);return False
+            d["done"]=True;print(json.dumps({"distill_done":{**d,"completed":self.completed,"current_level":self.args.level}}),flush=True)
+            # trainlog 134: while distilling the critic fitted the teacher's returns; it alone re-fits on the student's rollouts first
+            self.gamma_rewarm=True;self.gamma_rewarm_until=None;self.rewarm_updates=goal_reach.ONBOARD_REWARM_UPDATES
+            return False
         return goal_reach.distilling(self.completed,d["start"])
 
     def teacher_act(self,obs):

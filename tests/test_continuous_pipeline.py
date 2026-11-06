@@ -22,6 +22,17 @@ from loadshift_q.mission_speed import approach_deadline
 from loadshift_q.training_gate import (SCHEMA,PIPELINE,CURRENT_STAGE,FULL_SWEEP,Schedule,digest,read_json,write_json,write_control,write_ready,
     mission_schedule,gate_scope,scan_evidence,unlock_level,curriculum_with_pending,scenario_seed)
 
+def test_distill_done_rewarms_critic(workflow):
+    """trainlog 133/134: a distillation recorded in stage 7 (start 2001) ends at stage 8's count and re-warms the critic once."""
+    from loadshift_q import goal_reach
+    t=SimpleNamespace(args=SimpleNamespace(task=goal_reach.TASK,level=7),completed=1002,distill={"start":2001,"teacher":"t.pt"},gamma_rewarm=False,gamma_rewarm_until=None)
+    assert not workflow.Trainer.distill_active(t) and t.distill["done"] and t.gamma_rewarm and t.rewarm_updates==goal_reach.ONBOARD_REWARM_UPDATES
+    s=SimpleNamespace(args=t.args,completed=1003,distill=dict(t.distill),gamma_rewarm=False,gamma_rewarm_until=None)
+    assert not workflow.Trainer.distill_active(s) and not s.gamma_rewarm  # a record saved as done never re-warms again
+    n=SimpleNamespace(args=t.args,completed=40,distill={"start":None,"teacher":"t.pt"},gamma_rewarm=False,gamma_rewarm_until=None)
+    assert workflow.Trainer.distill_active(n) and n.distill["start"]==40 and n.distill["level"]==7 and not n.gamma_rewarm
+
+
 @pytest.fixture
 def workflow(monkeypatch,tmp_path):
     monkeypatch.syspath_prepend(str(Path(__file__).resolve().parents[1]/"scripts"))
