@@ -1529,6 +1529,9 @@ class Trainer:
             # 2026-10-26: distillation starts at the switch to onboard perception and travels with the checkpoint (infos.distill)
             infos=saved.get("infos") or {};switching=goal_reach.ONBOARD_PERCEPTION and infos.get("observation_layout")!=goal_reach.LAYOUT
             self.distill=dict(infos.get("distill") or {}) or ({"start":None,"teacher":str(self.checkpoint),"teacher_sha256":self.source_hash} if switching and goal_reach.DISTILL_UPDATES>0 else None)
+            # trainlog 136: an earlier distillation record restarts once as DAgger (student executes, teacher labels, full stage ground)
+            if infos.get("distill") and not switching:self.distill=goal_reach.dagger_restart(self.distill)
+            if goal_reach.dagger_full_ground(self.distill):args.terrain_blend=1.
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
             write_json(ROOT/"runs/delivery/active-run.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"run":str(self.folder.resolve()),"pid":os.getpid(),
@@ -1626,7 +1629,7 @@ class Trainer:
         import torch
         from rsl_rl.utils import check_nan
         runner=self.runner;start=time.monotonic();clamp_dock_std(runner)
-        distill=self.distill_active();teacher_actions=[];beta=goal_reach.distill_beta(self.completed,self.distill["start"]) if distill else 0.;executed=0.
+        distill=self.distill_active();teacher_actions=[];beta=goal_reach.distill_beta(self.completed,self.distill["start"],self.distill) if distill else 0.;executed=0.
         self.env.policy_updates=self.completed  # stamped on every episode that ends in this rollout (promotion_rule.tail_rows)
         if goal_task(self.args):
             if self.gamma_rewarm and self.gamma_rewarm_until is None:
@@ -1676,7 +1679,7 @@ class Trainer:
             # trainlog 134: while distilling the critic fitted the teacher's returns; it alone re-fits on the student's rollouts first
             self.gamma_rewarm=True;self.gamma_rewarm_until=None;self.rewarm_updates=goal_reach.ONBOARD_REWARM_UPDATES
             return False
-        return goal_reach.distilling(self.completed,d["start"])
+        return goal_reach.distilling(self.completed,d["start"],d)
 
     def teacher_act(self,obs):
         """The ground-truth teacher's mean action on obs (2026-10-26): its 706-input actor, padded with zero columns for the onboard flags,
@@ -1687,7 +1690,8 @@ class Trainer:
             saved=torch.load(self.distill["teacher"],map_location=self.env.device,weights_only=False)
             params={k:v.to(self.env.device) for k,v in saved["actor_state_dict"].items()}
             self.teacher_params=goal_reach.pad_partner(params,self.runner.alg.actor.state_dict()["mlp.0.weight"].shape[1])
-            print(json.dumps({"distill":{**self.distill,"until":self.distill["start"]+goal_reach.DISTILL_UPDATES,"beta_updates":goal_reach.DISTILL_BETA_UPDATES}}),flush=True)
+            window,beta0,beta_updates=goal_reach.distill_schedule(self.distill)
+            print(json.dumps({"distill":{**self.distill,"until":self.distill["start"]+window,"beta0":beta0,"beta_updates":beta_updates}}),flush=True)
         view=goal_reach.teacher_view(obs["policy"],obs["privileged"])
         return torch.func.functional_call(self.runner.alg.actor,self.teacher_params,(TensorDict({"policy":view},batch_size=[len(view)]),))
 
@@ -1737,7 +1741,7 @@ class Trainer:
         print(json.dumps({"completed_updates":completed,"boundary":self.schedule.next(completed),"next_sweep":self.schedule.next(completed,FULL_SWEEP),
             "loss":loss,"collect_s":collected,"learn_s":learned,"transitions_per_s":env.num_envs*runner.cfg["num_steps_per_env"]/(collected+learned),
             "vram_peak_mib":torch.cuda.max_memory_reserved()/2**20,
-            **({"settle_offset":self.settle_curriculum.offset,"terrain_blend":self.terrain_curriculum.blend} if goal_task(self.args) else {})}),flush=True)
+            **({"settle_offset":self.settle_curriculum.offset,"terrain_blend":self.terrain_curriculum.blend,"map_terrain_blend":getattr(self.args,"terrain_blend",None)} if goal_task(self.args) else {})}),flush=True)
 
     def advance_terrain_curriculum(self,completed):
         """trainlog 132: the training missions that ended in the update that just completed feed the terrain curriculum. A raised blend reaches
@@ -1748,7 +1752,7 @@ class Trainer:
         d=getattr(self,"distill",None)
         if d and d.get("start") is not None and not d.get("done"):successes,ended=0,0  # trainlog 135: the teacher's missions never raise it
         raised=curriculum.record(successes,ended,map_blend)
-        self.args.terrain_blend=curriculum.blend
+        self.args.terrain_blend=1. if goal_reach.dagger_full_ground(d) else curriculum.blend  # trainlog 136: DAgger trains on full stage ground
         writer=self.runner.logger.writer
         if writer is not None:
             writer.add_scalar("Curriculum/terrain_blend",curriculum.blend,completed)

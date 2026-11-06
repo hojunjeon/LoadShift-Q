@@ -1786,6 +1786,15 @@ def test_distillation_schedule_and_teacher_view():
     assert task.distill_finished({"start":2001},1001,7) and task.distill_finished({"start":2001,"level":6},2100,7) and task.distill_finished({"done":True},0,7)
     assert not task.distill_finished({"start":None},5,7) and not task.distill_finished({"start":2001,"level":7},2100,7)
     assert task.distill_finished({"start":2001,"level":7},2001+task.DISTILL_UPDATES,7) and task.distill_finished(None,0,7)
+    # trainlog 136: an earlier record restarts once as DAgger with the same teacher; a dagger record (running or done) stays
+    old={"start":2001,"teacher":"t.pt","teacher_sha256":"ab","done":True};dagger=task.dagger_restart(old)
+    assert dagger["version"]==task.DAGGER_VERSION and dagger["start"] is None and dagger["teacher"]=="t.pt" and dagger["previous"]["start"]==2001
+    assert task.dagger_restart(dagger) is dagger and task.dagger_restart(None) is None and task.dagger_full_ground(dagger) and not task.dagger_full_ground(old)
+    assert not task.dagger_full_ground({**dagger,"done":True}) and task.dagger_restart({**dagger,"done":True})["done"]
+    dagger={**dagger,"start":1210,"level":7}
+    assert task.distill_beta(1210,1210,dagger)==task.DAGGER_BETA0 and task.distill_beta(1210+task.DAGGER_BETA_UPDATES,1210,dagger)==0.
+    assert task.distilling(1210+task.DAGGER_UPDATES-1,1210,dagger) and not task.distilling(1210+task.DAGGER_UPDATES,1210,dagger)
+    assert not task.distill_finished(dagger,1210+task.DISTILL_UPDATES,7) and task.distill_finished(dagger,1210+task.DAGGER_UPDATES,7)
     policy=torch.zeros(2,task.INPUTS_706+task.ONBOARD_INPUTS);privileged=torch.arange(2*(task.PRIVILEGED_706+task.ONBOARD_INPUTS),dtype=torch.float).reshape(2,-1)
     view=task.teacher_view(policy,privileged)
     assert torch.equal(view[:,48:235],privileged[:,17:204]) and torch.equal(view[:,240:461],privileged[:,204:425])

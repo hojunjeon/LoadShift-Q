@@ -62,14 +62,47 @@ DISTILL_EPOCHS, DISTILL_MINIBATCHES, DISTILL_LR = 4, 4, 5.e-4
 FINE_COLUMNS, COARSE_COLUMNS = (48, 235), (240, 461)
 
 
-def distill_beta(completed, start):
+# DAgger restart (trainlog 136, 2026-11-06, stage-8 1200 review). The only stage-8 imitation ran with the teacher executing every action
+# (trainlog 133), so the student never met its own states; its first 94 PPO updates then cut validation supported stops 0.313 -> 0.107 and
+# broke goal tracking on flat stage-1 ground. A checkpoint whose distillation is over (a record without this version) restarts it once as
+# DAgger: the student executes (teacher with probability DAGGER_BETA0 falling to 0 over DAGGER_BETA_UPDATES), the teacher labels every
+# state, for DAGGER_UPDATES updates on full stage ground (the validation's and the formal missions' ground). The actor takes no PPO step.
+DAGGER_VERSION = "dagger-136"
+DAGGER_UPDATES = 600
+DAGGER_BETA0, DAGGER_BETA_UPDATES = .5, 20
+
+
+def distill_schedule(distill=None):
+    """(window, starting beta, beta updates) of a distillation record: DAgger for a dagger-136 record, else the onboard switch schedule."""
+    if distill and distill.get("version") == DAGGER_VERSION:
+        return DAGGER_UPDATES, DAGGER_BETA0, DAGGER_BETA_UPDATES
+    return DISTILL_UPDATES, 1., DISTILL_BETA_UPDATES
+
+
+def dagger_restart(distill):
+    """trainlog 136: a recorded distillation of another version (the onboard switch's, over or not) restarts once as DAgger with the same
+    teacher. A dagger-136 record, or no record, stays as it is."""
+    if not distill or not distill.get("teacher") or distill.get("version") == DAGGER_VERSION:
+        return distill
+    return {"start": None, "teacher": distill["teacher"], "teacher_sha256": distill.get("teacher_sha256"), "version": DAGGER_VERSION,
+            "previous": {k: distill.get(k) for k in ("start", "level", "done")}}
+
+
+def dagger_full_ground(distill):
+    """True while a dagger-136 distillation is pending or running: training maps use the full stage ground (blend 1.0)."""
+    return bool(distill) and distill.get("version") == DAGGER_VERSION and not distill.get("done")
+
+
+def distill_beta(completed, start, distill=None):
     """Probability that the teacher's action is executed at `completed` (distillation started at `start`)."""
-    return min(1., max(0., 1.-(completed-start)/DISTILL_BETA_UPDATES)) if DISTILL_BETA_UPDATES > 0 else 0.
+    _, beta0, updates = distill_schedule(distill)
+    return min(beta0, max(0., beta0*(1.-(completed-start)/updates))) if updates > 0 else 0.
 
 
-def distilling(completed, start):
+def distilling(completed, start, distill=None):
     # start <= completed: the stage-local count restarts at a promotion, so a start above the count belongs to an earlier stage (trainlog 133)
-    return start is not None and DISTILL_UPDATES > 0 and start <= completed < start+DISTILL_UPDATES
+    window = distill_schedule(distill)[0]
+    return start is not None and window > 0 and start <= completed < start+window
 
 
 def distill_finished(distill, completed, level):
@@ -84,7 +117,7 @@ def distill_finished(distill, completed, level):
         return False
     if distill.get("level") is not None and distill["level"] != level:
         return True
-    return not distilling(completed, start)
+    return not distilling(completed, start, distill)
 
 
 def teacher_view(policy, privileged):
