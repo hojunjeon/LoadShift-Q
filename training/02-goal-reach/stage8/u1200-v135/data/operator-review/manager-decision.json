@@ -1,0 +1,269 @@
+{
+ "event_id": "s8-u1200-31633a6a33479a73",
+ "ready_sha256": "31633a6a33479a73b41f08b9e9da4589121049868a86d8953bbd910fcc45c2f4",
+ "checkpoint_sha256": "493b9a9e1d413cb157b10aee6bef943e9282fb392fef19e7a939dd73b804e0c9",
+ "decision": "correct",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-06",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "train",
+  "problems": [
+   "training success 0.107 < 0.6",
+   "training safety failures 0.299 > 0.1",
+   "formal safety failures in trials [7]",
+   "formal current stage 0 < 1 of 2",
+   "formal 7/16 < 12"
+  ],
+  "formal": "7/16 (needed 12), stage 8 0/2, trial 7 fall and cargo loss"
+ },
+ "reason": "승급 불가: 정식 7/16(필요 12), 8단계 0/2, 미션 7 넘어짐·화물 손실, 검증 지지 정지 0.107·안전 실패 0.299(기준 0.60/0.10). trainlog 133·134·135의 반증 조건(1200 검증 0.283 미만)이 발동했다. model_1000(BC만 한 학생)과 model_1200 사이의 actor 변화는 PPO 94 업데이트뿐이고, 그 사이 검증 0.313 -> 0.107, 1~5단계 정식 10/10 -> 4/10(근거리 동결 5, 1단계 평지 반대 이탈 1)이다. 수치·영상 평가가 16개 미션 모두 일치했고 둘 다 수정과 model_1000 계보 롤백 + DAgger를 권했다. 지휘자 결정: interrupt_1002(model_1000 + BC 2회)로 롤백하고 dagger-136 증류(600 업데이트, 교사 실행 0.5 -> 0, 20 업데이트, 완전한 8단계 지면)로 학습한다. actor는 PPO를 하지 않는다.",
+ "correction": {
+  "trainlog": 136,
+  "commit": "ccacdff0c35e2dfc3bc451404b1bc347fcb61781",
+  "before": "distillation window 200, beta 1 -> 0 over 60, only at the onboard switch; after it the student actor trains by PPO on curriculum ground (blend 0.25)",
+  "after": "a checkpoint with an earlier distillation record restarts once as dagger-136: 600 updates, beta 0.5 -> 0 over 20 (student executes), teacher labels every state, actor takes no PPO step, training maps on full stage ground (blend 1.0)",
+  "resume": {
+   "run": "runtime/129-correct-s8-u1218",
+   "from": "runtime/125-continue-s8-u1001/interrupt_1002.pt",
+   "from_sha256": "206ca8bcee1a4e0642a0691eccb646839c296f0d64b139faa17ebda0a375085a",
+   "rollback": {
+    "actual_count": 1218,
+    "restored_policy_count": 996,
+    "lost_policy_updates": 222
+   },
+   "first_update": 1219,
+   "checks": "distill start 1218 until 1818, version dagger-136, beta0 0.5; distill_beta 0.5, teacher executed 0.50; map_terrain_blend 1.0; entropy fixed -2.2885818 (actor frozen); distill_bc 0.024; value loss 14.4; 64.6 s per update"
+  },
+  "tests": "clean copies, 7 test files: HEAD 44 failed / new 44 failed (same), 0 new failures, 245 -> 245 passed"
+ },
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "model": "claude-opus-5-5 (subagent jsonl)",
+   "recommendation": "correct",
+   "summary": "formal 7/16 (brief said 6/16: corrected), stage 8 0/2; near-goal freezes 0.27-0.48 m for 23-38 s with the goal behind-beside the body (1.9-2.5 rad); trial 8 ignored the plan on stage-1 ground and left the work area; trial 15 left the tile east; trial 7 rolled over (cargo lost); actor PPO 94 updates (brief said about 150: corrected); H4/H5/H6 supported, H1 partial, H2 weak, H3 no numeric instability"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "model": "claude-opus-5-5 (subagent jsonl)",
+   "recommendation": "correct",
+   "summary": "pass 6 + unclear 1 (trial 2) + fail 9; near-goal freezes at the circle edge (no last step), reverse departures on flat ground (8) and stage 8 (15), trial 7 climbed a wall gap and flipped; recordings end 2-6 s after the stop; 1 s frames only"
+  }
+ },
+ "disagreements": [
+  "Trial 2: video unclear (cannot resolve 1 cm at the circle edge), numeric pass (final 0.2466 m inside the user-defined 0.25 m after a 21.8 s freeze and a 0.04 m slide). Conductor resolution: position judged by the measurement -> pass, recorded in visual-trials.json (video_verdict unclear kept). The behaviour is the same near-goal freeze as trial 10; the pass is luck.",
+  "Calibration: 16/16 agree after the resolution (7 agree_pass, 9 agree_fail)."
+ ],
+ "brief_errata": [
+  "formal 7/16, not 6/16 (stop_success list printed 7 ones: 0, 1, 2, 3, 5, 6, 13)",
+  "actor PPO updates 94, not about 150 (run 126 discarded; 1057-1106 critic only)"
+ ],
+ "conductor_check": {
+  "validation_1200": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.107,
+    "fall": 0.2921,
+    "cargo_lost": 0.0069,
+    "left_work_area": 0.0916,
+    "hard_contact_end": 0.0002,
+    "start_stall": 0.0078,
+    "timeout_near_goal": 0.0239,
+    "timeout_far": 0.4705,
+    "approach_contact": 0.2378,
+    "approach_contact_and_stop": 0.008,
+    "safety_fail": 0.299,
+    "docking_verified": 0.0252
+   },
+   "falls_by_place": {
+    "falls": 1346,
+    "on_tile": 425,
+    "off_0_1": 629,
+    "off_1_2.6": 292,
+    "off_2.6_plus": 0
+   },
+   "off_tile_share_mean": 0.4495,
+   "missions_off_tile_over_1.5m": 0.1977,
+   "by_mass": {
+    "5-11kg": {
+     "n": 1374,
+     "supported_stop": 0.1536,
+     "fall": 0.2132,
+     "cargo_lost": 0.0102,
+     "left_work_area": 0.1026,
+     "hard_contact_end": 0.0,
+     "start_stall": 0.0102,
+     "timeout_near_goal": 0.0357,
+     "timeout_far": 0.4745,
+     "approach_contact": 0.2416,
+     "approach_contact_and_stop": 0.0095,
+     "safety_fail": 0.2234,
+     "docking_verified": 0.0342
+    },
+    "11-18kg": {
+     "n": 1592,
+     "supported_stop": 0.1143,
+     "fall": 0.2714,
+     "cargo_lost": 0.0069,
+     "left_work_area": 0.103,
+     "hard_contact_end": 0.0,
+     "start_stall": 0.0088,
+     "timeout_near_goal": 0.0258,
+     "timeout_far": 0.4698,
+     "approach_contact": 0.2374,
+     "approach_contact_and_stop": 0.0094,
+     "safety_fail": 0.2783,
+     "docking_verified": 0.0276
+    },
+    "18-26kg": {
+     "n": 1642,
+     "supported_stop": 0.0609,
+     "fall": 0.3782,
+     "cargo_lost": 0.0043,
+     "left_work_area": 0.0713,
+     "hard_contact_end": 0.0006,
+     "start_stall": 0.0049,
+     "timeout_near_goal": 0.0122,
+     "timeout_far": 0.4677,
+     "approach_contact": 0.2351,
+     "approach_contact_and_stop": 0.0055,
+     "safety_fail": 0.3825,
+     "docking_verified": 0.0152
+    }
+   }
+  },
+  "validation_1000": {
+   "all": {
+    "n": 4608,
+    "supported_stop": 0.3132,
+    "fall": 0.2036,
+    "cargo_lost": 0.0072,
+    "left_work_area": 0.102,
+    "hard_contact_end": 0.0,
+    "start_stall": 0.0039,
+    "timeout_near_goal": 0.0132,
+    "timeout_far": 0.357,
+    "approach_contact": 0.209,
+    "approach_contact_and_stop": 0.0334,
+    "safety_fail": 0.2107,
+    "docking_verified": 0.1055
+   },
+   "falls_by_place": {
+    "falls": 938,
+    "on_tile": 214,
+    "off_0_1": 508,
+    "off_1_2.6": 216,
+    "off_2.6_plus": 0
+   }
+  },
+  "ho_hf_diagnostic": {
+   "1000": {
+    "n": 4608,
+    "geodesic_grew_share": 0.3911,
+    "grew_kinds": {
+     "cargo_lost": 0.008,
+     "fall": 0.224,
+     "left_work_area": 0.26,
+     "timeout_far": 0.508
+    },
+    "timeout_far": 1645,
+    "far_end_over_start_median": 1.033,
+    "far_end_over_start_gt1": 0.557,
+    "far_lt_half_progress": 0.875,
+    "far_frozen_at_end_share": 0.657,
+    "far_off_tile_gt0": 0.653,
+    "far_body_contact_end": 0.192,
+    "far_pitch_abs_gt20": 0.666,
+    "stops_off_tile_share": 0.992,
+    "stops_off_tile_share_gt0.3time": 0.695,
+    "plan_feasible_share": 1.0,
+    "plan_blocked_share": 0.206
+   },
+   "1200": {
+    "n": 4608,
+    "geodesic_grew_share": 0.5048,
+    "grew_kinds": {
+     "cargo_lost": 0.006,
+     "fall": 0.267,
+     "left_work_area": 0.181,
+     "start_stall": 0.005,
+     "timeout_far": 0.542
+    },
+    "timeout_far": 2168,
+    "far_end_over_start_median": 1.029,
+    "far_end_over_start_gt1": 0.581,
+    "far_lt_half_progress": 0.892,
+    "far_frozen_at_end_share": 0.479,
+    "far_off_tile_gt0": 0.693,
+    "far_body_contact_end": 0.138,
+    "far_pitch_abs_gt20": 0.482,
+    "stops_off_tile_share": 0.992,
+    "stops_off_tile_share_gt0.3time": 0.734,
+    "plan_feasible_share": 1.0,
+    "plan_blocked_share": 0.075
+   }
+  },
+  "stage8_validation_history": {
+   "200": 0.255,
+   "400": 0.258,
+   "600": 0.298,
+   "800": 0.279,
+   "1000": 0.313,
+   "1200": 0.107,
+   "stage7_5400_on_stage7": 0.651
+  },
+  "stage_gate_training": {
+   "8": {
+    "episodes": 4608,
+    "success": 492,
+    "safety": 1378,
+    "docked": 116,
+    "contact": 266,
+    "success_rate": 0.10677083333333333,
+    "safety_rate": 0.2990451388888889,
+    "docked_rate": 0.025173611111111112,
+    "contact_rate": 0.05772569444444445
+   },
+   "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\128-continue-s8-u1114\\validation-windows\\validation-1200.json"
+  }
+ },
+ "hypotheses": {
+  "H1 easy-ground curriculum shift": "partial: does not explain the stage 1-5 formal regression (10/10 -> 4/10)",
+  "H2 training rules (stuck 8 s, work area 1.5 m) differ from evaluation": "weak for the work area (success fell about 65 % in every place bin); stuck part not measured",
+  "H3 numeric PPO instability": "no sign in value loss, entropy or surrogate; KL not logged",
+  "H4 near-goal approach and stop lost": "supported: near-goal stop failures 0.040 -> 0.183 (validation), 0/14 -> 5/12 (formal)",
+  "H5 stochastic training vs deterministic evaluation": "supported: training success 0 -> 0.17 while deterministic validation fell 0.313 -> 0.107",
+  "H6 failure-dominated signal (stuck 0.55, success 0.15)": "partial",
+  "common cause": "the only change to the actor was PPO; the correction removes PPO from the actor and trains it by DAgger on its own states"
+ },
+ "alternatives": {
+  "B: model_5400 (stage-7 promoted PPO student, stage-7 validation 0.651) + stage-8 PPO with the student curriculum": "kept as the fallback if DAgger does not beat BC. Stage-8 performance of 5400 not measured. PPO on the stage-8 student hurt the deterministic policy at 1200.",
+  "C: train the ground-truth teacher on stage 8 by PPO, then distill": "two or more boundaries (about 20 h) before the student gains; too late for the 2026-11-09 deadline"
+ },
+ "not_changed": "teacher (interrupt_1433, sha 47e24726), terrain v13, formal success rule, fall definition (tilt over 45 deg or cargo loss), geofence 2.4 m, 1136 inputs, 4608 worlds, learning rate 1e-4, std cap 0.2, stuck and work-area training rules, deadline rule, boundary 400n",
+ "effect_on_goals": {
+  "terrain": "DAgger on full stage-8 ground: the student learns the teacher labels in its own states (slopes, edges, near goal)",
+  "safety": "teacher labels in recovery states; validation safety 0.299 must fall back to about 0.21 or lower",
+  "stop": "near-goal labels should restore the 1000 approach; the near-goal freeze is not given a new reward (no stacking)",
+  "deadline": "measured stage-8 best 0.313 against the 0.60 large-sample clause; DAgger ceiling is the teacher. Reported to the user."
+ },
+ "watch": [
+  "DAgger first 50 updates: distill_bc trend, base_contact and fall ends with the student executing, training success on full stage-8 ground",
+  "stage-8 1600 validation: supported stop vs 0.313 (1000) and 0.107 (1200), safety vs 0.211, near-goal stop failure 0.040, geodesic-grew 0.391",
+  "formal near-goal freezes (1200: trials 4, 9, 10, 11, 12) and reverse departures (8, 15)",
+  "H-F slope freeze and H-O plan ignoring (eighth stage-8 review)",
+  "heavy cargo 18-26 kg validation safety (1000 0.287, 1200 0.383)",
+  "belly hold (1200 3/16, failures 0.104-0.151 m, dock_timeout)",
+  "apron use (validation stops off the tile 0.992)",
+  "VRAM (guard 7900 MiB)"
+ ],
+ "falsification": [
+  "1600 validation supported stop 0.33 or lower -> DAgger does not beat BC (teacher ceiling likely) -> alternative B",
+  "1600 validation safety above 0.25 -> investigate the falls",
+  "distill_bc rising above 0.05 within 50 updates -> teacher labels unstable in student states; inspect teacher view and actions"
+ ],
+ "next_review": "stage_8/model_1600"
+}

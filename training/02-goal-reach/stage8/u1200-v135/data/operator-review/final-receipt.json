@@ -1,0 +1,8 @@
+{
+  "event_id": "s8-u1200-31633a6a33479a73",
+  "ready_sha256": "31633a6a33479a73b41f08b9e9da4589121049868a86d8953bbd910fcc45c2f4",
+  "decision": "correct",
+  "reason": "승급 불가: 정식 7/16(필요 12), 8단계 0/2, 미션 7 넘어짐·화물 손실, 검증 지지 정지 0.107·안전 실패 0.299(기준 0.60/0.10). trainlog 133·134·135의 반증 조건(1200 검증 0.283 미만)이 발동했다. model_1000(BC만 한 학생)과 model_1200 사이의 actor 변화는 PPO 94 업데이트뿐이고, 그 사이 검증 0.313 -> 0.107, 1~5단계 정식 10/10 -> 4/10(근거리 동결 5, 1단계 평지 반대 이탈 1)이다. 수치·영상 평가가 16개 미션 모두 일치했고 둘 다 수정과 model_1000 계보 롤백 + DAgger를 권했다. 지휘자 결정: interrupt_1002(model_1000 + BC 2회)로 롤백하고 dagger-136 증류(600 업데이트, 교사 실행 0.5 -> 0, 20 업데이트, 완전한 8단계 지면)로 학습한다. actor는 PPO를 하지 않는다.",
+  "evidence": "runs/delivery/goal-reach-20261011/stage_8/model_1200/operator-review/manager-decision.json",
+  "decided_at": "2026-11-06"
+}
