@@ -1825,4 +1825,7 @@ def test_terrain_curriculum_raises_the_blend_on_its_own_maps_and_travels_with_th
     assert back.state()==c.state() and back.counted==1
     assert task.TerrainCurriculum.from_infos(saved,9).blend==task.TERRAIN_BLEND_START  # a new stage starts its own curriculum
     assert task.TerrainCurriculum.from_infos({},8).blend==task.TERRAIN_BLEND_START
+    # trainlog 135: a saved state without driver 'student' (raised on the teacher's success) restarts; state() always carries it
+    teacher={'terrain_curriculum':{'stage':8,'blend':.75,'window':[],'counted':102}}
+    assert task.TerrainCurriculum.from_infos(teacher,8).blend==task.TERRAIN_BLEND_START and saved['terrain_curriculum']['driver']=='student'
     with pytest.raises(ValueError):task.TerrainCurriculum(8,0.)

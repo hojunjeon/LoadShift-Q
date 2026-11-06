@@ -865,12 +865,14 @@ class TerrainCurriculum:
     @classmethod
     def from_infos(cls, infos, stage):
         saved = (infos or {}).get('terrain_curriculum')
-        if isinstance(saved, dict) and int(saved.get('stage', -1)) == int(stage):
+        # trainlog 135: a saved state without driver 'student' rose on the frozen teacher's success (the trainlog 133 defect, stage 8
+        # 653-1001: 0.25 -> 0.75 while the teacher executed every action); the student starts the stage's curriculum afresh
+        if isinstance(saved, dict) and int(saved.get('stage', -1)) == int(stage) and saved.get('driver') == 'student':
             return cls(stage, saved['blend'], saved.get('window', ()), saved.get('counted', 0))
         return cls(stage)
 
     def state(self):
-        return {'stage': self.stage, 'blend': self.blend, 'window': [list(e) for e in self.window], 'counted': self.counted}
+        return {'stage': self.stage, 'blend': self.blend, 'window': [list(e) for e in self.window], 'counted': self.counted, 'driver': 'student'}
 
     @property
     def terrain_stage(self):

@@ -1745,6 +1745,8 @@ class Trainer:
         curriculum=self.terrain_curriculum;before=curriculum.blend
         drain=getattr(self.env,"drain_mission_counts",None)
         successes,ended,map_blend=drain() if drain else (0,0,None)
+        d=getattr(self,"distill",None)
+        if d and d.get("start") is not None and not d.get("done"):successes,ended=0,0  # trainlog 135: the teacher's missions never raise it
         raised=curriculum.record(successes,ended,map_blend)
         self.args.terrain_blend=curriculum.blend
         writer=self.runner.logger.writer
