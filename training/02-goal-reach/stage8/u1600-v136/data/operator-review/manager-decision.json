@@ -1,0 +1,486 @@
+{
+ "event_id": "s8-u1600-22b25ec14576a722",
+ "ready_sha256": "22b25ec14576a722f30e4ae839a7980025e6f977e9e6c335b82a715e5669f7b8",
+ "checkpoint_sha256": "f86cad25951498baee069a635d9610721497c803d609d20b60b97f1425b8f0d8",
+ "decision": "correct",
+ "decided_by": "conductor",
+ "decided_at": "2026-11-07",
+ "promotion": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "calibration_required_action": "train",
+  "problems": [
+   "training success 0.303 < 0.6",
+   "training safety failures 0.192 > 0.1"
+  ],
+  "formal": "14/16 (needed 12), stage 8 1/2 (trial 15), no fall or cargo loss: formal clause passed"
+ },
+ "reason": "승급 불가: 큰 표본 조항(검증 지지 정지 0.303 < 0.60, 안전 실패 0.193 > 0.10). 정식 조항은 통과(14/16, 8단계 1/2, 넘어짐 0). trainlog 136 반증 조건 (1)(1600 검증 0.33 이하)이 발동했다. DAgger 학생은 BC 학생(0.313)과 같은 수준이고, distill_bc 0.016 평탄과 학습 성공=교사 수준(0.146)이 교사 상한(H-T)을 지지한다. 두 평가 모두 수정을 권했다. 지휘자 결정: 대안 B, 7단계 PPO 학생 model_5400에서 8단계 PPO로 롤백 재시작(학생 기준 지형 커리큘럼, 학습 전 8단계 결정적 검증).",
+ "correction": {
+  "trainlog": 137,
+  "before": "DAgger dagger-136 (student executes, teacher labels, actor BC only, full stage-8 ground) until 1818, then PPO from the DAgger student",
+  "after": "goal_reach.carried_distill: another stage's distillation record is over (done), no DAgger restart; policy rolled back to stage_7/model_5400 (PPO student, stage-7 validation 0.651, its own critic); actor PPO; terrain curriculum restarts at blend 0.25 (student driver); --validate-pair-at measures model_5400 on full stage-8 ground first; --profile-change records lr 2.5e-5 profile -> lr 1e-4 profile (trainlog 129)",
+  "resume": {
+   "stopped": "runtime/131-continue-s8-u1239/interrupt_1615.pt (repair 23:26)",
+   "from": "stage_7/model_5400/model_5400.pt",
+   "from_sha256": "50760ebcf62ea53212117d7e55ae71a9966929a31fb316b4fea75faf5820a82c"
+  }
+ },
+ "qh": {
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "model": "claude-opus-5-5 (subagent jsonl, 159 turns)",
+   "recommendation": "correct",
+   "summary": "formal 14/16, stage 8 1/2; validation 0.303 / safety 0.193; H-T strong, H-S partial, H-D nearly rejected, H-A apron dependence (99.3 % of stops off tile), H-N small; trial 3 near-goal freeze 0.31-0.33 m 35.6 s; trial 7 ignored the north-west plan and left east (H-O, eighth stage-8 review); advises measuring model_5400 on stage 8 before choosing the start; docking.folded blocked trial 8 hold"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "visual_trials": "operator-review/visual-trials.json",
+   "model": "claude-opus-5-5 (subagent jsonl, 154 turns)",
+   "recommendation": "correct",
+   "summary": "pass 12, fail 4 (3 and 7 real failures, 6 and 15 unreadable: camera inside wall/ground); 1200 regressions recovered; behaviour same as 1000 (BC student), nothing better; legs splay when lowering; 1 s frames only"
+  }
+ },
+ "disagreements": [
+  "Trials 6 and 15: video unreadable (camera inside a wall at the stop, inside the ground from 13 s), numeric pass. Conductor viewed trial-6 frame-0800 and trial-15 frame-0450 and confirmed the occlusion (evidence defect, no failure sign). Resolved by measurement -> pass, video_verdict kept in visual-trials.json.",
+  "Calibration after the resolution: 16/16 agree (14 agree_pass, 2 agree_fail)."
+ ],
+ "brief_errata": [
+  "trial 3 is stage 4 on the HUD and in evaluation order (the brief said stage 3)",
+  "DAgger lineage updates 366 (1219-1223, 1240-1600)"
+ ],
+ "conductor_check": {
+  "validation": {
+   "s8_1000": {
+    "path": "runs/delivery/goal-reach-20261011/runtime/124-continue-s8-u0653/validation-windows/validation-1000.json",
+    "levels": [
+     7
+    ],
+    "all": {
+     "n": 4608,
+     "supported_stop": 0.3132,
+     "fall": 0.2036,
+     "cargo_lost": 0.0072,
+     "left_work_area": 0.102,
+     "hard_contact_end": 0.0,
+     "start_stall": 0.0039,
+     "timeout_near_goal": 0.0132,
+     "timeout_far": 0.357,
+     "approach_contact": 0.209,
+     "safety_fail": 0.2107,
+     "docking_verified": 0.1055,
+     "geodesic_increased": 0.3911
+    },
+    "falls_by_place": {
+     "falls": 938,
+     "on_tile": 214,
+     "off_0_1": 508,
+     "off_1_2.6": 216
+    },
+    "off_tile_share_mean": 0.409,
+    "missions_off_tile_over_1.5m": 0.2274,
+    "by_place": {
+     "on_tile": {
+      "n": 824,
+      "supported_stop": 0.0146,
+      "fall": 0.2597,
+      "cargo_lost": 0.0085,
+      "left_work_area": 0.0,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0218,
+      "timeout_near_goal": 0.0036,
+      "timeout_far": 0.6917,
+      "approach_contact": 0.1857,
+      "safety_fail": 0.2682,
+      "docking_verified": 0.0085,
+      "geodesic_increased": 0.693
+     },
+     "off_le_1.5": {
+      "n": 2736,
+      "supported_stop": 0.3838,
+      "fall": 0.2328,
+      "cargo_lost": 0.0091,
+      "left_work_area": 0.0,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0,
+      "timeout_near_goal": 0.0186,
+      "timeout_far": 0.3556,
+      "approach_contact": 0.2624,
+      "safety_fail": 0.242,
+      "docking_verified": 0.1316,
+      "geodesic_increased": 0.2372
+     },
+     "off_gt_1.5": {
+      "n": 1048,
+      "supported_stop": 0.3635,
+      "fall": 0.083,
+      "cargo_lost": 0.001,
+      "left_work_area": 0.4485,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0,
+      "timeout_near_goal": 0.0067,
+      "timeout_far": 0.0973,
+      "approach_contact": 0.0878,
+      "safety_fail": 0.084,
+      "docking_verified": 0.1135,
+      "geodesic_increased": 0.5553
+     }
+    },
+    "by_mass": {
+     "5-11kg": {
+      "n": 1396,
+      "supported_stop": 0.394,
+      "fall": 0.1368,
+      "cargo_lost": 0.0107,
+      "left_work_area": 0.0974,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0021,
+      "timeout_near_goal": 0.0158,
+      "timeout_far": 0.3431,
+      "approach_contact": 0.2213,
+      "safety_fail": 0.1476,
+      "docking_verified": 0.1239,
+      "geodesic_increased": 0.3546
+     },
+     "11-18kg": {
+      "n": 1622,
+      "supported_stop": 0.3249,
+      "fall": 0.1843,
+      "cargo_lost": 0.0055,
+      "left_work_area": 0.0974,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0043,
+      "timeout_near_goal": 0.0148,
+      "timeout_far": 0.3687,
+      "approach_contact": 0.2053,
+      "safety_fail": 0.1899,
+      "docking_verified": 0.1134,
+      "geodesic_increased": 0.3866
+     },
+     "18-26kg": {
+      "n": 1590,
+      "supported_stop": 0.2302,
+      "fall": 0.2818,
+      "cargo_lost": 0.0057,
+      "left_work_area": 0.1107,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.005,
+      "timeout_near_goal": 0.0094,
+      "timeout_far": 0.3572,
+      "approach_contact": 0.2019,
+      "safety_fail": 0.2874,
+      "docking_verified": 0.0811,
+      "geodesic_increased": 0.4277
+     }
+    }
+   },
+   "s8_1200": {
+    "path": "runs/delivery/goal-reach-20261011/runtime/128-continue-s8-u1114/validation-windows/validation-1200.json",
+    "levels": [
+     7
+    ],
+    "all": {
+     "n": 4608,
+     "supported_stop": 0.107,
+     "fall": 0.2921,
+     "cargo_lost": 0.0069,
+     "left_work_area": 0.0916,
+     "hard_contact_end": 0.0002,
+     "start_stall": 0.0078,
+     "timeout_near_goal": 0.0239,
+     "timeout_far": 0.4705,
+     "approach_contact": 0.2378,
+     "safety_fail": 0.299,
+     "docking_verified": 0.0252,
+     "geodesic_increased": 0.5051
+    },
+    "falls_by_place": {
+     "falls": 1346,
+     "on_tile": 425,
+     "off_0_1": 629,
+     "off_1_2.6": 292
+    },
+    "off_tile_share_mean": 0.4495,
+    "missions_off_tile_over_1.5m": 0.1977,
+    "by_place": {
+     "on_tile": {
+      "n": 1140,
+      "supported_stop": 0.0035,
+      "fall": 0.3728,
+      "cargo_lost": 0.0079,
+      "left_work_area": 0.0,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0316,
+      "timeout_near_goal": 0.0,
+      "timeout_far": 0.5842,
+      "approach_contact": 0.2605,
+      "safety_fail": 0.3807,
+      "docking_verified": 0.0026,
+      "geodesic_increased": 0.6288
+     },
+     "off_le_1.5": {
+      "n": 2557,
+      "supported_stop": 0.1369,
+      "fall": 0.3164,
+      "cargo_lost": 0.0078,
+      "left_work_area": 0.0,
+      "hard_contact_end": 0.0004,
+      "start_stall": 0.0,
+      "timeout_near_goal": 0.0344,
+      "timeout_far": 0.5041,
+      "approach_contact": 0.2671,
+      "safety_fail": 0.3242,
+      "docking_verified": 0.0305,
+      "geodesic_increased": 0.3887
+     },
+     "off_gt_1.5": {
+      "n": 911,
+      "supported_stop": 0.1526,
+      "fall": 0.1229,
+      "cargo_lost": 0.0033,
+      "left_work_area": 0.4632,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0,
+      "timeout_near_goal": 0.0241,
+      "timeout_far": 0.2338,
+      "approach_contact": 0.1273,
+      "safety_fail": 0.1262,
+      "docking_verified": 0.0384,
+      "geodesic_increased": 0.6773
+     }
+    },
+    "by_mass": {
+     "5-11kg": {
+      "n": 1374,
+      "supported_stop": 0.1536,
+      "fall": 0.2132,
+      "cargo_lost": 0.0102,
+      "left_work_area": 0.1026,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0102,
+      "timeout_near_goal": 0.0357,
+      "timeout_far": 0.4745,
+      "approach_contact": 0.2416,
+      "safety_fail": 0.2234,
+      "docking_verified": 0.0342,
+      "geodesic_increased": 0.4453
+     },
+     "11-18kg": {
+      "n": 1592,
+      "supported_stop": 0.1143,
+      "fall": 0.2714,
+      "cargo_lost": 0.0069,
+      "left_work_area": 0.103,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0088,
+      "timeout_near_goal": 0.0258,
+      "timeout_far": 0.4698,
+      "approach_contact": 0.2374,
+      "safety_fail": 0.2783,
+      "docking_verified": 0.0276,
+      "geodesic_increased": 0.5079
+     },
+     "18-26kg": {
+      "n": 1642,
+      "supported_stop": 0.0609,
+      "fall": 0.3782,
+      "cargo_lost": 0.0043,
+      "left_work_area": 0.0713,
+      "hard_contact_end": 0.0006,
+      "start_stall": 0.0049,
+      "timeout_near_goal": 0.0122,
+      "timeout_far": 0.4677,
+      "approach_contact": 0.2351,
+      "safety_fail": 0.3825,
+      "docking_verified": 0.0152,
+      "geodesic_increased": 0.5524
+     }
+    }
+   },
+   "s8_1600": {
+    "path": "runs/delivery/goal-reach-20261011/runtime/131-continue-s8-u1239/validation-windows/validation-1600.json",
+    "levels": [
+     7
+    ],
+    "all": {
+     "n": 4608,
+     "supported_stop": 0.303,
+     "fall": 0.1875,
+     "cargo_lost": 0.005,
+     "left_work_area": 0.1083,
+     "hard_contact_end": 0.0,
+     "start_stall": 0.002,
+     "timeout_near_goal": 0.0148,
+     "timeout_far": 0.3796,
+     "approach_contact": 0.2007,
+     "safety_fail": 0.1925,
+     "docking_verified": 0.0948,
+     "geodesic_increased": 0.3982
+    },
+    "falls_by_place": {
+     "falls": 864,
+     "on_tile": 214,
+     "off_0_1": 463,
+     "off_1_2.6": 187
+    },
+    "off_tile_share_mean": 0.4153,
+    "missions_off_tile_over_1.5m": 0.2546,
+    "by_place": {
+     "on_tile": {
+      "n": 843,
+      "supported_stop": 0.0119,
+      "fall": 0.2539,
+      "cargo_lost": 0.0024,
+      "left_work_area": 0.0,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0107,
+      "timeout_near_goal": 0.0,
+      "timeout_far": 0.7212,
+      "approach_contact": 0.1815,
+      "safety_fail": 0.2562,
+      "docking_verified": 0.0083,
+      "geodesic_increased": 0.7129
+     },
+     "off_le_1.5": {
+      "n": 2592,
+      "supported_stop": 0.3754,
+      "fall": 0.2203,
+      "cargo_lost": 0.0066,
+      "left_work_area": 0.0,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0,
+      "timeout_near_goal": 0.0193,
+      "timeout_far": 0.3785,
+      "approach_contact": 0.2485,
+      "safety_fail": 0.2269,
+      "docking_verified": 0.1231,
+      "geodesic_increased": 0.2423
+     },
+     "off_gt_1.5": {
+      "n": 1173,
+      "supported_stop": 0.3521,
+      "fall": 0.0673,
+      "cargo_lost": 0.0034,
+      "left_work_area": 0.4254,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0,
+      "timeout_near_goal": 0.0153,
+      "timeout_far": 0.1364,
+      "approach_contact": 0.1091,
+      "safety_fail": 0.0708,
+      "docking_verified": 0.0946,
+      "geodesic_increased": 0.5166
+     }
+    },
+    "by_mass": {
+     "5-11kg": {
+      "n": 1372,
+      "supported_stop": 0.4009,
+      "fall": 0.1028,
+      "cargo_lost": 0.0044,
+      "left_work_area": 0.1013,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0029,
+      "timeout_near_goal": 0.019,
+      "timeout_far": 0.3688,
+      "approach_contact": 0.2063,
+      "safety_fail": 0.1071,
+      "docking_verified": 0.1181,
+      "geodesic_increased": 0.3287
+     },
+     "11-18kg": {
+      "n": 1595,
+      "supported_stop": 0.3191,
+      "fall": 0.163,
+      "cargo_lost": 0.0056,
+      "left_work_area": 0.1085,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0019,
+      "timeout_near_goal": 0.0138,
+      "timeout_far": 0.3881,
+      "approach_contact": 0.2144,
+      "safety_fail": 0.1687,
+      "docking_verified": 0.0972,
+      "geodesic_increased": 0.3881
+     },
+     "18-26kg": {
+      "n": 1641,
+      "supported_stop": 0.2054,
+      "fall": 0.2821,
+      "cargo_lost": 0.0049,
+      "left_work_area": 0.114,
+      "hard_contact_end": 0.0,
+      "start_stall": 0.0012,
+      "timeout_near_goal": 0.0122,
+      "timeout_far": 0.3803,
+      "approach_contact": 0.1828,
+      "safety_fail": 0.287,
+      "docking_verified": 0.0731,
+      "geodesic_increased": 0.4662
+     }
+    }
+   }
+  },
+  "stage8_validation_history": {
+   "200": 0.255,
+   "400": 0.258,
+   "600": 0.298,
+   "800": 0.279,
+   "1000": 0.313,
+   "1200": 0.107,
+   "1600": 0.303,
+   "stage7_5400_on_stage7": 0.651
+  },
+  "stage_gate_training": {
+   "8": {
+    "episodes": 4608,
+    "success": 1395,
+    "safety": 887,
+    "docked": 437,
+    "contact": 268,
+    "success_rate": 0.302734375,
+    "safety_rate": 0.19249131944444445,
+    "docked_rate": 0.09483506944444445,
+    "contact_rate": 0.058159722222222224
+   },
+   "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\131-continue-s8-u1239\\validation-windows\\validation-1600.json"
+  }
+ },
+ "hypotheses": {
+  "H-T teacher ceiling": "supported: distill_bc flat 0.016 from about 1297; student training success 0.11-0.17 = teacher 0.146 on the same ground; DAgger validation 0.303 = BC 0.313",
+  "H-S student observation limit": "partial: own-state distill_bc twice the teacher-state value; success equal to the teacher, so not the main limit",
+  "H-D data shortage": "nearly rejected: no trend in 300 updates",
+  "H-A apron dependence": "supported (new): 99.3 % of validation stops pass off the tile; inside-tile success 0.012; teacher lineage the same",
+  "H-N near-goal gap": "partial, small: trial 3, conditional near-goal timeout 0.047"
+ },
+ "alternatives": {
+  "B1 (chosen): model_5400 + stage-8 PPO, student terrain curriculum": "the only lineage evidence of passing the teacher ceiling (stage 7: 0.651 by PPO); consistent critic; stage-8 start value measured before learning",
+  "B2: PPO from model_1600 (DAgger student, critic fitted on student rollouts)": "fallback if model_5400 validation on stage 8 is below 0.25",
+  "DAgger to 1818": "rejected: ceiling is the teacher (about 0.3)"
+ },
+ "not_changed": "terrain v13, formal success rule, fall definition (tilt over 45 deg or cargo loss), geofence 2.4 m (eval) / 1.5 m (training), stuck end, 1136 inputs, 4608 worlds, learning rate 1e-4, std cap 0.2, deadline rule, boundary 400n",
+ "effect_on_goals": {
+  "terrain": "PPO can learn beyond the teacher on stage-8 ground; the curriculum spends up to 450 updates on blended ground first",
+  "safety": "validation safety 0.193 must not rise; 1200 shows PPO can hurt the deterministic policy fast",
+  "stop": "model_5400 stop quality was promotion grade at stage 7",
+  "apron": "not addressed in this correction; reported to the user (99.3 % of stops off the tile)",
+  "deadline": "stage-8 best 0.313 against 0.60; no measured basis to pass stage 8 or 9 by 2026-11-09. Reported to the user."
+ },
+ "watch": [
+  "pre-learning validation of model_5400 on full stage 8 (supported stop, safety, apron share)",
+  "first 50 PPO updates: training success, base_contact, stuck, off_area, entropy, value loss, terrain blend",
+  "stage-8 2000 validation vs the pre-learning value and vs 0.303",
+  "formal near-goal freeze (trial-3 type) and plan ignoring (trial-7 type, H-O)",
+  "heavy cargo 18-26 kg validation safety (1600 0.287)",
+  "belly hold track (1600 7/16; docking.folded HFE 0.85 blocked trial 8)",
+  "apron use (validation stops off tile 0.993)",
+  "formal camera occlusion (trials 6, 15)",
+  "VRAM (guard 7900 MiB)"
+ ],
+ "falsification": [
+  "pre-learning validation of model_5400 below 0.25 -> switch to PPO from model_1600 on full stage-8 ground",
+  "within 50 updates training base_contact above 0.30 or training success below 0.05 -> investigate",
+  "2000 validation more than 0.03 below the pre-learning value -> PPO hurt the deterministic policy (1200 type); consider rollback"
+ ],
+ "next_review": "stage_8/model_2000"
+}

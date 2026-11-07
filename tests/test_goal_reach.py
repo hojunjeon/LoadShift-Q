@@ -1791,6 +1791,12 @@ def test_distillation_schedule_and_teacher_view():
     assert dagger["version"]==task.DAGGER_VERSION and dagger["start"] is None and dagger["teacher"]=="t.pt" and dagger["previous"]["start"]==2001
     assert task.dagger_restart(dagger) is dagger and task.dagger_restart(None) is None and task.dagger_full_ground(dagger) and not task.dagger_full_ground(old)
     assert not task.dagger_full_ground({**dagger,"done":True}) and task.dagger_restart({**dagger,"done":True})["done"]
+    # trainlog 137: another stage's record (the stage-7 model_5400 one: start 2001, no level) is over; the same stage's restarts as DAgger
+    s7={"start":2001,"teacher":"t.pt","teacher_sha256":"ab"};carried=task.carried_distill(s7,6,7)
+    assert carried["done"] and carried["level"]==6 and "version" not in carried and not task.dagger_full_ground(carried)
+    assert task.distill_finished(carried,1600,7) and task.carried_distill(None,6,7) is None
+    assert task.carried_distill(s7,7,7)["version"]==task.DAGGER_VERSION and task.carried_distill(dagger,7,7) is dagger
+    assert task.carried_distill(s7,None,7)["version"]==task.DAGGER_VERSION
     dagger={**dagger,"start":1210,"level":7}
     assert task.distill_beta(1210,1210,dagger)==task.DAGGER_BETA0 and task.distill_beta(1210+task.DAGGER_BETA_UPDATES,1210,dagger)==0.
     assert task.distilling(1210+task.DAGGER_UPDATES-1,1210,dagger) and not task.distilling(1210+task.DAGGER_UPDATES,1210,dagger)

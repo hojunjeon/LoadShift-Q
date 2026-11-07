@@ -88,6 +88,18 @@ def dagger_restart(distill):
             "previous": {k: distill.get(k) for k in ("start", "level", "done")}}
 
 
+def carried_distill(distill, saved_level, level):
+    """trainlog 137: the distillation record a checkpoint carries into training at `level`. A record saved at another stage is over
+    (as distill_finished rules): it is marked done and neither runs nor restarts as DAgger. Alternative B restarts stage 8 from the
+    stage-7 PPO student model_5400, whose record (start 2001, no level) would otherwise restart DAgger. A same-stage record goes to
+    dagger_restart as before."""
+    if not distill:
+        return distill
+    if saved_level is not None and int(saved_level) != int(level):
+        return {**distill, "done": True, "level": distill.get("level", int(saved_level))}
+    return dagger_restart(distill)
+
+
 def dagger_full_ground(distill):
     """True while a dagger-136 distillation is pending or running: training maps use the full stage ground (blend 1.0)."""
     return bool(distill) and distill.get("version") == DAGGER_VERSION and not distill.get("done")

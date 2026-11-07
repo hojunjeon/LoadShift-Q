@@ -1530,7 +1530,8 @@ class Trainer:
             infos=saved.get("infos") or {};switching=goal_reach.ONBOARD_PERCEPTION and infos.get("observation_layout")!=goal_reach.LAYOUT
             self.distill=dict(infos.get("distill") or {}) or ({"start":None,"teacher":str(self.checkpoint),"teacher_sha256":self.source_hash} if switching and goal_reach.DISTILL_UPDATES>0 else None)
             # trainlog 136: an earlier distillation record restarts once as DAgger (student executes, teacher labels, full stage ground)
-            if infos.get("distill") and not switching:self.distill=goal_reach.dagger_restart(self.distill)
+            # trainlog 137: a record from another stage's checkpoint (alternative B: stage-7 model_5400) is over, not a DAgger restart
+            if infos.get("distill") and not switching:self.distill=goal_reach.carried_distill(self.distill,infos.get("level"),args.level)
             if goal_reach.dagger_full_ground(self.distill):args.terrain_blend=1.
         self.init_durable((saved.get("infos") or {}).get("completed_updates"))
         if not self.schedule.smoke:  # a smoke or probe run never writes (or refreshes) the production pointer
