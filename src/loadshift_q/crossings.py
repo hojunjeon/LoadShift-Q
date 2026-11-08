@@ -41,7 +41,7 @@ STONE_TOP_M = (-.03, .06)       # stone top above the ground under its centre
 # but neither of the two stage-6 fields that passed 35 deg (both walks stopped before them); 25 deg keeps the stage-4/5 fields.
 STONE_TILT_MAX_DEG = 20.
 STONE_GROUND_MAX_DEG = 25.
-STONE_JITTER_M = .03            # stone centre jitter
+STONE_JITTER_M = .015           # stone centre jitter (with the +-0.01 m size jitter a gap widens by at most 0.05 m)
 STONE_CLEAR_OF_ENDS_M = 1.1     # the spawn disk (0.65 m) and the goal square (0.7 m half side) stay clear of the pit
 CURB_LENGTH_M = (4.5, 7.)
 CURB_DEPTH_M = (.5, 1.)
@@ -65,7 +65,11 @@ def stone_gaps(stage):
     """(lo, hi) gap between stones [m] of a stage 1..9, None without a stone field (stages 1-2). Every tile draws its gap uniformly, so a
     batch mixes easy fields (gaps a misplaced foot still bridges) with hard ones."""
     if not 1 <= stage <= 9:raise ValueError('stage must be 1..9')
-    return None if stage < 3 else (.05, .20)  # from stage 6 the ground is mostly steeper than STONE_GROUND_MAX_DEG and the field is left out
+    # at most 0.15 m (+ 2 x STONE_JITTER_M): a gap that holds three 0.1 m map cells has a middle cell whose whole 3 x 3 foot patch is flat pit
+    # floor, and route_field (heights relative to the ground at the nominal place, here the pit) then planned footholds in the pit (CPU check
+    # 2026-11-09: gaps 0.18-0.20 m up to 9 per field, gaps up to 0.15 m 0-1). From stage 6 the ground is mostly steeper than
+    # STONE_GROUND_MAX_DEG and the field is left out.
+    return None if stage < 3 else (.05, .15)
 
 
 def rectangle(o):

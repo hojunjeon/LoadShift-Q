@@ -116,3 +116,13 @@ def test_v14_tiles_carry_stone_fields_on_gentle_ground_only():
     steep = run('v14', 8)
     assert steep[1] == '0' and steep[2] == '1' and steep[3] == '0'  # stage-8 ground is steeper than STONE_GROUND_MAX_DEG
     assert run('v13', 4)[:4] == ['False', 'None', 'None', '0']
+
+
+def test_v14_reachability_reads_the_start_cell():
+    # 2026-11-09: the first v14 training map failed on this stage-4 tile; the check read the field 3 m off the start (inside a pit wall)
+    code = ("import numpy as np;from loadshift_q import goal_terrain as gt;"
+            "o,f,a=gt.draw_obstacles(4,1003212426,np.array([7.2,.8]),np.array([2.4807713987676996,2.648340080444354]));"
+            "print(a,sum(x['component']=='stones' for x in o))")
+    env = {**os.environ, 'LOADSHIFT_TERRAIN_VARIANT': 'v14', 'PYTHONPATH': os.pathsep.join(filter(None, ['src', os.environ.get('PYTHONPATH')]))}
+    out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, env=env, timeout=300, check=True).stdout.split()
+    assert int(out[0]) < 100 and out[1] == '1'

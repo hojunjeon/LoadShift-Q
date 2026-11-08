@@ -272,7 +272,9 @@ def draw_obstacles(stage, seed, start, goal):
         else:
             walls=field_walls(objects+crossing);lower,upper=geodesic_extent()
             field=distance_field(goal,walls,cost=apron_cost(lower,upper) if ROUGH_APRON else None,lower=lower,upper=upper)
-            i,j=np.rint(start/.1).astype(int)
+            # the start's cell on the field grid, which begins at `lower` (2026-11-09: start/.1 read the cell 3 m off in v11-v13, mostly free
+            # apron; a v14 pit wall reaching into the apron made that wrong cell blocked and a reachable tile failed every redraw)
+            i,j=np.rint((start-lower)/.1).astype(int)
             if np.isfinite(field[i,j]):return objects+crossing,field,attempt
     raise ValueError(f'Cannot place a reachable obstacle set after 100 redraws and a wall-free draw (stage {stage}, seed {seed}, '
                      f'start {start.tolist()}, goal {goal.tolist()}, crossings {len(crossing)})')
