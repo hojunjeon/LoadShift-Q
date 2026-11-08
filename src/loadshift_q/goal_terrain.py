@@ -14,7 +14,7 @@ from loadshift_q import crossings as _crossings
 # strips under 0.8 m carried most failures, 0.8-1.2 m strips were harmless; v6 snapped obstacles onto the edge and was reverted).
 # Until a frozen policy has been validated on it, v8 is selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v8.
 import os as _os
-TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # default v13 since 2026-10-28 (v11 since 2026-10-19 evening, trainlog 110); 'v5' = island tiles
+TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v14')  # default v14 since 2026-11-09 (v13 since 2026-10-28, v11 since 2026-10-19 evening); 'v5' = island tiles
 if TERRAIN_VARIANT=='v5':TERRAIN_VARIANT=''
 EDGE_STRIP_M=.8
 FENCE_WIDTH_M=.2
@@ -40,9 +40,14 @@ V11_APRON_M=3.
 # the apron, so walking there loses progress while a robot on it still gets a gradient back into the tile (stage-6 800); (2) the apron
 # carries the stage's ground roughness, faded in over APRON_RELIEF_RAMP_M from the seam, and its inner APRON_ROCK_BAND_M holds stones and
 # fragments at the tile's density. Selected only by LOADSHIFT_TERRAIN_VARIANT=v13 until a policy has been measured on it.
-APRON_VARIANTS=('v11','v12','v13')
-CROSSINGS=TERRAIN_VARIANT in ('v12','v13')
-ROUGH_APRON=TERRAIN_VARIANT=='v13'
+# v14 (2026-11-09, user: "after all this it still does not judge where to put a foot; does a climber rub the wall until a hold catches?"):
+# v13 plus one stone field across the route from stage 3 (crossings.STONES_VERSION): a pit with stones in a corridor along the route, so
+# a foot that is not placed on a stone finds no support. Training, the validation batch and the formal missions all use it.
+APRON_VARIANTS=('v11','v12','v13','v14')
+CROSSINGS=TERRAIN_VARIANT in ('v12','v13','v14')
+ROUGH_APRON=TERRAIN_VARIANT in ('v13','v14')
+STONES=TERRAIN_VARIANT=='v14'
+STONE_COLOR=(128,124,114,255)
 APRON_COST=4.
 APRON_RELIEF_RAMP_M=.6
 # outward vertex rows of the rough apron: 0.2 m over the relief ramp, 0.4 m beyond (a uniform 0.2 m grid doubled the stage-7 tile to 18.5k
@@ -223,12 +228,17 @@ def rectangle(o):
     return np.array([[-1,-1],[1,-1],[1,1],[-1,1]])*np.array([o['length'],o['width']])/2 @ np.array([[c,s],[-s,c]])+o['xy']
 
 
+def field_walls(objects):
+    """What the progress field may not cross: the walls and (v14) the stoneless parts of every stone-field pit (crossings.pit_walls)."""
+    return [o for o in objects if o['component']=='walls']+[w for o in objects if o['component']=='stones' for w in _crossings.pit_walls(o)]
+
+
 def draw_obstacles(stage, seed, start, goal):
     """Redraw the whole obstacle set until a safe spawn-to-goal path exists (2026-10-11)."""
     rng=np.random.default_rng(seed^0x60A12011);start=np.asarray(start);goal=np.asarray(goal)
     direction=(goal-start)/np.linalg.norm(goal-start);side=np.array([-direction[1],direction[0]])
     heading=math.atan2(direction[1],direction[0]);p=obstacle_parameters(stage)
-    crossing=_crossings.draw(stage,seed,start,goal,*geodesic_extent()) if CROSSINGS else []
+    crossing=_crossings.draw(stage,seed,start,goal,*geodesic_extent(),stones=STONES) if CROSSINGS else []
     # attempt 100 (s7 3947 restart, 2026-10-29: one tile of a 4608-world batch failed all 100): the same draw without walls. The crossings
     # are drawn once, outside the redraws, so a short route they fill can leave no wall a place in any redraw. Only such tiles change.
     for attempt in range(101):
@@ -260,7 +270,7 @@ def draw_obstacles(stage, seed, start, goal):
             else:continue
             break
         else:
-            walls=[o for o in objects if o['component']=='walls'];lower,upper=geodesic_extent()
+            walls=field_walls(objects+crossing);lower,upper=geodesic_extent()
             field=distance_field(goal,walls,cost=apron_cost(lower,upper) if ROUGH_APRON else None,lower=lower,upper=upper)
             i,j=np.rint(start/.1).astype(int)
             if np.isfinite(field[i,j]):return objects+crossing,field,attempt
@@ -268,8 +278,8 @@ def draw_obstacles(stage, seed, start, goal):
                      f'start {start.tolist()}, goal {goal.tolist()}, crossings {len(crossing)})')
 
 
-def cut_trench(ground,trench):
-    """Clip only intersecting triangles, retaining the coarse mesh and exact 0.4m depth (2026-10-11)."""
+def cut_trench(ground,trench,depth=.4):
+    """Clip only intersecting triangles, retaining the coarse mesh and exact depth (0.4 m; a v14 stone-field pit 0.5 m) (2026-10-11)."""
     center=np.array([*trench['xy'],0.]);c,s=np.cos(trench['yaw']),np.sin(trench['yaw'])
     axes=(np.array([c,s,0.]),np.array([-s,c,0.]));half=(trench['length']/2,trench['width']/2)
     triangles=ground.vertices[ground.faces];local=np.stack([(triangles-center)@a for a in axes],-1)
@@ -295,10 +305,10 @@ def cut_trench(ground,trench):
             if len(inside)<3:break
             emit(clip(inside,axis,limit,False));inside=clip(inside,axis,limit,True)
         if len(inside)<3:continue
-        floor=inside.copy();floor[:,2]-=.4;emit(floor)
+        floor=inside.copy();floor[:,2]-=depth;emit(floor)
         for a,b in zip(inside,np.roll(inside,-1,axis=0)):
             boundary=any(abs(abs((a-center)@axis)-limit)<1e-8 and abs((a-b)@axis)<1e-8 for axis,limit in zip(axes,half))
-            if boundary:emit(np.array([a,b,b-[0,0,.4],a-[0,0,.4]]))
+            if boundary:emit(np.array([a,b,b-[0,0,depth],a-[0,0,depth]]))
     result=trimesh.Trimesh(vertices=vertices,faces=faces,process=False)
     result.visual.face_colors=ground.visual.face_colors[0];result.metadata['component']='ground'
     return result
@@ -343,19 +353,25 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
     trenches=[o for o in objects if o['component'] in ('trenches','gaps')]  # v12 gaps are cut like trenches
     ground=meshes[0];raw=ground.vertices[:,2].reshape(41,41)
     def heights(points):return map_coordinates(raw,(np.asarray(points)/.2).T,order=1,mode='nearest')
+    # v14: a stone field on ground steeper than crossings.STONE_GROUND_MAX_DEG is left out (its steps would be unclimbable); the obstacles
+    # drawn clear of it keep their places, so that stretch of the route stays plain ground
+    steep=[o for o in objects if o['component']=='stones' and _crossings.field_grade_deg(o,lambda p:heights(np.clip(np.asarray(p),0.,8.)))>_crossings.STONE_GROUND_MAX_DEG]
+    objects=[o for o in objects if not any(o is q for q in steep)]
     if trenches:
         for trench in trenches:meshes[0]=cut_trench(meshes[0],trench)
         # Remove stones spanning a trench; the lowered collision surface must really be open.
         meshes=[meshes[0]]+[m for m in meshes[1:] if not any(wall_mask(m.vertices[:,:2],o,.1).any() for o in trenches)]
+    fields=[o for o in objects if o['component']=='stones']  # v14: the rocks over a stone-field pit go before the rock cost counts them
+    meshes=[meshes[0]]+[m for m in meshes[1:] if not any(wall_mask(m.vertices[:,:2],o,.05).any() for o in fields)]
     for o in objects:
-        if o['component'] in ('trenches','gaps'):continue
+        if o['component'] in ('trenches','gaps','stones'):continue
         if o['component']=='curbs':meshes.append(_crossings.curb_mesh(o,heights));meshes[-1].visual.face_colors=(113,110,101,255);continue
         polygon=rectangle(o);bottom=float(heights([o['xy']])[0]);top=float(heights(polygon).max())+o['height_m']
         mesh=_prism(polygon,bottom-.2,top);mesh.metadata['component']=o['component'];mesh.visual.face_colors=(113,110,101,255)
         meshes.append(mesh)
     # The progress field with the tall rocks' crossing cost (stage-6 400); the wall-only field of draw_obstacles still proves reachability.
     lower,upper=geodesic_extent()
-    walls=[o for o in objects if o['component']=='walls'];cost,costly=rock_cost(meshes,heights,lower=lower,upper=upper)
+    walls=field_walls(objects);cost,costly=rock_cost(meshes,heights,lower=lower,upper=upper)
     if ROUGH_APRON:cost=np.maximum(cost,apron_cost(lower,upper))
     if costly or ROUGH_APRON:field=distance_field(goal,walls,cost=cost,lower=lower,upper=upper)
     if ROUGH_APRON:
@@ -365,6 +381,16 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
             points=np.asarray(points);return heights(np.clip(points,0.,8.))+relief(points[:,0],points[:,1])
         meshes[0]=weld(meshes[0],apron);meshes.extend(apron_stones(stage,seed,surface))
     elif TERRAIN_VARIANT in APRON_VARIANTS:meshes[0]=weld(meshes[0],apron_grid(ground,V11_APRON_M))
+    if fields:
+        # v14: the pit is cut through the welded ground and apron; rocks, fragments and ledges over it go; the stones stand on the pit floor
+        # with their tops on the ground surface (relief included on the apron)
+        ground_z=surface if ROUGH_APRON else (lambda points:heights(np.clip(np.asarray(points),0.,8.)))
+        for o in fields:
+            meshes[0]=cut_trench(meshes[0],o,_crossings.STONE_PIT_DEPTH_M)
+            meshes=[meshes[0]]+[m for m in meshes[1:] if m.metadata.get('component') not in ('rocks','rubble','ledges') or not wall_mask(m.vertices[:,:2],o,.05).any()]
+            for k in _crossings.stone_cells(o,lower,upper):
+                mesh=_crossings.curb_mesh(k,_crossings.stone_top(k,ground_z),bottom=_crossings.STONE_PIT_DEPTH_M+.1);mesh.metadata['component']='stones'
+                mesh.visual.face_colors=STONE_COLOR;meshes.append(mesh)
     elif TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
         # v10 (2026-10-19): the v9 apron with the fence at its outer edge: the ground goes on APRON_M past the tile edge and nothing
@@ -379,5 +405,9 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
                     obstacle_counts={k:sum(o['component']==k for o in objects) for k in ('boxes','trenches','walls')+(('curbs','gaps') if CROSSINGS else ())},obstacle_redraws=redraws,
                     geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT in APRON_VARIANTS else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1',geodesic_band=BAND_VERSION)
     if CROSSINGS:metadata['crossings']=_crossings.VERSION
+    if STONES:
+        metadata['stones']=_crossings.STONES_VERSION;metadata['stone_fields']=len(fields);metadata['stone_fields_too_steep']=len(steep)
+        metadata['counts']['stones']=sum(m.metadata['component']=='stones' for m in meshes)
+        metadata['obstacle_counts']['stones']=len(fields)
     if ROUGH_APRON:metadata['apron']=APRON_VERSION
     return meshes,origin,metadata

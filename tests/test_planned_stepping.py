@@ -14,10 +14,20 @@ def test_plan_inputs_order_scale_and_clip():
 
 
 def test_touchdown_score_and_stride():
-    s = gr.foothold_score(torch.tensor([0., gr.FOOTHOLD_SIGMA_M, .35, 1.]))
-    assert abs(float(s[0])-1.) < 1e-6 and abs(float(s[1])-.368) < .01 and .05 < float(s[2]) < .3 and 0. <= float(s[3]) < 1e-5
+    s = gr.foothold_score(torch.tensor([0., gr.FOOTHOLD_PRECISE_SIGMA_M, gr.FOOTHOLD_SIGMA_M, .35, 1.]))
+    # 2026-11-09: a broad term (0..1) plus a precise one (0..FOOTHOLD_PRECISE_SHARE): on the hold 2, 6 cm off about 1.3, 25 cm off 0.37
+    assert abs(float(s[0])-1.-gr.FOOTHOLD_PRECISE_SHARE) < 1e-6 and 1.2 < float(s[1]) < 1.35 and abs(float(s[2])-.368) < .01
+    assert .05 < float(s[3]) < .3 and 0. <= float(s[4]) < 1e-5
     a = gr.stride_ahead(torch.tensor([0., .5, 2.]))
     assert torch.allclose(a, torch.tensor([gr.STRIDE_MIN_M, .5*gr.STRIDE_TIME_S, gr.STRIDE_MAX_M]))
+
+
+def test_stepping_replay_mixes_stage_4_5_maps_from_stage_6():
+    import random
+    draw = random.Random(0);levels = [gr.replay_level(7, draw) for _ in range(4000)]
+    share = sum(l != 7 for l in levels)/len(levels)
+    assert abs(share-gr.STEP_REPLAY_SHARE) < .03 and set(levels) <= {7}|{s-1 for s in gr.STEP_REPLAY_STAGES}
+    assert all(gr.replay_level(4, random.Random(k)) == 4 for k in range(200))  # stage 5 learner: no replay (its own ground carries fields)
 
 
 def test_route_heading_score_is_zero_on_the_route_and_grows_with_angle_and_speed():

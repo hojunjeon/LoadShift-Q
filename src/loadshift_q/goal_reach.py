@@ -33,8 +33,9 @@ LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 import os as _os
-_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # default v13 since 2026-10-28 (planned stepping; v11 before)
-TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
+_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v14')  # default v14 since 2026-11-09 (stone fields), v13 since 2026-10-28 (planned stepping; v11 before)
+TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13','v14') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
+STONES_ACTIVE = _TERRAIN_VARIANT == 'v14'  # 2026-11-09: stone fields (crossings.STONES_VERSION) and the stepping replay (STEP_REPLAY_SHARE)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
 INPUTS_706, PRIVILEGED_706, LAYOUT_706 = 706, 17, 'goal-reach-706-v3'
@@ -164,13 +165,23 @@ PLAN_INPUTS = 22
 PLAN_SCALE_M = 1.
 PLAN_PERIOD = 5
 PLAN_CHUNK = 256  # 512 peaked at 7.57 GB with 5120 worlds (smoke 2026-10-28; the 1114 baseline 7.19 GB)
-FOOTHOLD_WEIGHT = .25
+FOOTHOLD_WEIGHT = 1.  # 0.25 -> 1.0 (2026-11-09, stone fields; see FOOTHOLD_PRECISE_SIGMA_M)
 # 0.08 -> 0.25 (s7 3600 review, 2026-10-28): touchdowns missed by 0.27-0.50 m (median about 0.35) scored exp(-(0.35/0.08)^2) ~ 0, so the
 # term averaged 0.015 (2 % of the failure penalty) and gave no gradient toward the plan: all 14 formal missions walked 0.27-1.13 rad right
 # of the route. At 0.25 m a 0.35 m miss scores 0.14 and the steepest slope sits at 0.18 m. Narrow it again once touchdowns gather near it.
 FOOTHOLD_SIGMA_M = .25
 STRIDE_TIME_S, STRIDE_MIN_M, STRIDE_MAX_M = .45, .1, .5
 MIN_SWING_S = .1  # a contact gap shorter than this is a scuff, not a step: it neither scores nor freezes a new foothold (smoke 2026-10-28)
+# Stepping (2026-11-09, terrain v14 stone fields, user: "it still does not judge where to step and place the foot"). In 32 runs the term paid
+# 0.11-0.12 per second against a stuck end of -1.5 per second of episode: aiming never paid. (1) FOOTHOLD_WEIGHT 0.25 -> 1.0, and a touchdown
+# within a few centimetres earns as much again (FOOTHOLD_PRECISE_SIGMA_M): the score rewards a foot placed on the hold, not one near it.
+# (2) Only a real step scores: the foot must land at least MIN_STEP_M from where it lifted off, so stepping in place under a slow body (the
+# footholds are STRIDE_MIN_M ahead) cannot farm the term. (3) A foot that slides while loaded pays FOOT_SLIP_WEIGHT per (m/s) per second:
+# scuffing along a face until it catches costs, a placed foot does not slide.
+FOOTHOLD_PRECISE_SIGMA_M = .06
+FOOTHOLD_PRECISE_SHARE = 1.
+MIN_STEP_M = .08
+FOOT_SLIP_WEIGHT = .5
 if PLANNED_STEPPING:
     LAYOUT, INPUTS = 'goal-reach-1136-plan-v1', INPUTS_1114+PLAN_INPUTS
 
@@ -182,8 +193,9 @@ def plan_inputs(waypoints, targets, feasible):
 
 
 def foothold_score(error):
-    """Touchdown score in 0..1 from the distance [m] between the foot and the foothold it swung to."""
-    return torch.exp(-(error/FOOTHOLD_SIGMA_M).square())
+    """Touchdown score in 0..1 + FOOTHOLD_PRECISE_SHARE from the distance [m] between the foot and the foothold it swung to: a broad term
+    (FOOTHOLD_SIGMA_M, a gradient from far misses) plus a precise one (FOOTHOLD_PRECISE_SIGMA_M, the foot on the hold)."""
+    return torch.exp(-(error/FOOTHOLD_SIGMA_M).square())+FOOTHOLD_PRECISE_SHARE*torch.exp(-(error/FOOTHOLD_PRECISE_SIGMA_M).square())
 
 
 # Route heading (s7 3800 review, 2026-10-29, trainlog 124): every formal mission since 5-3400 kept the goal about 1 rad to the left and
@@ -487,6 +499,22 @@ GOAL_POSE_ZONE_M=RADIUS
 # stage 4 the training safety failure rose to 0.585 and the validation supported stop fell 0.839 -> 0.775 (trench crossings collapsed). The
 # goal-reach training keeps the learner's stage; the formal sweeps still test every earlier stage at each 200n review.
 REPLAY_SHARE=0.
+# Stepping replay (2026-11-09, terrain v14). A stone field needs ground of at most crossings.STONE_GROUND_MAX_DEG (25 deg) under it: every
+# stage-8 tile and 8 of 10 stage-6 tiles are steeper (CPU check), so the stage-8 batches carry no field and teach no aiming. From stage 6
+# on, STEP_REPLAY_SHARE of the training maps are built on a stage of STEP_REPLAY_STAGES (stage-4/5 ground: every field kept, 22/22 planner
+# walks crossed them); the rest stay on the learner's stage, so the batches alternate map by map. The 2026-10-16 replay failure was 90
+# updates of stage-1 maps only; here half of the maps keep the learner's ground. Training only: formal missions and the validation batch
+# always run their own stage.
+STEP_REPLAY_SHARE=.5
+STEP_REPLAY_STAGES=(4,5)
+
+
+def replay_level(level, draw):
+    """The batch level (0-based) of a training map of a learner at `level`: an earlier stage of STEP_REPLAY_STAGES with probability
+    STEP_REPLAY_SHARE (draw: a random.Random), else `level` (also when REPLAY_SHARE draws its own earlier stage first, see the workflow)."""
+    stages=[s for s in STEP_REPLAY_STAGES if s-1<level]
+    if not stages or level+1<6 or draw.random()>=STEP_REPLAY_SHARE:return level
+    return draw.choice(stages)-1
 # Stuck end (stage-5 600 review, 2026-10-17): on tiles whose near wall end is within 0.8 m of the tile edge the policy walks to the blocked end
 # and stands (validation success 0.45; training first-episode success the same, 0.45-0.50; the 0.77 training figure was episode-weighted).
 # A stuck world uses up to its whole deadline (37-58 s) for one attempt, about one map lifetime, so the hard tiles get few attempts. Training

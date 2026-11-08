@@ -291,6 +291,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None) and not getattr(args,"validation_batch",False):
         replay_rng=random.Random(seed)
         if replay_rng.random()<replay_share:cfg.level=replay_rng.randrange(args.level)
+        elif goal_task(args) and getattr(goal_reach,'STONES_ACTIVE',False):cfg.level=goal_reach.replay_level(args.level,replay_rng)  # v14 stepping replay
     cfg.evaluation=record_dir is not None or preview
     if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'approach_done',None) is not None:
         cfg.terminations.approach_done=None  # 6400: the approach-mode stop+1 s end was set before evaluation was known and cut every formal docking
@@ -1906,7 +1907,9 @@ class Trainer:
             **({"distill":self.distill} if goal_task(args) and getattr(self,"distill",None) else {}),
             **({"mirror_loss_coeff":goal_reach.MIRROR_LOSS_COEFF} if goal_task(args) and goal_reach.ONBOARD_PERCEPTION and not goal_reach.PLANNED_STEPPING else {}),
             **({"planned_stepping":{"route_field":__import__("loadshift_q.route_field",fromlist=["VERSION"]).VERSION,"foothold_weight":goal_reach.FOOTHOLD_WEIGHT,
-                                    "plan_period":goal_reach.PLAN_PERIOD}} if goal_task(args) and goal_reach.PLANNED_STEPPING else {}),
+                                    "plan_period":goal_reach.PLAN_PERIOD,"foothold_precise_sigma_m":goal_reach.FOOTHOLD_PRECISE_SIGMA_M,
+                                    "foothold_precise_share":goal_reach.FOOTHOLD_PRECISE_SHARE,"min_step_m":goal_reach.MIN_STEP_M,
+                                    "foot_slip_weight":goal_reach.FOOT_SLIP_WEIGHT}} if goal_task(args) and goal_reach.PLANNED_STEPPING else {}),
             **({"dock_skill":dock_skill_record()} if goal_task(args) and goal_reach.DOCK_SKILL else {}),
             **({"approach_skill":approach_skill_record()} if goal_task(args) and goal_reach.APPROACH_SKILL else {})}
 

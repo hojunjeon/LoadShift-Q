@@ -372,8 +372,17 @@ def foothold_reward(env):
     if not hasattr(env,'plan_contacts'):return torch.zeros(env.num_envs,device=env.device)
     landed=foot_contacts(env)&~env.plan_contacts&env.swing_feasible&(env.swing_steps>=round(task.MIN_SWING_S/env.step_dt))
     feet=env.scene['robot'].data.body_link_pos_w.torch[:,env.foot_body_ids]
+    # 2026-11-09: only a real step scores (task.MIN_STEP_M from the lift-off point; nan after a reset compares False)
+    landed=landed&(torch.linalg.vector_norm(feet[...,:2]-env.swing_start[...,:2],dim=-1)>=task.MIN_STEP_M)
     error=torch.linalg.vector_norm(feet[...,:2]-env.swing_targets[...,:2],dim=-1)
     return (task.foothold_score(error)*landed).sum(-1)/env.step_dt
+
+
+def foot_slip(env):
+    """Stepping (2026-11-09): the horizontal speed [m/s] of every foot in contact, summed over the feet (weight -task.FOOT_SLIP_WEIGHT):
+    a loaded foot that slides is scuffing along a face instead of standing on a hold."""
+    speed=torch.linalg.vector_norm(env.scene['robot'].data.body_link_lin_vel_w.torch[:,env.foot_body_ids,:2],dim=-1)
+    return (speed*foot_contacts(env)).sum(-1)
 
 
 def route_heading_active(env):
@@ -508,6 +517,7 @@ class GoalReachCfg(DeliveryCfg):
         self.rewards.feet_air_time=RewardTermCfg(func=feet_air_time,weight=.125,params={'threshold':.5})
         if task.PLANNED_STEPPING:
             self.rewards.foothold=RewardTermCfg(func=foothold_reward,weight=task.FOOTHOLD_WEIGHT)
+            if task.FOOT_SLIP_WEIGHT:self.rewards.foot_slip=RewardTermCfg(func=foot_slip,weight=-task.FOOT_SLIP_WEIGHT)  # 2026-11-09
             if task.ROUTE_HEADING_WEIGHT:self.rewards.route_heading=RewardTermCfg(func=route_heading_reward,weight=task.ROUTE_HEADING_WEIGHT)  # withdrawn at s7 4263
         self.rewards.undesired_contacts=RewardTermCfg(func=approach_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
@@ -561,6 +571,7 @@ class GoalReachEnv(DeliveryEnv):
             self.trail=rf.TrailMap(self.num_envs,self.device,cells=32,resolution=rf.ROUTE_CELL_M);self.trail_xy=torch.full((self.num_envs,2),float('nan'),device=self.device)
             self.plan_waypoints=zeros(3,2);self.plan_targets=zeros(4,3);self.plan_feasible=zeros(4).bool();self.plan_blocked=zeros().bool()
             self.swing_targets=zeros(4,3);self.swing_feasible=zeros(4).bool();self.plan_contacts=torch.ones(self.num_envs,4,dtype=torch.bool,device=self.device)
+            self.swing_start=torch.full((self.num_envs,4,3),float('nan'),device=self.device)  # 2026-11-09: the foot at lift-off (task.MIN_STEP_M)
             self.plan_fresh=torch.ones(self.num_envs,dtype=torch.bool,device=self.device);self.plan_tick=0
             self.touchdowns=zeros();self.touchdowns_close=zeros();self.touchdown_error_sum=zeros();self.plan_step_errors=zeros(4)
             self.swing_steps=torch.zeros(self.num_envs,4,dtype=torch.long,device=self.device);self.plan_heading=zeros()
@@ -777,6 +788,7 @@ class GoalReachEnv(DeliveryEnv):
         # foothold of the swing it is in, and a scuff never counts as a touchdown
         lift=self.plan_contacts&~contacts&(self.swing_steps==0)
         self.swing_targets=torch.where(lift[...,None],self.plan_targets,self.swing_targets);self.swing_feasible=torch.where(lift,self.plan_feasible,self.swing_feasible)
+        self.swing_start=torch.where(lift[...,None],feet,self.swing_start)
         long_swing=self.swing_steps>=round(task.MIN_SWING_S/self.step_dt)
         self.swing_steps=torch.where(~contacts,self.swing_steps+1,torch.where(long_swing,torch.zeros_like(self.swing_steps),self.swing_steps))
         self.plan_contacts=contacts
@@ -860,7 +872,7 @@ class GoalReachEnv(DeliveryEnv):
         if hasattr(self,'onboard_map'):self.onboard_map.reset(ids);self.goal_drift[ids]=0.;self.onboard_fresh[ids]=True  # a new episode starts blind
         if hasattr(self,'trail'):
             self.trail.reset(ids);self.trail_xy[ids]=float('nan');self.plan_fresh[ids]=True;self.plan_contacts[ids]=True
-            self.swing_feasible[ids]=False;self.plan_feasible[ids]=False;self.plan_blocked[ids]=False;self.swing_steps[ids]=0
+            self.swing_feasible[ids]=False;self.plan_feasible[ids]=False;self.plan_blocked[ids]=False;self.swing_steps[ids]=0;self.swing_start[ids]=float('nan')
             self.touchdowns[ids]=0;self.touchdowns_close[ids]=0;self.touchdown_error_sum[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.off_tile_steps[ids]=0;self.off_tile_max[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]

@@ -17,6 +17,32 @@ import numpy as np
 import trimesh
 
 VERSION = 'crossings-v1'
+# Stepping stones (terrain v14, 2026-11-09, user: "a climber does not rub the wall until something catches; it reads the holds and places
+# its hand"). For 12 days of planned stepping (s7 2200 .. s8 2711, 32 runs) only 0.6-3.3 % of the touchdowns landed within 5 cm of the
+# planned foothold (mean miss 0.28-0.55 m): on v13 any rock face carries a foot, so scuffing until a foot catches climbs as well as aiming.
+# A stone field makes the planned footholds the only support: a pit STONE_PIT_DEPTH_M deep across the whole route (tile and apron), and in a
+# corridor STONE_CORRIDOR_M either side of the straight route a grid of flat-topped stones (their tops follow the ground, so a stone on a
+# 36 deg grade is not a stair step) with gaps between them. A foot off a stone drops into the pit. Outside the corridor the pit has no stone
+# and the progress field treats it as a wall (pit_walls), so the only way over is across the stones.
+STONES_VERSION = 'stones-v1'
+STONE_BAND_M = (1.0, 1.8)       # pit width along the route (2-3 rows of stones)
+STONE_BAND_LENGTH_M = 24.       # across the route: past both ends of the walkable extent (-3..11 m); the mesh cut stops at the mesh
+STONE_CORRIDOR_M = 2.           # stones within this distance of the straight route, either side
+STONE_SIZE_M = (.50, .60)       # stone side: the onboard map is 0.1 m and the foothold fit 3 x 3 cells, so only the cells whose patch
+# lies wholly on a stone are footholds; route_field blocks a body window with under foothold_plan.STEPPABLE_FLOOR (10 %) of them, and
+# 0.40-0.50 m stones gave about 8 % (the planner turned back at every field, CPU check 2026-11-09)
+STONE_PIT_DEPTH_M = .5          # deeper than foothold_plan.STEP_UP_MAX_M (0.30): the planner never puts a foot on the pit floor
+STONE_TOP_M = (-.03, .06)       # stone top above the ground under its centre
+# Stone tops on a grade (CPU check 2026-11-09): tops that followed the stage-8 ground were 45-54 deg planes, where route_field gives a foot no
+# score (foothold_plan.SLOPE_MAX_DEG 50) and a real foot slides. A top is a plane through the ground under its centre with the ground's
+# gradient scaled down to at most STONE_TILT_MAX_DEG; the rest of the rise becomes a step between neighbouring stones, as on stepping
+# stones up a hill. A field is left out where the ground under it is steeper than STONE_GROUND_MAX_DEG. First 35 deg (a 0.7 m pitch
+# leaves a 0.29 m step between stone edges): in the CPU check route_field crossed every stage-4/5 field (22/22 kinematic walks arrived)
+# but neither of the two stage-6 fields that passed 35 deg (both walks stopped before them); 25 deg keeps the stage-4/5 fields.
+STONE_TILT_MAX_DEG = 20.
+STONE_GROUND_MAX_DEG = 25.
+STONE_JITTER_M = .03            # stone centre jitter
+STONE_CLEAR_OF_ENDS_M = 1.1     # the spawn disk (0.65 m) and the goal square (0.7 m half side) stay clear of the pit
 CURB_LENGTH_M = (4.5, 7.)
 CURB_DEPTH_M = (.5, 1.)
 GAP_LENGTH_M = (3., 5.)
@@ -35,6 +61,13 @@ def parameters(stage):
             5: ((1, 1), (.12, .22), (0, 1), (.20, .30))}.get(stage, ((1, 2), (.15, .26), (1, 1), (.25, .40)))
 
 
+def stone_gaps(stage):
+    """(lo, hi) gap between stones [m] of a stage 1..9, None without a stone field (stages 1-2). Every tile draws its gap uniformly, so a
+    batch mixes easy fields (gaps a misplaced foot still bridges) with hard ones."""
+    if not 1 <= stage <= 9:raise ValueError('stage must be 1..9')
+    return None if stage < 3 else (.05, .20)  # from stage 6 the ground is mostly steeper than STONE_GROUND_MAX_DEG and the field is left out
+
+
 def rectangle(o):
     c, s = np.cos(o['yaw']), np.sin(o['yaw'])
     return np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])*np.array([o['length'], o['width']])/2 @ np.array([[c, s], [-s, c]])+o['xy']
@@ -47,9 +80,11 @@ def distance_to(o, point):
     return float(np.hypot(max(u, 0.), max(v, 0.)))
 
 
-def draw(stage, seed, start, goal, lower=-3., upper=11.):
+def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False):
     """The crossings of one tile: dicts like goal_terrain obstacles (component 'curbs' or 'gaps', xy, length across the route, width along
-    it, height_m, yaw). Curbs stay 0.8 m inside the walkable extent (lower, upper); gaps stay inside the tile (0.4..7.6 m)."""
+    it, height_m, yaw). Curbs stay 0.8 m inside the walkable extent (lower, upper); gaps stay inside the tile (0.4..7.6 m).
+    stones (terrain v14): first a stone field ('stones', see STONES_VERSION) centred on the straight route, then the curbs and gaps where
+    room is left."""
     (lc, lh, gc, gw) = parameters(stage)
     rng = np.random.default_rng(seed ^ 0xC2055)
     start, goal = np.asarray(start, float), np.asarray(goal, float)
@@ -57,6 +92,17 @@ def draw(stage, seed, start, goal, lower=-3., upper=11.):
     yaw = math.atan2(direction[1], direction[0])+math.pi/2
     kinds = ['curbs']*int(rng.integers(lc[0], lc[1]+1))+['gaps']*int(rng.integers(gc[0], gc[1]+1))
     placed = []
+    gaps = stone_gaps(stage) if stones else None
+    if gaps is not None:
+        srng = np.random.default_rng(seed ^ 0x5701E5)  # its own stream: the curbs and gaps of v12/v13 keep their draws
+        for _ in range(200):
+            size, gap = float(srng.uniform(*STONE_SIZE_M)), float(srng.uniform(*gaps));pitch = size+gap
+            rows = max(2, int(round((srng.uniform(*STONE_BAND_M)-gap)/pitch)))
+            o = dict(component='stones', length=STONE_BAND_LENGTH_M, width=rows*pitch+gap, height_m=-STONE_PIT_DEPTH_M, yaw=yaw,
+                     stone_size=size, stone_gap=gap, stone_rows=rows, stone_seed=int(srng.integers(1 << 31)))
+            o['xy'] = (start+route*srng.uniform(.35, .65)).tolist()
+            if min(distance_to(o, start), distance_to(o, goal)) < STONE_CLEAR_OF_ENDS_M:continue
+            placed.append(o);break
     for kind in kinds:
         for _ in range(200):
             if kind == 'curbs':
@@ -75,6 +121,55 @@ def draw(stage, seed, start, goal, lower=-3., upper=11.):
     return placed
 
 
+def stone_cells(o, lower=-3., upper=11.):
+    """The stones of a stone field o: dicts (xy, length, width, height_m = top above the ground, yaw) on a grid of o['stone_rows'] rows
+    along the route and as many columns as fit in the corridor (STONE_CORRIDOR_M either side of the field centre), gap o['stone_gap'] to
+    the pit edges and between stones; stones that would reach within 0.4 m of the walkable extent's edge are left out."""
+    rng = np.random.default_rng(o['stone_seed']);size, gap, rows = o['stone_size'], o['stone_gap'], o['stone_rows'];pitch = size+gap
+    cols = max(1, int((2*STONE_CORRIDOR_M-gap)//pitch))
+    c, s = math.cos(o['yaw']), math.sin(o['yaw']);u_axis, v_axis = np.array([c, s]), np.array([-s, c])  # u across the route, v along it
+    centre = np.asarray(o['xy'], float);cells = []
+    for i in range(cols):
+        for j in range(rows):
+            u = (i-(cols-1)/2)*pitch+rng.uniform(-STONE_JITTER_M, STONE_JITTER_M)
+            v = -o['width']/2+gap+size/2+j*pitch+rng.uniform(-STONE_JITTER_M, STONE_JITTER_M)
+            xy = centre+u*u_axis+v*v_axis;k = dict(component='stone', xy=xy.tolist(), yaw=o['yaw'], height_m=float(rng.uniform(*STONE_TOP_M)),
+                                                    length=float(size+rng.uniform(-.02, .02)), width=float(size+rng.uniform(-.02, .02)))
+            if (rectangle(k) < lower+.4).any() or (rectangle(k) > upper-.4).any():continue
+            cells.append(k)
+    return cells
+
+
+def ground_gradient(heights, xy, half=.5):
+    """The ground gradient (dz/dx, dz/dy) at xy from central differences over +-half m; heights(points [N, 2]) -> z [N]."""
+    x, y = xy;z = np.asarray(heights(np.array([[x+half, y], [x-half, y], [x, y+half], [x, y-half]])), float)
+    return np.array([(z[0]-z[1])/(2*half), (z[2]-z[3])/(2*half)])
+
+
+def field_grade_deg(o, heights):
+    """The steepest ground grade [deg] under a stone field: at its centre and at the corridor's two ends."""
+    c, s = math.cos(o['yaw']), math.sin(o['yaw']);centre = np.asarray(o['xy'], float)
+    points = [centre+u*np.array([c, s]) for u in (-STONE_CORRIDOR_M+.5, 0., STONE_CORRIDOR_M-.5)]
+    return max(math.degrees(math.atan(float(np.linalg.norm(ground_gradient(heights, p))))) for p in points)
+
+
+def stone_top(k, heights):
+    """heights(points) of one stone's top plane: through the ground under its centre plus k['height_m'], with the ground gradient scaled to
+    at most STONE_TILT_MAX_DEG."""
+    centre = np.asarray(k['xy'], float);g = ground_gradient(heights, centre);n = float(np.linalg.norm(g))
+    limit = math.tan(math.radians(STONE_TILT_MAX_DEG))
+    if n > limit:g = g*limit/n
+    z0 = float(np.asarray(heights(centre[None]), float)[0])
+    return lambda points:z0+(np.asarray(points, float)-centre)@g
+
+
+def pit_walls(o):
+    """The two parts of a stone field's pit outside the stone corridor, as goal_terrain walls (the progress field does not cross them)."""
+    c, s = math.cos(o['yaw']), math.sin(o['yaw']);inner = STONE_CORRIDOR_M;half = o['length']/2
+    return [dict(component='walls', xy=(np.asarray(o['xy'], float)+sign*(inner+half)/2*np.array([c, s])).tolist(), length=half-inner,
+                 width=o['width'], height_m=0., yaw=o['yaw']) for sign in (-1., 1.)]
+
+
 def clear_of(o, crossings, margin=.3):
     """True when the obstacle o (goal_terrain box, trench or wall) keeps `margin` from every crossing. All of them lie across the route
     (same yaw), so the test is the gap between two aligned rectangles."""
@@ -85,15 +180,15 @@ def clear_of(o, crossings, margin=.3):
     return True
 
 
-def curb_mesh(o, heights, step=MESH_STEP_M):
-    """A curb whose top is the ground plus o['height_m'] on a `step` grid and whose sides go 0.2 m below the ground. heights(points [N, 2])
-    -> ground z [N] in tile coordinates."""
+def curb_mesh(o, heights, step=MESH_STEP_M, bottom=.2):
+    """A curb whose top is the ground plus o['height_m'] on a `step` grid and whose sides go `bottom` m below the ground (a stone of a
+    stone field: below the pit floor). heights(points [N, 2]) -> ground z [N] in tile coordinates."""
     nu, nv = max(2, int(math.ceil(o['length']/step))+1), max(2, int(math.ceil(o['width']/step))+1)
     u, v = np.linspace(-o['length']/2, o['length']/2, nu), np.linspace(-o['width']/2, o['width']/2, nv)
     uu, vv = np.meshgrid(u, v, indexing='ij');c, s = np.cos(o['yaw']), np.sin(o['yaw'])
     xy = np.stack((o['xy'][0]+uu*c-vv*s, o['xy'][1]+uu*s+vv*c), -1).reshape(-1, 2)
     ground = np.asarray(heights(xy), float)
-    top = np.column_stack((xy, ground+o['height_m']));bottom = np.column_stack((xy, ground-.2))
+    top = np.column_stack((xy, ground+o['height_m']));bottom = np.column_stack((xy, ground-bottom))
     index = lambda i, j:i*nv+j
     faces = []
     for i in range(nu-1):
