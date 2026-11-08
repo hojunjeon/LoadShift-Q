@@ -521,6 +521,11 @@ STUCK_WINDOW_S=8.
 STUCK_PROGRESS_M=.3
 STUCK_COST_RATE=2.
 TIMEOUT_PENALTY=50.
+# Stuck cost floor (stage-8 2400 review, 2026-11-09, trainlog 139). On the full stage-8 ground the stuck end cost -102..-182 (8 s stuck,
+# deadlines 46-74 s) while a fall costs -200, so standing became the cheaper bet: training stuck ends 0.42-0.46 -> 0.53-0.64, validation
+# far timeouts 0.448 -> 0.604 (+718), falls 0.226 -> 0.132 (-433), supported stops 0.282 -> 0.225; formal trial 14 stood 52 s. The stuck
+# and near-stall ends now cost at least the fall penalty, so giving up is never cheaper than a failed attempt. Training only.
+STUCK_COST_FLOOR=200.
 # Near-goal stall end (stage-8 2000 review, 2026-11-08, trainlog 138). Formal 2000 failed 4 of 5 missions by standing 0.25-0.36 m from the
 # goal for 18-43 s (trials 0, 1, 5, 8; 11 and 12 slid in after 30 and 41 s): four feet down, level, no last step, the goal 0.22-0.33 m ahead.
 # The policy saw the goal about 0.3 m ahead (policy-io near-goal inputs 0.29-0.42 m), so localisation drift is not the main cause. Training

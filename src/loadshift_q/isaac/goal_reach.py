@@ -294,13 +294,19 @@ def off_area_reward(env):
     return (off_area_end(env)&~delivery_failure(env)).float()/env.step_dt
 
 
+def give_up_cost(left):
+    """Stuck and near-stall end cost in timeout-penalty units: 1 + the time and stall costs left until the deadline, at least the fall
+    penalty (task.STUCK_COST_FLOOR, trainlog 139)."""
+    return (1.+task.STUCK_COST_RATE*left/task.TIMEOUT_PENALTY).clamp_min(task.STUCK_COST_FLOOR/task.TIMEOUT_PENALTY)
+
+
 def stuck_reward(env):
-    """One-off at the stuck end, weight -task.TIMEOUT_PENALTY: 1 + the time and stall costs left until the deadline, in timeout-penalty units."""
+    """One-off at the stuck end, weight -task.TIMEOUT_PENALTY: give_up_cost of the time left until the deadline."""
     if not hasattr(env,'stuck_best'):return torch.zeros_like(env.distance)
     now=env.episode_length_buf*env.step_dt
     left=(env.reach_limit-now).clamp_min(0.)
     hit=~env.reach_arrived&(env.distance>.5)&((now-env.stuck_since)>=task.STUCK_WINDOW_S)&~delivery_failure(env)
-    return hit.float()*(1.+task.STUCK_COST_RATE*left/task.TIMEOUT_PENALTY)/env.step_dt
+    return hit.float()*give_up_cost(left)/env.step_dt
 
 
 def near_stall_end(env):
@@ -316,11 +322,11 @@ def near_stall_end(env):
 
 
 def near_stall_reward(env):
-    """One-off at the near-stall end, weight -task.TIMEOUT_PENALTY: the stuck end's cost (1 + the time and stall costs left until the deadline)."""
+    """One-off at the near-stall end, weight -task.TIMEOUT_PENALTY: the stuck end's cost (give_up_cost)."""
     hit=getattr(env,'near_hit',None)
     if hit is None:return torch.zeros_like(env.distance)
     left=(env.reach_limit-env.episode_length_buf*env.step_dt).clamp_min(0.)
-    return (hit&~delivery_failure(env)).float()*(1.+task.STUCK_COST_RATE*left/task.TIMEOUT_PENALTY)/env.step_dt
+    return (hit&~delivery_failure(env)).float()*give_up_cost(left)/env.step_dt
 
 
 def dwelled(env):

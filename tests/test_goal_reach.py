@@ -1457,7 +1457,11 @@ def test_stuck_end_gives_another_attempt_without_making_giving_up_cheaper():
         assert stuck==[True,False,False]  # no 0.3 m gain for 9 s / improved now / inside 0.5 m of the goal
         assert env.stuck_since.tolist()==[1.,10.,1.] and env.stuck_best[1]==3.
         cost=env_task.stuck_reward(env)[0]*env.step_dt*-task.TIMEOUT_PENALTY
-        assert abs(float(cost)-(-task.TIMEOUT_PENALTY-task.STUCK_COST_RATE*30.))<1e-3  # 30 s left at 2/s on top of -50
+        assert task.STUCK_COST_FLOOR==200.
+        assert abs(float(cost)+task.STUCK_COST_FLOOR)<1e-3  # 30 s left at 2/s on top of -50 is -110: the fall-penalty floor (trainlog 139)
+        env.reach_limit=torch.tensor([90.,90.,90.])
+        cost=env_task.stuck_reward(env)[0]*env.step_dt*-task.TIMEOUT_PENALTY
+        assert abs(float(cost)-(-task.TIMEOUT_PENALTY-task.STUCK_COST_RATE*80.))<1e-3  # 80 s left: -210, above the floor
         env.cfg.evaluation=True
         assert not env_task.stuck_end(env).any()
     finally:env_task.delivery_failure=monkey
@@ -1479,7 +1483,7 @@ def test_near_stall_end_ends_standing_just_outside_the_circle(monkeypatch):
     assert env.near_since[0]==6. and torch.isnan(env.near_since[1]) and env.near_since[5]==10.
     assert env_task.near_stall_end(env).tolist()==[True,False,False,False,False,False]  # idempotent within a step
     cost=env_task.near_stall_reward(env)[0]*env.step_dt*-task.TIMEOUT_PENALTY
-    assert abs(float(cost)-(-task.TIMEOUT_PENALTY-task.STUCK_COST_RATE*30.))<1e-3  # the stuck end's cost: 30 s left at 2/s on top of -50
+    assert abs(float(cost)+task.STUCK_COST_FLOOR)<1e-3  # the stuck end's cost: 30 s left gives -110, floored at the fall penalty (trainlog 139)
     assert env_task.near_stall_reward(env)[1:].eq(0).all()
     env.cfg.evaluation=True;assert not env_task.near_stall_end(env).any()
     assert "cfg.terminations.near_stall=None" in (ROOT/'scripts/delivery_workflow.py').read_text(encoding='utf-8')  # validation runs to the deadline
