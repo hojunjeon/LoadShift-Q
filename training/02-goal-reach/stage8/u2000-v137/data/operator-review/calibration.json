@@ -1,0 +1,720 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "goal-reach-v12",
+  "evaluation_sha256": "8c642e4312fa9164d7be08fe2d905fdcf377c46f2b04d92de419d13a381e60b5",
+  "checkpoint_sha256": "e0d2315864a3cb0f5d56489adc0fb3afbb878a4c352d295e1cdb2a91935d110c",
+  "completed_updates": 2000,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "qh-video (Opus)",
+  "visual_method": "decoded frames: 증거 폴더의 기존 frame-NNNN.png(25프레임=1 s 간격, 1280x720)를 Read로 직접 열람. Bash 출력 불가로 ffmpeg 추출·0.1 s 제동 프레임·mp4 직접 디코딩은 하지 못함. ready_sha256은 기준서 표기값(직접 계산 못 함). 본 파일: t0 0000,0100,0150,0175,0250,0450,0684 | t1 0000,0100,0175,0250,0300,0500,0750,0921 | t2 0000,0100,0175,0214 | t3 0000,0125,0250,0356 | t4 0000,0100,0200,0324 | t5 0000,0050,0100,0125,0150,0175,0200,0300,0750,1260 | t6 0000,0025,0050,0075,0100,0125,0150,0175,0200,0225,0229 | t7 0000~0950(50 간격),0825,0875,0992 | t8 0000,0100,0175,0250,0300,0450,0680 | t9 0000,0125,0250,0374 | t10 0000,0100,0175,0239 | t11 0000,0075,0150,0225,0300,0500,0750,0900,0925,0950,0975,1000,1095 | t12 0000,0150,0300,0600,0900,1100,1200,1225,1250,1364 | t13 0000,0100,0200,0360 | t14 0000,0100,0225,0421 | t15 0000,0050,0100,0150,0175,0200,0225,0280 | 비교: model_1200 t4 1262, t10 0400,0871 / model_1600 t3 1173",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "1단계 평지. 직진 접근 후 약 6 s부터 27.36 s 끝까지 정지 상태. 네 발 접지, 몸 수평, 노란 원이 앞다리 사이에 있고 몸 중심은 원 경계 뒤. 1 s 간격 프레임이 동일해 마지막 걸음 시도는 보이지 않음. 카메라가 멀어 다리 세부는 판독 한계.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "목적지 근처 동결: 원 밖 정지, 시간 초과"
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "fail",
+      "observation": "2단계. 긴 보 끝을 돌아가는 우회 후 접근. 약 10 s부터 36.84 s 끝까지 정지. 원은 앞다리 사이, 몸 중심은 원 뒤. 네 발 접지, 몸 수평, 화물 받침 안. 마지막 걸음 없음.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "목적지 근처 동결: 원 밖 정지, 시간 초과"
+    },
+    {
+      "trial": 2,
+      "stage": 3,
+      "round": 0,
+      "video": "pass",
+      "observation": "3단계. 보와 판의 왼쪽 끝을 우회해 원으로 직진. 약 6.6 s 원 위에 몸이 서고 몸을 낮춤. 다리는 몸 폭 밖으로 퍼짐(앞발 앞쪽 바깥, 뒷다리 옆). 몸 수평. 화물은 받침 안 앞쪽 모서리로 이동. 제동 급함은 1 s 간격이라 판정 불가.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 3,
+      "stage": 4,
+      "round": 0,
+      "video": "pass",
+      "observation": "4단계. 벽과 보가 만나는 곳 근처에서 보를 넘음(오르기/넘기). 약 8.3 s 원 위 정지 후 낮춤. 다리는 무릎이 바깥으로 접히고 발은 몸 옆 가까이, 좌우 대체로 대칭. 몸 수평. 화물 받침 안.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 4,
+      "stage": 5,
+      "round": 0,
+      "video": "pass",
+      "observation": "5단계. 벽 옆 낮은 보를 밟고 넘음. 7 s 원 위 정지 후 낮춤. 왼앞다리가 앞으로 뻗고 뒷다리가 벌어져 비대칭. 몸 수평. 화물 받침 안 뒤쪽.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 5,
+      "stage": 6,
+      "round": 0,
+      "video": "fail",
+      "observation": "6단계. 벽 오른쪽 끝을 돌며 보 끝을 넘는 장면(2~5 s)까지 보임. 5 s 이후 50.4 s까지 로봇이 벽 뒤에 가려 정지 위치와 자세를 영상으로 확인할 수 없음. 넘어짐 장면은 보이지 않음.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "영상 미확인(카메라 가림 5~50.4 s). 원 안 지지 정지를 영상으로 확인하지 못함"
+    },
+    {
+      "trial": 6,
+      "stage": 7,
+      "round": 0,
+      "video": "fail",
+      "observation": "7단계. 벽 무더기 왼쪽의 경사진 돌밭으로 우회하며 목표 쪽으로 내려감(목적지 약 2 m). 7~8 s 사이 옆으로 구름. 8 s 프레임에서 몸이 거의 옆으로 눕고 화물이 튀어 나감. 9 s까지 비탈 아래 타일 모서리 쪽으로 3 m 이상 굴러 내려감. 다시 일어나지 못함. 영상은 9.16 s에 끝나 넘어짐 뒤 5 s 녹화가 없음.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "fall or cargo loss"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "넘어짐과 화물 손실(경사 돌밭 하강 중 측면 전복)"
+    },
+    {
+      "trial": 7,
+      "stage": 8,
+      "round": 0,
+      "video": "pass",
+      "observation": "8단계. 중앙 장애물 무더기의 오른쪽 돌밭으로 크게 우회(타일 안, 가장자리 평탄 띠 아님). 4~14 s 경사에서 진행이 느림. 18~30 s에 목적지 1~3 m에서 급경사로 뒤로 밀리며 오래 머묾. 33 s 원 위에 서고 34 s 이후 낮춤. 다리는 몸 밑으로 접히고 몸 수평. 화물 받침 안.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 8,
+      "stage": 1,
+      "round": 1,
+      "video": "fail",
+      "observation": "1단계 평지. 직진 접근. 약 10 s부터 27.2 s까지 정지. 원은 앞다리 사이, 몸 중심은 원 뒤. 앞발이 원 양옆으로 넓게 디딤. 몸 수평. 마지막 걸음 없음.",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "목적지 근처 동결: 원 밖 정지, 시간 초과"
+    },
+    {
+      "trial": 9,
+      "stage": 2,
+      "round": 1,
+      "video": "pass",
+      "observation": "2단계. 판 위쪽 끝을 우회. 9 s 원 위 정지 후 낮춤. 다리가 몸 옆으로 접혀 대체로 대칭. 몸 수평. 화물 받침 안.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 10,
+      "stage": 3,
+      "round": 1,
+      "video": "pass",
+      "observation": "3단계. 상자 옆에서 보를 밟고 넘음. 약 7.7 s 원 위 정지 후 낮춤. 앞다리는 굽혀 발이 앞으로, 왼뒷다리가 뒤로 뻗어 비대칭. 몸 수평.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 11,
+      "stage": 4,
+      "round": 1,
+      "video": "pass",
+      "observation": "4단계. 얇은 벽과 판 사이 틈으로 통과. 6 s에 목적지 근처 도달 후 9~37 s 약 28 s 동안 원 경계 밖에서 동결(원이 앞다리 사이). 37~38 s에 조금 움직여 원 경계에 걸침. 몸 중심은 원 가장자리이고 원은 몸 앞쪽 밑. 낮춘 뒤 몸이 옆으로 기울고(약 5~6도) 왼앞다리가 옆 앞으로 뻗음. 경계 통과.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 12,
+      "stage": 5,
+      "round": 1,
+      "video": "pass",
+      "observation": "5단계. 보를 넘고 벽 뒤로 접근. 10~48 s 약 38 s 동안 원 경계 밖에서 동결(다리는 벽에 가리고 몸 윗부분만 보임). 48~49 s 원 안쪽으로 이동하는 순간부터 끝(54.56 s)까지 카메라가 벽에 완전히 가려 정지 자세와 위치를 볼 수 없음.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 13,
+      "stage": 6,
+      "round": 1,
+      "video": "pass",
+      "observation": "6단계. 판의 앞 끝을 돌아 오른쪽으로 우회. 12.3 s 원 위 정지 후 낮춤. 다리가 대체로 몸 밑으로 접히고 오른앞다리가 조금 앞. 몸은 거의 수평.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 14,
+      "stage": 7,
+      "round": 1,
+      "video": "pass",
+      "observation": "7단계. 벽 무더기를 오른쪽 돌밭으로 우회. 10.9 s 원 위 정지 후 낮춤. 앞다리 접힘, 왼뒷다리가 뒤로 뻗어 약한 비대칭. 원은 몸 앞쪽 밑. 몸 수평.",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 15,
+      "stage": 8,
+      "round": 1,
+      "video": "pass",
+      "observation": "8단계. 벽과 판을 왼쪽 열린 경사로 우회(가장자리에서 1 m 이상 안쪽으로 추정). 7~8 s 원 쪽으로 꺾어 9 s 원 위에 섬. 낮춘 자세에서 오른앞다리와 오른뒷다리가 몸 폭 밖으로 뻗어 비대칭. 몸 수평. 화물 받침 안.",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_200",
+      "completed_updates": 200,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_400",
+      "completed_updates": 400,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_600",
+      "completed_updates": 600,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_800",
+      "completed_updates": 800,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1200",
+      "completed_updates": 1200,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1600",
+      "completed_updates": 1600,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2000",
+      "completed_updates": 2000,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [],
+  "needs_visual": [],
+  "training_health": {
+    "change_update": 0,
+    "success_before": null,
+    "success_after": 0.148597631238553,
+    "updates_before": 0,
+    "updates_after": 245,
+    "docking_reward_after": null,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-deadline-v1",
+    "passed": false,
+    "problems": [
+      "training success 0.281 < 0.6",
+      "training safety failures 0.238 > 0.1",
+      "formal safety failures in trials [6]",
+      "formal 11/16 < 12"
+    ],
+    "training": {
+      "8": {
+        "episodes": 4608,
+        "success": 1296,
+        "safety": 1095,
+        "docked": 447,
+        "contact": 567,
+        "success_rate": 0.28125,
+        "safety_rate": 0.23763020833333334,
+        "docked_rate": 0.09700520833333333,
+        "contact_rate": 0.123046875
+      },
+      "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\132-correct-s8-u1615\\validation-windows\\validation-2000.json"
+    },
+    "layouts": [
+      "goal-reach-1136-plan-v1"
+    ],
+    "docking_safety_events": [],
+    "settle_safety_events": [],
+    "formal": {
+      "passed": 11,
+      "total": 16,
+      "needed": 12,
+      "current_stage_passed": 2
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.6,
+      "train_safety_max": 0.1,
+      "earlier_stage_success_min": 0.6,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}

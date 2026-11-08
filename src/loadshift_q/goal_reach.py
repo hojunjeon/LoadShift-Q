@@ -95,8 +95,11 @@ def carried_distill(distill, saved_level, level):
     dagger_restart as before."""
     if not distill:
         return distill
-    if saved_level is not None and int(saved_level) != int(level):
-        return {**distill, "done": True, "level": distill.get("level", int(saved_level))}
+    # trainlog 138 fix: the record's own level decides (a stage-8 checkpoint carries the stage-7 record marked done with level 6; comparing
+    # the checkpoint's level restarted DAgger at 2016)
+    recorded = distill.get("level", saved_level)
+    if recorded is not None and int(recorded) != int(level):
+        return {**distill, "done": True, "level": int(recorded)}
     return dagger_restart(distill)
 
 
@@ -518,6 +521,15 @@ STUCK_WINDOW_S=8.
 STUCK_PROGRESS_M=.3
 STUCK_COST_RATE=2.
 TIMEOUT_PENALTY=50.
+# Near-goal stall end (stage-8 2000 review, 2026-11-08, trainlog 138). Formal 2000 failed 4 of 5 missions by standing 0.25-0.36 m from the
+# goal for 18-43 s (trials 0, 1, 5, 8; 11 and 12 slid in after 30 and 41 s): four feet down, level, no last step, the goal 0.22-0.33 m ahead.
+# The policy saw the goal about 0.3 m ahead (policy-io near-goal inputs 0.29-0.42 m), so localisation drift is not the main cause. Training
+# had no end for this state (the stuck end works outside 0.5 m, the dwell end inside the circle) and its stochastic actions reached the circle
+# (training time_out 0.005-0.016 against deterministic validation near-goal timeout 0.028). Training only: before the stop, NEAR_STALL_S
+# below NEAR_STALL_SPEED within NEAR_STALL_ZONE_M but outside the stop radius ends the episode with the stuck end's cost.
+NEAR_STALL_S=3.
+NEAR_STALL_ZONE_M=.5
+NEAR_STALL_SPEED=.05
 GOAL_POSE_RATE=20.
 GOAL_POSE_OFFSET_SCALE=.25
 GOAL_POSE_SIGMA=.25

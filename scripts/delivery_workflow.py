@@ -276,6 +276,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
             # approach mode ends a training episode 1 s after the stop; a validation mission must run on into the docking (6200 pair re-check: 0 % docked)
             if getattr(cfg.terminations,'approach_done',None) is not None:cfg.terminations.approach_done=None
             if getattr(cfg.terminations,'stuck',None) is not None:cfg.terminations.stuck=None  # stage-5 600: the validation runs to the formal deadline
+            if getattr(cfg.terminations,'near_stall',None) is not None:cfg.terminations.near_stall=None  # trainlog 138: training only, like the stuck end
             cfg.off_area_m=goal_reach.OFF_AREA_EVAL_M  # stage-8 400 (trainlog 131): the work-area geofence of a formal mission (was: no off-area end)
     else:cfg=DeliveryCfg()
     cfg.perception=perceptive(args,baseline)  # the terms follow this flag when the env is built (DeliveryCfg.sync_perception)

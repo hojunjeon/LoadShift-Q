@@ -1463,6 +1463,27 @@ def test_stuck_end_gives_another_attempt_without_making_giving_up_cheaper():
     finally:env_task.delivery_failure=monkey
 
 
+def test_near_stall_end_ends_standing_just_outside_the_circle(monkeypatch):
+    """Trainlog 138 (stage-8 2000 review): training ends an episode that stands below NEAR_STALL_SPEED for NEAR_STALL_S within NEAR_STALL_ZONE_M
+    of the goal but outside the stop radius, with the stuck end's cost; moving, inside the circle, farther than the zone, stopped, or in a
+    formal mission it goes on."""
+    from loadshift_q.isaac import goal_reach as env_task
+    assert task.NEAR_STALL_S==3. and task.NEAR_STALL_ZONE_M==.5 and task.NEAR_STALL_SPEED==.05
+    n=6;nan=float('nan')
+    env=NS(cfg=NS(evaluation=False),_command=lambda:None,step_dt=.02,stop_radius=.25,episode_length_buf=torch.full((n,),500),
+           distance=torch.tensor([.3,.3,.2,.6,.3,.3]),horizontal_speed=torch.tensor([.01,.2,.01,.01,.01,.01]),
+           reach_arrived=torch.tensor([False,False,False,False,True,False]),near_since=torch.tensor([6.,6.,6.,6.,6.,nan]),
+           near_hit=torch.zeros(n,dtype=torch.bool),reach_limit=torch.full((n,),40.))
+    monkeypatch.setattr(env_task,'delivery_failure',lambda e:torch.zeros(n,dtype=torch.bool))
+    assert env_task.near_stall_end(env).tolist()==[True,False,False,False,False,False]  # 4 s still / moving / in the circle / 0.6 m / stopped / just began
+    assert env.near_since[0]==6. and torch.isnan(env.near_since[1]) and env.near_since[5]==10.
+    assert env_task.near_stall_end(env).tolist()==[True,False,False,False,False,False]  # idempotent within a step
+    cost=env_task.near_stall_reward(env)[0]*env.step_dt*-task.TIMEOUT_PENALTY
+    assert abs(float(cost)-(-task.TIMEOUT_PENALTY-task.STUCK_COST_RATE*30.))<1e-3  # the stuck end's cost: 30 s left at 2/s on top of -50
+    assert env_task.near_stall_reward(env)[1:].eq(0).all()
+    env.cfg.evaluation=True;assert not env_task.near_stall_end(env).any()
+    assert "cfg.terminations.near_stall=None" in (ROOT/'scripts/delivery_workflow.py').read_text(encoding='utf-8')  # validation runs to the deadline
+
 
 def test_off_area_end_ends_training_off_the_tile_like_a_fall():
     """Stage-8 200 review: training ends an episode whose body is more than OFF_AREA_M outside its tile (the fall penalty, once);
@@ -1797,6 +1818,9 @@ def test_distillation_schedule_and_teacher_view():
     assert task.distill_finished(carried,1600,7) and task.carried_distill(None,6,7) is None
     assert task.carried_distill(s7,7,7)["version"]==task.DAGGER_VERSION and task.carried_distill(dagger,7,7) is dagger
     assert task.carried_distill(s7,None,7)["version"]==task.DAGGER_VERSION
+    # trainlog 138 fix: a stage-8 checkpoint (level 7) carries the stage-7 record marked done with level 6; it stays done (2016 restarted DAgger)
+    again=task.carried_distill(carried,7,7)
+    assert again["done"] and again["level"]==6 and "version" not in again and not task.dagger_full_ground(again)
     dagger={**dagger,"start":1210,"level":7}
     assert task.distill_beta(1210,1210,dagger)==task.DAGGER_BETA0 and task.distill_beta(1210+task.DAGGER_BETA_UPDATES,1210,dagger)==0.
     assert task.distilling(1210+task.DAGGER_UPDATES-1,1210,dagger) and not task.distilling(1210+task.DAGGER_UPDATES,1210,dagger)

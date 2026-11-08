@@ -303,6 +303,26 @@ def stuck_reward(env):
     return hit.float()*(1.+task.STUCK_COST_RATE*left/task.TIMEOUT_PENALTY)/env.step_dt
 
 
+def near_stall_end(env):
+    """Training only (trainlog 138): before the stop, task.NEAR_STALL_S below task.NEAR_STALL_SPEED within task.NEAR_STALL_ZONE_M of the goal and
+    outside the stop radius. Keeps the start of the still spell (idempotent within a step) and the hit for near_stall_reward."""
+    env._command()
+    if env.cfg.evaluation or not hasattr(env,'near_since'):return torch.zeros_like(env.reach_arrived)
+    now=env.episode_length_buf*env.step_dt
+    still=~env.reach_arrived&(env.distance>env.stop_radius)&(env.distance<=task.NEAR_STALL_ZONE_M)&(env.horizontal_speed<task.NEAR_STALL_SPEED)
+    env.near_since=torch.where(still,torch.where(torch.isnan(env.near_since),now,env.near_since),torch.full_like(env.near_since,float('nan')))
+    env.near_hit=still&((now-env.near_since)>=task.NEAR_STALL_S)
+    return env.near_hit
+
+
+def near_stall_reward(env):
+    """One-off at the near-stall end, weight -task.TIMEOUT_PENALTY: the stuck end's cost (1 + the time and stall costs left until the deadline)."""
+    hit=getattr(env,'near_hit',None)
+    if hit is None:return torch.zeros_like(env.distance)
+    left=(env.reach_limit-env.episode_length_buf*env.step_dt).clamp_min(0.)
+    return (hit&~delivery_failure(env)).float()*(1.+task.STUCK_COST_RATE*left/task.TIMEOUT_PENALTY)/env.step_dt
+
+
 def dwelled(env):
     """Training only: DWELL_S after the first entry into the goal circle without a qualified stop the episode ends (terminal, no bonus)."""
     env._command()
@@ -501,6 +521,9 @@ class GoalReachCfg(DeliveryCfg):
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
             self.terminations.stuck=TerminationTermCfg(func=stuck_end)  # stage-5 600: training only, another attempt instead of standing to the deadline
             self.rewards.stuck=RewardTermCfg(func=stuck_reward,weight=-task.TIMEOUT_PENALTY)
+            if task.NEAR_STALL_S:  # trainlog 138: training only, standing just outside the circle ends like the stuck end
+                self.terminations.near_stall=TerminationTermCfg(func=near_stall_end)
+                self.rewards.near_stall=RewardTermCfg(func=near_stall_reward,weight=-task.TIMEOUT_PENALTY)
             self.terminations.off_area=TerminationTermCfg(func=off_area_end)  # stage-8 200: training only, leaving the work area ends like a fall
             self.rewards.off_area=RewardTermCfg(func=off_area_reward,weight=-200.)
             if task.TRAIN_RECOVER_CONTACTS:self.rewards.body_bump=RewardTermCfg(func=body_bump,weight=-task.BODY_BUMP_RATE)
@@ -517,6 +540,7 @@ class GoalReachEnv(DeliveryEnv):
         self.reach_arrived=zeros().bool();self.reach_time=torch.full_like(self.distance,float('nan'));self.reach_limit=torch.ones_like(self.distance)
         self.circle_time=torch.full_like(self.distance,float('nan'));self.velocity_avg=zeros(2)
         self.stuck_best=torch.full_like(self.distance,float('inf'));self.stuck_since=zeros()  # stuck end (stage-5 600): best geodesic and its time
+        self.near_since=torch.full_like(self.distance,float('nan'));self.near_hit=zeros().bool()  # near-stall end (trainlog 138)
         self.fall_time=torch.full_like(self.distance,float('nan'));self.cargo_lost_time=self.fall_time.clone()
         self._reach_tick=torch.full_like(self.episode_length_buf,-1);self._metric_tick=self._reach_tick.clone()
         self.proprio_history=zeros(8,30);self.payload_mass=torch.full_like(self.distance,cfg.cargo_mass);self.payload_friction=torch.full_like(self.distance,.08)
@@ -844,6 +868,7 @@ class GoalReachEnv(DeliveryEnv):
         if not self.cfg.evaluation:self._randomize_payload(ids)
         self._command();self.geo_start[ids]=self.geo_distance[ids];self.previous_geo[ids]=self.geo_distance[ids]
         if hasattr(self,'stuck_best'):self.stuck_best[ids]=self.geo_distance[ids];self.stuck_since[ids]=0.
+        if hasattr(self,'near_since'):self.near_since[ids]=float('nan');self.near_hit[ids]=False
         if not self.cfg.evaluation and task.LEARNED_DOCKING and task.DOCK_PRACTICE_PHASE:
             # v12f: a 0 m practice start begins in the docking phase, stop qualified at t=0 (no stop bonus: _reach_tick 0 never matches a stepped buffer)
             zero=ids[self.episode_sample_kind[ids]==0]
