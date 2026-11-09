@@ -24,7 +24,15 @@ VERSION = 'crossings-v1'
 # corridor STONE_CORRIDOR_M either side of the straight route a grid of flat-topped stones (their tops follow the ground, so a stone on a
 # 36 deg grade is not a stair step) with gaps between them. A foot off a stone drops into the pit. Outside the corridor the pit has no stone
 # and the progress field treats it as a wall (pit_walls), so the only way over is across the stones.
+# stones-v2 (terrain v15, stage-8 2800 review, 2026-11-09): the stoneless pit outside the corridor was a trap, not a choice. Formal
+# trials 3, 4, 11, 12 (stages 4-5) entered it 2.0-2.4 m beside the straight route (the corridor edge) and stayed 29 s, 49 s, fell, 44 s;
+# in training (run 137, 21,570 stage-4 episodes) 50.5 % of the episodes and 63 % of the failures ended there. The pit is 0.5 m deep with
+# no stone to climb onto and its cells are walls of the progress field (no progress signal inside). Both QH evaluators: put stones along
+# the whole band. A field of stones-v2 carries stone_corridor_m = half its length: stones fill the band inside the walkable extent and
+# pit_walls is empty; the field placement draws are those of stones-v1.
 STONES_VERSION = 'stones-v1'
+STONES_FULL_VERSION = 'stones-v2'
+STONE_GRADE_SPAN_M = 1.5        # field_grade_deg samples the ground at the centre and this far either side (stones-v1: corridor - 0.5)
 STONE_BAND_M = (1.0, 1.8)       # pit width along the route (2-3 rows of stones)
 STONE_BAND_LENGTH_M = 24.       # across the route: past both ends of the walkable extent (-3..11 m); the mesh cut stops at the mesh
 STONE_CORRIDOR_M = 2.           # stones within this distance of the straight route, either side
@@ -84,11 +92,11 @@ def distance_to(o, point):
     return float(np.hypot(max(u, 0.), max(v, 0.)))
 
 
-def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False):
+def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False, full=False):
     """The crossings of one tile: dicts like goal_terrain obstacles (component 'curbs' or 'gaps', xy, length across the route, width along
     it, height_m, yaw). Curbs stay 0.8 m inside the walkable extent (lower, upper); gaps stay inside the tile (0.4..7.6 m).
     stones (terrain v14): first a stone field ('stones', see STONES_VERSION) centred on the straight route, then the curbs and gaps where
-    room is left."""
+    room is left. full (terrain v15, STONES_FULL_VERSION): the field's stones fill its whole length (no stoneless pit)."""
     (lc, lh, gc, gw) = parameters(stage)
     rng = np.random.default_rng(seed ^ 0xC2055)
     start, goal = np.asarray(start, float), np.asarray(goal, float)
@@ -103,7 +111,8 @@ def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False):
             size, gap = float(srng.uniform(*STONE_SIZE_M)), float(srng.uniform(*gaps));pitch = size+gap
             rows = max(2, int(round((srng.uniform(*STONE_BAND_M)-gap)/pitch)))
             o = dict(component='stones', length=STONE_BAND_LENGTH_M, width=rows*pitch+gap, height_m=-STONE_PIT_DEPTH_M, yaw=yaw,
-                     stone_size=size, stone_gap=gap, stone_rows=rows, stone_seed=int(srng.integers(1 << 31)))
+                     stone_size=size, stone_gap=gap, stone_rows=rows, stone_seed=int(srng.integers(1 << 31)),
+                     stone_corridor_m=STONE_BAND_LENGTH_M/2 if full else STONE_CORRIDOR_M)
             o['xy'] = (start+route*srng.uniform(.35, .65)).tolist()
             if min(distance_to(o, start), distance_to(o, goal)) < STONE_CLEAR_OF_ENDS_M:continue
             placed.append(o);break
@@ -127,10 +136,11 @@ def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False):
 
 def stone_cells(o, lower=-3., upper=11.):
     """The stones of a stone field o: dicts (xy, length, width, height_m = top above the ground, yaw) on a grid of o['stone_rows'] rows
-    along the route and as many columns as fit in the corridor (STONE_CORRIDOR_M either side of the field centre), gap o['stone_gap'] to
-    the pit edges and between stones; stones that would reach within 0.4 m of the walkable extent's edge are left out."""
+    along the route and as many columns as fit in the corridor (o['stone_corridor_m'], default STONE_CORRIDOR_M, either side of the field
+    centre), gap o['stone_gap'] to the pit edges and between stones; stones that would reach within 0.4 m of the walkable extent's edge are
+    left out."""
     rng = np.random.default_rng(o['stone_seed']);size, gap, rows = o['stone_size'], o['stone_gap'], o['stone_rows'];pitch = size+gap
-    cols = max(1, int((2*STONE_CORRIDOR_M-gap)//pitch))
+    cols = max(1, int((2*o.get('stone_corridor_m', STONE_CORRIDOR_M)-gap)//pitch))
     c, s = math.cos(o['yaw']), math.sin(o['yaw']);u_axis, v_axis = np.array([c, s]), np.array([-s, c])  # u across the route, v along it
     centre = np.asarray(o['xy'], float);cells = []
     for i in range(cols):
@@ -153,7 +163,7 @@ def ground_gradient(heights, xy, half=.5):
 def field_grade_deg(o, heights):
     """The steepest ground grade [deg] under a stone field: at its centre and at the corridor's two ends."""
     c, s = math.cos(o['yaw']), math.sin(o['yaw']);centre = np.asarray(o['xy'], float)
-    points = [centre+u*np.array([c, s]) for u in (-STONE_CORRIDOR_M+.5, 0., STONE_CORRIDOR_M-.5)]
+    points = [centre+u*np.array([c, s]) for u in (-STONE_GRADE_SPAN_M, 0., STONE_GRADE_SPAN_M)]
     return max(math.degrees(math.atan(float(np.linalg.norm(ground_gradient(heights, p))))) for p in points)
 
 
@@ -168,8 +178,10 @@ def stone_top(k, heights):
 
 
 def pit_walls(o):
-    """The two parts of a stone field's pit outside the stone corridor, as goal_terrain walls (the progress field does not cross them)."""
-    c, s = math.cos(o['yaw']), math.sin(o['yaw']);inner = STONE_CORRIDOR_M;half = o['length']/2
+    """The two parts of a stone field's pit outside the stone corridor, as goal_terrain walls (the progress field does not cross them);
+    none for a stones-v2 field (its corridor is its whole length)."""
+    c, s = math.cos(o['yaw']), math.sin(o['yaw']);inner = o.get('stone_corridor_m', STONE_CORRIDOR_M);half = o['length']/2
+    if inner >= half:return []
     return [dict(component='walls', xy=(np.asarray(o['xy'], float)+sign*(inner+half)/2*np.array([c, s])).tolist(), length=half-inner,
                  width=o['width'], height_m=0., yaw=o['yaw']) for sign in (-1., 1.)]
 

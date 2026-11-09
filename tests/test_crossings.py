@@ -126,3 +126,21 @@ def test_v14_reachability_reads_the_start_cell():
     env = {**os.environ, 'LOADSHIFT_TERRAIN_VARIANT': 'v14', 'PYTHONPATH': os.pathsep.join(filter(None, ['src', os.environ.get('PYTHONPATH')]))}
     out = subprocess.run([sys.executable, '-c', code], capture_output=True, text=True, env=env, timeout=300, check=True).stdout.split()
     assert int(out[0]) < 100 and out[1] == '1'
+
+
+def test_full_stone_field_has_stones_along_the_band_and_no_pit_wall():
+    # s8 2800 review (terrain v15, stones-v2): the stoneless pit beside the corridor was a trap; the full field keeps the v14 placement
+    start, goal = np.array([1., 1.]), np.array([5.6, 5.4])
+    for seed in range(10):
+        part = [c for c in cx.draw(5, seed, start, goal, stones=True) if c['component'] == 'stones'][0]
+        full = [c for c in cx.draw(5, seed, start, goal, stones=True, full=True) if c['component'] == 'stones'][0]
+        assert {k: v for k, v in full.items() if k != 'stone_corridor_m'} == {k: v for k, v in part.items() if k != 'stone_corridor_m'}
+        assert part['stone_corridor_m'] == cx.STONE_CORRIDOR_M and full['stone_corridor_m'] == full['length']/2
+        assert cx.pit_walls(full) == [] and len(cx.pit_walls(part)) == 2
+        stones = cx.stone_cells(full);c, s = math.cos(full['yaw']), math.sin(full['yaw'])
+        us = sorted(float((np.asarray(k['xy'])-full['xy'])@np.array([c, s])) for k in stones)
+        assert len(stones) > 2*len(cx.stone_cells(part))
+        for k in stones:assert (cx.rectangle(k) >= -3.+.4-1e-9).all() and (cx.rectangle(k) <= 11.-.4+1e-9).all()
+        pitch = full['stone_size']+full['stone_gap'];assert max(np.diff(us)) < pitch+.05  # no stoneless stretch along the band
+    field = distance_field(goal, cx.pit_walls(full), lower=-3., upper=11.)
+    assert np.array_equal(field, distance_field(goal, [], lower=-3., upper=11.))  # no wall: the pit cells keep their progress values

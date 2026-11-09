@@ -33,9 +33,9 @@ LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 import os as _os
-_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v14')  # default v14 since 2026-11-09 (stone fields), v13 since 2026-10-28 (planned stepping; v11 before)
-TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13','v14') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
-STONES_ACTIVE = _TERRAIN_VARIANT == 'v14'  # 2026-11-09: stone fields (crossings.STONES_VERSION) and the stepping replay (STEP_REPLAY_SHARE)
+_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v15')  # default v15 since the s8 2800 review (stones along the whole band), v14 since 2026-11-09 (stone fields), v13 since 2026-10-28 (planned stepping; v11 before)
+TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13','v14','v15') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
+STONES_ACTIVE = _TERRAIN_VARIANT in ('v14','v15')  # 2026-11-09: stone fields (crossings.STONES_VERSION) and the stepping replay (STEP_REPLAY_SHARE)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
 INPUTS_706, PRIVILEGED_706, LAYOUT_706 = 706, 17, 'goal-reach-706-v3'
