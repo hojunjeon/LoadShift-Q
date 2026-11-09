@@ -1,0 +1,23 @@
+{
+ "event_id": "s8-u2800-2815033ee1c743cc",
+ "ready_sha256": "2815033ee1c743cc294ed8db050dbdc8166c4d53e36260caf1bedbacae35a68b",
+ "decision": "correct",
+ "reason": "승급 불가: 정식 10/16, 8단계 0/2, 넘어짐 2건. 사용자 질문 '디딜 곳을 골라 딛는가'의 답은 두 평가 모두 '아니다'다(정식 계획 디딤 5 cm 적중 75/2367 = 0.032, 띠를 2.0~2.13 m/s로 달려 건넘). 확인된 결함: v14 디딤돌 띠의 통로(경로 양옆 2 m) 밖은 돌 없는 0.5 m 구덩이이고 진행 거리 장의 벽 칸이다. 정식 미션 3, 4, 11, 12(4~5단계)가 경로 옆 2.0~2.4 m에서 그 구덩이에 들어가 29 s 지연, 49 s 고착, 넘어짐, 44 s 고착이 됐다. 학습(실행 137, 4단계 지도 한 장, 21,570 에피소드)에서도 에피소드의 50.5 %, 실패의 63 %가 그 칸에서 끝났다. 그래서 디딤 학습의 노출 대부분이 함정 탈출 시도였다. 지휘자 결정: 디딤돌을 띠 전체 길이에 놓는다(지형 v15, stones-v2, trainlog 141). 보상은 바꾸지 않는다. 정책은 model_2400으로 되돌린다(함정 지면에서 배운 2711~2823을 버림, 8단계 검증이 2400보다 나빠짐).",
+ "evidence": "runs/delivery/goal-reach-20261011/stage_8/model_2800/operator-review/manager-decision.json",
+ "decided_at": "2026-11-09",
+ "resumed": {
+  "run": "runtime/138-correct-s8-u2823",
+  "pid": 36976,
+  "source_checkpoint": "stage_8/model_2400/model_2400.pt",
+  "source_checkpoint_sha256": "1ed157ebaf3fecceb764dfbc9f7070fedc97f91d0ce9d45f80d4653d0b94a278",
+  "terrain_contract": "mixed-natural-obstacles-v15",
+  "first_update": 2824,
+  "rollback": "run 137 updates 2712-2823 dropped"
+ },
+ "commit": "912c03fcf8d33bf4e37f9b4d782c3bcc29f3f4c4",
+ "published": "training/02-goal-reach/stage8/u2800-v140",
+ "models": {
+  "qh-numeric": "claude-opus-5-5 (229 turns)",
+  "qh-video": "claude-opus-5-5 (216 turns)"
+ }
+}
