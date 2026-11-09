@@ -373,7 +373,7 @@ def foothold_reward(env):
     landed=foot_contacts(env)&~env.plan_contacts&env.swing_feasible&(env.swing_steps>=round(task.MIN_SWING_S/env.step_dt))
     feet=env.scene['robot'].data.body_link_pos_w.torch[:,env.foot_body_ids]
     # 2026-11-09: only a real step scores (task.MIN_STEP_M from the lift-off point; nan after a reset compares False)
-    landed=landed&(torch.linalg.vector_norm(feet[...,:2]-env.swing_start[...,:2],dim=-1)>=task.MIN_STEP_M)
+    if task.MIN_STEP_M:landed=landed&(torch.linalg.vector_norm(feet[...,:2]-env.swing_start[...,:2],dim=-1)>=task.MIN_STEP_M)
     error=torch.linalg.vector_norm(feet[...,:2]-env.swing_targets[...,:2],dim=-1)
     return (task.foothold_score(error)*landed).sum(-1)/env.step_dt
 

@@ -15,8 +15,13 @@ def test_plan_inputs_order_scale_and_clip():
 
 def test_touchdown_score_and_stride():
     s = gr.foothold_score(torch.tensor([0., gr.FOOTHOLD_PRECISE_SIGMA_M, gr.FOOTHOLD_SIGMA_M, .35, 1.]))
-    # 2026-11-09: a broad term (0..1) plus a precise one (0..FOOTHOLD_PRECISE_SHARE): on the hold 2, 6 cm off about 1.3, 25 cm off 0.37
-    assert abs(float(s[0])-1.-gr.FOOTHOLD_PRECISE_SHARE) < 1e-6 and 1.2 < float(s[1]) < 1.35 and abs(float(s[2])-.368) < .01
+    # 2026-11-09: a broad term (0..1) plus a precise one (0..FOOTHOLD_PRECISE_SHARE, 1 on stone fields: on the hold 2, 6 cm off about 1.3;
+    # 0 elsewhere since 2026-11-10: on the hold 1, 6 cm off 0.94); 25 cm off 0.37 either way
+    import math
+    near = math.exp(-(gr.FOOTHOLD_PRECISE_SIGMA_M/gr.FOOTHOLD_SIGMA_M)**2)+gr.FOOTHOLD_PRECISE_SHARE*math.exp(-1.)
+    assert abs(float(s[0])-1.-gr.FOOTHOLD_PRECISE_SHARE) < 1e-6 and abs(float(s[1])-near) < 1e-4 and abs(float(s[2])-.368) < .01
+    assert gr.FOOTHOLD_PRECISE_SHARE == (1. if gr.STONES_ACTIVE else 0.) and gr.FOOTHOLD_WEIGHT == (1. if gr.STONES_ACTIVE else .25)
+    assert gr.MIN_STEP_M == (.08 if gr.STONES_ACTIVE else 0.) and gr.FOOT_SLIP_WEIGHT == (.5 if gr.STONES_ACTIVE else 0.)
     assert .05 < float(s[3]) < .3 and 0. <= float(s[4]) < 1e-5
     a = gr.stride_ahead(torch.tensor([0., .5, 2.]))
     assert torch.allclose(a, torch.tensor([gr.STRIDE_MIN_M, .5*gr.STRIDE_TIME_S, gr.STRIDE_MAX_M]))

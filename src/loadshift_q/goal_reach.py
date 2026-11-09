@@ -33,7 +33,7 @@ LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 import os as _os
-_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v15')  # default v15 since the s8 2800 review (stones along the whole band), v14 since 2026-11-09 (stone fields), v13 since 2026-10-28 (planned stepping; v11 before)
+_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # v13 since 2026-10-28 (planned stepping; v11 before); v14 2026-11-09 and v15 (s8 2800 review) were the default until the s8 3200 review withdrew the stone fields (trainlog 142)
 TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13','v14','v15') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
 STONES_ACTIVE = _TERRAIN_VARIANT in ('v14','v15')  # 2026-11-09: stone fields (crossings.STONES_VERSION) and the stepping replay (STEP_REPLAY_SHARE)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
@@ -165,7 +165,7 @@ PLAN_INPUTS = 22
 PLAN_SCALE_M = 1.
 PLAN_PERIOD = 5
 PLAN_CHUNK = 256  # 512 peaked at 7.57 GB with 5120 worlds (smoke 2026-10-28; the 1114 baseline 7.19 GB)
-FOOTHOLD_WEIGHT = 1.  # 0.25 -> 1.0 (2026-11-09, stone fields; see FOOTHOLD_PRECISE_SIGMA_M)
+FOOTHOLD_WEIGHT = 1. if STONES_ACTIVE else .25  # 0.25 -> 1.0 on stone fields only (2026-11-09; see FOOTHOLD_PRECISE_SIGMA_M and the 2026-11-10 note below)
 # 0.08 -> 0.25 (s7 3600 review, 2026-10-28): touchdowns missed by 0.27-0.50 m (median about 0.35) scored exp(-(0.35/0.08)^2) ~ 0, so the
 # term averaged 0.015 (2 % of the failure penalty) and gave no gradient toward the plan: all 14 formal missions walked 0.27-1.13 rad right
 # of the route. At 0.25 m a 0.35 m miss scores 0.14 and the steepest slope sits at 0.18 m. Narrow it again once touchdowns gather near it.
@@ -178,10 +178,13 @@ MIN_SWING_S = .1  # a contact gap shorter than this is a scuff, not a step: it n
 # (2) Only a real step scores: the foot must land at least MIN_STEP_M from where it lifted off, so stepping in place under a slow body (the
 # footholds are STRIDE_MIN_M ahead) cannot farm the term. (3) A foot that slides while loaded pays FOOT_SLIP_WEIGHT per (m/s) per second:
 # scuffing along a face until it catches costs, a placed foot does not slide.
+# 2026-11-10 (s8 3200 review, trainlog 142): withdrawn outside the stone-field variants. In 489 updates the policy did not follow the plan
+# (formal touchdowns within 5 cm 0.032, corr(step length, commanded length) 0.20, heading 38 deg off the route), stage-8 validation stops
+# fell 0.225 -> 0.145 and safety failures rose 0.139 -> 0.203. The terms below are the 2026-11-08 values unless STONES_ACTIVE.
 FOOTHOLD_PRECISE_SIGMA_M = .06
-FOOTHOLD_PRECISE_SHARE = 1.
-MIN_STEP_M = .08
-FOOT_SLIP_WEIGHT = .5
+FOOTHOLD_PRECISE_SHARE = 1. if STONES_ACTIVE else 0.
+MIN_STEP_M = .08 if STONES_ACTIVE else 0.
+FOOT_SLIP_WEIGHT = .5 if STONES_ACTIVE else 0.
 if PLANNED_STEPPING:
     LAYOUT, INPUTS = 'goal-reach-1136-plan-v1', INPUTS_1114+PLAN_INPUTS
 

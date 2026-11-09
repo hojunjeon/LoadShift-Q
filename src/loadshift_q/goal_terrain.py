@@ -14,7 +14,7 @@ from loadshift_q import crossings as _crossings
 # strips under 0.8 m carried most failures, 0.8-1.2 m strips were harmless; v6 snapped obstacles onto the edge and was reverted).
 # Until a frozen policy has been validated on it, v8 is selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v8.
 import os as _os
-TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v15')  # default v15 since the stage-8 2800 review, v14 since 2026-11-09 morning (v13 since 2026-10-28, v11 since 2026-10-19 evening); 'v5' = island tiles
+TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # default v13 again since the stage-8 3200 review (trainlog 142; v15 2800-3200, v14 2026-11-09 morning; v13 since 2026-10-28, v11 since 2026-10-19 evening); 'v5' = island tiles
 if TERRAIN_VARIANT=='v5':TERRAIN_VARIANT=''
 EDGE_STRIP_M=.8
 FENCE_WIDTH_M=.2
