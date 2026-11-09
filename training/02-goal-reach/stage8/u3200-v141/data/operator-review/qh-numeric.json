@@ -1,0 +1,675 @@
+{
+ "evaluator": "qh-numeric",
+ "model_claimed": "claude-opus-5-5 (자기 보고. 실측은 지휘자가 subagent jsonl로 확인한다)",
+ "ready_sha256": "c91e6eca4475190764b02a0305496fc860801528da44310cb03bcef9917de9da (기준서 값, 직접 계산하지 않음)",
+ "checkpoint_sha256": "bee5cf2e2c9f1877af95aef718520f50f9bb025ccfadbe1a6eaf81268e8ec63e",
+ "freeze_sha256": "0ca3547678e71ab0759e5929a33aff9dd9219329047ddb42539c1cc13b91b824",
+ "method": "Bash는 echo를 포함해 모든 명령에서 출력과 파일 생성이 없었다. Read, Grep, Glob만 썼다. 미션 판정은 goal_reach.stop_success와 numeric_success 규칙(arrived, 기한 안, 기울기 45도 초과와 화물 손실 없음, v12는 배 유지 추가)을 evaluation.json 필드에 손으로 적용했다. 시계열은 행당 315줄, 0.02 s이다. 필드별 Grep의 일치 순번을 행 번호로 썼다(t = 0.02 x (행+1)). policy-io.npz(행동)와 training-windows/episodes-2823-3200.json(한 줄 3 MB 이상)은 읽지 못했다. 학습 통계는 stdout과 지휘자 집계(conductor-validation-stats.json, 기준서)를 썼다.",
+ "integrity": "evaluation.json, policy-io.json, freeze의 checkpoint_sha256은 bee5cf2e...로 같다. 미션 16개, 단계 순서 1~8, 1~8. 지형 mixed-natural-obstacles-v15, 관측 goal-reach-1136-plan-v1, 계약 goal-reach-v12, alpha 0, 결정적 정책. 녹화 완전성은 trial-0만 확인했다(frames_missing 0, 842/842). 넘어진 뒤 녹화: 미션 2는 6.04 -> 11.04 s, 미션 6은 5.80 -> 10.80 s(각 5.0 s)이다.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 6.64,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(33.68 s), 근거리 동결. 8.5 s부터 끝까지 0.318~0.337 m에서 정지",
+   "belly_hold": "해당 없음(지지 정지 없음)",
+   "terrain": {
+    "max_tilt_deg": 15.9,
+    "max_speed_mps": 2.21,
+    "body_contact": null,
+    "stuck_s": 0,
+    "near_goal_freeze_s": 25.2,
+    "stones": "1단계, 띠 없음",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "2/89, 평균 오차 0.316 m"
+   },
+   "stop": {
+    "distance_m": 0.337,
+    "min_distance_m": 0.318,
+    "entry_speed_mps": 0.66,
+    "peak_decel_mps2": "측정 못 함(Grep 표본 한계)",
+    "cargo_slide_m": "측정 못 함",
+    "stance_offset_m": 0.089,
+    "tilt_after_deg": 3.0,
+    "goal_in_body_m": [
+     0.3,
+     -0.09
+    ],
+    "goal_bearing_rad": -0.3,
+    "feet_supported": 4,
+    "plan_feasible": "4/4 가능, 디딤 목표가 발에서 0.12~0.27 m"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "해당 없음(v12는 하드코딩 하강 없음, 정지 없음)",
+    "min_clearance_m": "해당 없음(최종 0.422)"
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 13.17,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(30.5 s), 근거리 동결. 6.12 s부터 0.423 -> 0.396 m에서 정지",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 19.3,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": 0,
+    "near_goal_freeze_s": 24.4,
+    "stones": "2단계, 띠 없음",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "2/61, 0.298 m"
+   },
+   "stop": {
+    "distance_m": 0.396,
+    "min_distance_m": 0.396,
+    "entry_speed_mps": 0.56,
+    "peak_decel_mps2": "측정 못 함(0.56 -> 0.07 m/s, 약 0.3 s)",
+    "cargo_slide_m": "측정 못 함",
+    "stance_offset_m": 0.091,
+    "tilt_after_deg": 3.8,
+    "goal_in_body_m": [
+     0.26,
+     -0.32
+    ],
+    "goal_bearing_rad": -0.83,
+    "feet_supported": 4,
+    "plan_feasible": "4/4, plan_blocked 0행"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "해당 없음",
+    "min_clearance_m": "해당 없음(최종 0.412)"
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 23.38,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "넘어짐(48.4도, 6.04 s), 화물 보존. 띠 안에서 앞발이 돌 사이 틈에 빠짐",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 48.4,
+    "max_speed_mps": "2.0 이상(3행)",
+    "body_contact": {
+     "t_s": 6.04,
+     "tilt_deg": "44~48",
+     "speed_mps": 0.22
+    },
+    "stuck_s": "약 0.9(5.0~5.9 s)",
+    "stones": "지면이 +0.68에서 +0.19 m까지 내려간 뒤, 2.72~2.92 s에 1.5~1.89 m/s로 띠에 들어갔다. 3.0 s에 배 아래가 -0.31 m(0.50 m 아래, 틈)이고 3.44~3.9 s는 돌 윗면(+0.20)이다. 3.9 s 뒤로 다시 틈(-0.34~-0.37)이다. 4.3 s부터 측지 4.44 m에서 진행이 없다. 6.02 s에 앞발 지면 -0.40/-0.38(구덩이 바닥), 뒷발 +0.16/+0.25(돌 윗면)이다. 접지 발 1개, 롤 -44도, 각속도 1.7 rad/s, 목표 방위 +2.15 rad(목표가 뒤쪽)이다. 띠 안에서 돌았고 앞발이 틈에 빠져 옆으로 굴렀다.",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "1/56, 0.378 m"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "cargo_kg": 17.24,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(42.68 s), 근거리 동결. 6.7 s부터 0.289~0.293 m, 목표가 정면",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 19.9,
+    "max_speed_mps": "1.75 이상(측정 구간)",
+    "body_contact": null,
+    "stuck_s": 0,
+    "near_goal_freeze_s": 36.0,
+    "stones": "3.2~4.2 s에 배 아래 0.82~0.89 m 틈 표본 14행이 있다. 1.19~1.75 m/s로 띠를 건넜다(통과)",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "3/69, 0.264 m"
+   },
+   "stop": {
+    "distance_m": 0.293,
+    "min_distance_m": 0.289,
+    "entry_speed_mps": "측정 못 함",
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": "측정 못 함",
+    "stance_offset_m": 0.088,
+    "tilt_after_deg": 5.9,
+    "goal_in_body_m": [
+     0.26,
+     0.0
+    ],
+    "goal_bearing_rad": -0.08,
+    "feet_supported": 4,
+    "near_stall_record": "learning_diagnostics 7.7~26.7, 26.8~31.0, 34.5~42.7 s(0.30 m 안이라 잡힘)"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "해당 없음",
+    "min_clearance_m": "해당 없음(최종 0.391)"
+   }
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "cargo_kg": 10.53,
+   "numeric_pass": true,
+   "stop_success": true,
+   "failure": null,
+   "belly_hold": "pass: 간격 0.098 m, 1.0 s",
+   "terrain": {
+    "max_tilt_deg": 29.9,
+    "max_speed_mps": "2.0 이상(6행)",
+    "body_contact": null,
+    "stuck_s": 0,
+    "stones": "틈 표본 0(띠 없음 또는 틈 위를 지나지 않음)",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "1/82, 0.293 m"
+   },
+   "stop": {
+    "distance_m": 0.188,
+    "arrival_s": 8.12,
+    "entry_speed_mps": 0.6,
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": 0.059,
+    "stance_offset_m": 0.065,
+    "tilt_after_deg": 0.8,
+    "goal_bearing_rad": "-0.36~-0.41"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "측정 못 함",
+    "min_clearance_m": 0.098
+   }
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "cargo_kg": 8.88,
+   "numeric_pass": false,
+   "stop_success": true,
+   "failure": null,
+   "belly_hold": "fail: 간격 0.0997 m인데 원 밖(최종 0.267 m)으로 밀림",
+   "terrain": {
+    "max_tilt_deg": 22.2,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": 0,
+    "stones": "6단계, 띠 없음",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "8/80, 0.231 m"
+   },
+   "stop": {
+    "distance_m": 0.204,
+    "arrival_s": 7.06,
+    "entry_speed_mps": 0.99,
+    "entry_over_cargo_curve": true,
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": 0.32,
+    "stance_offset_m": 0.0995,
+    "tilt_after_deg": 3.9,
+    "goal_bearing_rad": -0.78
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "0.204 -> 0.267(+0.063)",
+    "min_clearance_m": 0.0997
+   }
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "cargo_kg": 19.09,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "넘어짐(170.6도, 5.80 s)과 화물 손실. 내리막에서 옆으로 뒤집힘(띠 아님)",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 170.6,
+    "max_speed_mps": "넘어지기 전 1.92, 넘어진 뒤 미끄러짐 3.03",
+    "body_contact": {
+     "t_s": 5.04,
+     "tilt_deg": "약 16(피치)",
+     "speed_mps": 1.26
+    },
+    "stuck_s": 0,
+    "stones": "7단계, 띠 아님. 목표가 1.3 m 아래인 내리막을 피치 +13~+20도, 1.2~1.9 m/s로 달렸다. 4.86 s에 0.25 m 턱을 내려갔고 5.04 s에 몸 접촉이 났다. 5.02 s에 접지 발 2개, 각속도 1.8 rad/s, 화물 상대속도 0.96 m/s였다. 5.36 s부터 롤이 5.7 -> 43.5도(5.78 s)로 커졌다(0.8~1.0 m/s, 목표 1.51 m 앞). 넘어진 곳은 타일 안이다",
+    "apron": "넘어질 때 0, 넘어진 뒤 미끄러져 최대 1.09 m 밖",
+    "touchdown_5cm": "1/75, 0.457 m"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 7,
+   "stage": 8,
+   "cargo_kg": 6.06,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(69.02 s), 먼 곳 동결. 9.64 s부터 정지(59.4 s)",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 29.0,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": 59.4,
+    "stones": "8단계, 띠 없음. 12 s에 목표보다 4.5 m 높은 평평한 곳(롤 -1.3, 피치 -0.9도)에 발 3개로 섰다. 타일 가장자리에서 1.3 m 안쪽이다. 목표 방위 +1.10 rad, 직선 5.65 m, 측지 11.59 -> 13.31 m(증가)이다. 2800 미션 7(내리막 동결, 방위 1.37 rad)과 같은 유형이지만 위치는 가장자리가 아니라 안쪽이다",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "1/94, 0.254 m, 들림 높이 중앙값 0.071 m"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 8,
+   "stage": 1,
+   "cargo_kg": 11.24,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(29.46 s), 근거리 동결. 6.06 s부터 0.339~0.341 m",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 13.1,
+    "max_speed_mps": "2.0 이상(15행)",
+    "body_contact": null,
+    "stuck_s": 0,
+    "near_goal_freeze_s": 23.4,
+    "stones": "1단계, 띠 없음",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "2/62, 0.247 m"
+   },
+   "stop": {
+    "distance_m": 0.341,
+    "min_distance_m": 0.339,
+    "entry_speed_mps": "측정 못 함",
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": "측정 못 함",
+    "stance_offset_m": 0.104,
+    "tilt_after_deg": 3.9,
+    "goal_in_body_m": [
+     0.25,
+     -0.21
+    ],
+    "goal_bearing_rad": -0.69,
+    "feet_supported": 4
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "해당 없음",
+    "min_clearance_m": "해당 없음(최종 0.398)"
+   }
+  },
+  {
+   "trial": 9,
+   "stage": 2,
+   "cargo_kg": 22.95,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(33.24 s), 근거리 동결. 6.82 s부터 0.424~0.434 m",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 17.9,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": 0,
+    "near_goal_freeze_s": 26.4,
+    "stones": "2단계, 띠 없음. 측지 끝 0.483 m > 직선 0.434 m이고 첫 경로점이 옆으로 비킨다(목표 앞에 작은 장애물, 추정)",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "7/67, 0.248 m"
+   },
+   "stop": {
+    "distance_m": 0.434,
+    "min_distance_m": 0.424,
+    "entry_speed_mps": "측정 못 함",
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": "측정 못 함",
+    "stance_offset_m": 0.139,
+    "tilt_after_deg": 2.7,
+    "goal_in_body_m": [
+     0.34,
+     -0.23
+    ],
+    "goal_bearing_rad": -0.56,
+    "feet_supported": 4,
+    "plan_feasible": "4/4"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "해당 없음",
+    "min_clearance_m": "해당 없음(최종 0.369)"
+   }
+  },
+  {
+   "trial": 10,
+   "stage": 3,
+   "cargo_kg": 14.03,
+   "numeric_pass": false,
+   "stop_success": true,
+   "failure": null,
+   "belly_hold": "fail: 간격 0.116 m(상한 0.10 초과)",
+   "terrain": {
+    "max_tilt_deg": 17.5,
+    "max_speed_mps": 2.09,
+    "body_contact": null,
+    "stuck_s": 0,
+    "stones": "2.92~3.88 s에 배 아래 0.82~0.90 m 틈 표본 17행. 1.0~2.09 m/s로 건넜다(통과)",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "2/90, 0.306 m"
+   },
+   "stop": {
+    "distance_m": 0.2499,
+    "arrival_s": 11.62,
+    "entry_speed_mps": 0.71,
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": 0.167,
+    "stance_offset_m": 0.105,
+    "tilt_after_deg": 2.5,
+    "goal_bearing_rad": -0.59,
+    "note": "9.44~11.62 s에 0.30 m 안에서 0.02 m/s 미만으로 섰다가, 원 경계 0.1 mm 안쪽에서 정지가 확정됐다"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "측정 못 함",
+    "min_clearance_m": 0.116
+   }
+  },
+  {
+   "trial": 11,
+   "stage": 4,
+   "cargo_kg": 11.97,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(39.18 s), 띠 안 끼임. 4.0 s부터 배가 틈 위, 기울기 최대 43.4도",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 43.4,
+    "max_speed_mps": 2.07,
+    "body_contact": null,
+    "stuck_s": "약 30(9.3~39.2 s 대부분 0.05 m/s 미만)",
+    "stones": "2.0~3.0 s에 1.2~2.07 m/s로 띠에 들어갔다. 배 아래가 돌 윗면 -0.25 m와 틈 -0.72~-0.84 m를 약 0.2 s 간격으로 다섯 번 바꿨다(돌줄 5개). 4.0 s부터 계속 틈 위(-0.72)다. 12 s에 롤 -32.6, 피치 -25.7도, 발 3개, 발 지면 -0.45~-0.65 m다. 타일 가장자리에서 2.67 m(띠 안, 통로 밖 구덩이 아님)이고 측지 2.95 m다",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "0/45, 0.346 m"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 12,
+   "stage": 5,
+   "cargo_kg": 22.64,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(49.22 s), 근거리 동결. 10.4 s부터 0.325~0.336 m, 목표가 오른쪽 옆",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 35.1,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": 0,
+    "near_goal_freeze_s": 38.8,
+    "stones": "틈 표본 0",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "2/104, 0.298 m"
+   },
+   "stop": {
+    "distance_m": 0.336,
+    "min_distance_m": 0.325,
+    "entry_speed_mps": "측정 못 함(0.5 m 부근 0.49~0.60)",
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": "측정 못 함",
+    "stance_offset_m": 0.105,
+    "tilt_after_deg": 7.9,
+    "goal_in_body_m": [
+     0.16,
+     -0.33
+    ],
+    "goal_bearing_rad": -1.12,
+    "feet_supported": 4,
+    "plan_feasible": "4/4"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "해당 없음",
+    "min_clearance_m": "해당 없음(최종 0.387)"
+   }
+  },
+  {
+   "trial": 13,
+   "stage": 6,
+   "cargo_kg": 19.93,
+   "numeric_pass": false,
+   "stop_success": true,
+   "failure": null,
+   "belly_hold": "fail: 간격 0.073 m인데 원 밖(최종 0.369 m)으로 밀림",
+   "terrain": {
+    "max_tilt_deg": 36.2,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": {
+     "t_s": 8.44,
+     "note": "1행, 회복, 정지 전"
+    },
+    "stuck_s": 0,
+    "stones": "6단계, 띠 없음",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "5/124, 0.286 m"
+   },
+   "stop": {
+    "distance_m": 0.2495,
+    "arrival_s": 13.06,
+    "entry_speed_mps": 0.54,
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": 0.339,
+    "stance_offset_m": 0.143,
+    "tilt_after_deg": 2.4,
+    "goal_bearing_rad": -0.47,
+    "note": "원 경계 0.5 mm 안쪽에서 정지 확정"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "0.2495 -> 0.369(+0.12)",
+    "min_clearance_m": 0.073
+   }
+  },
+  {
+   "trial": 14,
+   "stage": 7,
+   "cargo_kg": 17.66,
+   "numeric_pass": false,
+   "stop_success": true,
+   "failure": null,
+   "belly_hold": "fail: 간격 0.110 m",
+   "terrain": {
+    "max_tilt_deg": 40.4,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": "측정 못 함(경로 길이 비 2.13, 측지 10.72 m, 30.96 s 도착)",
+    "stones": "7단계, 띠 없음",
+    "apron": "타일 밖 최대 0.40 m",
+    "touchdown_5cm": "9/280, 0.267 m"
+   },
+   "stop": {
+    "distance_m": 0.127,
+    "arrival_s": 30.96,
+    "entry_speed_mps": 0.83,
+    "peak_decel_mps2": "측정 못 함",
+    "cargo_slide_m": 0.098,
+    "stance_offset_m": 0.078,
+    "tilt_after_deg": 3.2,
+    "goal_bearing_rad": -0.47
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "측정 못 함",
+    "min_clearance_m": 0.11
+   }
+  },
+  {
+   "trial": 15,
+   "stage": 8,
+   "cargo_kg": 8.79,
+   "numeric_pass": false,
+   "stop_success": false,
+   "failure": "시간 초과(62.28 s), 경계 오르막 동결. 6.74 s부터 정지(55.5 s)",
+   "belly_hold": "해당 없음",
+   "terrain": {
+    "max_tilt_deg": 34.4,
+    "max_speed_mps": "2.0 미만",
+    "body_contact": null,
+    "stuck_s": 55.5,
+    "stones": "8단계, 띠 없음. 12 s에 오르막 면(피치 -27.5, 롤 12.9도)에 발 3개로 섰다. 동쪽 가장자리에서 0.46 m 안이다. 목표는 3.2 m 위, 방위 +0.62 rad이고 측지는 8.55 -> 9.50 m다. 2800 미션 15(동쪽 경계 오르막)와 같은 장소 유형이지만, 오르기·미끄러지기 반복이 아니라 정지다",
+    "apron": "타일 밖 0",
+    "touchdown_5cm": "4/42, 0.184 m, 들림 높이 0.057 m"
+   },
+   "stop": null,
+   "scripted_docking": null
+  }
+ ],
+ "formal_summary": {
+  "stop_success": "5/16 = 0.3125(통과 4, 5, 10, 13, 14). 지휘자 계산과 같다. 2400은 12/16, 2800은 10/16",
+  "numeric_success_v12": "1/16(미션 4, 배 유지 포함)",
+  "stage8": "0/2(7은 먼 곳 동결 59.4 s, 15는 경계 오르막 동결 55.5 s)",
+  "falls": "2건: 2(3단계 띠 안, 23.38 kg, 48.4도), 6(7단계 내리막, 19.09 kg, 170.6도, 화물 손실)",
+  "near_goal_freeze": "6/16(0, 1, 3, 8, 9, 12). 0.5 m 안까지 온 11건 중 6건이다. 2400 0/16, 2800 0/16",
+  "stop_distance_shift": "정지 확정 또는 정지 거리: 3200은 0.127, 0.188, 0.204, 0.2495, 0.2499 m와 동결 0.289~0.424 m(11건 중앙값 0.289). 2400 최소 거리 0.06~0.17 m(약 0.15). 2800 정지 0.01~0.098 m(중앙값 약 0.036). 같은 부모(2400)에서 2800은 안쪽으로, 3200은 바깥쪽으로 옮겨 갔다",
+  "belly_hold": "1/16(2400 4/16, 2800 4/16)",
+  "heavy_cargo_formal": "18 kg 이상 5건(2, 6, 9, 12, 13): 통과 1, 넘어짐 2, 동결 2"
+ },
+ "near_goal_freeze_analysis": {
+  "what_robot_does": "완전 정지다. 제자리 걸음, 원 주위 맴돌기, 원 진입 뒤 이탈은 없다. 6건 모두 최소 거리가 0.289 m 이상이라 원(0.25 m)에 한 번도 들어가지 않았다. 동결 중 속도 약 0.002 m/s, 각속도 0.002~0.017 rad/s, 발 속도 1e-4 m/s, 네 발 접지, 기울기 2.7~7.9도, 발 거리 0.088~0.139 m다. 거리 조건을 빼면 지지 정지 조항을 모두 지킨다",
+  "onset": "0.5 m 진입 뒤 0.3~0.7 s에 멈췄다. 정지 시각은 0: 8.5 s, 1: 6.1 s, 3: 6.7 s, 8: 6.1 s, 9: 6.8 s, 12: 10.4 s다. 험지는 6~10 s 안에 효율적으로 지났다. 남은 시간 23~39 s 동안 움직이지 않았다",
+  "approach_speed": "0.5 m 진입 속도는 0: 0.66, 1: 0.56 m/s다. 통과 미션(0.54~0.99)보다 빠르지 않다. 화물 제동 곡선(0.42 m에서 0.81 m/s) 아래에서 멈췄으므로 제동 벌점 때문에 멈춘 것이 아니다",
+  "heading": "목표 방위는 -0.08~-1.12 rad로 6/6 모두 오른쪽 앞이다. 그러나 통과 5건(-0.36~-0.78)과 2400 정지 5건(-0.18~-2.10)도 모두 오른쪽이다. 오른쪽 치우침은 이 계보 전체의 특성이며 동결을 가르는 변수가 아니다",
+  "policy_command": "policy_command_b는 정식에서 alpha 0이라 항상 (0, 0, 0)이다. 정책의 행동은 policy-io.npz에만 있어 읽지 못했다",
+  "planner": "동결 중 plan_blocked 0행이다. plan_feasible은 4/4이고, 계획 디딤은 발에서 0.12~0.27 m(MIN_STEP 0.08 m 이상)다. 계획기는 가능한 걸음을 주었고 정책이 딛지 않았다",
+  "goal_height": "목표는 몸 기준 0.41~0.47 m 아래다. 통과·2400 정지(0.44~0.47)와 같아서 목표 높이 차이는 원인이 아니다",
+  "same_stage_2400": "2400의 같은 단계 미션 0, 1, 8, 9(1·2단계)는 6.9~8.3 s에 0.128~0.152 m에서 정지가 확정됐다. 3200은 같은 단계 4/4가 0.34~0.43 m에서 섰다",
+  "hypotheses": {
+   "H-D_deterministic": {
+    "verdict": "지지(가장 강함)",
+    "evidence": "학습 근거리 정지 종료(near_stall)는 실행 138에서 업데이트당 0~0.0009이고 377 업데이트 중 약 70회만 0이 아니었다. 실행 134(2400)도 0.0002~0.0014였다. 결정적 정책이 서는 상태(0.3 m, 0.05 m/s 미만 3 s)를 학습은 거의 겪지 않고, -200도 거의 받지 않는다. 학습 근거리 실패는 1.5~6.3 %, 정식은 0.5 m 안 도달 11건 중 6건이다. 같은 부모에서 정지점이 0.036 m(2800)와 0.29 m(3200)로 갈린 것은, 결정적 정지점이 학습으로 고정되지 않는다는 뜻이다"
+   },
+   "H-F_foot_slip": {
+    "verdict": "주원인 아님",
+    "evidence": "foot_slip은 2800(0/16 동결)에도 있었고, 동결은 foot_slip 전인 2000(5건 중 4건, trainlog 138)에도 있었다. 필요조건도 충분조건도 아니다. 학습 평균은 -0.017~-0.023/s로 stall(-0.014), near_goal(+0.006~0.012)과 같은 크기라 작은 기여는 배제하지 못한다"
+   },
+   "H-M_min_step": {
+    "verdict": "주원인 아님",
+    "evidence": "동결 때 계획 디딤이 발에서 0.12~0.27 m라 걸으면 MIN_STEP(0.08) 조건을 넘는다. 2800에도 같은 규칙이 있었지만 동결은 0이다"
+   },
+   "H-R_replay_ground": {
+    "verdict": "부분 지지",
+    "evidence": "1·2단계 4/4, 4단계 1/1, 5단계 1/2가 동결이고 6·7단계는 0.5 m 안 도달 3/3이 통과했다. 동결은 평탄한 지면에 모였다. 그러나 2400도 1·2단계를 학습하지 않았는데 0/16이었으므로 단독 원인은 아니다. H-D와 겹쳐서, 최근 학습에 없는 평지의 정지점이 고정되지 않은 것으로 본다(추정)"
+   },
+   "H-L_localisation": {
+    "verdict": "기각",
+    "evidence": "목표 추정 오차는 0.02 m/sqrt(s)(6~10 s에 축당 0.05~0.06 m)이고 2400·2800과 같다. 6건 모두 0.05~0.18 m를 같은 쪽으로 틀려야 설명된다"
+   },
+   "H-P_stop_point_drift": {
+    "verdict": "새 가설, 지지",
+    "evidence": "통과 5건 중 2건도 원 경계 1 mm 안쪽(0.2495, 0.2499 m)이다. 정지 거리 분포 전체가 바깥으로 옮겨 갔고, 동결은 그 분포에서 0.25 m를 넘은 꼬리다"
+   }
+  },
+  "diagnostic_blind_spot": "learning_diagnostics의 near_stall_intervals는 0.30 m 안, 0.02 m/s 미만만 센다. 그래서 0.32~0.43 m에서 선 0, 1, 8, 9, 12는 빈 목록이다. 2800 판정의 '근거리 동결 0'도 이 기록에 기댔다(이번에는 최소 거리로 다시 확인)"
+ },
+ "stepping_judgment": {
+  "answer": "수치로는 디딤을 고르지 않는다",
+  "touchdown_formal": "1420회 중 5 cm 안 50회(0.035). 2800은 75/2367(0.032)이다. 띠 미션 2, 3, 10, 11은 6/260(0.023)이다",
+  "touchdown_training": "4단계 지도 끝 0.0275, 5단계 0.024, 8단계 0.021~0.027이다. 실행 138 377 업데이트 동안 오르지 않았다. 반증 조건 2(약 3311까지 0.10)는 판정 시점 전이지만 추세가 없다",
+  "band_crossings": "4건(2, 3, 10, 11)이 1.0~2.09 m/s로 건넜다. 감속해 디딤을 고르는 구간은 없다. 2건 통과(3, 10), 2건 띠 안 실패(2 넘어짐, 11 끼임). v14의 통로 밖 구덩이 진입은 없다. 측지 끝이 16건 모두 유한하고, 11은 가장자리에서 2.67 m다",
+  "falsification_1": "발동: 띠 위(돌 사이)에서 넘어짐 1건(2, 앞발이 구덩이 바닥 -0.40 m), 끼임 1건(11, 35 s)"
+ },
+ "training": {
+  "window": "실행 138, 2824~3200(377 업데이트, 에피소드 87,554건, 모두 v15, 지휘자 집계). 지도는 4단계 지면(level 3, 2825~2984), 5단계(level 4, 2987~3075), 8단계(level 7, 3077~3199)다. 정책 원점은 model_2400이다",
+  "success": "에피소드 파일(지휘자): 4단계 0.511, 5단계 0.685, 8단계 0.087. stdout approach_done: 2983 0.534, 3073 0.668, 3171~3186 0.153~0.156. 검증(결정적, 8단계 4608건) 지지 정지 0.1447",
+  "safety": "에피소드 파일(지휘자): 4단계 0.186, 5단계 0.090, 8단계 0.135. 검증 0.2029(넘어짐 0.196, 화물 손실 0.0069)",
+  "safety_by_kind": {
+   "base_contact(기울기 45도 초과, stdout)": "4단계 0.169~0.172, 5단계 0.078, 8단계 0.212~0.217",
+   "cargo_lost": "8단계 0.004~0.006",
+   "off_area": "8단계 0.011~0.018",
+   "validation_fall": 0.196,
+   "validation_cargo_lost": 0.0069,
+   "validation_approach_contact": 0.566
+  },
+  "safety_by_mass": {
+   "source": "검증 3200(학습은 에피소드 파일을 Grep으로 읽지 못해 측정 못 함)",
+   "5-11kg": 0.157,
+   "11-18kg": 0.18,
+   "18-26kg": 0.268,
+   "18-26kg_history": "2400 0.191, 2800 0.272, 3200 0.268"
+  },
+  "other_terms": "8단계 끝 stuck 0.598~0.603, dwell 0.015~0.018, time_out 0.0008, near_stall 0.0000, foothold +0.27~0.38, foot_slip -0.017~-0.023, VRAM 최고 3302 MiB",
+  "training_rates_promotion_rule": "계산 못 함(Python 실행 불가)",
+  "trend": "8단계 검증 지지 정지: 5400 0.321 -> 2000 0.282 -> 2400 0.225 -> 2800 0.213 -> 3200 0.145. 안전 실패: 0.183 -> 0.238 -> 0.139 -> 0.190 -> 0.203. 근처 시간 초과 / (지지 정지 + 근처 시간 초과): 2400 0.11, 2800 0.13, 3200 0.20. 정식: 11/16 -> 12/16 -> 10/16 -> 5/16. 2400에서 trainlog 140 규칙으로 실행한 두 번(137, 138) 모두 검증이 2400보다 나빠졌고 착지 적중은 오르지 않았다"
+ },
+ "falsification_status": {
+  "trainlog141_1_band_stall_or_fall": "발동(미션 2 넘어짐, 11 끼임, 둘 다 띠 안 돌 사이)",
+  "trainlog141_2_touchdown_0.10_by_3311": "판정 시점 전. 4단계 0.0275, 5단계 0.024, 추세 없음",
+  "trainlog141_3_validation_safety_0.25": "발동 안 함(0.203)"
+ },
+ "stage_gate_numeric_view": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "conditions": {
+   "formal_no_fall_no_cargo_loss": {
+    "value": "넘어짐 2(2, 6), 화물 손실 1(6)",
+    "pass": false
+   },
+   "formal_current_stage_1_of_2": {
+    "value": "0/2",
+    "pass": false
+   },
+   "formal_overall_75pct": {
+    "value": "5/16 = 0.3125",
+    "pass": false
+   },
+   "large_sample_success_0.60": {
+    "value": "검증 0.1447",
+    "pass": false
+   },
+   "large_sample_safety_0.10": {
+    "value": "검증 0.2029",
+    "pass": false
+   },
+   "previous_stage_0.60": {
+    "value": "검증은 8단계만 있다. 정식 1~7단계는 5/14 = 0.36",
+    "pass": false
+   },
+   "integrity": {
+    "value": "SHA 일치, 1~8 두 순회, v15",
+    "pass": true
+   }
+  },
+  "problems": [
+   "근거리 동결 6건(0, 1, 3, 8, 9, 12). 험지를 넘은 뒤 0.29~0.43 m 앞에서 23~39 s 정지",
+   "정식 넘어짐 2건(2 띠 안, 6 내리막)과 화물 손실 1건(6)",
+   "8단계 정식 0/2(7 안쪽 고지대 동결 59 s, 15 동쪽 경계 오르막 동결 55 s)",
+   "정식 5/16, 검증 지지 정지 0.145, 검증 안전 실패 0.203. 모두 2400보다 나쁨",
+   "디딤 적중 0.035, 띠를 1~2 m/s로 달려 건넘, 띠 안 실패 2/4",
+   "배 유지 1/16"
+  ]
+ },
+ "watch_items": {
+  "1_wall_cell_ends": "지휘자 0.000. 정식 16건 모두 측지 끝이 유한하다(벽 칸 없음). 학습 파일은 읽지 못했다",
+  "2_touchdown_and_base_contact": "착지 5 cm: 4단계 0.0275, 5단계 0.024, 8단계 0.021~0.027. base_contact: 0.172 / 0.078 / 0.214",
+  "3_validation_vs_2400": "지지 정지 0.145(0.225 대비 -0.080), 안전 0.203(0.139 대비 +0.064)",
+  "4_band_formal": "4건 모두 1.0~2.09 m/s 탄도 통과. 2 넘어짐(앞발이 틈에), 11 끼임, 3·10 통과",
+  "5_stage8_stalls": "7: 타일 안쪽(가장자리 1.3 m) 고지대 정지 59.4 s, 측지 증가. 15: 동쪽 가장자리 0.46 m 오르막 정지 55.5 s. 내리막 동결 유형은 7",
+  "6_heavy_cargo": "검증 18~26 kg 안전 0.268(2800 0.272). 정식 18 kg 이상 5건 중 통과 1, 넘어짐 2",
+  "7_belly_hold": "1/16(2800 4/16). 원 밖으로 밀림 2건(5, 13), 간격 초과 2건(10, 14)",
+  "8_vram": "3302 MiB(stdout vram_peak_mib), 기준 7900 이하"
+ },
+ "issues": [
+  "Bash가 동작하지 않아 numeric_success와 training_rates를 코드로 실행하지 못했다. policy-io.npz(정책 행동)와 학습 에피소드 파일(한 줄 JSON)을 읽지 못했다. 정책 출력으로 H-F와 H-M을 직접 판별하지 못했다",
+  "learning_diagnostics.near_stall_intervals_s는 0.30 m 안만 센다. 0.30~0.50 m 근거리 동결(이번 6건 중 5건)이 빈 목록으로 나온다. 학습 near_stall 종료(0.5 m)와 같은 범위로 넓히기를 권한다(진단 전용)",
+  "8단계 학습 안전 실패가 두 출처에서 다르다: stdout base_contact 0.212~0.217(+cargo 0.005, off_area 0.012), 지휘자의 에피소드 집계 0.135. 분모나 정의 차이를 확인하라",
+  "통과 2건(10, 13)이 원 경계에서 1 mm 안쪽에서 정지 확정됐다. 원 0.25 m는 사용자 정의라 근거가 있다. 다만 3200 정지 분포가 기준에 걸쳐 있어 결과가 우연에 크게 좌우된다",
+  "동결 미션은 원 0.25 m만 빼면 지지 정지 조항을 모두 지킨다. 원 반경은 사용자 정의(본체·배가 원 안)라서 기준 문제가 아니라 실제 동작 실패로 본다. 영상 게이트로 본체가 원 밖인지 확인해야 한다",
+  "근거 없는 판정 값은 찾지 못했다. 원 0.25 m, 기울기 45도, 배 간격 0.10 m, 기한 식, 마감용 승급 기준 모두 사용자 정의 또는 기록된 근거가 있다",
+  "near_stall 종료가 학습에서 거의 발동하지 않는다(0~0.0009). 확률적 행동으로는 결정적 정책의 정지 상태를 재현하지 못한다. trainlog 138의 교정 수단이 현재 구조에서는 약하다",
+  "같은 정책 계보에서 결정적 정지점이 실행마다 0.04~0.29 m로 크게 바뀐다. 정지점을 고정하는 신호가 학습에 없다(추정)"
+ ],
+ "recommendation": "correct",
+ "reason": "승급 조건 7개 중 6개를 통과하지 못한다. 3200은 정식(5/16 대 12/16), 검증 지지 정지(0.145 대 0.225), 검증 안전(0.203 대 0.139), 근거리 동결(6 대 0), 배 유지(1 대 4) 모두 2400보다 나쁘다. 권고: model_2400으로 롤백하고 trainlog 140의 학습 규칙(4·5단계 재생 50 %, 디딤 보상 강화, foot_slip, MIN_STEP)을 함께 철회한다. 근거는 다음과 같다. (1) 2400에서 이 규칙으로 실행한 두 번(137의 89 업데이트, 138의 377 업데이트) 모두 8단계 검증이 나빠졌다. (2) 착지 적중은 0.02~0.03에서 오르지 않았다. (3) 반증 조건 1이 발동했다(띠 안 넘어짐·끼임). (4) 넘어짐이 0.132에서 0.196으로 늘어 안전 악화 예외에 해당한다. 같은 규칙으로 2400에서 다시 시작하면 같은 하락을 반복할 것으로 본다. 롤백은 근거리 동결도 바로 없앤다(2400 정식 0/16). 재생을 끄면 8단계 지도에는 띠가 없으므로 v15와 v13의 학습 차이는 없다(stone은 25도 이하 지면에만 놓임). 남는 문제: 사용자의 디딤 목표는 다시 미해결이 된다. H-S(정밀 항은 0.25~0.30 m 오차에서 약 0, 넓은 항 약 0.3/착지)에 대한 보상 재설계가 다음 과제다. 근거리 동결(H-D)은 학습 near_stall이 거의 발동하지 않는 것이 원인으로 보인다. 롤백 뒤 심사에서도 결정적 정지 거리를 감시해야 한다. 결정은 지휘자가 한다. 벽은 제안하지 않는다"
+}

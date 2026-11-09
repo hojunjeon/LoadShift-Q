@@ -1,0 +1,23 @@
+{
+ "event_id": "s8-u3200-c91e6eca44751907",
+ "ready_sha256": "c91e6eca4475190764b02a0305496fc860801528da44310cb03bcef9917de9da",
+ "decision": "correct",
+ "reason": "승급 불가: 정식 5/16(2400 12/16, 2800 10/16), 8단계 0/2, 넘어짐 2건, 근거리 동결 6/16. 8단계 검증 지지 정지는 0.145(2400 0.225), 안전 실패는 0.203(2400 0.139)이다. trainlog 141의 반증 조건 1(띠 안 넘어짐·끼임: 미션 2, 11)과 2(4~5단계 지도 5 cm 적중 0.10 미달, 실제 0.02~0.03)가 발동했다. 조건 3(검증 안전 0.25 초과)은 발동하지 않았지만 조건 1·2와 붕괴(정식 12 -> 10 -> 5)로 충분하다. 사용자 질문 '디딜 곳을 골라 딛는가'의 답은 두 평가 모두 '아니다'다. 지휘자 분석: 정식 착지 오차 평균 0.365 m, 오차와 명령 변위의 상관 0.915, 걸음 길이와 명령 길이의 상관 0.20, 진행 방향과 계획 경로의 각도 중앙값 38 도. 정책은 계획 경로도 디딤 목표도 따르지 않는다. 디딤 목표는 지금 발 위치·보행 위상과 무관하게 정해져서 따를 수 없는 목표였다. 지휘자 결정: model_2400 + 지형 v13으로 되돌리고 trainlog 140·141의 학습 규칙을 철회한다(trainlog 142). trainlog 139(비용 하한 -200)만 남기고 1000 업데이트를 잰다. 디딤 학습은 포기하지 않는다. 결과 보상과 틈 커리큘럼으로 다시 설계한다(docs/verification/ponytail-review-20261110/report.md 계획 C).",
+ "evidence": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_8\\model_3200\\operator-review\\manager-decision.json",
+ "decided_at": "2026-11-10",
+ "resumed": {
+  "run": "runs/delivery/goal-reach-20261011/runtime/139-correct-s8-u3352",
+  "pid": 48672,
+  "source_checkpoint": "runs/delivery/goal-reach-20261011/stage_8/model_2400/model_2400.pt",
+  "source_checkpoint_sha256": "1ed157ebaf3fecceb764dfbc9f7070fedc97f91d0ce9d45f80d4653d0b94a278",
+  "terrain_contract": "mixed-natural-obstacles-v13",
+  "first_update": 3353,
+  "rollback": "run 138 updates 2824-3352 (terrain v15, trainlog 140 rules) dropped; logical count continues at 3352"
+ },
+ "commit": "65d3643189572a506e2d6b46cd7e055ddb6d3554",
+ "published": "training/02-goal-reach/stage8/u3200-v141",
+ "models": {
+  "qh-numeric": "claude-opus-5-5 (331 turns)",
+  "qh-video": "claude-opus-5-5 (249 turns)"
+ }
+}

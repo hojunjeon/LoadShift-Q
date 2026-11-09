@@ -1,0 +1,862 @@
+{
+  "schema": "gate-calibration-v1",
+  "criteria_contract": "goal-reach-v12",
+  "evaluation_sha256": "82ff706d8df8ae395622af215b9ebb934553b01042fc15b33ecf1021c168bbac",
+  "checkpoint_sha256": "bee5cf2e2c9f1877af95aef718520f50f9bb025ccfadbe1a6eaf81268e8ec63e",
+  "completed_updates": 3200,
+  "required_action": "train",
+  "training_change_allowed": true,
+  "lenient": false,
+  "visual_reviewer": "qh-video (Opus)",
+  "visual_method": "decoded frames: 파이프라인 사전 추출 1 s(25프레임) 간격 PNG를 Read로 직접 봄. Bash 무출력·파일 미생성으로 ffmpeg 추출 불가, 0.1 s 제동 구간 판정 없음. 3200: trial-0 0000,0150,0175,0200,0225,0250,0450,0841 / trial-1 0000,0050,0075,0100,0125,0150,0200,0250,0475,0761 / trial-2 0000,0025,0050,0075,0100,0125,0150,0175,0200,0225,0275 / trial-3 0000,0050,0075,0100,0125,0150,0175,0200,0225,0275,0600,1066 / trial-4 0000,0075,0150,0175,0200,0250 / trial-5 0000,0075,0125,0150,0175,0225,0326 / trial-6 0000,0050,0100,0125,0150,0175,0200,0225,0269 / trial-7 0000,0125,0200,0250,0500,1000,1724 / trial-8 0000,0125,0150,0175,0200,0250,0500,0735 / trial-9 0000,0100,0150,0175,0200,0250,0500,0830 / trial-10 0000,0050,0075,0100,0175,0200,0225,0250,0300,0440 / trial-11 0000,0075,0100,0200,0400,0650,0978 / trial-12 0000,0050,0075,0100,0150,0200,0250,0275,0300,0350,0600,1229 / trial-13 0000,0150,0250,0300,0350,0400,0475 / trial-14 0000,0250,0500,0625,0700,0750,0923 / trial-15 0000,0075,0150,0400,0900,1556. 비교 2400: trial-0 0175,0225 / trial-1 0250,0323 / trial-3 0150,0224 / trial-8 0150,0342 / trial-11 0411 / trial-12 0473. 위 목록 밖 프레임은 보지 않음.",
+  "trials": [
+    {
+      "trial": 0,
+      "stage": 1,
+      "round": 0,
+      "video": "fail",
+      "observation": "1단계 평지, 목표 7.92 m(HUD t=0), 화물 6.64 kg. 6~8 s 약 1.3 m/s로 접근, 9 s 원 오른쪽 뒤에 섬. 원은 앞발 앞 왼쪽에 보이고 몸 중심은 원 밖. 9 s~33.6 s(0225,0250,0450,0841) 같은 자세로 완전 정지, 서 있는 높이, 몸 수평, 화물 바구니 안. 제자리 걸음·맴돌기·원 출입 없음. 2400 같은 단계 미션 0은 7 s 원 위에서 제동, 몸 낮춤",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "원 0.3 m 앞 완전 정지 24 s, 시간 초과(근거리 동결)"
+    },
+    {
+      "trial": 1,
+      "stage": 2,
+      "round": 0,
+      "video": "fail",
+      "observation": "2단계, 목표 6.00 m. 3~4 s 긴 낮은 판을 넘어 오름(판 위 통과), 5~6 s 원 접근. 6 s부터 카메라 쪽을 보고 섬. 앞발 하나는 원 앞쪽 가장자리 안, 몸은 원 뒤. 6~30.4 s(0150,0200,0250,0475,0761) 완전 정지, 서 있는 높이, 화물 바구니 안. 2400 미션 1은 원 위에서 몸 낮추고 다리 X자",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "원 앞 완전 정지 24 s, 시간 초과(근거리 동결)"
+    },
+    {
+      "trial": 2,
+      "stage": 3,
+      "round": 0,
+      "video": "fail",
+      "observation": "3단계, 목표 7.08 m, 디딤돌 띠(돌 2열) 미션. 3 s 띠 첫 열 진입, 4 s 띠 안에서 몸이 돌기 시작, 5~6 s 띠와 나란하게 옆으로 돌아 크게 기욺. 다리가 돌 사이로 내려간 것으로 보임. 7~11 s(0175~0275) 띠 안에서 기운 채 끼어 정지. 1 s 표본에서 뒤집힘 없음, 노란 화물 바구니 안 보임",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "fall or cargo loss"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "디딤돌 띠 돌 사이에서 옆으로 돌아 기울며 끼임(넘어짐 판정), 반증 조건 1 해당"
+    },
+    {
+      "trial": 3,
+      "stage": 4,
+      "round": 0,
+      "video": "fail",
+      "observation": "4단계, 목표 6.51 m. 2~4 s 벽판 오른쪽 끝 뒤에서 디딤돌 띠를 건넘(1 s 간격, 발 위치 판독 불가), 5~6 s 원 접근. 7 s 원 가장자리에서 섬. 앞왼다리를 앞으로 뻗어 원 너머에 짚고, 원은 가슴 아래 앞쪽, 몸 중심은 원 밖. 7~42.6 s(0175,0200,0275,0600,1066) 완전 정지, 화물 바구니 앞왼쪽 모서리. 미니맵 발 표시는 24 s에 바뀌었으나 장면상 로봇은 움직이지 않음",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "원 앞 완전 정지 35 s, 시간 초과(근거리 동결)"
+    },
+    {
+      "trial": 4,
+      "stage": 5,
+      "round": 0,
+      "video": "pass",
+      "observation": "5단계, 목표 5.84 m. 벽판+상자 오른쪽 우회, 6 s 원 오른쪽, 7 s 원 가장자리(동결 미션들과 같은 위치), 8 s 한 걸음 더 들어가 원 위. 10 s 원 위에서 몸 낮춤, 다리 X자, 몸 수평, 화물 바구니 가운데. 디딤돌 띠는 본 프레임에서 안 보임. 녹화는 10 s에서 끝나 배 1초 유지는 영상으로 미확인",
+      "numeric_recorded": true,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 5,
+      "stage": 6,
+      "round": 0,
+      "video": "pass",
+      "observation": "6단계, 목표 6.77 m. 벽판 오른쪽 언덕 사면으로 우회, 3~5 s 오르막 통과. 5.5 s 이후 로봇이 벽판·바위 뒤에 가려 정지·하강 장면이 보이지 않음(0150~0326). 0~5 s 넘어짐·화물 이탈 없음. 정지 판정은 영상으로 확인 못함, 수치 게이트에 위임",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 6,
+      "stage": 7,
+      "round": 0,
+      "video": "fail",
+      "observation": "7단계, 목표 5.09 m. 첫 벽 왼쪽 돌무더기로 돌아감, 5 s 둘째 벽(상자+벽) 왼쪽 위 바위 사이, 6 s 바위 내리막에서 크게 기욺, 7 s 옆으로 쓰러지고 화물 큐브가 바구니 밖 땅에 떨어짐, 8~10.76 s 뒤집힌 채 타일 가장자리(물) 쪽 경사로 미끄러짐. 실제 넘어짐·화물 손실",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "fall or cargo loss"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "둘째 벽 왼쪽 바위 내리막에서 전도, 화물 손실"
+    },
+    {
+      "trial": 7,
+      "stage": 8,
+      "round": 0,
+      "video": "fail",
+      "observation": "8단계, 목표 7.24 m. 로봇 일부가 화면 위 가장자리에 잘림. 0~8 s 위쪽 벽 뒤에서 왼쪽 끝으로 이동, 10 s부터 69 s까지(0250,0500,1000,1724) 위쪽 벽 왼쪽 끝 돌무더기 내리막 위에 서서 완전 정지. 내리막 진입 시도 없음. 2800 미션 7(능선 너머 이동)과 유형이 다름: 이번은 내리막 앞 동결",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "출발 근처 내리막 앞 59 s 완전 정지, 시간 초과"
+    },
+    {
+      "trial": 8,
+      "stage": 1,
+      "round": 1,
+      "video": "fail",
+      "observation": "1단계 평지, 목표 6.87 m. 5 s 원 왼쪽 1 m에서 원 쪽을 봄, 6 s 원 가장자리 도착. 앞오른다리를 굽혀 원 안에 짚고 몸은 원 왼쪽 밖. 7~29.4 s(0175,0200,0250,0500,0735) 완전 정지, 서 있는 높이, 화물 바구니 안. 2400 미션 8은 6 s 같은 원 가장자리 위치에서 한 걸음 더 들어가 7.7 s 정지, 몸 낮춤",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "원 가장자리 완전 정지 23 s, 시간 초과(근거리 동결)"
+    },
+    {
+      "trial": 9,
+      "stage": 2,
+      "round": 1,
+      "video": "fail",
+      "observation": "2단계, 목표 6.57 m. 4 s 긴 판 위 통과, 6 s 상자 옆을 지나 원 접근, 7 s 카메라 쪽을 보고 섬. 화면 오른쪽 앞발은 원 안, 화면 왼쪽 앞다리는 몸 폭 밖 옆으로 벌어짐, 몸은 원 뒤. 7~33.2 s(0175,0200,0250,0500,0830) 완전 정지, 화물 바구니 뒤왼쪽 모서리",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "원 앞 완전 정지 26 s, 다리 하나 옆으로 벌림, 시간 초과(근거리 동결)"
+    },
+    {
+      "trial": 10,
+      "stage": 3,
+      "round": 1,
+      "video": "pass",
+      "observation": "3단계, 목표 7.97 m, 디딤돌 띠(돌 2열) 미션. 2~4 s 띠를 직선으로 걸어 건넘, 몸 수평 유지(1 s 간격, 돌 위 착지 여부 판독 불가, 2 m/s 탄도 통과는 아님). 7 s 원 옆, 8~10 s 원 가장자리에서 천천히 밀고 들어감, 11.6 s 무렵 원 위 정지. 12~17.6 s 몸 낮춤, 다리 X자, 몸 수평, 화물 바구니 안",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 11,
+      "stage": 4,
+      "round": 1,
+      "video": "fail",
+      "observation": "4단계, 목표 5.95 m. 디딤돌 띠(높은 돌 여러 열)가 윗단 비탈 아래에 놓임. 3 s 띠 진입, 4 s부터 띠 위에서 옆으로 돌아 앞발을 윗열 돌에 걸친 자세. 8 s→16 s→26 s 몸 기울기 점점 커짐(장면상 옆으로 크게 기욺), 4~39.1 s 같은 자리에 끼어 정지. 뒤집힘 없음, 화물 바구니 안",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "디딤돌 띠 위 35 s 끼임·기울어짐, 시간 초과, 반증 조건 1 해당"
+    },
+    {
+      "trial": 12,
+      "stage": 5,
+      "round": 1,
+      "video": "fail",
+      "observation": "5단계, 목표 6.75 m. 3~4 s 얇은 벽 뒤쪽(위)으로 돌아 가려짐, 6~8 s 급경사 오르막 우회 뒤 상자 위쪽으로 내려옴. 10 s 원 접근, 11 s 원 가장자리에서 섬. 앞왼발은 원 안, 몸은 원 위쪽(비탈 위) 밖. 11~49.2 s(0275,0300,0350,0600,1229) 완전 정지, 서 있는 높이, 화물 바구니 앞쪽. 디딤돌 띠는 본 프레임에서 안 보임. 2400 미션 12는 원 위에서 몸 낮춤",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "원 앞 완전 정지 38 s, 시간 초과(근거리 동결)"
+    },
+    {
+      "trial": 13,
+      "stage": 6,
+      "round": 1,
+      "video": "pass",
+      "observation": "6단계, 목표 6.07 m. 겹친 벽판 오른쪽 위 돌무더기로 우회(6 s 바위 위), 10 s 급경사 내려와 원 접근, 12 s 원 가장자리 제동, 13 s 무렵 정지. 14~19 s 근접 카메라에서 몸 낮춤, 다리 X자. 원은 몸 앞왼쪽 아래에 보이고 몸 중심은 원 가장자리 쪽. 하강 중 위치 이동 여부는 카메라 시점 변경으로 판독 불가. 화물 바구니 안",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 14,
+      "stage": 7,
+      "round": 1,
+      "video": "pass",
+      "observation": "7단계, 목표 7.56 m. 0~10 s 겹친 벽판 왼쪽 급경사를 오름(10 s 프레임에 로봇 가려짐), 20~28 s 원 위쪽 능선에서 방향을 바꿔 내려옴, 30 s 원 위 제동, 31 s 무렵 정지. 36.9 s 원 위에서 몸 낮춤, 화물 바구니 안. 넘어짐 없음",
+      "numeric_recorded": false,
+      "numeric_now": true,
+      "numeric_lenient": true,
+      "numeric_reasons": [],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_pass",
+      "action": "none"
+    },
+    {
+      "trial": 15,
+      "stage": 8,
+      "round": 1,
+      "video": "fail",
+      "observation": "8단계, 목표 6.52 m. 로봇이 화면 아래 가장자리에 걸침. 0~3 s 출발 직후 겹친 벽판 아래 급경사 바위밭으로 돌아섬, 6 s부터 62.2 s까지(0150,0400,0900,1556) 비탈 위를 향한 채 완전 정지. 화물 큐브는 바구니 뒤쪽으로 밀렸지만 바구니 안. 2800 미션 15(같은 유형 위치에서 방향만 바꾸는 제자리 동작)와 달리 이번은 완전 정지",
+      "numeric_recorded": false,
+      "numeric_now": false,
+      "numeric_lenient": false,
+      "numeric_reasons": [
+        "no arrival within the goal-reaching deadline"
+      ],
+      "stop": {
+        "qualified": true,
+        "blocking": [],
+        "blocking_sets": [],
+        "would_block": []
+      },
+      "case": "agree_fail",
+      "action": "train",
+      "defect": "출발 근처 급경사 56 s 완전 정지, 시간 초과"
+    }
+  ],
+  "stage_rejudge": [
+    {
+      "model": "model_200",
+      "completed_updates": 200,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_400",
+      "completed_updates": 400,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_600",
+      "completed_updates": 600,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_800",
+      "completed_updates": 800,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1000",
+      "completed_updates": 1000,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1200",
+      "completed_updates": 1200,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_1600",
+      "completed_updates": 1600,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2000",
+      "completed_updates": 2000,
+      "numeric_now": [
+        false,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2400",
+      "completed_updates": 2400,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        false,
+        true,
+        true,
+        true,
+        true,
+        true,
+        true,
+        false,
+        true
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_2800",
+      "completed_updates": 2800,
+      "numeric_now": [
+        true,
+        true,
+        true,
+        true,
+        false,
+        true,
+        true,
+        false,
+        true,
+        true,
+        true,
+        false,
+        false,
+        true,
+        false,
+        false
+      ],
+      "video": [
+        "pass",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "pass",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    },
+    {
+      "model": "model_3200",
+      "completed_updates": 3200,
+      "numeric_now": [
+        false,
+        false,
+        false,
+        false,
+        true,
+        true,
+        false,
+        false,
+        false,
+        false,
+        true,
+        false,
+        false,
+        true,
+        true,
+        false
+      ],
+      "video": [
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "pass",
+        "pass",
+        "fail",
+        "fail",
+        "fail",
+        "fail",
+        "pass",
+        "fail",
+        "fail",
+        "pass",
+        "pass",
+        "fail"
+      ],
+      "state": "numeric_fail"
+    }
+  ],
+  "promotion_candidates": [],
+  "needs_visual": [],
+  "training_health": {
+    "change_update": 0,
+    "success_before": null,
+    "success_after": 0.148597631238553,
+    "updates_before": 0,
+    "updates_after": 245,
+    "docking_reward_after": null,
+    "collapsed": false,
+    "stalled": false,
+    "action": "none"
+  },
+  "stage_gate": {
+    "rule": "stage-gate-deadline-v1",
+    "passed": false,
+    "problems": [
+      "training success 0.145 < 0.6",
+      "training safety failures 0.203 > 0.1",
+      "formal safety failures in trials [2, 6]",
+      "formal current stage 0 < 1 of 2",
+      "formal 5/16 < 12"
+    ],
+    "training": {
+      "8": {
+        "episodes": 4608,
+        "success": 666,
+        "safety": 935,
+        "docked": 208,
+        "contact": 1085,
+        "success_rate": 0.14453125,
+        "safety_rate": 0.2029079861111111,
+        "docked_rate": 0.04513888888888889,
+        "contact_rate": 0.23546006944444445
+      },
+      "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\138-correct-s8-u2823\\validation-windows\\validation-3200.json"
+    },
+    "layouts": [
+      "goal-reach-1136-plan-v1"
+    ],
+    "docking_safety_events": [],
+    "settle_safety_events": [],
+    "formal": {
+      "passed": 5,
+      "total": 16,
+      "needed": 12,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.6,
+      "train_safety_max": 0.1,
+      "earlier_stage_success_min": 0.6,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  }
+}
