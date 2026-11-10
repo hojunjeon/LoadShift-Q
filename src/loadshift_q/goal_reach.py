@@ -199,8 +199,10 @@ FOOT_SLIP_WEIGHT = .5 if STONES_ACTIVE else 0.
 # stone band are bad cells; the gaps are bad everywhere. At about 8 touchdowns per second a robot placing its feet blind on stage 8 pays
 # 0.3 x 8 x 0.25 = 0.6 per second (the time cost is 1 per second; at 0.5 it would be 1.0 and walking slower would pay): a clear gradient,
 # and one avoided bad landing is worth 0.3 against about 1.0 of progress per 0.25 m step. On a band a blind foot also falls in.
-TOUCHDOWN_BAD_WEIGHT = .3 if STEPPING_V3 else 0.
-STUMBLE_WEIGHT = .5 if STEPPING_V3 else 0.
+# Halved at stage-8 4000 (trainlog 144, 2026-11-11): the stage-8 validation safety rose 0.196 -> 0.235 (trainlog 143 falsification 1) while
+# its touchdowns per episode fell 204 -> 184 and start stalls rose 0.0035 -> 0.032: the policy stepped less instead of choosing holds.
+TOUCHDOWN_BAD_WEIGHT = .15 if STEPPING_V3 else 0.
+STUMBLE_WEIGHT = .25 if STEPPING_V3 else 0.
 STUMBLE_RATIO, STUMBLE_MIN_N = 2., 5.
 if PLANNED_STEPPING:
     LAYOUT, INPUTS = 'goal-reach-1136-plan-v1', INPUTS_1114+PLAN_INPUTS
