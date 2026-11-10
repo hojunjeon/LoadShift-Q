@@ -1,0 +1,19 @@
+{
+ "event_id": "s8-u3600-b9ab8d5e90a66e4e",
+ "ready_sha256": "b9ab8d5e90a66e4e358ed64a8e8eba7fc2a68b67c5395591045dabf3ede0d895",
+ "decision": "maintain",
+ "reason": "승급 불가: 정식 2/16, 넘어짐 7건, 8단계 0/2. 결정은 유지다(코드·보상 변경 없음). 원인: 3·4단계 넘어짐 4건(미션 2, 3, 10, 11)은 모두 v16 디딤돌 띠 안 또는 띠 가장자리다. 3409~3600의 학습 지도 두 장은 모두 8단계(level 7)였다. 지도 단위 재생(50 %)이 두 번 모두 8단계를 뽑았다(확률 0.25). 출발 정책 model_2400은 돌이 없는 v13에서 학습했다. 따라서 3600 정책은 띠를 학습한 적이 없다. 3600 뒤 세 번째 지도는 level 3(4단계 띠 지도)이다. 정책은 지금 처음으로 띠를 학습하고 있다: 3601~3621에 나쁜 착지 0.53 -> 0.43, 도착 0 -> 0.018, 몸 접촉 종료 0 -> 0.55, 화물 손실 0.015. 수정(타일 단위 혼합)은 repair 정지와 지도 재생성이 필요해 지금의 띠 노출을 버린다. 롤백(v13)은 띠를 없애 사용자 최신 지시(디딜 곳을 판단하는 험지 극복)와 반대다. 그래서 trainlog 143을 바꾸지 않고, 띠 노출이 시작된 3600부터 효과를 잰다. 붕괴 감시 장치(몸 접촉 0.30, 20 업데이트)는 첫 노출의 높은 몸 접촉으로 3627 부근에 정지시킬 상황이라 3622에 껐다. 대신 아래 반증 조건으로 띠 학습을 감시한다.",
+ "evidence": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_8\\model_3600\\operator-review\\manager-decision.json",
+ "decided_at": "2026-11-10",
+ "training": {
+  "run": "runs/delivery/goal-reach-20261011/runtime/141-correct-s8-u3509",
+  "pid": 18876,
+  "continues": true,
+  "map_level_after_3600": 3
+ },
+ "published": "training/02-goal-reach/stage8/u3600-v143",
+ "models": {
+  "qh-numeric": "claude-opus-5-5 (328 turns)",
+  "qh-video": "claude-opus-5-5 (213 turns)"
+ }
+}
