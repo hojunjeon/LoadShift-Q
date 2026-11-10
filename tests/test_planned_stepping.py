@@ -20,8 +20,11 @@ def test_touchdown_score_and_stride():
     import math
     near = math.exp(-(gr.FOOTHOLD_PRECISE_SIGMA_M/gr.FOOTHOLD_SIGMA_M)**2)+gr.FOOTHOLD_PRECISE_SHARE*math.exp(-1.)
     assert abs(float(s[0])-1.-gr.FOOTHOLD_PRECISE_SHARE) < 1e-6 and abs(float(s[1])-near) < 1e-4 and abs(float(s[2])-.368) < .01
-    assert gr.FOOTHOLD_PRECISE_SHARE == (1. if gr.STONES_ACTIVE else 0.) and gr.FOOTHOLD_WEIGHT == (1. if gr.STONES_ACTIVE else .25)
+    assert gr.FOOTHOLD_PRECISE_SHARE == (1. if gr.STONES_ACTIVE else 0.) and gr.FOOTHOLD_WEIGHT == (1. if gr.STONES_ACTIVE else 0. if gr.STEPPING_V3 else .25)
     assert gr.MIN_STEP_M == (.08 if gr.STONES_ACTIVE else 0.) and gr.FOOT_SLIP_WEIGHT == (.5 if gr.STONES_ACTIVE else 0.)
+    # stepping-v3 (terrain v16, 2026-11-10): the outcome terms replace the planner target; off elsewhere
+    assert (gr.TOUCHDOWN_BAD_WEIGHT > 0) == gr.STEPPING_V3 and (gr.STUMBLE_WEIGHT > 0) == gr.STEPPING_V3
+    assert gr.STEP_REPLAY_ACTIVE == (gr.STONES_ACTIVE or gr.STEPPING_V3) and not (gr.STONES_ACTIVE and gr.STEPPING_V3)
     assert .05 < float(s[3]) < .3 and 0. <= float(s[4]) < 1e-5
     a = gr.stride_ahead(torch.tensor([0., .5, 2.]))
     assert torch.allclose(a, torch.tensor([gr.STRIDE_MIN_M, .5*gr.STRIDE_TIME_S, gr.STRIDE_MAX_M]))

@@ -33,9 +33,11 @@ LAYOUT_701 = 'goal-reach-701-v1'
 NEAR_INPUTS = 5  # v12f: x, y, distance (704-v2) + stop flag, docking time
 NEAR_INPUT_SCALE_M = 1.
 import os as _os
-_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # v13 since 2026-10-28 (planned stepping; v11 before); v14 2026-11-09 and v15 (s8 2800 review) were the default until the s8 3200 review withdrew the stone fields (trainlog 142)
-TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13','v14','v15') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
-STONES_ACTIVE = _TERRAIN_VARIANT in ('v14','v15')  # 2026-11-09: stone fields (crossings.STONES_VERSION) and the stepping replay (STEP_REPLAY_SHARE)
+_TERRAIN_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v16')  # v16 since 2026-11-10 (stepping-v3, trainlog 143); v13 2026-10-28..11-09 and 11-10 morning (trainlog 142); v14 2026-11-09 and v15 (s8 2800 review) before
+TERRAIN = f"mixed-natural-obstacles-{_TERRAIN_VARIANT}" if _TERRAIN_VARIANT in ('v8','v9','v10','v11','v12','v13','v14','v15','v16') else 'mixed-natural-obstacles-v5'  # default v11 since 2026-10-19 evening (goal_terrain)
+STONES_ACTIVE = _TERRAIN_VARIANT in ('v14','v15')  # 2026-11-09: stone fields (crossings.STONES_VERSION) and the planned-foothold terms below
+STEPPING_V3 = _TERRAIN_VARIANT == 'v16'  # 2026-11-10: stones-v3 fields and the touchdown outcome terms (touchdown_quality); no planner target
+STEP_REPLAY_ACTIVE = STONES_ACTIVE or STEPPING_V3  # the stage-4/5 stone-map replay (STEP_REPLAY_SHARE)
 INPUTS_701, NEAR_INPUTS_AT = 701, 701
 INPUTS, PRIVILEGED = 706, 17
 INPUTS_706, PRIVILEGED_706, LAYOUT_706 = 706, 17, 'goal-reach-706-v3'
@@ -165,7 +167,7 @@ PLAN_INPUTS = 22
 PLAN_SCALE_M = 1.
 PLAN_PERIOD = 5
 PLAN_CHUNK = 256  # 512 peaked at 7.57 GB with 5120 worlds (smoke 2026-10-28; the 1114 baseline 7.19 GB)
-FOOTHOLD_WEIGHT = 1. if STONES_ACTIVE else .25  # 0.25 -> 1.0 on stone fields only (2026-11-09; see FOOTHOLD_PRECISE_SIGMA_M and the 2026-11-10 note below)
+FOOTHOLD_WEIGHT = 1. if STONES_ACTIVE else 0. if STEPPING_V3 else .25  # 0.25 -> 1.0 on stone fields only (2026-11-09; see FOOTHOLD_PRECISE_SIGMA_M and the 2026-11-10 notes below); 0 under stepping-v3
 # 0.08 -> 0.25 (s7 3600 review, 2026-10-28): touchdowns missed by 0.27-0.50 m (median about 0.35) scored exp(-(0.35/0.08)^2) ~ 0, so the
 # term averaged 0.015 (2 % of the failure penalty) and gave no gradient toward the plan: all 14 formal missions walked 0.27-1.13 rad right
 # of the route. At 0.25 m a 0.35 m miss scores 0.14 and the steepest slope sits at 0.18 m. Narrow it again once touchdowns gather near it.
@@ -185,6 +187,21 @@ FOOTHOLD_PRECISE_SIGMA_M = .06
 FOOTHOLD_PRECISE_SHARE = 1. if STONES_ACTIVE else 0.
 MIN_STEP_M = .08 if STONES_ACTIVE else 0.
 FOOT_SLIP_WEIGHT = .5 if STONES_ACTIVE else 0.
+# Stepping-v3 (terrain v16, 2026-11-10, user: "like climbing: perceive the surroundings, decide which foot goes where, then place it; not
+# flailing until a run gets lucky"). The planner target above is a method the policy could not follow (it ignores the gait phase and the
+# foot; trainlog 142), so its weight is 0 here. Instead every placement is judged by its outcome on the real ground (touchdown_quality):
+# (1) a touchdown pays TOUCHDOWN_BAD_WEIGHT x its badness (1: on a rim or in a hole), once per landed swing (MIN_SWING_S), so a foot that
+# chose a hold pays nothing and stepping in place on good ground neither pays nor earns; (2) a foot whose contact pushes sideways into a face
+# (|F_xy| > STUMBLE_RATIO |F_z|, above STUMBLE_MIN_N) pays STUMBLE_WEIGHT per second: kicking a stone or a rock face until it catches.
+# The slope of the ground is not judged (no placement avoids a 32 deg hill). The actor sees nothing new: its 0.1 m onboard scan already
+# covers every foot's reach (x -0.8..0.8 m, y -0.5..0.5 m); the critic sees the ground truth as before.
+# Weights: CPU check 2026-11-10 (touchdown_quality-v1), 23-26 % of stage-8 ground (rims 19-20 %), 17-20 % of stage 7 and 83-89 % of a
+# stone band are bad cells; the gaps are bad everywhere. At about 8 touchdowns per second a robot placing its feet blind on stage 8 pays
+# 0.3 x 8 x 0.25 = 0.6 per second (the time cost is 1 per second; at 0.5 it would be 1.0 and walking slower would pay): a clear gradient,
+# and one avoided bad landing is worth 0.3 against about 1.0 of progress per 0.25 m step. On a band a blind foot also falls in.
+TOUCHDOWN_BAD_WEIGHT = .3 if STEPPING_V3 else 0.
+STUMBLE_WEIGHT = .5 if STEPPING_V3 else 0.
+STUMBLE_RATIO, STUMBLE_MIN_N = 2., 5.
 if PLANNED_STEPPING:
     LAYOUT, INPUTS = 'goal-reach-1136-plan-v1', INPUTS_1114+PLAN_INPUTS
 

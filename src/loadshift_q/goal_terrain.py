@@ -14,7 +14,7 @@ from loadshift_q import crossings as _crossings
 # strips under 0.8 m carried most failures, 0.8-1.2 m strips were harmless; v6 snapped obstacles onto the edge and was reverted).
 # Until a frozen policy has been validated on it, v8 is selected by the environment variable LOADSHIFT_TERRAIN_VARIANT=v8.
 import os as _os
-TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # default v13 again since the stage-8 3200 review (trainlog 142; v15 2800-3200, v14 2026-11-09 morning; v13 since 2026-10-28, v11 since 2026-10-19 evening); 'v5' = island tiles
+TERRAIN_VARIANT=_os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v16')  # default v16 since 2026-11-10 (stepping-v3, trainlog 143; v13 again after the s8 3200 review, trainlog 142; v15 2800-3200, v14 2026-11-09 morning; v13 since 2026-10-28, v11 since 2026-10-19 evening); 'v5' = island tiles
 if TERRAIN_VARIANT=='v5':TERRAIN_VARIANT=''
 EDGE_STRIP_M=.8
 FENCE_WIDTH_M=.2
@@ -45,11 +45,14 @@ V11_APRON_M=3.
 # a foot that is not placed on a stone finds no support. Training, the validation batch and the formal missions all use it.
 # v15 (stage-8 2800 review, 2026-11-09): v14 with the stones along the whole band (crossings.STONES_FULL_VERSION); the stoneless pit beside
 # the corridor was a trap (formal trials 3, 4, 11, 12; 63 % of the stage-4 training failures of run 137 ended in it).
-APRON_VARIANTS=('v11','v12','v13','v14','v15')
-CROSSINGS=TERRAIN_VARIANT in ('v12','v13','v14','v15')
-ROUGH_APRON=TERRAIN_VARIANT in ('v13','v14','v15')
-STONES=TERRAIN_VARIANT in ('v14','v15')
-STONES_FULL=TERRAIN_VARIANT=='v15'
+# v16 (stepping-v3, 2026-11-10, user: "like climbing: perceive, decide which foot goes where, place it"): v15 with stones-v3 fields
+# (crossings.STONES_V3_VERSION: smaller irregular stones, gaps up to 0.40 m, a 0.35 m pit), judged by touchdown_quality.
+APRON_VARIANTS=('v11','v12','v13','v14','v15','v16')
+CROSSINGS=TERRAIN_VARIANT in ('v12','v13','v14','v15','v16')
+ROUGH_APRON=TERRAIN_VARIANT in ('v13','v14','v15','v16')
+STONES=TERRAIN_VARIANT in ('v14','v15','v16')
+STONES_FULL=TERRAIN_VARIANT in ('v15','v16')
+STONES_V3=TERRAIN_VARIANT=='v16'
 STONE_COLOR=(128,124,114,255)
 APRON_COST=4.
 APRON_RELIEF_RAMP_M=.6
@@ -241,7 +244,7 @@ def draw_obstacles(stage, seed, start, goal):
     rng=np.random.default_rng(seed^0x60A12011);start=np.asarray(start);goal=np.asarray(goal)
     direction=(goal-start)/np.linalg.norm(goal-start);side=np.array([-direction[1],direction[0]])
     heading=math.atan2(direction[1],direction[0]);p=obstacle_parameters(stage)
-    crossing=_crossings.draw(stage,seed,start,goal,*geodesic_extent(),stones=STONES,full=STONES_FULL) if CROSSINGS else []
+    crossing=_crossings.draw(stage,seed,start,goal,*geodesic_extent(),stones=STONES,full=STONES_FULL,v3=STONES_V3) if CROSSINGS else []
     # attempt 100 (s7 3947 restart, 2026-10-29: one tile of a 4608-world batch failed all 100): the same draw without walls. The crossings
     # are drawn once, outside the redraws, so a short route they fill can leave no wall a place in any redraw. Only such tiles change.
     for attempt in range(101):
@@ -391,10 +394,11 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
         # with their tops on the ground surface (relief included on the apron)
         ground_z=surface if ROUGH_APRON else (lambda points:heights(np.clip(np.asarray(points),0.,8.)))
         for o in fields:
-            meshes[0]=cut_trench(meshes[0],o,_crossings.STONE_PIT_DEPTH_M)
+            depth=o.get('pit_depth_m',_crossings.STONE_PIT_DEPTH_M)  # stones-v3 carries its own (0.35 m)
+            meshes[0]=cut_trench(meshes[0],o,depth)
             meshes=[meshes[0]]+[m for m in meshes[1:] if m.metadata.get('component') not in ('rocks','rubble','ledges') or not wall_mask(m.vertices[:,:2],o,.05).any()]
             for k in _crossings.stone_cells(o,lower,upper):
-                mesh=_crossings.curb_mesh(k,_crossings.stone_top(k,ground_z),bottom=_crossings.STONE_PIT_DEPTH_M+.1);mesh.metadata['component']='stones'
+                mesh=_crossings.curb_mesh(k,_crossings.stone_top(k,ground_z),bottom=depth+.1);mesh.metadata['component']='stones'
                 mesh.visual.face_colors=STONE_COLOR;meshes.append(mesh)
     elif TERRAIN_VARIANT in ('v9','v10'):meshes.append(apron_mesh(ground,{'v9':APRON_M,'v10':V10_APRON_M}[TERRAIN_VARIANT]))
     if TERRAIN_VARIANT in ('v8','v10'):
@@ -411,7 +415,7 @@ def build_obstacles(stage,seed,heading,distance,size,start_xy):
                     geodesic_cost=ROCK_COST_VERSION,costly_rocks=len(costly),apron_mesh=APRON_MESH_VERSION if TERRAIN_VARIANT in APRON_VARIANTS else None,geodesic_lower=lower,geodesic_extent=GEODESIC_EXTENT_VERSION if lower else 'tile-v1',geodesic_band=BAND_VERSION)
     if CROSSINGS:metadata['crossings']=_crossings.VERSION
     if STONES:
-        metadata['stones']=_crossings.STONES_FULL_VERSION if STONES_FULL else _crossings.STONES_VERSION;metadata['stone_fields']=len(fields);metadata['stone_fields_too_steep']=len(steep)
+        metadata['stones']=_crossings.STONES_V3_VERSION if STONES_V3 else _crossings.STONES_FULL_VERSION if STONES_FULL else _crossings.STONES_VERSION;metadata['stone_fields']=len(fields);metadata['stone_fields_too_steep']=len(steep)
         metadata['counts']['stones']=sum(m.metadata['component']=='stones' for m in meshes)
         metadata['obstacle_counts']['stones']=len(fields)
     if ROUGH_APRON:metadata['apron']=APRON_VERSION

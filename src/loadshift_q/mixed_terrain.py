@@ -9,8 +9,8 @@ from scipy.ndimage import gaussian_filter, map_coordinates, distance_transform_e
 
 CONTRACT = "mixed-natural-initial-v4"
 import os as _os
-_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v13')  # default v13 again since the s8 3200 review (trainlog 142; v15 2800-3200, v14 2026-11-09), v13 since 2026-10-28 (v11 since 2026-10-19 evening: no wall, the ground goes on 3 m)
-OBSTACLE_CONTRACT = f"mixed-natural-obstacles-{_VARIANT}" if _VARIANT in ('v8','v9','v10','v11','v12','v13','v14','v15') else "mixed-natural-obstacles-v5"  # v8 fence (removed by the user), v9/v10 rejected
+_VARIANT = _os.environ.get('LOADSHIFT_TERRAIN_VARIANT','v16')  # default v16 since 2026-11-10 (stepping-v3, trainlog 143); v13 again after the s8 3200 review (trainlog 142; v15 2800-3200, v14 2026-11-09), v13 since 2026-10-28 (v11 since 2026-10-19 evening: no wall, the ground goes on 3 m)
+OBSTACLE_CONTRACT = f"mixed-natural-obstacles-{_VARIANT}" if _VARIANT in ('v8','v9','v10','v11','v12','v13','v14','v15','v16') else "mixed-natural-obstacles-v5"  # v8 fence (removed by the user), v9/v10 rejected
 SPACING = .2
 SPAWN_BENCH = .65  # radius of the flat spawn disk (m)
 GOAL_HALF = .7     # half side of the flat goal square under the landing pad (m)

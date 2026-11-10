@@ -291,7 +291,7 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None) and not getattr(args,"validation_batch",False):
         replay_rng=random.Random(seed)
         if replay_rng.random()<replay_share:cfg.level=replay_rng.randrange(args.level)
-        elif goal_task(args) and getattr(goal_reach,'STONES_ACTIVE',False):cfg.level=goal_reach.replay_level(args.level,replay_rng)  # v14 stepping replay
+        elif goal_task(args) and getattr(goal_reach,'STEP_REPLAY_ACTIVE',False):cfg.level=goal_reach.replay_level(args.level,replay_rng)  # v14-v16 stepping replay
     cfg.evaluation=record_dir is not None or preview
     if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'approach_done',None) is not None:
         cfg.terminations.approach_done=None  # 6400: the approach-mode stop+1 s end was set before evaluation was known and cut every formal docking

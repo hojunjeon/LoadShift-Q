@@ -32,6 +32,19 @@ VERSION = 'crossings-v1'
 # pit_walls is empty; the field placement draws are those of stones-v1.
 STONES_VERSION = 'stones-v1'
 STONES_FULL_VERSION = 'stones-v2'
+# stones-v3 (terrain v16, stepping-v3, 2026-11-10, user: "like climbing: perceive, decide which foot goes where, then place it; not
+# flailing until a run gets lucky"). stones-v1/v2 kept the gaps at 0.05-0.15 m because route_field planned footholds into wider gaps;
+# that is a crack under a 0.5 m stone, and the formal 2800/3200 band crossings ran over it at 1.0-2.09 m/s with no choice to make.
+# The planner's footholds are no longer a reward target (touchdown_quality judges the landed cell), so the gaps follow the goal instead:
+# per tile uniform in stone_gaps_v3(stage), up to 0.40 m (the route_field body judgement still closes gaps up to STRIDE_GAP_CELLS, 0.5 m),
+# on smaller, irregularly placed stones. The pit is STONE_V3_PIT_DEPTH_M deep: a foot in a gap loses support and the lower leg drops in,
+# but the robot can climb back out (0.5 m left a leg trapped under the body). The stones fill the whole band (stones-v2).
+STONES_V3_VERSION = 'stones-v3'
+# 3.5-4.5 cells of the 0.1 m actor scan: a stone is visible and a foot (0.03 m radius) has room on it. First 0.30 m: route_field wants a
+# whole 3 x 3 cell patch on a hold, a 0.31 m stone gave it none, and it blocked 60 % of that band (stage-5 seed 2008, CPU check 2026-11-10).
+STONE_V3_SIZE_M = (.35, .45)
+STONE_V3_JITTER_M = .04          # irregular layout: no fixed stride fits every row
+STONE_V3_PIT_DEPTH_M = .35       # deeper than foothold_plan.STEP_UP_MAX_M (0.30) like stones-v1/v2
 STONE_GRADE_SPAN_M = 1.5        # field_grade_deg samples the ground at the centre and this far either side (stones-v1: corridor - 0.5)
 STONE_BAND_M = (1.0, 1.8)       # pit width along the route (2-3 rows of stones)
 STONE_BAND_LENGTH_M = 24.       # across the route: past both ends of the walkable extent (-3..11 m); the mesh cut stops at the mesh
@@ -80,6 +93,15 @@ def stone_gaps(stage):
     return None if stage < 3 else (.05, .15)
 
 
+def stone_gaps_v3(stage):
+    """stones-v3 (lo, hi) gap [m] of a stage 1..9, None without a field (stages 1-2). Every tile draws uniformly, so a batch mixes gaps a
+    misplaced foot still bridges (0.10 m) with gaps that only a chosen foothold crosses (wider than a trot step lands blind)."""
+    if not 1 <= stage <= 9:raise ValueError('stage must be 1..9')
+    # from stage 5 at most 0.35 m: at 0.40 m route_field blocked or circled 3 of 10 stage-5 bands in the kinematic walk (CPU check 2026-11-10,
+    # docs walk_stats: v15 9/10, v16 at 0.40 m 7/10); along a band the stones still cover about half of a line, so a blind foot falls in.
+    return None if stage < 3 else {3: (.10, .25), 4: (.10, .32)}.get(stage, (.10, .35))
+
+
 def rectangle(o):
     c, s = np.cos(o['yaw']), np.sin(o['yaw'])
     return np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]])*np.array([o['length'], o['width']])/2 @ np.array([[c, s], [-s, c]])+o['xy']
@@ -92,11 +114,12 @@ def distance_to(o, point):
     return float(np.hypot(max(u, 0.), max(v, 0.)))
 
 
-def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False, full=False):
+def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False, full=False, v3=False):
     """The crossings of one tile: dicts like goal_terrain obstacles (component 'curbs' or 'gaps', xy, length across the route, width along
     it, height_m, yaw). Curbs stay 0.8 m inside the walkable extent (lower, upper); gaps stay inside the tile (0.4..7.6 m).
     stones (terrain v14): first a stone field ('stones', see STONES_VERSION) centred on the straight route, then the curbs and gaps where
-    room is left. full (terrain v15, STONES_FULL_VERSION): the field's stones fill its whole length (no stoneless pit)."""
+    room is left. full (terrain v15, STONES_FULL_VERSION): the field's stones fill its whole length (no stoneless pit). v3 (terrain v16,
+    STONES_V3_VERSION): full, with the stones-v3 sizes, gaps, jitter and pit depth (the field carries them: stone_jitter_m, pit_depth_m)."""
     (lc, lh, gc, gw) = parameters(stage)
     rng = np.random.default_rng(seed ^ 0xC2055)
     start, goal = np.asarray(start, float), np.asarray(goal, float)
@@ -104,15 +127,17 @@ def draw(stage, seed, start, goal, lower=-3., upper=11., stones=False, full=Fals
     yaw = math.atan2(direction[1], direction[0])+math.pi/2
     kinds = ['curbs']*int(rng.integers(lc[0], lc[1]+1))+['gaps']*int(rng.integers(gc[0], gc[1]+1))
     placed = []
-    gaps = stone_gaps(stage) if stones else None
+    gaps = (stone_gaps_v3(stage) if v3 else stone_gaps(stage)) if stones else None
+    sizes, depth = (STONE_V3_SIZE_M, STONE_V3_PIT_DEPTH_M) if v3 else (STONE_SIZE_M, STONE_PIT_DEPTH_M)
     if gaps is not None:
         srng = np.random.default_rng(seed ^ 0x5701E5)  # its own stream: the curbs and gaps of v12/v13 keep their draws
         for _ in range(200):
-            size, gap = float(srng.uniform(*STONE_SIZE_M)), float(srng.uniform(*gaps));pitch = size+gap
+            size, gap = float(srng.uniform(*sizes)), float(srng.uniform(*gaps));pitch = size+gap
             rows = max(2, int(round((srng.uniform(*STONE_BAND_M)-gap)/pitch)))
-            o = dict(component='stones', length=STONE_BAND_LENGTH_M, width=rows*pitch+gap, height_m=-STONE_PIT_DEPTH_M, yaw=yaw,
+            o = dict(component='stones', length=STONE_BAND_LENGTH_M, width=rows*pitch+gap, height_m=-depth, yaw=yaw,
                      stone_size=size, stone_gap=gap, stone_rows=rows, stone_seed=int(srng.integers(1 << 31)),
-                     stone_corridor_m=STONE_BAND_LENGTH_M/2 if full else STONE_CORRIDOR_M)
+                     stone_corridor_m=STONE_BAND_LENGTH_M/2 if (full or v3) else STONE_CORRIDOR_M)
+            if v3:o.update(stone_jitter_m=STONE_V3_JITTER_M, pit_depth_m=depth)
             o['xy'] = (start+route*srng.uniform(.35, .65)).tolist()
             if min(distance_to(o, start), distance_to(o, goal)) < STONE_CLEAR_OF_ENDS_M:continue
             placed.append(o);break
@@ -142,11 +167,11 @@ def stone_cells(o, lower=-3., upper=11.):
     rng = np.random.default_rng(o['stone_seed']);size, gap, rows = o['stone_size'], o['stone_gap'], o['stone_rows'];pitch = size+gap
     cols = max(1, int((2*o.get('stone_corridor_m', STONE_CORRIDOR_M)-gap)//pitch))
     c, s = math.cos(o['yaw']), math.sin(o['yaw']);u_axis, v_axis = np.array([c, s]), np.array([-s, c])  # u across the route, v along it
-    centre = np.asarray(o['xy'], float);cells = []
+    centre = np.asarray(o['xy'], float);cells = [];jitter = o.get('stone_jitter_m', STONE_JITTER_M)
     for i in range(cols):
         for j in range(rows):
-            u = (i-(cols-1)/2)*pitch+rng.uniform(-STONE_JITTER_M, STONE_JITTER_M)
-            v = -o['width']/2+gap+size/2+j*pitch+rng.uniform(-STONE_JITTER_M, STONE_JITTER_M)
+            u = (i-(cols-1)/2)*pitch+rng.uniform(-jitter, jitter)
+            v = -o['width']/2+gap+size/2+j*pitch+rng.uniform(-jitter, jitter)
             xy = centre+u*u_axis+v*v_axis;k = dict(component='stone', xy=xy.tolist(), yaw=o['yaw'], height_m=float(rng.uniform(*STONE_TOP_M)),
                                                     length=float(size+rng.uniform(-.02, .02)), width=float(size+rng.uniform(-.02, .02)))
             if (rectangle(k) < lower+.4).any() or (rectangle(k) > upper-.4).any():continue

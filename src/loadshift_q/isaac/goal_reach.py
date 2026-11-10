@@ -10,6 +10,8 @@ from loadshift_q.geodesic import GeodesicGrid, sample_distances
 from loadshift_q.height_map import sample_heights
 from loadshift_q import onboard_map as om
 from loadshift_q import route_field as rf
+from loadshift_q import touchdown_quality as tq
+from loadshift_q.touchdown_quality import VERSION as TQ_VERSION
 from loadshift_q.mission_speed import goal_velocity
 from loadshift_q.isaac.delivery import DeliveryCfg, DeliveryEnv, goal_relative, cargo_lost, cargo_motion, delivery_failure, unsafe_contact
 
@@ -378,6 +380,40 @@ def foothold_reward(env):
     return (task.foothold_score(error)*landed).sum(-1)/env.step_dt
 
 
+def landed_feet(env):
+    """Feet [B, 4] that touch down this step after a real swing (at least task.MIN_SWING_S in the air); the planner's flags play no part."""
+    return foot_contacts(env)&~env.plan_contacts&(env.swing_steps>=round(task.MIN_SWING_S/env.step_dt))
+
+
+def touchdown_badness(env, xy):
+    """touchdown_quality badness 0..1 of the ground-truth cells under world xy [..., 2] (nearest cell); 0 without a grid."""
+    grid=getattr(env,'touch_badness',None)
+    if grid is None:return torch.zeros_like(xy[...,0])
+    values,origin,res=grid;nx,ny=values.shape
+    i=((xy[...,0]-origin[0])/res).round().long().clamp(0,nx-1);j=((xy[...,1]-origin[1])/res).round().long().clamp(0,ny-1)
+    return values[i,j].float()/255.
+
+
+def touchdown_bad_reward(env):
+    """Stepping-v3: the badness of every foot that lands this step, per second (weight -task.TOUCHDOWN_BAD_WEIGHT: one landing on a rim or
+    in a hole costs the weight, one on a hold nothing)."""
+    if not hasattr(env,'plan_contacts'):return torch.zeros(env.num_envs,device=env.device)
+    feet=env.scene['robot'].data.body_link_pos_w.torch[:,env.foot_body_ids]
+    return (touchdown_badness(env,feet[...,:2])*landed_feet(env)).sum(-1)/env.step_dt
+
+
+def stumbling_feet(env):
+    """Feet [B, 4] whose contact pushes sideways into a face: horizontal force above task.STUMBLE_RATIO x the vertical, above STUMBLE_MIN_N."""
+    force=env.scene['contact_forces'].data.net_normal_forces_w.torch[:,env.foot_sensor_ids]
+    return (torch.linalg.vector_norm(force[...,:2],dim=-1)>task.STUMBLE_RATIO*force[...,2].abs())&(torch.linalg.vector_norm(force,dim=-1)>task.STUMBLE_MIN_N)
+
+
+def stumble_reward(env):
+    """Stepping-v3: the number of stumbling feet (weight -task.STUMBLE_WEIGHT per foot-second)."""
+    if not hasattr(env,'plan_contacts'):return torch.zeros(env.num_envs,device=env.device)  # the managers may size the terms first
+    return stumbling_feet(env).float().sum(-1)
+
+
 def foot_slip(env):
     """Stepping (2026-11-09): the horizontal speed [m/s] of every foot in contact, summed over the feet (weight -task.FOOT_SLIP_WEIGHT):
     a loaded foot that slides is scuffing along a face instead of standing on a hold."""
@@ -518,6 +554,8 @@ class GoalReachCfg(DeliveryCfg):
         if task.PLANNED_STEPPING:
             self.rewards.foothold=RewardTermCfg(func=foothold_reward,weight=task.FOOTHOLD_WEIGHT)
             if task.FOOT_SLIP_WEIGHT:self.rewards.foot_slip=RewardTermCfg(func=foot_slip,weight=-task.FOOT_SLIP_WEIGHT)  # 2026-11-09
+            if task.TOUCHDOWN_BAD_WEIGHT:self.rewards.touchdown_bad=RewardTermCfg(func=touchdown_bad_reward,weight=-task.TOUCHDOWN_BAD_WEIGHT)  # stepping-v3
+            if task.STUMBLE_WEIGHT:self.rewards.stumble=RewardTermCfg(func=stumble_reward,weight=-task.STUMBLE_WEIGHT)  # stepping-v3
             if task.ROUTE_HEADING_WEIGHT:self.rewards.route_heading=RewardTermCfg(func=route_heading_reward,weight=task.ROUTE_HEADING_WEIGHT)  # withdrawn at s7 4263
         self.rewards.undesired_contacts=RewardTermCfg(func=approach_contacts,weight=-1.,params={'threshold':1.,'sensor_cfg':SceneEntityCfg('contact_forces',body_names='.*THIGH')})
         self.terminations.arrived=TerminationTermCfg(func=reached)
@@ -574,6 +612,8 @@ class GoalReachEnv(DeliveryEnv):
             self.swing_start=torch.full((self.num_envs,4,3),float('nan'),device=self.device)  # 2026-11-09: the foot at lift-off (task.MIN_STEP_M)
             self.plan_fresh=torch.ones(self.num_envs,dtype=torch.bool,device=self.device);self.plan_tick=0
             self.touchdowns=zeros();self.touchdowns_close=zeros();self.touchdown_error_sum=zeros();self.plan_step_errors=zeros(4)
+            # stepping-v3 tallies (every real touchdown, planner or not): count, badness sum, bad (> 0.5) count, stumbling foot-steps
+            self.landings=zeros();self.landing_bad_sum=zeros();self.landing_bad=zeros();self.stumble_steps=zeros();self.step_badness=zeros(4)
             self.swing_steps=torch.zeros(self.num_envs,4,dtype=torch.long,device=self.device);self.plan_heading=zeros()
         self.base_com_offset=zeros(3);self.next_impulse=zeros();self.dock_start=zeros(12);self.dock_progress=zeros()
         # Scripted lowering state: commanded joints, foot positions in the body frame at the stop, world up in that frame, descent.
@@ -621,7 +661,7 @@ class GoalReachEnv(DeliveryEnv):
         if hasattr(self,'stuck_best'):self.stuck_best=self.geo_distance.clone();self.stuck_since=self.episode_length_buf*self.step_dt
 
     def close(self):
-        self.geodesic_grid=None
+        self.geodesic_grid=None;self.touch_badness=None
         super().close()
 
     def _command(self):
@@ -784,6 +824,9 @@ class GoalReachEnv(DeliveryEnv):
         error=torch.linalg.vector_norm(feet[...,:2]-self.swing_targets[...,:2],dim=-1)
         self.touchdowns+=landed.sum(-1);self.touchdowns_close+=(landed&(error<.05)).sum(-1);self.touchdown_error_sum+=(error*landed).sum(-1)
         self.plan_step_errors=torch.where(landed,error,torch.full_like(error,float('nan')))
+        real=landed_feet(self);bad=touchdown_badness(self,feet[...,:2])
+        self.landings+=real.sum(-1);self.landing_bad_sum+=(bad*real).sum(-1);self.landing_bad+=(real&(bad>.5)).sum(-1)
+        self.stumble_steps+=stumbling_feet(self).sum(-1);self.step_badness=torch.where(real,bad,torch.full_like(bad,float('nan')))
         # a foot that lifts off freezes the current foothold, unless it only scuffed (back down within MIN_SWING_S): then it keeps the
         # foothold of the swing it is in, and a scuff never counts as a touchdown
         lift=self.plan_contacts&~contacts&(self.swing_steps==0)
@@ -862,6 +905,14 @@ class GoalReachEnv(DeliveryEnv):
         state[:,7:]=0;state[:,7]=speed*angle.cos();state[:,8]=speed*angle.sin()
         cargo.write_root_state_to_sim(state,env_ids=ids);self.next_impulse[ids]=torch.empty(n,device=self.device).uniform_(3.,6.)
 
+    def set_height_grid(self,grid):
+        """DeliveryEnv.set_height_grid plus, under stepping-v3, the touchdown badness of the same ground truth (uint8 on the env device:
+        a quarter of the height grid; computed on the CPU, about one map rebuild per 50-80 updates)."""
+        super().set_height_grid(grid);self.touch_badness=None
+        if grid is None or not task.STEPPING_V3:return
+        values=torch.from_numpy(tq.badness_u8(grid.heights.detach().cpu().numpy(),grid.resolution)).to(self.device)
+        self.touch_badness=(values,(float(grid.origin[0]),float(grid.origin[1])),float(grid.resolution))
+
     def _reset_idx(self,ids):
         super()._reset_idx(ids)
         if not hasattr(self,'reach_arrived') or (self.cfg.evaluation and bool((self.episode_length_buf[ids]>0).any())):return
@@ -874,6 +925,7 @@ class GoalReachEnv(DeliveryEnv):
             self.trail.reset(ids);self.trail_xy[ids]=float('nan');self.plan_fresh[ids]=True;self.plan_contacts[ids]=True
             self.swing_feasible[ids]=False;self.plan_feasible[ids]=False;self.plan_blocked[ids]=False;self.swing_steps[ids]=0;self.swing_start[ids]=float('nan')
             self.touchdowns[ids]=0;self.touchdowns_close[ids]=0;self.touchdown_error_sum[ids]=0
+            self.landings[ids]=0;self.landing_bad_sum[ids]=0;self.landing_bad[ids]=0;self.stumble_steps[ids]=0
         self.low_contact_steps[ids]=0;self.metric_steps[ids]=0;self.off_tile_steps[ids]=0;self.off_tile_max[ids]=0;self.last_contacts[ids]=False;self.swing_apex[ids]=0;self.swing_count[ids]=0;self.swing_peaks[ids]=0
         self.last_xy[ids]=self.scene['robot'].data.root_link_pos_w.torch[ids,:2]
         dock_starts=None
@@ -927,6 +979,10 @@ class GoalReachEnv(DeliveryEnv):
             result[4].setdefault('log',{}).update({**({'Plan/travel_route_error_rad':float(travel[walking].abs().mean())} if bool(walking.any()) else {}),'Plan/feasible_share':float(self.plan_feasible.float().mean()),'Plan/blocked_share':float(self.plan_blocked.float().mean()),
                                                    'Plan/heading_error_rad':float(off.abs().mean()),'Plan/touchdowns_per_s':float(torch.isfinite(self.plan_step_errors).sum()/self.num_envs/self.step_dt),
                                                    **({'Plan/touchdown_error_m':float(errors.mean()),'Plan/touchdown_within_5cm':float((errors<.05).float().mean())} if len(errors) else {})})
+            if getattr(self,'touch_badness',None) is not None:  # stepping-v3: the outcome of this step's touchdowns on the real ground
+                bad=self.step_badness[torch.isfinite(self.step_badness)];contact=foot_contacts(self)
+                result[4]['log'].update({'Step/stumble_share':float(stumbling_feet(self)[contact].float().mean()) if bool(contact.any()) else 0.,
+                                         **({'Step/touchdown_badness':float(bad.mean()),'Step/bad_touchdown_share':float((bad>.5).float().mean())} if len(bad) else {})})
         self._command();self.obs_buf=self.observation_manager.compute()
         if self.cfg.gui_training:self._camera()
         result[4].setdefault('log',{}).update({'GoalReach/alpha':command_alpha(self),'Curriculum/settle_offset':self.settle_offset})
@@ -969,7 +1025,11 @@ class GoalReachEnv(DeliveryEnv):
                        'touchdown_error_mean_m':float(self.touchdown_error_sum[index]/self.touchdowns[index].clamp_min(1)),'plan_blocked':bool(self.plan_blocked[index]),
                        'plan_footholds':self.plan_targets[index].tolist(),'plan_feasible':self.plan_feasible[index].tolist(),'plan_waypoints':self.plan_waypoints[index].tolist(),
                        'plan_swing_footholds':torch.where(~self.plan_contacts[index,:,None],self.swing_targets[index],self.plan_targets[index]).tolist(),
-                       'feet_xyz':self.scene['robot'].data.body_link_pos_w.torch[index,self.foot_body_ids].tolist()} if hasattr(self,'trail') else {}),
+                       'feet_xyz':self.scene['robot'].data.body_link_pos_w.torch[index,self.foot_body_ids].tolist(),
+                       # stepping-v3 (touchdown_quality): every real touchdown of the mission so far, judged on the real ground
+                       'landings':int(self.landings[index]),'landing_badness_mean':float(self.landing_bad_sum[index]/self.landings[index].clamp_min(1)),
+                       'bad_landing_share':float(self.landing_bad[index]/self.landings[index].clamp_min(1)),'stumble_foot_s':float(self.stumble_steps[index]*self.step_dt),
+                       'touchdown_quality':TQ_VERSION if getattr(self,'touch_badness',None) is not None else None} if hasattr(self,'trail') else {}),
                    median_swing_apex_m=float(values.quantile(.5)) if len(values) and max(counts)<=512 else None,swing_metric_overflow=max(counts)>512,
                    cargo_mass=float(self.payload_mass[index]),cargo_friction=float(self.payload_friction[index]),
                    docking_diagnostic={'belly_clearance_m':row.get('belly_clearance_m'),'roll_deg':row['roll_deg'],'pitch_deg':row['pitch_deg'],'cargo_lost':row['cargo_lost']})
