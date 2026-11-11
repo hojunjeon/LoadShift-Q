@@ -1,0 +1,22 @@
+{
+ "event_id": "s8-u4400-712e551f9e905dea",
+ "ready_sha256": "712e551f9e905deac17cd6595b1af1d3c46d6e4d7ddbe8ac4eaf9090b8c7235a",
+ "decision": "maintain",
+ "reason": "승급 불가: 정식 6/16, 넘어짐 1건(미션 10), 8단계 0/2. 결정은 유지다(코드 변경 없음). trainlog 144의 목적인 안전은 개선됐다: 검증 안전 실패 0.235 -> 0.106, 정식 넘어짐 6 -> 1건. 대신 검증 지지 정지가 0.181 -> 0.117로 줄었다. 정식 시간 초과 8건 중 6건은 완전 정지, 2건은 제자리 발 구르기다. trainlog 144 조건 1은 출발 정지 0.027(기준 0.01)로 미달이지만 등록 조치(가중치 원복)는 실행하지 않는다: 출발 정지는 144 이전인 4000에 이미 0.032였고, 8단계 지도의 stuck 종료 0.55~0.64도 3509~4000 로그에 이미 있었다. 원복하면 안전 개선을 잃고 정지를 고친다는 근거가 없다. 두 평가 모두 유지를 권고했다. 4400은 교정 뒤 376 업데이트이고 동결이 4단계 띠 지도 150 업데이트 직후라 일시적 저하(H-N)를 배제하지 못한다. 교정 1000 업데이트 규칙에 따라 효과 판정은 5024에 한다. 롤백(model_2400과 v13)은 디딤 목표를 버리고 안전도 나빠(0.139) 하지 않는다.",
+ "evidence": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_8\\model_4400\\operator-review\\manager-decision.json",
+ "decided_at": "2026-11-12",
+ "resumed": {
+  "run": "runs/delivery/goal-reach-20261011/runtime/143-correct-s8-u4400",
+  "pid": 42792,
+  "source_checkpoint": "runs/delivery/goal-reach-20261011/stage_8/model_4400/model_4400.pt",
+  "source_checkpoint_sha256": "3900306d4d2f398c00ac34d3f19274c131c670147d6d14a8c54d0ffec104db09",
+  "terrain_contract": "mixed-natural-obstacles-v16",
+  "first_update": 4401,
+  "note": "user stop at 14:47 during the boundary recording, user resume after the re-recording"
+ },
+ "published": "training/02-goal-reach/stage8/u4400-v144",
+ "models": {
+  "qh-numeric": "claude-opus-5-5 (139 turns)",
+  "qh-video": "claude-opus-5-5 (195 turns)"
+ }
+}
