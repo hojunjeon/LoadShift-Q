@@ -576,6 +576,22 @@ TIMEOUT_PENALTY=50.
 # far timeouts 0.448 -> 0.604 (+718), falls 0.226 -> 0.132 (-433), supported stops 0.282 -> 0.225; formal trial 14 stood 52 s. The stuck
 # and near-stall ends now cost at least the fall penalty, so giving up is never cheaper than a failed attempt. Training only.
 STUCK_COST_FLOOR=200.
+# Stuck ramp (stage-8 4800 review, 2026-11-12, trainlog 145). The stuck end's cost arrives STUCK_WINDOW_S after the last progress, and with
+# APPROACH_GAMMA (.995 at 20 ms, about 4 s) it weighs about 200 x .995^400 = 27 when the robot stops, while a fall costs 200 at once.
+# On the stage-8 maps the policy drifted from moving to standing: training stuck ends .56-.58 (3950-4000) -> .66-.79 (4500-4650),
+# approach_done .16 -> .002-.053, falls -0.65 -> -0.36..-0.96; validation supported stop .181 -> .117 -> .086; formal 4800 timeouts
+# (7 of 16) all stood 29-62 s. Training only: after STUCK_RAMP_GRACE_S without STUCK_PROGRESS_M of geodesic progress the robot pays a
+# rate that rises linearly and adds up to STUCK_RAMP_TOTAL by the stuck end, so the cost of standing is felt while it stands (about 24 at
+# the stop instead of 0). Walking at 0.15 m/s or faster never pays it; a 4 s pause pays 11.
+STUCK_RAMP_GRACE_S=2.
+STUCK_RAMP_TOTAL=100.
+
+
+def stuck_ramp(stalled_s):
+    """Per-second stuck ramp after stalled_s seconds without progress: zero in the grace, then rising linearly so its integral over the
+    rest of STUCK_WINDOW_S is STUCK_RAMP_TOTAL."""
+    span=STUCK_WINDOW_S-STUCK_RAMP_GRACE_S
+    return 2.*STUCK_RAMP_TOTAL/span**2*(stalled_s-STUCK_RAMP_GRACE_S).clamp(0.,span)
 # Near-goal stall end (stage-8 2000 review, 2026-11-08, trainlog 138). Formal 2000 failed 4 of 5 missions by standing 0.25-0.36 m from the
 # goal for 18-43 s (trials 0, 1, 5, 8; 11 and 12 slid in after 30 and 41 s): four feet down, level, no last step, the goal 0.22-0.33 m ahead.
 # The policy saw the goal about 0.3 m ahead (policy-io near-goal inputs 0.29-0.42 m), so localisation drift is not the main cause. Training

@@ -311,6 +311,13 @@ def stuck_reward(env):
     return hit.float()*give_up_cost(left)/env.step_dt
 
 
+def stuck_ramp_reward(env):
+    """Training (trainlog 145): task.stuck_ramp of the time since the last stuck progress, outside 0.5 m and before the stop; weight -1."""
+    if not hasattr(env,'stuck_best'):return torch.zeros_like(env.distance)
+    active=~env.reach_arrived&(env.distance>.5)&~delivery_failure(env)
+    return active.float()*task.stuck_ramp(env.episode_length_buf*env.step_dt-env.stuck_since)
+
+
 def near_stall_end(env):
     """Training only (trainlog 138): before the stop, task.NEAR_STALL_S below task.NEAR_STALL_SPEED within task.NEAR_STALL_ZONE_M of the goal and
     outside the stop radius. Keeps the start of the still spell (idempotent within a step) and the hit for near_stall_reward."""
@@ -575,6 +582,7 @@ class GoalReachCfg(DeliveryCfg):
             self.terminations.approach_done=TerminationTermCfg(func=approach_done)
             self.terminations.stuck=TerminationTermCfg(func=stuck_end)  # stage-5 600: training only, another attempt instead of standing to the deadline
             self.rewards.stuck=RewardTermCfg(func=stuck_reward,weight=-task.TIMEOUT_PENALTY)
+            if task.STUCK_RAMP_TOTAL:self.rewards.stuck_ramp=RewardTermCfg(func=stuck_ramp_reward,weight=-1.)  # trainlog 145
             if task.NEAR_STALL_S:  # trainlog 138: training only, standing just outside the circle ends like the stuck end
                 self.terminations.near_stall=TerminationTermCfg(func=near_stall_end)
                 self.rewards.near_stall=RewardTermCfg(func=near_stall_reward,weight=-task.TIMEOUT_PENALTY)

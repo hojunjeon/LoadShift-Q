@@ -1,0 +1,3401 @@
+{
+  "task": "goal-reach-v1",
+  "schema": "delivery701-goal-v1",
+  "observation_layout": "goal-reach-1136-plan-v1",
+  "docking_contract": "goal-reach-v12",
+  "terrain_contract": "mixed-natural-obstacles-v16",
+  "alpha": 0.0,
+  "critic_warmup": false,
+  "hardware_profile_change": {
+    "from_num_envs": 12288,
+    "to_num_envs": 4608,
+    "reason": "701 shared policy + 17 privileged rollout inputs; onboard perception: 5120 worlds keep VRAM at 6.4 GB (8192 exceeded 8 GB, 2026-10-26)"
+  },
+  "pipeline": "continuous-stage-v1",
+  "evidence_scope": "full-sweep",
+  "gate_scope": "full-sweep",
+  "manual_promotion_exam": false,
+  "diagnostic_distance_m": null,
+  "checkpoint": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\stage_8\\model_4800\\model_4800.pt",
+  "checkpoint_name": "model_4800.pt",
+  "checkpoint_sha256": "65256962bfa564d0c39f0e80c7f362dae57a0ee132cdee5832a2b0b3b8c7c24b",
+  "freeze_sha256": "c57a0d5dadc54284e05f8bbe79a1da802db7fd65ea127d34b355cb0ad342ae5a",
+  "settle_offset_m": 0.12,
+  "settle_offset_ref_m": 0.12,
+  "stop_radius_m": 0.25,
+  "level": 7,
+  "stage": 8,
+  "baseline": false,
+  "trials": [
+    {
+      "seed": 575987182,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.08219868689775467,
+      "max_tilt_deg": 15.857100858743927,
+      "duration_s": 11.78,
+      "scenario": {
+        "episode": 0,
+        "seed": 575987182,
+        "level": 0,
+        "family": "mixed",
+        "terrain_sha256": "e3721d9c1ed940448388192533b16a1eadb6c6742e15d2d0b01b95ceb28c5858",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 2.6295289641133968,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 1,
+          "terrain_profile": "요철 흙길",
+          "roughness_m": 0.03,
+          "rock_height_m": 0.03,
+          "rubble_height_m": 0.02,
+          "step_height_m": 0.015,
+          "rocks": 28,
+          "rubble": 12,
+          "ledges": 3,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 3,
+          "residual_slope_limit_deg": 4,
+          "soil_transition_limit_deg": 15,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 1,
+          "start_xy": [
+            7.2,
+            0.8
+          ],
+          "goal_xy": [
+            2.265153449657519,
+            3.573735279258149
+          ],
+          "distance": 5.660946729552255,
+          "heading": 2.6295289641133968
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 5.660946846008301,
+      "cargo_mass": 6.730000019073486,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.10414178669452667,
+      "belly_bottom_position": [
+        -1.6915967464447021,
+        -0.49357226490974426,
+        0.20457886159420013
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 5.779999732971191,
+      "approach_deadline_s": 24.643787384033203,
+      "speed_verified": true,
+      "body_contact": false,
+      "geodesic_start_m": 6.059797763824463,
+      "geodesic_end_m": 0.09936413913965225,
+      "path_length_over_straight": 1.1177005767822266,
+      "arrival_time_s": 5.779999732971191,
+      "steps_per_foot_per_s": [
+        1.6129032373428345,
+        1.7826825380325317,
+        1.952461838722229,
+        1.4431239366531372
+      ],
+      "one_or_no_contact_share": 0.11544991284608841,
+      "median_swing_apex_m": 0.18992704153060913,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": true,
+      "time_limit_s": 24.643787384033203,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.10414178669452667,
+        "roll_deg": 0.6355296969413757,
+        "pitch_deg": -1.3010573387145996,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 300,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 5.366699600952065,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.48,
+      "stop_stance_offset_m": 0.09059149026870728,
+      "settle_stance_offset_m": 0.049498,
+      "settle_rows": 300,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.48,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 4.84,
+          "lower": 5.78
+        },
+        "min_distance_m": 0.050259314477443695,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            7.04,
+            11.779999732971191
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 1.6,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.10414178669452667
+      },
+      "policy_io": {
+        "path": "trial-0/policy-io.npz",
+        "sha256": "71cfa9f68181430e82e5d85c5e86a890f11141e9b4c5d8183904b0b5bda3c645",
+        "samples": 589,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-0/mission-labeled.mp4",
+      "video_sha256": "111f41401363793706ff151412c2c4ea3051e1b0bf67260a4427c6b2c03c621f",
+      "raw_video": "trial-0/mission_0000.mp4",
+      "raw_video_sha256": "62314a0edd9c18ef6ccf84eb4f2b6ebf8f0b40974da2b3bd6fbdffac7b435b48",
+      "timeseries": "trial-0/timeseries.json",
+      "timeseries_sha256": "743d6f2a6f70880459cb6a93b785be073ca1f65f0f0501be4b2bbc70ee716d8c",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 294,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 294
+        },
+        "frames_expected": 294,
+        "frames_in_video": 294,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1396752462,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.12455815821886063,
+      "max_tilt_deg": 21.766501126388984,
+      "duration_s": 17.72,
+      "scenario": {
+        "episode": 0,
+        "seed": 1396752462,
+        "level": 1,
+        "family": "mixed",
+        "terrain_sha256": "17bd69ef5030b7a0783c8ac50b2c221f5220e8f5b6cf73bc90a26e7acb1ce7bd",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 2.3360277846090547,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 2,
+          "terrain_profile": "돌 섞인 낮은 사면",
+          "roughness_m": 0.04,
+          "rock_height_m": 0.05,
+          "rubble_height_m": 0.04,
+          "step_height_m": 0.035,
+          "rocks": 35,
+          "rubble": 16,
+          "ledges": 3,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 5,
+          "residual_slope_limit_deg": 5,
+          "soil_transition_limit_deg": 17,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 1,
+          "start_xy": [
+            7.2,
+            0.8
+          ],
+          "goal_xy": [
+            1.7082599460832348,
+            6.517830820355467
+          ],
+          "distance": 7.927975662803248,
+          "heading": 2.3360277846090547
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 7.927975654602051,
+      "cargo_mass": 10.609999656677246,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.11551203578710556,
+      "belly_bottom_position": [
+        -2.1827242374420166,
+        2.5826971530914307,
+        -0.12224728614091873
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 3.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 11.699999809265137,
+      "approach_deadline_s": 39.65788269042969,
+      "speed_verified": true,
+      "body_contact": false,
+      "geodesic_start_m": 7.978174686431885,
+      "geodesic_end_m": 0.14869852364063263,
+      "path_length_over_straight": 1.352939486503601,
+      "arrival_time_s": 11.699999809265137,
+      "steps_per_foot_per_s": [
+        1.9187359809875488,
+        2.313769817352295,
+        2.088036298751831,
+        1.9187359809875488
+      ],
+      "one_or_no_contact_share": 0.15011286735534668,
+      "median_swing_apex_m": 0.15903910994529724,
+      "off_tile_share": 0.08239277452230453,
+      "off_tile_max_m": 0.17724990844726562,
+      "arrived": true,
+      "time_limit_s": 39.65788269042969,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.11551203578710556,
+        "roll_deg": -0.7157601714134216,
+        "pitch_deg": 1.4399833679199219,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 301,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 5.728232101112595,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.24,
+      "stop_stance_offset_m": 0.10696271061897278,
+      "settle_stance_offset_m": 0.043435,
+      "settle_rows": 301,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.24,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 10.68,
+          "lower": 11.700000000000001
+        },
+        "min_distance_m": 0.12455815821886063,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            12.620000000000001,
+            17.719999313354492
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.44,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.11551203578710556
+      },
+      "policy_io": {
+        "path": "trial-1/policy-io.npz",
+        "sha256": "5974744b2953eb0494b63e726abeedec13583e2df2e957bd885a612fc5825f89",
+        "samples": 886,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-1/mission-labeled.mp4",
+      "video_sha256": "a682d296e11abf65ae3cc084d899098e86fa37b3c446b02953d0e904ad65c529",
+      "raw_video": "trial-1/mission_0000.mp4",
+      "raw_video_sha256": "850ea3e90b0e63c5c22c6c84b6746bb51ce286ad6d4821170ecf6623ad3fe5d7",
+      "timeseries": "trial-1/timeseries.json",
+      "timeseries_sha256": "ece30ac852daab58fb5b2538c219d8df828dacd560c95e13a554ca70637d8d8f",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 443,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 443
+        },
+        "frames_expected": 443,
+        "frames_in_video": 443,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1113006711,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 3.8060407638549805,
+      "max_tilt_deg": 25.82540587671227,
+      "duration_s": 38.78,
+      "scenario": {
+        "episode": 0,
+        "seed": 1113006711,
+        "level": 2,
+        "family": "mixed",
+        "terrain_sha256": "2ebb25e7479fe6dcad4b12a4457b5d265bacd00c62c097a03cbda326c1ab14ba",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -1.0248960444195012,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 3,
+          "terrain_profile": "불규칙 돌길",
+          "roughness_m": 0.06,
+          "rock_height_m": 0.08,
+          "rubble_height_m": 0.06,
+          "step_height_m": 0.06,
+          "rocks": 42,
+          "rubble": 20,
+          "ledges": 4,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 8,
+          "residual_slope_limit_deg": 6,
+          "soil_transition_limit_deg": 20,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 2,
+          "start_xy": [
+            0.8,
+            7.2
+          ],
+          "goal_xy": [
+            4.271212315363617,
+            1.4858683302163804
+          ],
+          "distance": 6.685851903681099,
+          "heading": -1.0248960444195012
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 6.68585205078125,
+      "cargo_mass": 21.8799991607666,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.4962984323501587,
+      "belly_bottom_position": [
+        -3.2194430828094482,
+        -1.003828525543213,
+        0.37384873628616333
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 2.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 38.772186279296875,
+      "speed_verified": false,
+      "body_contact": false,
+      "geodesic_start_m": 7.149747371673584,
+      "geodesic_end_m": 4.142221450805664,
+      "path_length_over_straight": 1.9337693452835083,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        3.8164002895355225,
+        4.847859859466553,
+        4.383703231811523,
+        3.5327489376068115
+      ],
+      "one_or_no_contact_share": 0.24755027890205383,
+      "median_swing_apex_m": 0.05677320063114166,
+      "off_tile_share": 0.047962866723537445,
+      "off_tile_max_m": 0.1262979507446289,
+      "arrived": false,
+      "time_limit_s": 38.772186279296875,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.4962984323501587,
+        "roll_deg": 2.137350082397461,
+        "pitch_deg": 4.989802837371826,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 3.7493045330047607,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 1.02,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.44924259185791016
+      },
+      "policy_io": {
+        "path": "trial-2/policy-io.npz",
+        "sha256": "1e36fefc26715f6e06fd5fec064cdcd67fb8cfd7d7ae5562ad83030a8a74a39d",
+        "samples": 1939,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-2/mission-labeled.mp4",
+      "video_sha256": "3830090d38989bc6c0a0f635396f45b7db0c3dd8b7af479bc7360593d3906d9f",
+      "raw_video": "trial-2/mission_0000.mp4",
+      "raw_video_sha256": "8115cd76555315426096135be6a7a0b399c2a004682b05d8b8f349be2c732c90",
+      "timeseries": "trial-2/timeseries.json",
+      "timeseries_sha256": "882f2ede865544eb754ee7d3edd3cbd067b413db23327075d34bae75fcde2e4d",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 969,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 969
+        },
+        "frames_expected": 969,
+        "frames_in_video": 969,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1968594695,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 4.301014423370361,
+      "max_tilt_deg": 28.43711038271911,
+      "duration_s": 46.92,
+      "scenario": {
+        "episode": 0,
+        "seed": 1968594695,
+        "level": 3,
+        "family": "mixed",
+        "terrain_sha256": "0a793cd21f613c00b1ff10910b4a1ee1ed9429ffd197855eae381a045c68c1af",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -0.9699445989486714,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 4,
+          "terrain_profile": "암반 구릉",
+          "roughness_m": 0.08,
+          "rock_height_m": 0.12,
+          "rubble_height_m": 0.09,
+          "step_height_m": 0.09,
+          "rocks": 52,
+          "rubble": 24,
+          "ledges": 4,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 12,
+          "residual_slope_limit_deg": 7,
+          "soil_transition_limit_deg": 24,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 2,
+          "start_xy": [
+            0.8,
+            7.2
+          ],
+          "goal_xy": [
+            4.862673084842625,
+            1.2724471205604484
+          ],
+          "distance": 7.186180886455393,
+          "heading": -0.9699445989486714
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 7.18618106842041,
+      "cargo_mass": 11.960000038146973,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": -1.0089296102523804,
+      "belly_bottom_position": [
+        -2.5762271881103516,
+        -0.17067481577396393,
+        -0.34152284264564514
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 2.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 46.913631439208984,
+      "speed_verified": false,
+      "body_contact": true,
+      "geodesic_start_m": 7.832590103149414,
+      "geodesic_end_m": 4.542577743530273,
+      "path_length_over_straight": 1.3715826272964478,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        2.4509804248809814,
+        4.752770900726318,
+        4.560955047607422,
+        2.7280478477478027
+      ],
+      "one_or_no_contact_share": 0.36700767278671265,
+      "median_swing_apex_m": 0.03877255320549011,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": false,
+      "time_limit_s": 46.913631439208984,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": -1.0089296102523804,
+        "roll_deg": 8.766478538513184,
+        "pitch_deg": 1.3556660413742065,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 4.29372501373291,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.76,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.40855517983436584
+      },
+      "policy_io": {
+        "path": "trial-3/policy-io.npz",
+        "sha256": "72f784b73a2ad657b8e64453293170df94b17c6fd679d9d885383768328c2386",
+        "samples": 2346,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-3/mission-labeled.mp4",
+      "video_sha256": "a185fc9d69f4d63df9a1ad17cf5cb5b14172699eac6c32e51be4cade430d5126",
+      "raw_video": "trial-3/mission_0000.mp4",
+      "raw_video_sha256": "af5e71736297ca0630bc31de3af877b8d3e0697bdc24ee77f96ec55e9fd40c51",
+      "timeseries": "trial-3/timeseries.json",
+      "timeseries_sha256": "7a305a6daf2c982631a0af5a25db33a25cb4cf810a3c34ab5aefe7be4e59d86e",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1173,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1173
+        },
+        "frames_expected": 1173,
+        "frames_in_video": 1173,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 295148755,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.14714251458644867,
+      "max_tilt_deg": 32.54270499635894,
+      "duration_s": 24.6,
+      "scenario": {
+        "episode": 0,
+        "seed": 295148755,
+        "level": 4,
+        "family": "mixed",
+        "terrain_sha256": "2c73dd90da13b5bf1fadb4e19b18fb436c7edcac68d857805616686d7eb5d476",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -2.3439920123600504,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 5,
+          "terrain_profile": "거친 바위 사면",
+          "roughness_m": 0.12,
+          "rock_height_m": 0.18,
+          "rubble_height_m": 0.13,
+          "step_height_m": 0.13,
+          "rocks": 62,
+          "rubble": 32,
+          "ledges": 5,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 18,
+          "residual_slope_limit_deg": 8,
+          "soil_transition_limit_deg": 30,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 3,
+          "start_xy": [
+            7.2,
+            7.2
+          ],
+          "goal_xy": [
+            2.4628939607228038,
+            2.3458510753370776
+          ],
+          "distance": 6.782546380981312,
+          "heading": -2.3439920123600504
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 6.782546520233154,
+      "cargo_mass": 14.289999961853027,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.1138429045677185,
+      "belly_bottom_position": [
+        -1.487018346786499,
+        -1.514115571975708,
+        0.7756335735321045
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 18.600000381469727,
+      "approach_deadline_s": 49.47782516479492,
+      "speed_verified": true,
+      "body_contact": true,
+      "geodesic_start_m": 8.018376350402832,
+      "geodesic_end_m": 0.1892353743314743,
+      "path_length_over_straight": 1.4890985488891602,
+      "arrival_time_s": 18.600000381469727,
+      "steps_per_foot_per_s": [
+        3.6178860664367676,
+        2.682926893234253,
+        2.601625919342041,
+        2.479674816131592
+      ],
+      "one_or_no_contact_share": 0.1902438998222351,
+      "median_swing_apex_m": 0.09234710782766342,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": true,
+      "time_limit_s": 49.47782516479492,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.1138429045677185,
+        "roll_deg": 2.4122047424316406,
+        "pitch_deg": -0.10282202064990997,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 300,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 7.711887945623144,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.54,
+      "stop_stance_offset_m": 0.11608853936195374,
+      "settle_stance_offset_m": 0.033318,
+      "settle_rows": 300,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.54,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 18.12,
+          "lower": 18.6
+        },
+        "min_distance_m": 0.14412623643875122,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            19.52,
+            24.600000381469727
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 1.68,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.1138429045677185
+      },
+      "policy_io": {
+        "path": "trial-4/policy-io.npz",
+        "sha256": "54753e48d859f28415b367897869cd9c260dd5b1a8fa4d4fef64bc681dc97197",
+        "samples": 1230,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-4/mission-labeled.mp4",
+      "video_sha256": "2db331214f2c1cc499d466927b88fc3d2633d50bf9e7fa3a83573e69253da8b9",
+      "raw_video": "trial-4/mission_0000.mp4",
+      "raw_video_sha256": "c03f4e693c8214f0d0e83d54f354072cfae93f0d811f47b9f80dd72cdbf29a94",
+      "timeseries": "trial-4/timeseries.json",
+      "timeseries_sha256": "84e89957356818840ebd13823906f8218203cc2c9fe830a3896c3a200aaa239e",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 615,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 615
+        },
+        "frames_expected": 615,
+        "frames_in_video": 615,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 775125497,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.3521993160247803,
+      "max_tilt_deg": 34.15870721528802,
+      "duration_s": 62.9,
+      "scenario": {
+        "episode": 0,
+        "seed": 775125497,
+        "level": 5,
+        "family": "mixed",
+        "terrain_sha256": "0737b8067a87ff8a59e36517a98e19eb98596d2f6405b8c0a27998e930ca67d1",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 2.380105610752407,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 6,
+          "terrain_profile": "산악 진입 사면",
+          "roughness_m": 0.16,
+          "rock_height_m": 0.24,
+          "rubble_height_m": 0.18,
+          "step_height_m": 0.18,
+          "rocks": 72,
+          "rubble": 42,
+          "ledges": 5,
+          "mountain_strength": 0.25,
+          "macro_slope_deg": 24,
+          "residual_slope_limit_deg": 9,
+          "soil_transition_limit_deg": 36,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 1,
+          "start_xy": [
+            7.2,
+            0.8
+          ],
+          "goal_xy": [
+            1.5130459283409152,
+            6.221292809470849
+          ],
+          "distance": 7.856962666271246,
+          "heading": 2.380105610752407
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 7.85696268081665,
+      "cargo_mass": 14.100000381469727,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.42556047439575195,
+      "belly_bottom_position": [
+        -2.1413321495056152,
+        2.2763118743896484,
+        -0.8647215366363525
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 62.89146041870117,
+      "speed_verified": false,
+      "body_contact": false,
+      "geodesic_start_m": 9.34264087677002,
+      "geodesic_end_m": 0.39439183473587036,
+      "path_length_over_straight": 1.5857949256896973,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        1.0174881219863892,
+        1.208267092704773,
+        0.9856916069984436,
+        1.3513513803482056
+      ],
+      "one_or_no_contact_share": 0.11414944380521774,
+      "median_swing_apex_m": 0.11718583106994629,
+      "off_tile_share": 0.006995230447500944,
+      "off_tile_max_m": 0.05091094970703125,
+      "arrived": false,
+      "time_limit_s": 62.89146041870117,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.42556047439575195,
+        "roll_deg": 1.3614078760147095,
+        "pitch_deg": -3.5691962242126465,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 0.3485921621322632,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.56,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.4255605936050415
+      },
+      "policy_io": {
+        "path": "trial-5/policy-io.npz",
+        "sha256": "b3877fae2dfb0736246db2f1513d7f4f609bfef76506119e8d217dc2ee9f48ac",
+        "samples": 3145,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-5/mission-labeled.mp4",
+      "video_sha256": "daf357aa5eb09bfbbe02a0f63c2966fce8a41192055b3925b08cc62d8822dd2a",
+      "raw_video": "trial-5/mission_0000.mp4",
+      "raw_video_sha256": "4cebbeb4911cad5d829dbc044a015a952c3c5bdeb79582768e40d27e27e50acb",
+      "timeseries": "trial-5/timeseries.json",
+      "timeseries_sha256": "89434cc7375f328feed1536d925c5633f1b930b977a9faf3cbc64ffcd48a4ab5",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1572,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1572
+        },
+        "frames_expected": 1572,
+        "frames_in_video": 1572,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1728844078,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": true,
+      "final_distance": 3.54366135597229,
+      "max_tilt_deg": 41.80419986939761,
+      "duration_s": 42.4,
+      "scenario": {
+        "episode": 0,
+        "seed": 1728844078,
+        "level": 6,
+        "family": "mixed",
+        "terrain_sha256": "8ef687c90902410044a59315de51718b18b63d3e1d14265a20bced1cfedb3b52",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 1.029795707453751,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 7,
+          "terrain_profile": "산악 너덜·암반",
+          "roughness_m": 0.2,
+          "rock_height_m": 0.32,
+          "rubble_height_m": 0.22,
+          "step_height_m": 0.22,
+          "rocks": 86,
+          "rubble": 54,
+          "ledges": 6,
+          "mountain_strength": 0.5,
+          "macro_slope_deg": 28,
+          "residual_slope_limit_deg": 10,
+          "soil_transition_limit_deg": 40,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 0,
+          "start_xy": [
+            0.8,
+            0.8
+          ],
+          "goal_xy": [
+            3.435899160285845,
+            5.1873841741996864
+          ],
+          "distance": 5.118310685686586,
+          "heading": 1.029795707453751
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 5.118310451507568,
+      "cargo_mass": 15.680000305175781,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": -2.0071663856506348,
+      "belly_bottom_position": [
+        2.8591060638427734,
+        1.8432315587997437,
+        -1.1419751644134521
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 0.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 45.505638122558594,
+      "speed_verified": false,
+      "body_contact": true,
+      "geodesic_start_m": 6.466904640197754,
+      "geodesic_end_m": 6.105499744415283,
+      "path_length_over_straight": 3.24960994720459,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        3.655660629272461,
+        4.69339656829834,
+        3.9150946140289307,
+        4.764151096343994
+      ],
+      "one_or_no_contact_share": 0.5533018708229065,
+      "median_swing_apex_m": 0.09223705530166626,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": false,
+      "time_limit_s": 45.505638122558594,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": -2.0071663856506348,
+        "roll_deg": 6.905432224273682,
+        "pitch_deg": -29.678630828857422,
+        "cargo_lost": true,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 3.376500368118286,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.32,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.3931162357330322
+      },
+      "policy_io": {
+        "path": "trial-6/policy-io.npz",
+        "sha256": "a590d81b67728559c707a999f6ed68badeb8818ed5850bc2ab8607bed5f5ec06",
+        "samples": 2120,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": true,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-6/mission-labeled.mp4",
+      "video_sha256": "ac374164775f6a4a83ab584e5ceb5d3a348e0f3696f9c17c75675165b16eeb26",
+      "raw_video": "trial-6/mission_0000.mp4",
+      "raw_video_sha256": "bc79b3d5d6df413011e4e5e507625dcad3d9d63ff4931ce92586ffee8125bea2",
+      "timeseries": "trial-6/timeseries.json",
+      "timeseries_sha256": "4a3afbf149831b1c8b41f95e28fe324747fbdf46357773c812ab739a2308efc7",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1060,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1060
+        },
+        "frames_expected": 1060,
+        "frames_in_video": 1060,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 341306127,
+      "round": 0,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 6.695573806762695,
+      "max_tilt_deg": 7.841527924916624,
+      "duration_s": 64.3,
+      "scenario": {
+        "episode": 0,
+        "seed": 341306127,
+        "level": 7,
+        "family": "mixed",
+        "terrain_sha256": "8064f33d6e1b0caeec7f8a4380b09c522220ff498663f315a05f88fbab71cc3f",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -0.5926482189835718,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 8,
+          "terrain_profile": "암반 능선·골",
+          "roughness_m": 0.25,
+          "rock_height_m": 0.42,
+          "rubble_height_m": 0.28,
+          "step_height_m": 0.28,
+          "rocks": 100,
+          "rubble": 66,
+          "ledges": 6,
+          "mountain_strength": 0.75,
+          "macro_slope_deg": 32,
+          "residual_slope_limit_deg": 11,
+          "soil_transition_limit_deg": 44,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 2,
+          "start_xy": [
+            0.8,
+            7.2
+          ],
+          "goal_xy": [
+            6.385601860518959,
+            3.4386674612866392
+          ],
+          "distance": 6.73398623484016,
+          "heading": -0.5926482189835718
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 6.7339863777160645,
+      "cargo_mass": 14.5,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": -3.9745965003967285,
+      "belly_bottom_position": [
+        -3.1991868019104004,
+        3.1139345169067383,
+        -3.1896204948425293
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 64.28937530517578,
+      "speed_verified": false,
+      "body_contact": false,
+      "geodesic_start_m": 12.359798431396484,
+      "geodesic_end_m": 12.282333374023438,
+      "path_length_over_straight": 0.10126502066850662,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        0.046656303107738495,
+        0.046656303107738495,
+        0.046656303107738495,
+        0.062208402901887894
+      ],
+      "one_or_no_contact_share": 0.0024883358273655176,
+      "median_swing_apex_m": 0.025385618209838867,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": false,
+      "time_limit_s": 64.28937530517578,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": -3.9745965003967285,
+        "roll_deg": 1.5133386850357056,
+        "pitch_deg": -5.565147399902344,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 6.631032466888428,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": false,
+        "first_tilt_exceedance_s": null,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.39668965339660645
+      },
+      "policy_io": {
+        "path": "trial-7/policy-io.npz",
+        "sha256": "7e5159c446cc9eee3cf8df0f794295ec98f019ad6e7285bfdac4373ce3d5e359",
+        "samples": 3215,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-7/mission-labeled.mp4",
+      "video_sha256": "be31f42f8470bd970de27f6268b2fb6117a3c500a8a5d20e1e311d1ab7ad5f21",
+      "raw_video": "trial-7/mission_0000.mp4",
+      "raw_video_sha256": "d001b3177757c2cea330afbb1d923f25d3eb5e359e74cc6c4820896ed3433028",
+      "timeseries": "trial-7/timeseries.json",
+      "timeseries_sha256": "36f53adea91733b33b4951ddfdfd43059a5dfb37fb9c7eb1170280117df33e02",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1607,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1607
+        },
+        "frames_expected": 1607,
+        "frames_in_video": 1607,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 78462199,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.06947388499975204,
+      "max_tilt_deg": 15.509018207751973,
+      "duration_s": 14.56,
+      "scenario": {
+        "episode": 0,
+        "seed": 78462199,
+        "level": 0,
+        "family": "mixed",
+        "terrain_sha256": "d3889f1c501ba0d578fd061e9bfa8a09d0502b7f94c8f6109142c3b805bcad40",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 2.0087011371173,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 1,
+          "terrain_profile": "요철 흙길",
+          "roughness_m": 0.03,
+          "rock_height_m": 0.03,
+          "rubble_height_m": 0.02,
+          "step_height_m": 0.015,
+          "rocks": 28,
+          "rubble": 12,
+          "ledges": 3,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 3,
+          "residual_slope_limit_deg": 4,
+          "soil_transition_limit_deg": 15,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 1,
+          "start_xy": [
+            7.2,
+            0.8
+          ],
+          "goal_xy": [
+            4.572717791134568,
+            6.4111712977950255
+          ],
+          "distance": 6.195793342116854,
+          "heading": 2.0087011371173
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 6.195793151855469,
+      "cargo_mass": 12.9399995803833,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.13151104748249054,
+      "belly_bottom_position": [
+        0.5453428030014038,
+        2.476288318634033,
+        0.03802412003278732
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 8.559999465942383,
+      "approach_deadline_s": 26.783172607421875,
+      "speed_verified": true,
+      "body_contact": false,
+      "geodesic_start_m": 6.676955223083496,
+      "geodesic_end_m": 0.1051541417837143,
+      "path_length_over_straight": 1.2555876970291138,
+      "arrival_time_s": 8.559999465942383,
+      "steps_per_foot_per_s": [
+        1.7170330286026,
+        2.1291210651397705,
+        2.0604395866394043,
+        1.7857143878936768
+      ],
+      "one_or_no_contact_share": 0.12362637370824814,
+      "median_swing_apex_m": 0.15515528619289398,
+      "off_tile_share": 0.08653846383094788,
+      "off_tile_max_m": 0.11095333099365234,
+      "arrived": true,
+      "time_limit_s": 26.783172607421875,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.13151104748249054,
+        "roll_deg": 0.7410005331039429,
+        "pitch_deg": -0.5918387770652771,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 300,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 5.013520638793405,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.46,
+      "stop_stance_offset_m": 0.08122283220291138,
+      "settle_stance_offset_m": 0.038853,
+      "settle_rows": 300,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.46,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 7.16,
+          "lower": 8.56
+        },
+        "min_distance_m": 0.01800938881933689,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            9.42,
+            14.559999465942383
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.42,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.13151104748249054
+      },
+      "policy_io": {
+        "path": "trial-8/policy-io.npz",
+        "sha256": "a595f7f274bbd8ebf25092f7dbecc7f5f40c7cb42fb61bb117f7046855f640a0",
+        "samples": 728,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-8/mission-labeled.mp4",
+      "video_sha256": "a997915155a0cc39911acaa2ae8ef28b37f4d49ba41f48e83c290e7ea8a43bad",
+      "raw_video": "trial-8/mission_0000.mp4",
+      "raw_video_sha256": "b82ffb73e85d47517ee3381b11f3f88f5edb2e838881535de68bf47538e5a04d",
+      "timeseries": "trial-8/timeseries.json",
+      "timeseries_sha256": "cde99646f6dbff049cc88e323fd17f9fa0b049c7bd180e14a9c691e29034fcd1",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 364,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 364
+        },
+        "frames_expected": 364,
+        "frames_in_video": 364,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1896788509,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.15369093418121338,
+      "max_tilt_deg": 19.680347000598157,
+      "duration_s": 14.92,
+      "scenario": {
+        "episode": 0,
+        "seed": 1896788509,
+        "level": 1,
+        "family": "mixed",
+        "terrain_sha256": "034f3b1153a5e5178e2c55d28e87a4e4e0ee614cee16eee00bb3c45013e43f3c",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -2.614801002996541,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 2,
+          "terrain_profile": "돌 섞인 낮은 사면",
+          "roughness_m": 0.04,
+          "rock_height_m": 0.05,
+          "rubble_height_m": 0.04,
+          "step_height_m": 0.035,
+          "rocks": 35,
+          "rubble": 16,
+          "ledges": 3,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 5,
+          "residual_slope_limit_deg": 5,
+          "soil_transition_limit_deg": 17,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 3,
+          "start_xy": [
+            7.2,
+            7.2
+          ],
+          "goal_xy": [
+            1.2796561063205445,
+            3.756637335846668
+          ],
+          "distance": 6.848884453421065,
+          "heading": -2.614801002996541
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 6.848884582519531,
+      "cargo_mass": 18.3799991607666,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.09354571998119354,
+      "belly_bottom_position": [
+        -2.5869710445404053,
+        -0.17120525240898132,
+        0.33222585916519165
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 8.920000076293945,
+      "approach_deadline_s": 34.532203674316406,
+      "speed_verified": true,
+      "body_contact": false,
+      "geodesic_start_m": 7.308326244354248,
+      "geodesic_end_m": 0.12665432691574097,
+      "path_length_over_straight": 1.1211965084075928,
+      "arrival_time_s": 8.920000076293945,
+      "steps_per_foot_per_s": [
+        1.7426273822784424,
+        2.278820276260376,
+        2.211796283721924,
+        1.8766756057739258
+      ],
+      "one_or_no_contact_share": 0.09517426043748856,
+      "median_swing_apex_m": 0.11088234186172485,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": true,
+      "time_limit_s": 34.532203674316406,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.09354571998119354,
+        "roll_deg": 1.6449161767959595,
+        "pitch_deg": -1.5294185876846313,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 300,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 5.725790754447135,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.24,
+      "stop_stance_offset_m": 0.10451182723045349,
+      "settle_stance_offset_m": 0.063238,
+      "settle_rows": 300,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.24,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 7.82,
+          "lower": 8.92
+        },
+        "min_distance_m": 0.11134429275989532,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            9.84,
+            14.920000076293945
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 2.68,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.09354571998119354
+      },
+      "policy_io": {
+        "path": "trial-9/policy-io.npz",
+        "sha256": "451352ec54e0d248602bab8032eba741685e3d12a34afaf805546cdd13a1b474",
+        "samples": 746,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-9/mission-labeled.mp4",
+      "video_sha256": "52a422d2910f1e8fa6398e118f440d28393e0ad22dbb98160c40dce48b872ab3",
+      "raw_video": "trial-9/mission_0000.mp4",
+      "raw_video_sha256": "e3131ef53e089ea62beb66b90431688ea513932d4f79f252f765617d6808ba4d",
+      "timeseries": "trial-9/timeseries.json",
+      "timeseries_sha256": "b683fcc705e3a433473ec3e21d55b3d54e024affb43409ca0b7deb77e308762d",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 373,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 373
+        },
+        "frames_expected": 373,
+        "frames_in_video": 373,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1130993348,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.164088636636734,
+      "max_tilt_deg": 25.32427290789742,
+      "duration_s": 22.68,
+      "scenario": {
+        "episode": 0,
+        "seed": 1130993348,
+        "level": 2,
+        "family": "mixed",
+        "terrain_sha256": "d9e58d669c1ac218948b8847ba56d00516df9beff975e2dde3a49f0ff4660e6c",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 1.9674387492232448,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 3,
+          "terrain_profile": "불규칙 돌길",
+          "roughness_m": 0.06,
+          "rock_height_m": 0.08,
+          "rubble_height_m": 0.06,
+          "step_height_m": 0.06,
+          "rocks": 42,
+          "rubble": 20,
+          "ledges": 4,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 8,
+          "residual_slope_limit_deg": 6,
+          "soil_transition_limit_deg": 20,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 1,
+          "start_xy": [
+            7.2,
+            0.8
+          ],
+          "goal_xy": [
+            4.922671489240113,
+            6.23721413843299
+          ],
+          "distance": 5.894872579886308,
+          "heading": 1.9674387492232448
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 5.894872665405273,
+      "cargo_mass": 15.720000267028809,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.09133034944534302,
+      "belly_bottom_position": [
+        1.0813649892807007,
+        2.1832761764526367,
+        -0.017248734831809998
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 16.68000030517578,
+      "approach_deadline_s": 34.42179870605469,
+      "speed_verified": true,
+      "body_contact": false,
+      "geodesic_start_m": 6.352691173553467,
+      "geodesic_end_m": 0.1846301406621933,
+      "path_length_over_straight": 1.4724944829940796,
+      "arrival_time_s": 16.68000030517578,
+      "steps_per_foot_per_s": [
+        2.4691357612609863,
+        2.8659610748291016,
+        2.9982361793518066,
+        2.292768955230713
+      ],
+      "one_or_no_contact_share": 0.24867725372314453,
+      "median_swing_apex_m": 0.13743245601654053,
+      "off_tile_share": 0.08201058208942413,
+      "off_tile_max_m": 0.15848922729492188,
+      "arrived": true,
+      "time_limit_s": 34.42179870605469,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.09133034944534302,
+        "roll_deg": -1.387799859046936,
+        "pitch_deg": 1.5559208393096924,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 300,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 8.946015162693923,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.64,
+      "stop_stance_offset_m": 0.11605201661586761,
+      "settle_stance_offset_m": 0.055312,
+      "settle_rows": 300,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.64,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 15.72,
+          "lower": 16.68
+        },
+        "min_distance_m": 0.0964948907494545,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            17.82,
+            22.68000030517578
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.5,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.09133034944534302
+      },
+      "policy_io": {
+        "path": "trial-10/policy-io.npz",
+        "sha256": "e03661247e657dfb13d771a73cec4b9d478769f1345b7aea2060a249fedfb4c1",
+        "samples": 1134,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-10/mission-labeled.mp4",
+      "video_sha256": "e948b4593d0d80d61b6e2e007add42de53f794c705352ef33600651b5c46d4a0",
+      "raw_video": "trial-10/mission_0000.mp4",
+      "raw_video_sha256": "3db106777a4af03e497eb7dac01b5e37c1810d04e5a8d8ffdb8759d3681adf9e",
+      "timeseries": "trial-10/timeseries.json",
+      "timeseries_sha256": "e59cdd7e7b477eac751e15d3a5ddbc5ae171408c84e4ceef8cdd03e5d185ee59",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 567,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 567
+        },
+        "frames_expected": 567,
+        "frames_in_video": 567,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1559689754,
+      "round": 1,
+      "success": false,
+      "fall": true,
+      "cargo_loss": false,
+      "final_distance": 3.58542799949646,
+      "max_tilt_deg": 46.50409823766731,
+      "duration_s": 20.240000000000002,
+      "scenario": {
+        "episode": 0,
+        "seed": 1559689754,
+        "level": 3,
+        "family": "mixed",
+        "terrain_sha256": "8bc4eac1528b6ab0a6d2ceeeaccc355136a5e2bc944a7215234650b13a63953f",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": 2.178497287871025,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 4,
+          "terrain_profile": "암반 구릉",
+          "roughness_m": 0.08,
+          "rock_height_m": 0.12,
+          "rubble_height_m": 0.09,
+          "step_height_m": 0.09,
+          "rocks": 52,
+          "rubble": 24,
+          "ledges": 4,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 12,
+          "residual_slope_limit_deg": 7,
+          "soil_transition_limit_deg": 24,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 1,
+          "start_xy": [
+            7.2,
+            0.8
+          ],
+          "goal_xy": [
+            2.8006770579898843,
+            7.125389901040497
+          ],
+          "distance": 7.7048426167107165,
+          "heading": 2.178497287871025
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 7.704842567443848,
+      "cargo_mass": 5.159999847412109,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": -0.22384077310562134,
+      "belly_bottom_position": [
+        2.0624794960021973,
+        1.7752416133880615,
+        0.45256561040878296
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 0.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 50.15526580810547,
+      "speed_verified": false,
+      "body_contact": true,
+      "geodesic_start_m": 8.2982759475708,
+      "geodesic_end_m": 3.870994806289673,
+      "path_length_over_straight": 1.3934277296066284,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        3.458498001098633,
+        5.4347825050354,
+        3.606719493865967,
+        3.310276746749878
+      ],
+      "one_or_no_contact_share": 0.4634387493133545,
+      "median_swing_apex_m": 0.1314380168914795,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": false,
+      "time_limit_s": 50.15526580810547,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": -0.22384077310562134,
+        "roll_deg": 16.028200149536133,
+        "pitch_deg": -24.406320571899414,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 3.338561773300171,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.42,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.6247668117284775
+      },
+      "policy_io": {
+        "path": "trial-11/policy-io.npz",
+        "sha256": "5538651db9295dd927d0a8737e59da32f4a004f429f09074465073b695cda5fa",
+        "samples": 1012,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": true,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-11/mission-labeled.mp4",
+      "video_sha256": "2166d77e578f3a771462a5ea04ee1d989fa2fb5e1c5a04e3bd74afa1690959bc",
+      "raw_video": "trial-11/mission_0000.mp4",
+      "raw_video_sha256": "42199aeb76c4dec1b2bce3b57fafb40ffdd897fb8d54aa3d7c045b7214ae431a",
+      "timeseries": "trial-11/timeseries.json",
+      "timeseries_sha256": "10161f04d3bded56b5b85376d207d237a0de320241e2c6f2cacb65c6f3244769",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 506,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 506
+        },
+        "frames_expected": 506,
+        "frames_in_video": 506,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 128674601,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 7.306960582733154,
+      "max_tilt_deg": 22.50278041357506,
+      "duration_s": 57.68,
+      "scenario": {
+        "episode": 0,
+        "seed": 128674601,
+        "level": 4,
+        "family": "mixed",
+        "terrain_sha256": "07264849cafb5cbae39063b4eb61436aadfc735480b880bc81da5df9406ca344",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -2.2674174085536443,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 5,
+          "terrain_profile": "거친 바위 사면",
+          "roughness_m": 0.12,
+          "rock_height_m": 0.18,
+          "rubble_height_m": 0.13,
+          "step_height_m": 0.13,
+          "rocks": 62,
+          "rubble": 32,
+          "ledges": 5,
+          "mountain_strength": 0.0,
+          "macro_slope_deg": 18,
+          "residual_slope_limit_deg": 8,
+          "soil_transition_limit_deg": 30,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 3,
+          "start_xy": [
+            7.2,
+            7.2
+          ],
+          "goal_xy": [
+            2.096571204707942,
+            1.099278005377439
+          ],
+          "distance": 7.953854054751547,
+          "heading": -2.2674174085536443
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 7.953854084014893,
+      "cargo_mass": 22.15999984741211,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 2.937279224395752,
+      "belly_bottom_position": [
+        2.66652512550354,
+        2.81878399848938,
+        1.848717451095581
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 57.676979064941406,
+      "speed_verified": false,
+      "body_contact": false,
+      "geodesic_start_m": 8.856854438781738,
+      "geodesic_end_m": 8.49461841583252,
+      "path_length_over_straight": 1.0138975381851196,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        0.7281553149223328,
+        0.7801664471626282,
+        0.8495145440101624,
+        0.537447988986969
+      ],
+      "one_or_no_contact_share": 0.018723994493484497,
+      "median_swing_apex_m": 0.019126534461975098,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": false,
+      "time_limit_s": 57.676979064941406,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 2.937279224395752,
+        "roll_deg": -9.901934623718262,
+        "pitch_deg": -13.890926361083984,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 7.27382755279541,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 2.58,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.3721827268600464
+      },
+      "policy_io": {
+        "path": "trial-12/policy-io.npz",
+        "sha256": "171388e8de8fe99aa77ae0d93a7dd61666ade6bd611a0aa80892ce1bc184c5f4",
+        "samples": 2884,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-12/mission-labeled.mp4",
+      "video_sha256": "34135bb218b637783d2f1ae7a998963fb1a77503447b3daa78d9345ecc92fe57",
+      "raw_video": "trial-12/mission_0000.mp4",
+      "raw_video_sha256": "0f12418e6ce9c600546d1b103c06dc0ae5b0fc1e0d3ee53806981c731fbe4d51",
+      "timeseries": "trial-12/timeseries.json",
+      "timeseries_sha256": "2fd152f9ba2a63f11bc3d7e90f76c949ae124b19196606fe68a7928636da5316",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1442,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1442
+        },
+        "frames_expected": 1442,
+        "frames_in_video": 1442,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 319809089,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.09095992892980576,
+      "max_tilt_deg": 35.97805060568523,
+      "duration_s": 18.72,
+      "scenario": {
+        "episode": 0,
+        "seed": 319809089,
+        "level": 5,
+        "family": "mixed",
+        "terrain_sha256": "82b224119baf175d5b495ca541fd51569297f0731a4dd574f008559e70923a0b",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -3.0620800841529587,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 6,
+          "terrain_profile": "산악 진입 사면",
+          "roughness_m": 0.16,
+          "rock_height_m": 0.24,
+          "rubble_height_m": 0.18,
+          "step_height_m": 0.18,
+          "rocks": 72,
+          "rubble": 42,
+          "ledges": 5,
+          "mountain_strength": 0.25,
+          "macro_slope_deg": 24,
+          "residual_slope_limit_deg": 9,
+          "soil_transition_limit_deg": 36,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 3,
+          "start_xy": [
+            7.2,
+            7.2
+          ],
+          "goal_xy": [
+            2.0956614427413855,
+            6.793283443483672
+          ],
+          "distance": 5.120516620855893,
+          "heading": -3.0620800841529587
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 5.120516777038574,
+      "cargo_mass": 5.110000133514404,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.10315847396850586,
+      "belly_bottom_position": [
+        -1.8179768323898315,
+        2.7867202758789062,
+        1.607590675354004
+      ],
+      "qualified_stop_s": 0.5,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": 12.699999809265137,
+      "approach_deadline_s": 41.68400573730469,
+      "speed_verified": true,
+      "body_contact": true,
+      "geodesic_start_m": 5.265685558319092,
+      "geodesic_end_m": 0.09226381778717041,
+      "path_length_over_straight": 1.3015879392623901,
+      "arrival_time_s": 12.699999809265137,
+      "steps_per_foot_per_s": [
+        2.2435898780822754,
+        2.403846263885498,
+        2.403846263885498,
+        2.297008514404297
+      ],
+      "one_or_no_contact_share": 0.20512820780277252,
+      "median_swing_apex_m": 0.12253141403198242,
+      "off_tile_share": 0.0,
+      "off_tile_max_m": 0.0,
+      "arrived": true,
+      "time_limit_s": 41.68400573730469,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.10315847396850586,
+        "roll_deg": 1.483310341835022,
+        "pitch_deg": -1.8305026292800903,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 301,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": 6.121630973578723,
+          "body_contact": false
+        }
+      },
+      "settled": true,
+      "settle_time_s": 1.54,
+      "stop_stance_offset_m": 0.1005447655916214,
+      "settle_stance_offset_m": 0.045019,
+      "settle_rows": 301,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": true,
+      "settle_ref_time_s": 1.54,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02,
+          "brake": 11.5,
+          "lower": 12.700000000000001
+        },
+        "min_distance_m": 0.06950187683105469,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [
+          [
+            13.66,
+            18.719999313354492
+          ]
+        ],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 1.24,
+        "late_supported_stop": false,
+        "supported_stop_missing": false,
+        "final_height_m": 0.10315847396850586
+      },
+      "policy_io": {
+        "path": "trial-13/policy-io.npz",
+        "sha256": "0b914cb10edbecc88b3b995069358febafb7bcaa91deef5d1408242280b55516",
+        "samples": 936,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": false,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": true,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-13/mission-labeled.mp4",
+      "video_sha256": "c1b60af11adaeb00fbdff1b90c7f7e2544428c3ac500e9ed89da1b42e7a4c537",
+      "raw_video": "trial-13/mission_0000.mp4",
+      "raw_video_sha256": "51216f07bcfec860599104c71093b61b5e933c8ba5d6a06b65318733dcaa3ee2",
+      "timeseries": "trial-13/timeseries.json",
+      "timeseries_sha256": "e5b9345a22ad8d3a88ad7f475b8f0b73d66caf1836ce14ed7337614a0eb51b42",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 468,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 468
+        },
+        "frames_expected": 468,
+        "frames_in_video": 468,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1366820763,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 0.26274192333221436,
+      "max_tilt_deg": 37.01196209555531,
+      "duration_s": 61.58,
+      "scenario": {
+        "episode": 0,
+        "seed": 1366820763,
+        "level": 6,
+        "family": "mixed",
+        "terrain_sha256": "0336746240c1abf856c42281a274d080141352f5a715c7c2c1c2f29113a88798",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -0.7877843535430905,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 7,
+          "terrain_profile": "산악 너덜·암반",
+          "roughness_m": 0.2,
+          "rock_height_m": 0.32,
+          "rubble_height_m": 0.22,
+          "step_height_m": 0.22,
+          "rocks": 86,
+          "rubble": 54,
+          "ledges": 6,
+          "mountain_strength": 0.5,
+          "macro_slope_deg": 28,
+          "residual_slope_limit_deg": 10,
+          "soil_transition_limit_deg": 40,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 2,
+          "start_xy": [
+            0.8,
+            7.2
+          ],
+          "goal_xy": [
+            5.744288231202508,
+            2.23205926081529
+          ],
+          "distance": 7.0090242759787005,
+          "heading": -0.7877843535430905
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 7.009024143218994,
+      "cargo_mass": 14.289999961853027,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": 0.46178138256073,
+      "belly_bottom_position": [
+        1.6781456470489502,
+        -1.5164676904678345,
+        1.319103717803955
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 4.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 61.57670593261719,
+      "speed_verified": false,
+      "body_contact": false,
+      "geodesic_start_m": 11.035533905029297,
+      "geodesic_end_m": 0.29589390754699707,
+      "path_length_over_straight": 1.9058386087417603,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        1.6888600587844849,
+        1.5102306604385376,
+        1.7862943410873413,
+        1.4615135192871094
+      ],
+      "one_or_no_contact_share": 0.1984410583972931,
+      "median_swing_apex_m": 0.15491604804992676,
+      "off_tile_share": 0.007794738747179508,
+      "off_tile_max_m": 0.03993511199951172,
+      "arrived": false,
+      "time_limit_s": 61.57670593261719,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": 0.46178138256073,
+        "roll_deg": -1.09837007522583,
+        "pitch_deg": -1.6087367534637451,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 0.25839394330978394,
+        "near_stall_intervals_s": [
+          [
+            25.66,
+            61.57999801635742
+          ]
+        ],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 0.9,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.46178138256073
+      },
+      "policy_io": {
+        "path": "trial-14/policy-io.npz",
+        "sha256": "717e8cc6a6ae7ad9126fc1155467e0a03fd8dddc7cafcc0c0b6be169049659ed",
+        "samples": 3079,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-14/mission-labeled.mp4",
+      "video_sha256": "bc207af82ecf7f29e2286bf31a5a3eb589876a25f35b9ff72a20d28f738dce42",
+      "raw_video": "trial-14/mission_0000.mp4",
+      "raw_video_sha256": "93b984cb18bb86f13359a4d47c9f28a9068e5077b521c0664cbf10164af8b910",
+      "timeseries": "trial-14/timeseries.json",
+      "timeseries_sha256": "01d153022e80002dd10d19e6181e56269dcfb57953d8fedb96c36f636899cd65",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1539,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1539
+        },
+        "frames_expected": 1539,
+        "frames_in_video": 1539,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    },
+    {
+      "seed": 1990055874,
+      "round": 1,
+      "success": false,
+      "fall": false,
+      "cargo_loss": false,
+      "final_distance": 2.9208037853240967,
+      "max_tilt_deg": 42.82368472815199,
+      "duration_s": 51.76,
+      "scenario": {
+        "episode": 0,
+        "seed": 1990055874,
+        "level": 7,
+        "family": "mixed",
+        "terrain_sha256": "bbb20ed7015ef25daae61ecd1ff1ca6acb6bf43398acf6fbb064fd26966d33ae",
+        "goal_sampling": "random heading, fixed mission distance",
+        "goal_heading": -1.3087736168241257,
+        "observation_layout": "goal-reach-1136-plan-v1",
+        "terrain_contract": "mixed-natural-obstacles-v16",
+        "terrain_parameters": {
+          "stage": 8,
+          "terrain_profile": "암반 능선·골",
+          "roughness_m": 0.25,
+          "rock_height_m": 0.42,
+          "rubble_height_m": 0.28,
+          "step_height_m": 0.28,
+          "rocks": 100,
+          "rubble": 66,
+          "ledges": 6,
+          "mountain_strength": 0.75,
+          "macro_slope_deg": 32,
+          "residual_slope_limit_deg": 11,
+          "soil_transition_limit_deg": 44,
+          "spacing_m": 0.2
+        },
+        "terrain_blend": 1.0,
+        "task": "goal-reach-v1",
+        "schema": "delivery701-goal-v1",
+        "mission_contract": "corner-5to8-v1",
+        "mission_layout": {
+          "contract": "corner-5to8-v1",
+          "corner": 2,
+          "start_xy": [
+            0.8,
+            7.2
+          ],
+          "goal_xy": [
+            2.19328007286871,
+            2.0048490262629004
+          ],
+          "distance": 5.378738049150058,
+          "heading": -1.3087736168241257
+        },
+        "glass": "attached"
+      },
+      "mission_distance": 5.378737926483154,
+      "cargo_mass": 16.399999618530273,
+      "docking_required": true,
+      "docking_verified": false,
+      "hold_s": 0.0,
+      "touchdown_speed": 0.0,
+      "docking_contract": "goal-reach-v12",
+      "belly_clearance_m": -0.8156412243843079,
+      "belly_bottom_position": [
+        -4.041262149810791,
+        -0.20932705700397491,
+        -0.09492447227239609
+      ],
+      "qualified_stop_s": 0.0,
+      "feet_in_goal": 0.0,
+      "supported_feet_in_goal": 0.0,
+      "settled_feet_in_goal": 0.0,
+      "settled_feet_supported": 0.0,
+      "foot_measurement_valid": 1.0,
+      "approach_time_s": null,
+      "approach_deadline_s": 51.753326416015625,
+      "speed_verified": false,
+      "body_contact": true,
+      "geodesic_start_m": 8.911270141601562,
+      "geodesic_end_m": 4.083025932312012,
+      "path_length_over_straight": 1.6719865798950195,
+      "arrival_time_s": null,
+      "steps_per_foot_per_s": [
+        3.535548686981201,
+        3.2071099281311035,
+        4.559505462646484,
+        4.636785507202148
+      ],
+      "one_or_no_contact_share": 0.4099690914154053,
+      "median_swing_apex_m": 0.08812260627746582,
+      "off_tile_share": 0.8288253545761108,
+      "off_tile_max_m": 0.4374046325683594,
+      "arrived": false,
+      "time_limit_s": 51.753326416015625,
+      "alpha": 0.0,
+      "docking_diagnostic": {
+        "belly_clearance_m": -0.8156412243843079,
+        "roll_deg": 13.92267894744873,
+        "pitch_deg": -29.492338180541992,
+        "cargo_lost": false,
+        "post_arrival": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        },
+        "settle": {
+          "rows": 0,
+          "fall": false,
+          "cargo_loss": false,
+          "max_tilt_deg": null,
+          "body_contact": false
+        }
+      },
+      "settled": false,
+      "settle_time_s": null,
+      "stop_stance_offset_m": null,
+      "settle_stance_offset_m": null,
+      "settle_rows": 0,
+      "settle_fall": false,
+      "settle_cargo_loss": false,
+      "settle_target_m": 0.12,
+      "settled_ref": false,
+      "settle_ref_time_s": null,
+      "settle_ref_target_m": 0.12,
+      "stop_radius_m": 0.25,
+      "docking_fall": false,
+      "docking_cargo_loss": false,
+      "task": "goal-reach-v1",
+      "learning_diagnostics": {
+        "schema": "mission-failure-buckets-v1",
+        "diagnostic_only": true,
+        "phase_entry_s": {
+          "approach": 0.02
+        },
+        "min_distance_m": 2.8165476322174072,
+        "near_stall_intervals_s": [],
+        "lower_stall_intervals_s": [],
+        "tilt_exceedance": true,
+        "first_tilt_exceedance_s": 1.72,
+        "late_supported_stop": false,
+        "supported_stop_missing": true,
+        "final_height_m": 0.3819822147488594
+      },
+      "policy_io": {
+        "path": "trial-15/policy-io.npz",
+        "sha256": "0b1cf09a2a08cbeafc1a27b7e3bd7201c53c51f58aa981b666311e14e10be975",
+        "samples": 2588,
+        "termination": {
+          "ended_by_termination": true,
+          "terms": {
+            "time_out": true,
+            "base_contact": false,
+            "arrived": false,
+            "cargo_lost": false,
+            "dock_timeout": false,
+            "dwell": false,
+            "near_stall": false,
+            "off_area": false
+          }
+        }
+      },
+      "video": "trial-15/mission-labeled.mp4",
+      "video_sha256": "182fac29e13e58368fe5466d3c49c9dba008125c83bb456a2208371061c65711",
+      "raw_video": "trial-15/mission_0000.mp4",
+      "raw_video_sha256": "1de5534795be8f9251a597abc58fd01787653c7acb45598d6896543706eafc30",
+      "timeseries": "trial-15/timeseries.json",
+      "timeseries_sha256": "afc2d857a3c1b681987bad0b389106375ca54eaa4669a71230f89e6b96693703",
+      "recording": {
+        "canonical_size": [
+          1280,
+          720
+        ],
+        "recorders": 1,
+        "frames_captured": 1294,
+        "frames_resized": 0,
+        "frames_missing": 0,
+        "source_sizes": {
+          "1280x720": 1294
+        },
+        "frames_expected": 1294,
+        "frames_in_video": 1294,
+        "video_size_ok": true,
+        "window": {
+          "requested": [
+            1280,
+            720
+          ],
+          "restored": false,
+          "locked": true,
+          "framebuffer": [
+            1280,
+            720
+          ],
+          "logical": [
+            1280,
+            720
+          ],
+          "dpi_scale": 2.0
+        },
+        "complete": true
+      }
+    }
+  ],
+  "cargo_mass": 8.0,
+  "mission_distance": 8.0,
+  "mission_contract": "corner-5to8-v1",
+  "master_seed": 20260930,
+  "completed_updates": 4800,
+  "counter_scope": "stage",
+  "smoke": false,
+  "boundary_interval": 400,
+  "sweep_interval": 400,
+  "generation": {
+    "started_at": "2026-11-12T09:28:26+09:00",
+    "finished_at": "2026-11-12T13:26:17+09:00",
+    "code_sha256": {
+      "scripts/delivery_workflow.py": "c137aa71b5524fd0dda59481cffc872adeff8e9c33892abd0e1f4a264d521c57",
+      "src/loadshift_q/isaac/delivery.py": "317c7a6bce15e7777f596f596fe063a17ee16a191381afc8c6e53762301d8229",
+      "src/loadshift_q/docking.py": "839d81971920e96d7128599982a8c2cf5c5761f521e8eb56d208cb711b42b673",
+      "src/loadshift_q/training_gate.py": "28721ec721e10ea44d808e5828f00ab46f13c5b01c1a2f166854feee6bdf8d0f",
+      "scripts/build_asset.py": "99f282c20e7c764d7ed0405caefc1035e8fb0cc442d70b49df3b2574bdc26405",
+      "src/loadshift_q/terrain_lookup.py": "1c2988bc50381b48b47a5fbd5ea5cda9a11fa923a18c567563605dbfc0272042",
+      "src/loadshift_q/terrain_visual.py": "410ebf58c54b5c6543dd6ec28dfa4602508a5d05be62ecb97357b9198bda7119",
+      "src/loadshift_q/mixed_terrain.py": "67ff74570afddc36794ba0ac90470818dfb2b44b64703c52721765ed9bd17705",
+      "src/loadshift_q/isolated_terrain.py": "f2871ad4c308e8350bec18f44eeb8876a04982ee7123673edaa20e33885d8a64",
+      "src/loadshift_q/review_events.py": "336aa02edeb8b09027be7eb7c1651fd8325646b775cbcefa2ed6be98526842c6",
+      "scripts/live_viewer.py": "44e7ecf76d065d8bbc36a09f24216f0db5ed88afd87eec3a15b986c126efad33",
+      "src/loadshift_q/mission_speed.py": "d78beaaafa3b9bf5a0eb00cfe6cca36a74e09b731f7488168b830d2484f461f2",
+      "src/loadshift_q/glass_visual.py": "8d6fbd46fea7229b3a76543d103798f98596110c4bcd7cbe104f122b4c95ab09",
+      "src/loadshift_q/goals.py": "e0b2561687b55e35c055282c5277f8d2ce298261ea716cf898353e39fd9dfa47",
+      "src/loadshift_q/runtime_pacing.py": "2d67b4c861fa785aaac1e6eb11ce91d3d0f40839b4662954abda6571367eca77",
+      "src/loadshift_q/run_paths.py": "6c1bc6ff5a0476c3a39b174ebfaf4d8af66b0e884cc32c9d28afb2cf54b23520",
+      "src/loadshift_q/telemetry.py": "591dfa815a7dbee74ffea693f44411aca37b1118c2fda511296e46cd60603517",
+      "src/loadshift_q/height_map.py": "6c935c644526c93863348241636a0170c297a07a64c5ac29d5077408a970573d",
+      "src/loadshift_q/goal_reach.py": "4288fc20602cc6ab0ceae67117b526477f3d28cc4370822013b5a26e0f1b05d6",
+      "src/loadshift_q/geodesic.py": "4c73bc715f8f31d18d1f20f14e0d7ddd0c86ef61b27c303daa3fd04961d4cf5c",
+      "src/loadshift_q/goal_terrain.py": "993ef14e6e5ba05cea45d6c79566fcffd4780e14528a60981147f042eb9bfb27",
+      "src/loadshift_q/isaac/goal_reach.py": "12a7dbb97f3c86b9950e8e3bd797715e5aa780a61e13e4e969a41eb91ae7b72d",
+      "src/loadshift_q/promotion_rule.py": "0d0a6f0f744566876d5133b5ec6c0928efa2b2cce93dcc622a8991d228b67f59",
+      "src/loadshift_q/gate_calibration.py": "85c04b8fd3d34089f3ccf396301b96a5ffcf73812f26422a059457c203599b27",
+      "src/loadshift_q/criteria.json": "cabbb7c7aa123e03b8c9906e24467dce8e9cc0e2adffc2a41447fa8be88cf8ed",
+      "scripts/gate_calibration.py": "24469352d9cfcfc385e9f7e46304a00e4e209550cd9a4b72016a8e2a8224389d",
+      "src/loadshift_q/route_field.py": "eea5854c07e0bf6eb578110c6fbfa1089843551abcea78facbc6446c39b6c3dc",
+      "src/loadshift_q/foothold_plan.py": "a6b0a997e000dbad34e3374c8d0ee7cd5edbe4168085eca2aa8b6a0d4698d8ce"
+    },
+    "code_drift": {},
+    "profile_sha256": "4e42912b959992ee29201f6924ecaedd2d94b8ec68e7c6d4a95fb63bd8cda67e",
+    "asset_sha256": "41eceddec11edcb6ba3c2bd8022af9d1631bee5cc8710e0f68fcc124fbda85f7",
+    "frame_size": [
+      1280,
+      720
+    ],
+    "missions": 16
+  },
+  "evaluation_sha256": "26ff26571166788d2da186af6b461ab7c86ea187097a14e106b33ee3dd529dbb"
+}

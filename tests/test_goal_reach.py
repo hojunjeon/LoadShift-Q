@@ -1467,6 +1467,20 @@ def test_stuck_end_gives_another_attempt_without_making_giving_up_cheaper():
     finally:env_task.delivery_failure=monkey
 
 
+def test_stuck_ramp_charges_standing_while_it_stands(monkeypatch):
+    """Trainlog 145 (stage-8 4800 review): after a 2 s grace without stuck progress the robot pays a linear ramp that adds up to
+    STUCK_RAMP_TOTAL by the stuck end; nothing inside 0.5 m of the goal, after the stop or on a failure step."""
+    from loadshift_q.isaac import goal_reach as env_task
+    dt=.02;t=torch.arange(0.,task.STUCK_WINDOW_S,dt)
+    assert abs(float(task.stuck_ramp(t).sum()*dt)-task.STUCK_RAMP_TOTAL)<.5 and float(task.stuck_ramp(torch.tensor(1.9)))==0.
+    assert float(task.stuck_ramp(torch.tensor(20.)))==float(task.stuck_ramp(torch.tensor(task.STUCK_WINDOW_S)))  # capped at the window
+    n=4;env=NS(step_dt=dt,episode_length_buf=torch.full((n,),500),stuck_since=torch.tensor([4.,9.,4.,4.]),stuck_best=torch.zeros(n),
+               reach_arrived=torch.tensor([False,False,False,True]),distance=torch.tensor([3.,3.,.4,3.]))
+    monkeypatch.setattr(env_task,'delivery_failure',lambda e:torch.zeros(n,dtype=torch.bool))
+    r=env_task.stuck_ramp_reward(env)
+    assert r[0]>0 and r[1:].eq(0).all()  # 6 s stalled / 1 s (grace) / near the goal / stopped
+
+
 def test_near_stall_end_ends_standing_just_outside_the_circle(monkeypatch):
     """Trainlog 138 (stage-8 2000 review): training ends an episode that stands below NEAR_STALL_SPEED for NEAR_STALL_S within NEAR_STALL_ZONE_M
     of the goal but outside the stop radius, with the stuck end's cost; moving, inside the circle, farther than the zone, stopped, or in a
