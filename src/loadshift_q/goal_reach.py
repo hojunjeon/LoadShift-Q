@@ -527,7 +527,11 @@ REPLAY_SHARE=0.
 # walks crossed them); the rest stay on the learner's stage, so the batches alternate map by map. The 2026-10-16 replay failure was 90
 # updates of stage-1 maps only; here half of the maps keep the learner's ground. Training only: formal missions and the validation batch
 # always run their own stage.
-STEP_REPLAY_SHARE=.5
+# Stage-8 5200 review (2026-11-13, trainlog 146): .5 -> .25. The stage-8 maps held stuck .48-.56 / approach_done .11-.15 through 4235;
+# after three stage-4 band maps in a row (4236-4474, about 240 updates, bad touchdowns .39-.43) the next stage-8 map fell to .70 / .046 and
+# never came back (4475-5071: stuck .70-.76, done .03-.05; validation supported stop .181 (4000) -> .064 (5200)). A quarter keeps the
+# fields in training and gives stage 8 three maps in four.
+STEP_REPLAY_SHARE=.25
 STEP_REPLAY_STAGES=(4,5)
 
 
@@ -583,8 +587,11 @@ STUCK_COST_FLOOR=200.
 # (7 of 16) all stood 29-62 s. Training only: after STUCK_RAMP_GRACE_S without STUCK_PROGRESS_M of geodesic progress the robot pays a
 # rate that rises linearly and adds up to STUCK_RAMP_TOTAL by the stuck end, so the cost of standing is felt while it stands (about 24 at
 # the stop instead of 0). Walking at 0.15 m/s or faster never pays it; a 4 s pause pays 11.
+# WITHDRAWN at the stage-8 5200 review (2026-11-13, trainlog 146): 100 -> 0 (0 registers no term). Stage-8 map stuck ends stayed .745-.765
+# and approach_done .048-.054 (falsification 1); validation supported stop .086 -> .064, safety .143 -> .169, bad touchdowns .116 -> .174;
+# formal falls 1 -> 5, four of them on the retry after a 6-30 s stand. Training resumes from the 4800 weights.
 STUCK_RAMP_GRACE_S=2.
-STUCK_RAMP_TOTAL=100.
+STUCK_RAMP_TOTAL=0.
 
 
 def stuck_ramp(stalled_s):

@@ -1471,6 +1471,8 @@ def test_stuck_ramp_charges_standing_while_it_stands(monkeypatch):
     """Trainlog 145 (stage-8 4800 review): after a 2 s grace without stuck progress the robot pays a linear ramp that adds up to
     STUCK_RAMP_TOTAL by the stuck end; nothing inside 0.5 m of the goal, after the stop or on a failure step."""
     from loadshift_q.isaac import goal_reach as env_task
+    assert task.STUCK_RAMP_TOTAL==0.  # withdrawn at the 5200 review (trainlog 146): no reward term is registered
+    monkeypatch.setattr(task,'STUCK_RAMP_TOTAL',100.)
     dt=.02;t=torch.arange(0.,task.STUCK_WINDOW_S,dt)
     assert abs(float(task.stuck_ramp(t).sum()*dt)-task.STUCK_RAMP_TOTAL)<.5 and float(task.stuck_ramp(torch.tensor(1.9)))==0.
     assert float(task.stuck_ramp(torch.tensor(20.)))==float(task.stuck_ramp(torch.tensor(task.STUCK_WINDOW_S)))  # capped at the window

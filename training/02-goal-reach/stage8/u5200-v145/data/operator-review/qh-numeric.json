@@ -1,0 +1,472 @@
+{
+ "evaluator": "qh-numeric",
+ "event_id": "s8-u5200-8beb129c51f78560",
+ "ready_sha256": "8beb129c51f78560608ade46ba95804043f525dfacb12ed667f3565c623a7455",
+ "checkpoint_sha256": "e5021ff788355da03083b7ebd68e2ebd4b1bdfa33560b03b7cd3301c02ae5f88",
+ "freeze_sha256": "f758c6aaf3250e006d08f6923af9117b517ea0c5c4b6d3f08f741179dd19e844",
+ "contracts": {
+  "docking": "goal-reach-v12",
+  "terrain": "mixed-natural-obstacles-v16",
+  "observation": "goal-reach-1136-plan-v1",
+  "alpha": 0.0
+ },
+ "verdict": "롤백",
+ "method_note": "Bash가 출력을 내지 않아 goal_reach.numeric_success와 promotion_rule.training_rates를 실행하지 못했다. 판정은 evaluation.json 필드(arrived, fall, cargo_loss, termination)와 timeseries.json을 Grep으로 표본 추출해 내렸다. stop_success = arrived AND NOT fall AND NOT cargo_loss다. 검증 배치 수치는 conductor-stats.json을 인용했고 validation-5200.json으로 다시 계산하지 않았다.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 14.56,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "arrival_s": 11.18,
+    "limit_s": 32.26,
+    "geodesic_m": [
+     7.96,
+     0.07
+    ],
+    "path_over_straight": 1.12,
+    "max_tilt_deg": 17.6,
+    "max_tilt_note": "0.74 s 출발 직후",
+    "body_contact": false,
+    "stuck_s": 0,
+    "off_tile_m": 0.0
+   },
+   "stop": {
+    "distance_m": 0.041,
+    "circle_entry_speed_mps": 0.57,
+    "mean_decel_mps2": 0.46,
+    "peak_decel_0p2s": "미측정",
+    "cargo_slide_m": "미측정",
+    "stance_offset_m": 0.165,
+    "settle_tilt_max_deg": 4.1,
+    "settled_s": 1.26
+   },
+   "docking_track": {
+    "hold_s": 0.0,
+    "belly_clearance_m": 0.094,
+    "blocker": "간격은 범위 안. min_hfe_abs 0.817 < HFE_MIN 0.85라서 folded가 거짓이고 dock_allowed=false다. 유지 판정이 시작되지 않았다."
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 12.4,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "arrival_s": 9.34,
+    "limit_s": 34.54,
+    "geodesic_m": [
+     7.12,
+     0.24
+    ],
+    "path_over_straight": 1.08,
+    "max_tilt_deg": 16.2,
+    "body_contact": false,
+    "stuck_s": 0,
+    "off_tile_m": 0.0
+   },
+   "stop": {
+    "distance_m": 0.185,
+    "circle_entry_speed_mps": 0.31,
+    "mean_decel_mps2": 0.3,
+    "peak_decel_0p2s": "미측정",
+    "cargo_slide_m": "미측정",
+    "stance_offset_m": 0.128
+   },
+   "docking_track": {
+    "hold_s": 0.0,
+    "belly_clearance_m": 0.105,
+    "blocker": "배 간격 0.105 > 0.10"
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 13.36,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "arrival_s": 39.46,
+    "limit_s": 44.65,
+    "geodesic_m": [
+     8.16,
+     0.25
+    ],
+    "path_over_straight": 1.93,
+    "max_tilt_deg": 35.0,
+    "one_or_no_contact_share": 0.34,
+    "body_contact": false,
+    "stuck_s": "미측정",
+    "off_tile_m": 0.0,
+    "note": "지휘자 표의 45.5 s는 정리 단계를 포함한 기록 길이다. 도착 39.46 s는 제한 안이다(여유 5.2 s). 우회 경로라 느리다."
+   },
+   "stop": {
+    "distance_m": 0.243,
+    "circle_entry_speed_mps": 0.19,
+    "stance_offset_m": 0.107,
+    "note": "원 가장자리에서 7 mm 안"
+   },
+   "docking_track": {
+    "hold_s": 0.0,
+    "belly_clearance_m": 0.109,
+    "blocker": "배 간격 > 0.10"
+   }
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "cargo_kg": 18.99,
+   "numeric_pass": false,
+   "failure": "넘어짐+화물 손실",
+   "terrain": {
+    "fall_s": 15.76,
+    "max_tilt_deg": 135.4,
+    "body_contact_s": 15.66,
+    "stuck_s": 0,
+    "distance_at_fall_m": 2.17,
+    "one_or_no_contact_share": 0.45,
+    "off_tile_m": 0.0
+   },
+   "pre_fall": "머뭇거림이 없다. 10~15.5 s 동안 0.45~0.82 m/s로 내리막을 진행했다(z 1.22→0.33). 15.0~15.5 s에 z가 0.19 m 떨어졌다. roll이 15→23°로 커진 뒤 15.5~15.8 s에 pitch +27→+42°, roll 33→53°로 앞쪽·옆으로 넘어졌다.",
+   "defect": "빠른 하강 중 단차나 턱에서 전복(추정)"
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "cargo_kg": 12.69,
+   "numeric_pass": false,
+   "failure": "넘어짐",
+   "terrain": {
+    "fall_s": 32.12,
+    "max_tilt_deg": 69.8,
+    "stuck_s": 28,
+    "geodesic_m": [
+     9.28,
+     6.17
+    ],
+    "off_tile_m": 0.086
+   },
+   "pre_fall": "측지는 4 s에 6.63까지 줄었다. 그 뒤 약 28 s 동안 6.1~6.8에서 진행이 없었다. 속도 0.04~0.6 m/s, roll 15~30°로 반복 시도했다. 31.76 s에 몸 접촉이 있었고, 31.8~32.1 s에 최대 1.3 m/s로 0.28 m 뒤로 밀렸다. roll 24→47°.",
+   "defect": "장기 고착 중 반복 시도 → 미끄러져 전복"
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "cargo_kg": 20.22,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 31.5,
+    "stuck_s": 35,
+    "min_distance_m": 0.606,
+    "final_distance_m": 0.627
+   },
+   "near_goal": "약 20 s에 0.61 m 앞에 도달한 뒤 35 s 동안 멈췄다(속도 ≤0.004 m/s). roll −13°로 옆 경사에 서 있었다. 목적지는 로봇 아래 지면보다 0.08 m 높다(local ground −1.21, goal −1.13). 큰 단차는 수치상 보이지 않는다.",
+   "defect": "원 0.6 m 앞에서 얼어붙음. 0.5 m 밖이라 학습에서는 고착 종료 대상이다."
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "cargo_kg": 14.25,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 28.8,
+    "stuck_s": 36,
+    "geodesic_m": [
+     7.14,
+     5.47
+    ],
+    "straight_end_m": 2.75,
+    "median_swing_apex_m": 0.05
+   },
+   "note": "9 s 뒤 측지 변화가 0.01 m 미만이다. 직선 2.75 m인데 측지가 5.47 m라 사이에 장애물이 있다.",
+   "defect": "장애물 앞 36 s 정지(얼어붙음)"
+  },
+  {
+   "trial": 7,
+   "stage": 8,
+   "cargo_kg": 6.92,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 28.1,
+    "stuck_s": 56,
+    "geodesic_m": [
+     11.28,
+     12.91
+    ],
+    "path_over_straight": 1.93
+   },
+   "geodesic_cause": "0~16 s: 출발점 0.35 m 안에서 제자리걸음을 했다. 계획 경로는 1~16 s 내내 남쪽을 가리켰다(waypoint y 2.1~2.9, plan_feasible 대부분 참, plan_blocked 거짓). 로봇이 남쪽으로 조금 밀렸을 때 측지가 가장 작았다(14 s 11.155). 계획과 측지 기울기가 같은 방향이었으나 정책이 따르지 않았다. 16~20 s: 계획이 아직 남쪽인데 로봇이 서쪽으로 1.5 m 움직이며 1.0 m 내려갔다(z −1.54→−2.54). 측지가 11.33→12.80으로 늘었다. 계획은 17 s부터 서쪽·남서쪽으로 다시 계산됐다. 20~59 s: 골짜기 바닥(1.47, 3.64)에서 속도 0.05~0.31 m/s로 제자리걸음을 했다. 이동은 0.1 m 미만이다. pitch 10~15°. 계획은 남서쪽 오르막(목적지 3.3 m 위)을 가리켰다.",
+   "defect": "H-R: 안정된 계획 경로를 따르지 않고 반대 방향 내리막으로 이탈한 뒤 고착"
+  },
+  {
+   "trial": 8,
+   "stage": 1,
+   "cargo_kg": 7.96,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "arrival_s": 8.64,
+    "limit_s": 28.07,
+    "max_tilt_deg": 16.3,
+    "body_contact": false,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.195,
+    "circle_entry_speed_mps": 0.45,
+    "mean_decel_mps2": 0.42,
+    "stance_offset_m": 0.152
+   },
+   "docking_track": {
+    "hold_s": 0.0,
+    "belly_clearance_m": 0.126,
+    "blocker": "간격 > 0.10, min_hfe 0.750 < 0.85"
+   }
+  },
+  {
+   "trial": 9,
+   "stage": 2,
+   "cargo_kg": 15.38,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "arrival_s": 13.2,
+    "limit_s": 39.42,
+    "max_tilt_deg": 22.2,
+    "body_contact": false,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.221,
+    "circle_entry_speed_mps": 0.31,
+    "mean_decel_mps2": 0.37,
+    "stance_offset_m": 0.106
+   },
+   "docking_track": {
+    "hold_s": 0.0,
+    "belly_clearance_m": 0.107,
+    "blocker": "간격 > 0.10"
+   }
+  },
+  {
+   "trial": 10,
+   "stage": 3,
+   "cargo_kg": 16.42,
+   "numeric_pass": false,
+   "failure": "넘어짐(기준상)",
+   "terrain": {
+    "fall_s": 35.3,
+    "limit_s": 35.39,
+    "max_tilt_deg": 46.5,
+    "stuck_s": 28,
+    "geodesic_m": [
+     6.08,
+     3.86
+    ],
+    "bad_landing_share": 0.73,
+    "stumble_foot_s": 14.9
+   },
+   "pre_fall": "측지는 7 s에 3.65까지 줄었다. 그 뒤 28 s 동안 3.65~3.95에서 진행이 없었다. pitch −14~−23°(앞이 들림)로 오르기를 반복했다. 35.0 s에 pitch −39°, 35.30 s에 −45.08°, 종료 시 −46.4°였다. 기울기 증가 속도는 줄고 있었다.",
+   "defect": "장애물 앞 고착 중 오르기를 반복하다 몸이 젖혀짐. 제한 시간 0.1 s 전에 45°를 넘었다. time_out으로 끝나 판정 뒤 5 s 기록이 없다. 실제 전복인지, 회복했을지는 측정할 수 없다."
+  },
+  {
+   "trial": 11,
+   "stage": 4,
+   "cargo_kg": 22.08,
+   "numeric_pass": false,
+   "failure": "넘어짐+화물 손실",
+   "terrain": {
+    "fall_s": 28.22,
+    "max_tilt_deg": 112.5,
+    "stuck_s": 22,
+    "geodesic_m": [
+     8.21,
+     7.42
+    ],
+    "off_tile_m": 0.47
+   },
+   "pre_fall": "측지는 6 s에 4.64까지 줄었다. 그 뒤 22 s 동안 4.56~4.81에서 진행이 없었다. pitch −19~−22°로 서 있었고 속도는 0.1 m/s 미만이었다. 27.0~27.5 s에 다시 움직이기 시작했고 목적지 반대쪽으로 미끄러졌다(거리 4.31→4.77, 최대 1.04 m/s). roll 20→50°. 타일 밖 0.47 m는 넘어진 뒤 미끄러져서 생겼다(측지 4.7→7.9, 추정).",
+   "defect": "장기 고착 → 재시도 중 뒤로 미끄러져 전복·화물 손실"
+  },
+  {
+   "trial": 12,
+   "stage": 5,
+   "cargo_kg": 5.59,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "arrival_s": 8.66,
+    "limit_s": 41.8,
+    "max_tilt_deg": 26.3,
+    "path_over_straight": 1.31,
+    "body_contact": false,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.231,
+    "circle_entry_speed_mps": 0.39,
+    "mean_decel_mps2": 0.44,
+    "stance_offset_m": 0.091
+   },
+   "docking_track": {
+    "hold_s": 0.0,
+    "belly_clearance_m": 0.1014,
+    "blocker": "간격이 0.10보다 1.4 mm 크다(min_hfe 0.911은 통과)"
+   }
+  },
+  {
+   "trial": 13,
+   "stage": 6,
+   "cargo_kg": 24.15,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 36.2,
+    "stuck_s": 30,
+    "min_distance_m": 0.248,
+    "final_distance_m": 0.303,
+    "off_tile_m": 0.076
+   },
+   "near_goal": "약 9.4 s에 원 가장자리에 도착했다. 최소 0.248 m로 원 안에 잠깐 들어갔으나 0.5 s 정지 조항을 채우지 못했다. 그 뒤 30 s 동안 0.26~0.30 m에서 속도 0.02 m/s 미만으로 멈췄다. roll −6°, pitch −3°. 목적지는 로봇 아래 지면보다 0.08 m 높다.",
+   "defect": "원 2~5 cm 밖에서 근거리 정지(근거리 고착). 화물이 무겁다."
+  },
+  {
+   "trial": 14,
+   "stage": 7,
+   "cargo_kg": 6.22,
+   "numeric_pass": false,
+   "failure": "넘어짐",
+   "terrain": {
+    "fall_s": 36.24,
+    "fall_s_note": "roll·pitch 각각은 45°를 넘지 않았다. 합성 기울기 기준이며, 기록 길이 41.24 s − 5 s로 추정했다.",
+    "max_tilt_deg": 50.5,
+    "stuck_s": 26,
+    "geodesic_m": [
+     11.21,
+     10.25
+    ],
+    "peak_speed_mps": 1.75
+   },
+   "pre_fall": "측지는 7 s에 10.35까지 줄었다. 그 뒤 7~33 s 동안 10.2~10.7에서 진행이 없었다. 33.5 s에 다시 움직였다. 35.0~35.6 s에 pitch +20~26°(앞이 숙여짐)로 급경사를 1.0~1.75 m/s로 내려갔다. 35.26~35.30 s에 몸 접촉이 있었고, pitch 36~41°, roll −18→−33°로 넘어졌다.",
+   "defect": "고착 뒤 재출발 → 과속 하강 중 전복"
+  },
+  {
+   "trial": 15,
+   "stage": 8,
+   "cargo_kg": 24.98,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 21.0,
+    "stuck_s": 61,
+    "geodesic_m": [
+     10.94,
+     11.23
+    ],
+    "path_over_straight": 0.32,
+    "one_or_no_contact_share": 0.003,
+    "median_swing_apex_m": 0.027
+   },
+   "geodesic_cause": "측지 증가 0.28 m는 0~1.5 s에 생겼다. 로봇이 남쪽으로 0.4 m 움직였다. 그 뒤 61 s 동안 속도 1e-4~0.04 m/s로 얼어붙었다. 측지는 11.21~11.25로 일정했고 planned_touchdowns는 약 13 s부터 25로 멈췄다. 계획 경로는 2 s부터 끝까지 남동쪽(약 −38°)이었고 목적지 방향(−33°)과 거의 같았다. plan_blocked는 거짓이었다. 목적지는 4.7 m 아래다. roll −13°, pitch −8°.",
+   "defect": "H-R: 계획이 목적지를 정상적으로 가리키는데 출발 직후 얼어붙음. 경로 이탈이 아니라 정지다."
+  }
+ ],
+ "formal_summary": {
+  "stop_success": "6/16 (지휘자 값과 같다)",
+  "current_stage8": "0/2",
+  "falls": "5 (4800: 1, evaluation.json으로 확인). 화물 손실 2 (미션 3, 11)",
+  "timeouts": "5 (미션 5, 6, 7, 13, 15)",
+  "docking_hold": "0/16",
+  "long_stall_ge_20s": "실패 10건 중 9건(미션 3만 예외). 얼어붙음 4건(5, 6, 13, 15), 제자리걸음 1건(7), 고착 뒤 넘어짐 4건(4, 10, 11, 14)",
+  "pass_stop_quality": "통과 6건의 원 진입 속도는 0.19~0.57 m/s, 평균 감속은 0.30~0.46 m/s²다. 받침 마찰 한계 약 0.78 m/s²보다 작다. 6건 중 4건은 원 가장자리 0.185~0.243 m에 정지했다. 정지 자세 0.091~0.165 m. 0.2 s 창 최대 감속과 화물 미끄러짐은 측정하지 못했다."
+ },
+ "training": {
+  "window": "4800-5200 (runtime/144-correct-s8-u4800, stdout stuckramp-145)",
+  "current_stage_level7": {
+   "n": 27710,
+   "success": 0.025,
+   "safety": 0.091,
+   "fall": 0.087,
+   "cargo_lost": 0.003,
+   "source": "conductor-stats 인용"
+  },
+  "level3_band": {
+   "n": 41909,
+   "success": 0.187,
+   "safety": 0.2
+  },
+  "level4_band": {
+   "n": 6373,
+   "success": 0.473,
+   "safety": 0.168
+  },
+  "safety_by_mass_validation": {
+   "5-11": 0.139,
+   "11-18": 0.152,
+   "18-26": 0.213
+  },
+  "stage8_map_log_corrected": {
+   "map_span": "4963~5071 (5072부터 다음 지도)",
+   "stuck_end": "0.745~0.765 (5000~5071 평탄)",
+   "approach_done": "0.026(5002) → 0.054(5071)",
+   "travel_route_error_rad": "1.25~1.30",
+   "matched_exposure_vs_4800": "지도 시작 뒤 40 업데이트 시점 비교. 고착 0.739(5200) vs 0.727(4400-4800 마지막 8단계 지도, 추정), 도착 0.026 vs 0.033, 경로 오차 약 1.28 vs 1.30~1.34. 램프로 학습 고착이 줄지 않았다."
+  },
+  "validation_4800_to_5200": "지지 정지 0.086→0.064, 안전 0.143→0.169, 넘어짐 0.137→0.161, 나쁜 착지 0.116→0.174, 옆 차기 2.97→5.01, 출발 정지 0.030→0.005, 먼 시간 초과 0.723→0.726 (conductor-stats 인용)",
+  "trend": "검증 지지 정지는 0.181(3600) → 0.117(4400) → 0.086(4800) → 0.064(5200)로 세 번 연속 떨어졌다. 램프는 출발 정지를 줄였지만 넘어짐과 나쁜 착지를 늘렸다. 먼 시간 초과는 그대로다."
+ },
+ "checks": {
+  "conductor_errors": [
+   "8단계 지도 끝 평균(고착 0.594, 도착 0.038, 경로 오차 1.17)에 지도 전환 뒤 5072~5077의 빈 통계 6개가 섞였다. 22×0.747+0.186+5×0 = 16.6, 16.6/28 = 0.593으로 지휘자 값이 재현된다. 바른 값은 고착 0.745~0.765, 도착 0.048~0.054, 경로 오차 1.25~1.30이다.",
+   "'4800 이전 0.70~0.71' 비교는 노출량이 다르다. 4400-4800 마지막 8단계 지도는 끝에서도 0.727로 오르는 중이었다. 같은 노출(40 업데이트)에서는 램프 쪽 고착이 0.011 높다.",
+   "미션 13 min_d '0.25'는 실제 0.248이다. 원 안에 잠깐 들어갔다.",
+   "미션 10 넘어짐은 제한 시간 0.1 s 전에 기울기 45°를 넘은 경계 사례다. 넘어짐 판정 뒤 5 s 기록이 없다.",
+   "미션 15의 '측지 증가'는 경로 이탈이 아니다. 1.5 s 이동 뒤 61 s 얼어붙음이다.",
+   "미션 2의 45.5 s는 기록 길이다. 판정 기준인 도착 시각은 39.46 s다."
+  ],
+  "falsification": {
+   "1_stuck_lt_0p60_and_arrive_gt_0p05": "발동. 바로잡은 값은 고착 0.745~0.765(≥0.60), 도착 0.048~0.054다. 고착 조항만으로도 발동한다. 등록 조치는 '램프를 끄고, 다음 단일 교정은 H-R'이다.",
+   "2_validation_safety_gt_0p20": "발동하지 않음(0.169). 단 18~26 kg은 0.213이고, 정식 넘어짐은 1→5건이다.",
+   "3_cargo_gt_0p03_or_contact_gt_0p70_for_20": "발동하지 않음. cargo_lost가 0.02 이상인 업데이트 0개, base_contact 최대 0.25~0.29 구간."
+  },
+  "watch_items": {
+   "near_goal_stop": "미션 5(0.61 m, 35 s), 13(0.27 m, 30 s). 지면 차이는 0.08 m로 작다.",
+   "heavy_cargo": "실패 중 18 kg 이상은 미션 3, 5, 11, 13, 15(5건)다. 검증 18~26 kg 안전 0.213.",
+   "route_error": "8단계 1.25~1.30 rad로 개선되지 않았다.",
+   "vram": "학습 로그 vram_peak 약 3.35 GB(5050), 감시 기준 아래",
+   "docking": "0/16. 미션 0은 접힘 기준에 막혔고, 나머지는 간격이 0.1014~0.126으로 상한 0.10을 넘었다."
+  }
+ },
+ "hypotheses": {
+  "H-R": "지지. 미션 7은 계획이 15 s 동안 안정적이고 측지 기울기와 같은 방향인데 따르지 않았다. 그 뒤 반대 방향으로 이탈했다. 미션 15는 계획이 목적지 쪽인데 얼어붙었다. 학습 경로 오차는 1.25~1.30 rad로 줄지 않았다. 남는 문제: '안 따름'과 '지형 때문에 못 따름'을 수치만으로 완전히 나눌 수 없다. 미션 7 남쪽 발판은 발 높이와 차이가 0.15 m 이내라 갈 수 있는 지형으로 추정한다.",
+  "H-P": "이 두 미션에서는 기각. 미션 7의 계획 변경은 로봇이 이탈한 뒤에 생긴 재계산이다. 미션 15는 계획이 61 s 동안 바뀌지 않았다. 골짜기 바닥에서 30° 오르막을 직선으로 가리킨 계획이 실제로 지날 수 있는지는 판별하지 못했다(발판 가능 표시 T,F,F,F).",
+  "H-V2": "지지. 정식 넘어짐 1→5건이고, 4건이 22~28 s 고착 뒤 재시도 중에 생겼다. 검증 넘어짐 +0.024(약 3 SE), 나쁜 착지 +0.058, 옆 차기 +2.0 발·초. 출발 정지는 줄었으나 지지 정지도 줄었다.",
+  "H-N": "기각(주원인 아님). 검증 배치는 지도 교대와 무관한 고정 8단계 4608개인데 떨어졌다. 학습 8단계 고착도 70 업데이트 동안 0.745~0.765로 평탄하다.",
+  "H-T(신규)": "학습은 고착 8 s(STUCK_WINDOW_S)에 끝나지만 정식 미션은 제한 시간까지 계속된다(검증도 추정). 그래서 20~60 s 고착 상태는 학습 분포 밖이다. 고착 시간은 actor 입력이 아니다. 정식 넘어짐 4건이 모두 이 구간에서 생겼다. 확인 방법: 검증 행에서 넘어짐 시각과 마지막 진행 시각의 차이 분포를 잰다."
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "8단계 정식 0/2",
+   "정식 넘어짐 5건, 화물 손실 2건",
+   "전체 6/16 = 0.375 < 0.75",
+   "학습 8단계 성공 0.025 < 0.60"
+  ]
+ },
+ "recommendation": "롤백",
+ "reason": "등록된 반증 조건 1이 발동했다. 바로잡은 학습 고착 0.745~0.765가 기준 0.60을 크게 넘는다. 램프는 등록 조치대로 끈다. 가중치도 4800으로 돌리기를 권고한다. 근거는 세 가지다. (1) 고정 검증 배치에서 5200이 4800보다 지지 정지(0.064 vs 0.086)와 안전(0.169 vs 0.143)이 모두 나쁘다. (2) 정식 넘어짐 5건 중 4건이 램프가 만든 '고착 뒤 재시도' 형태다. 5200 가중치에는 이 동작이 이미 학습되어 있다. (3) 4800은 같은 계약·지형·관측이라 바로 이어서 학습할 수 있다. 다음 단일 교정은 등록대로 H-R이다. 미션 7, 15가 직접 증거다. H-R 교정을 설계할 때 H-T(8 s 고착 종료와 정식 미션의 차이)를 함께 확인할 것을 권고한다. 대안: 4·5단계 띠 학습 이득(level 3 지지 정지 0.119→0.187)을 지키려면 '수정: 램프만 끄고 5200에서 계속'도 가능하다. 다만 목표 지표인 검증 8단계가 5200에서 더 나쁘므로 1순위로 두지 않는다.",
+ "issues": [
+  "지휘자 1차 계산의 지도 구간 경계 오류(5072~5077 포함). 앞으로 지도별 끝 평균은 지도 전환 줄(통계가 0으로 바뀌는 지점) 전까지만 잡는다.",
+  "미션 10: 넘어짐 판정과 time_out이 0.1 s 차이로 겹쳤다. FALL_RECORD_S 5 s 기록이 적용되지 않아 영상 게이트가 회복 여부를 볼 수 없다. 판정 기준(45°, 근거 있음)은 유지하되, 판정 시각이 제한 시간에 가까우면 5 s 연장 기록이 필요하다.",
+  "배 유지 기준: HFE_MIN 0.85 / KFE_MIN 1.7은 2026-10-08 스크립트 하강 시기의 근거(영상 통과 동작을 막지 않음)다. 미션 0은 사용자 정의 조건(간격 0.094, 원 안, 저속, 기울기 4°)을 모두 채웠는데 접힘(0.817) 때문에 유지 판정이 시작되지 않았다. v12 학습 하강에서 이 값의 근거를 다시 확인해야 한다. 별도 트랙이라 승급에는 영향이 없다.",
+  "배 간격이 0.094~0.126에 몰려 상한 0.10 바로 위에서 멈춘다(미션 12는 1.4 mm 초과). 목표 0.08에 도달하지 못한다. 9단계 85% 목표에 대한 위험이다.",
+  "통과 6건 중 4건이 원 가장자리 0.185~0.243 m에 정지한다. 여유가 작다.",
+  "측정 공백: 0.2 s 창 최대 감속, 정지 구간 화물 받침 이동, 하드코딩 하강 진단(v12에서는 정책 하강이라 해당 없음), 검증 수치 독립 재계산."
+ ]
+}
