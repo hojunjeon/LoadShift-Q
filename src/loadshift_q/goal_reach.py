@@ -531,16 +531,24 @@ REPLAY_SHARE=0.
 # after three stage-4 band maps in a row (4236-4474, about 240 updates, bad touchdowns .39-.43) the next stage-8 map fell to .70 / .046 and
 # never came back (4475-5071: stuck .70-.76, done .03-.05; validation supported stop .181 (4000) -> .064 (5200)). A quarter keeps the
 # fields in training and gives stage 8 three maps in four.
-STEP_REPLAY_SHARE=.25
+# Stage-8 5600 review (2026-11-13, trainlog 147): the per-map draw gave band maps on the first three of four maps (5223-5482, about 0.71 of
+# the updates against 0.25; three in a row has p ~ 0.016) and the stage-8 map after them fell to stuck .69 again. A map lives ~90 updates,
+# so a 400-update window holds ~4 draws and the share is never what it says. The trainer now passes its map count: every
+# STEP_REPLAY_EVERY-th map is a band map (3 stage-8 : 1 band, never two band maps in a row); only the band stage (4 or 5) is drawn.
+STEP_REPLAY_EVERY=4
+STEP_REPLAY_SHARE=1/STEP_REPLAY_EVERY
 STEP_REPLAY_STAGES=(4,5)
 
 
-def replay_level(level, draw):
-    """The batch level (0-based) of a training map of a learner at `level`: an earlier stage of STEP_REPLAY_STAGES with probability
-    STEP_REPLAY_SHARE (draw: a random.Random), else `level` (also when REPLAY_SHARE draws its own earlier stage first, see the workflow)."""
+def replay_level(level, draw, index=None):
+    """The batch level (0-based) of a training map of a learner at `level`: a stage of STEP_REPLAY_STAGES (drawn with `draw`, a
+    random.Random) on every STEP_REPLAY_EVERY-th map when `index` (the trainer's 0-based map count) is given, else with probability
+    STEP_REPLAY_SHARE; otherwise `level` (also when REPLAY_SHARE draws its own earlier stage first, see the workflow)."""
     stages=[s for s in STEP_REPLAY_STAGES if s-1<level]
-    if not stages or level+1<6 or draw.random()>=STEP_REPLAY_SHARE:return level
-    return draw.choice(stages)-1
+    if not stages or level+1<6:return level
+    if index is None:band=draw.random()<STEP_REPLAY_SHARE
+    else:band=index%STEP_REPLAY_EVERY==STEP_REPLAY_EVERY-1
+    return draw.choice(stages)-1 if band else level
 # Stuck end (stage-5 600 review, 2026-10-17): on tiles whose near wall end is within 0.8 m of the tile edge the policy walks to the blocked end
 # and stands (validation success 0.45; training first-episode success the same, 0.45-0.50; the 0.77 training figure was episode-weighted).
 # A stuck world uses up to its whole deadline (37-58 s) for one attempt, about one map lifetime, so the hard tiles get few attempts. Training

@@ -36,6 +36,11 @@ def test_stepping_replay_mixes_stage_4_5_maps_from_stage_6():
     share = sum(l != 7 for l in levels)/len(levels)
     assert abs(share-gr.STEP_REPLAY_SHARE) < .03 and set(levels) <= {7}|{s-1 for s in gr.STEP_REPLAY_STAGES}
     assert all(gr.replay_level(4, random.Random(k)) == 4 for k in range(200))  # stage 5 learner: no replay (its own ground carries fields)
+    # trainlog 147: with the trainer's map count the band maps are every 4th map, never two in a row
+    rotation = [gr.replay_level(7, random.Random(k), k) for k in range(400)]
+    assert [l != 7 for l in rotation[:8]] == [False, False, False, True]*2
+    assert sum(l != 7 for l in rotation) == 100 and set(rotation) == {7, 3, 4}
+    assert gr.replay_level(4, random.Random(0), 3) == 4
 
 
 def test_route_heading_score_is_zero_on_the_route_and_grows_with_angle_and_speed():

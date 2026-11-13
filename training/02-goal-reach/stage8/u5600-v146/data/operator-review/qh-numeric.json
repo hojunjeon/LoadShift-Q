@@ -1,0 +1,463 @@
+{
+ "evaluator": "qh-numeric",
+ "ready_sha256": "ff12edb240e79ff01beb3433422722fc4519f88782d9d55ac35e231246c1e965",
+ "method_note": "Bash 출력 불능(모든 명령 무출력, 파일도 생성되지 않음)으로 Python 미실행. numeric_success/stop_success는 evaluation.json 필드(arrived, fall, cargo_loss, max_tilt_deg, docking_verified)와 시계열 Grep 표본(0.1~0.5 s 간격, 행 320줄 고정, 몸 접촉 뒤 행 길이 변동은 키 기반 Grep으로 보정)으로 정의대로 재현. 감속도는 0.1 s 순간속도 표본의 0.2 s 창 차분이며 보행 진동이 섞인 근사값.",
+ "trials": [
+  {
+   "trial": 0,
+   "stage": 1,
+   "cargo_kg": 22.93,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "max_tilt_deg": 19.1,
+    "max_speed_mps": "미측정(접근 구간 1.19)",
+    "body_contact": null,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.21,
+    "final_distance_m": 0.15,
+    "entry_speed_mps": 0.73,
+    "peak_decel_mps2": 1.7,
+    "cargo_slide_m": 0.22,
+    "stance_offset_m": 0.14,
+    "settle_offset_m": 0.065,
+    "tilt_after_deg": 5.3
+   },
+   "docking_track": {
+    "verified": false,
+    "cause": "dock_timeout, 접힘 조항 미달 HFE 0.664<0.85, KFE 1.686<1.7. 간격 0.098 m는 사용자 범위 안"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "미측정",
+    "min_clearance_m": 0.098
+   }
+  },
+  {
+   "trial": 1,
+   "stage": 2,
+   "cargo_kg": 18.63,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "max_tilt_deg": 17.4,
+    "max_speed_mps": "미측정(접근 1.06)",
+    "body_contact": null,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.24,
+    "final_distance_m": 0.18,
+    "entry_speed_mps": 0.9,
+    "peak_decel_mps2": 2.1,
+    "cargo_slide_m": 0.09,
+    "stance_offset_m": 0.128,
+    "settle_offset_m": 0.046,
+    "tilt_after_deg": 3.4,
+    "note": "원 가장자리(0.23~0.25 m)에 정지, 화물은 앞 멈춤 0.17 도달"
+   },
+   "docking_track": {
+    "verified": false,
+    "cause": "접힘 미달 HFE 0.778, 간격 0.089 범위 안"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "미측정",
+    "min_clearance_m": 0.089
+   }
+  },
+  {
+   "trial": 2,
+   "stage": 3,
+   "cargo_kg": 19.14,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 28.1,
+    "max_speed_mps": 1.23,
+    "body_contact": null,
+    "stuck_s": 36.6,
+    "note": "7.5 s에 4.4 m 지점 도달 뒤 44.1 s까지 4.40~4.57 m. 내리막 앞(pitch +10~21도, 코 아래)에서 머뭇거림. 타일 안쪽(가장자리 2.0 m)"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 3,
+   "stage": 4,
+   "cargo_kg": 23.62,
+   "numeric_pass": false,
+   "failure": "넘어짐(124도)+화물 손실(판정 뒤)",
+   "terrain": {
+    "max_tilt_deg": 124.0,
+    "max_speed_mps": 1.56,
+    "body_contact": "넘어짐 전 없음",
+    "stuck_s": 0,
+    "fall_detail": "3.0~4.6 s 내리막 0.6 m 하강을 1.0~1.56 m/s로 주행. pitch 코 아래 9도(3.9 s)→33도(4.6)→43.6도(4.70)→45도 초과 약 4.72 s, 앞으로 고꾸라짐. 화물은 4.3~4.4 s에 앞 멈춤 +0.17 m에 먼저 도달. 머뭇거림 없음. 화물 손실 5.30 s(판정 뒤)"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 4,
+   "stage": 5,
+   "cargo_kg": 18.84,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "max_tilt_deg": 22.4,
+    "max_speed_mps": 1.54,
+    "body_contact": null,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.1,
+    "final_distance_m": 0.01,
+    "entry_speed_mps": 1.05,
+    "peak_decel_mps2": 2.4,
+    "cargo_slide_m": 0.08,
+    "stance_offset_m": 0.209,
+    "settle_offset_m": 0.047,
+    "tilt_after_deg": 5.0,
+    "note": "0.96 m 지점(6.52→6.62 s)에서 1.01→0.04 m/s 급정지 뒤 재출발, 화물 앞 멈춤 0.17 도달. 0.5 m 진입 속도는 화물 제동 곡선 0.88 m/s 초과"
+   },
+   "docking_track": {
+    "verified": true,
+    "hold_s": 1.0,
+    "clearance_m": 0.085
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "미측정",
+    "min_clearance_m": 0.085
+   }
+  },
+  {
+   "trial": 5,
+   "stage": 6,
+   "cargo_kg": 17.8,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 34.7,
+    "max_speed_mps": "미측정",
+    "body_contact": "평가 기록 true, 시각 미측정",
+    "stuck_s": 35.6,
+    "note": "오르막(pitch -18~-31도)으로 3.48 m까지 간 뒤 17.5~53.1 s 3.415 m에서 mm 수준 정지. 타일 안쪽(2.56 m), 진행 방향 오차 0.98 rad"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 6,
+   "stage": 7,
+   "cargo_kg": 19.09,
+   "numeric_pass": false,
+   "failure": "넘어짐(177.8도)+화물 손실",
+   "terrain": {
+    "max_tilt_deg": 177.8,
+    "max_speed_mps": "넘어짐 전 1.25, 넘어짐 뒤 굴러 4.0",
+    "body_contact": {
+     "t_s": 39.08,
+     "tilt_deg": 28,
+     "speed_mps": 0.06,
+     "recovered": true
+    },
+    "stuck_s": 14.5,
+    "fall_detail": "7.5~22 s 출발 코너 부근 정체(거리 6.27 m, 측지 9.3~9.5 m로 출발값 8.63보다 큼). 22~40 s 느린 진행. 가파른 오르막(pitch -24~-33도)에서 40.3~40.8 s roll 27→41도, 속도 1.25 m/s로 옆으로 넘어짐(약 40.82 s). 이때 발-가장자리 거리 약 1.0 m(바깥 띠 아님). 화물 손실 약 41.2 s",
+    "off_tile": "타일 밖 이탈은 넘어짐 4.4 s 뒤(45.22~45.84 s). 넘어진 몸이 내리막으로 최대 4 m/s로 굴러 직선거리 5.9→2.68 m, 타일 밖 0.96 m(발 1.27 m). 정책 주행 중 이탈이 아님. 측지 7.31은 타일 밖 값이라 진행 지표로 쓰지 않는다"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 7,
+   "stage": 8,
+   "cargo_kg": 23.08,
+   "numeric_pass": false,
+   "failure": "넘어짐(70.5도)+화물 손실",
+   "terrain": {
+    "max_tilt_deg": 70.5,
+    "max_speed_mps": "미측정(넘어짐 전 0.48 이하)",
+    "body_contact": "넘어짐 전 없음",
+    "stuck_s": 29.0,
+    "fall_detail": "0~29 s 출발 코너(가장자리 0.29~0.38 m)에서 정지. 직선 7.07~7.21 m, 측지 12.33~12.55 m(직선의 1.7배 우회 경로), 직선 목표 대비 방향 오차 1.0~1.2 rad. 29~32 s 경사 pitch -36~-41도 오르막을 0.06~0.3 m/s로 오르다 roll -22, pitch -40.6으로 31.98 s 45도 초과. 느린 뒤·옆 넘어짐. 화물 손실 약 34.7 s"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 8,
+   "stage": 1,
+   "cargo_kg": 13.97,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "max_tilt_deg": 16.4,
+    "max_speed_mps": "미측정(접근 1.11)",
+    "body_contact": null,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.16,
+    "final_distance_m": 0.08,
+    "entry_speed_mps": 0.87,
+    "peak_decel_mps2": 1.6,
+    "cargo_slide_m": 0.24,
+    "stance_offset_m": 0.132,
+    "settle_offset_m": 0.045,
+    "tilt_after_deg": 4.6,
+    "note": "화물이 x 0.166 / y 0.100 두 멈춤에 동시 도달"
+   },
+   "docking_track": {
+    "verified": false,
+    "cause": "접힘 미달 HFE 0.823, 간격 0.091 범위 안"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "미측정",
+    "min_clearance_m": 0.091
+   }
+  },
+  {
+   "trial": 9,
+   "stage": 2,
+   "cargo_kg": 9.62,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "max_tilt_deg": 19.5,
+    "max_speed_mps": "미측정(접근 0.98)",
+    "body_contact": null,
+    "stuck_s": 0
+   },
+   "stop": {
+    "distance_m": 0.25,
+    "final_distance_m": 0.24,
+    "entry_speed_mps": 0.97,
+    "peak_decel_mps2": 1.5,
+    "cargo_slide_m": 0.16,
+    "stance_offset_m": 0.138,
+    "settle_offset_m": 0.045,
+    "tilt_after_deg": 3.9,
+    "note": "6.0~11.4 s 원 경계 0.249~0.254 m에 5.4 s 서 있음(H-Z). 11.38 s에 경계 안으로 들어와 확정되어 간신히 통과"
+   },
+   "docking_track": {
+    "verified": false,
+    "cause": "접힘 미달 HFE 0.812, 간격 0.122>0.10"
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "미측정",
+    "min_clearance_m": 0.122
+   }
+  },
+  {
+   "trial": 10,
+   "stage": 3,
+   "cargo_kg": 9.89,
+   "numeric_pass": true,
+   "failure": null,
+   "terrain": {
+    "max_tilt_deg": 39.3,
+    "max_speed_mps": 1.51,
+    "body_contact": [
+     {
+      "t_s": 8.36,
+      "tilt_deg": "약 22",
+      "speed_mps": 0.04
+     },
+     {
+      "t_s": 9.42
+     }
+    ],
+    "stuck_s": 0,
+    "note": "7.9~9.2 s 거리 3.7 m 오르막(pitch -17~-22)에서 몸 부딪힘 2회 뒤 회복. 결함이지만 넘어짐 아님. 최대 기울기 39.3도의 시각은 미측정"
+   },
+   "stop": {
+    "distance_m": 0.12,
+    "final_distance_m": 0.09,
+    "entry_speed_mps": 1.03,
+    "peak_decel_mps2": 2.7,
+    "cargo_slide_m": 0.14,
+    "stance_offset_m": 0.077,
+    "settle_offset_m": 0.05,
+    "tilt_after_deg": 5.1,
+    "note": "제동 중 화물 앞 멈춤 0.17 도달"
+   },
+   "docking_track": {
+    "verified": true,
+    "hold_s": 1.0,
+    "clearance_m": 0.097
+   },
+   "scripted_docking": {
+    "fall": false,
+    "drift_m": "미측정",
+    "min_clearance_m": 0.097
+   }
+  },
+  {
+   "trial": 11,
+   "stage": 4,
+   "cargo_kg": 12.63,
+   "numeric_pass": false,
+   "failure": "넘어짐(117도)+화물 손실(판정 뒤)",
+   "terrain": {
+    "max_tilt_deg": 117.0,
+    "max_speed_mps": 1.98,
+    "body_contact": "넘어짐 전 없음",
+    "stuck_s": 0,
+    "fall_detail": "출발 오르막(목표가 1.26 m 높음)을 1.5~1.98 m/s로 주행(pitch -16~-21). 화물은 뒤 멈춤 -0.17. 3.1~3.2 s 속도 1.26→0.52 급감, 뒤로 0.06 m 밀림. 3.3 s 화물이 앞 멈춤 +0.17로 이동. roll 24→34→43→47.6도(3.4~3.6 s)로 옆으로 넘어짐. 출발 자세 문제는 아님(0~1 s 정상, roll 3도 이내). 화물 손실 약 5.1 s"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 12,
+   "stage": 5,
+   "cargo_kg": 18.49,
+   "numeric_pass": false,
+   "failure": "넘어짐(100.6도)+화물 손실(판정 뒤)",
+   "terrain": {
+    "max_tilt_deg": 100.6,
+    "max_speed_mps": 0.96,
+    "body_contact": {
+     "t_s": 11.6,
+     "tilt_deg": 25,
+     "speed_mps": 0.48,
+     "recovered": false
+    },
+    "stuck_s": 5.5,
+    "fall_detail": "3.5~6.0 s 0.8~0.96 m/s로 1 m 하강. 6.0~11.5 s 단(턱) 가장자리에서 머뭇거림(속도 0.27 이하, pitch 코 아래 16~25도, 화물 앞 멈춤 고정). 11.6 s부터 몸 접촉을 반복하며 0.3~0.6 m/s로 넘어감. pitch 25→44도, roll 15도, 12.30 s 45도 초과. 앞으로 고꾸라짐. 화물 손실 약 14.6 s"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 13,
+   "stage": 6,
+   "cargo_kg": 17.33,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 21.3,
+    "max_speed_mps": "미측정(정체 중 0.1~0.3, 제자리 걸음)",
+    "body_contact": null,
+    "stuck_s": 61.2,
+    "note": "출발 뒤 2.5 s에 0.3 m 이동하고 이후 63.7 s까지 직선 7.66~7.69, 측지 8.61~8.65 m. 장애물 앞 왕복이 아니라 출발 코너(가장자리 0.31~0.35 m) 오르막(pitch -14~-18)의 제자리 걸음. 30 s 표본에서 계획 경유점 방향은 2.36~2.58 rad, 몸 yaw는 1.18 rad로 약 75도 어긋남. 계획은 모두 feasible, blocked 아님. 속도<0.05 정의로는 고착이 아니며, 변위 기준으로 고착"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 14,
+   "stage": 7,
+   "cargo_kg": 8.33,
+   "numeric_pass": false,
+   "failure": "넘어짐(45.4도, 규칙상), 화물 보존",
+   "terrain": {
+    "max_tilt_deg": 45.44,
+    "max_speed_mps": 1.17,
+    "body_contact": "물리 접촉(body_contact) 0회. 평가의 true는 넘어짐 순간 잠기는 unsafe_body_contact 값",
+    "stuck_s": 8.0,
+    "fall_detail": "4~12 s 측지 8.5~9.7 m에서 정체. 12.2~12.6 s 경사 사면을 0.5~1.17 m/s로 가로지르다 roll -30.5에 이어 pitch -36, 결합 45.44도(12.60 s, 표본 2개 이하). 12.66 s 41.7도, 12.80 s 35.6도로 회복하고 0.3~0.5 m/s로 다시 걸음. 끝 자세 roll 0.5, pitch -24.2도로 서 있음"
+   },
+   "stop": null,
+   "scripted_docking": null
+  },
+  {
+   "trial": 15,
+   "stage": 8,
+   "cargo_kg": 17.98,
+   "numeric_pass": false,
+   "failure": "시간 초과",
+   "terrain": {
+    "max_tilt_deg": 34.9,
+    "max_speed_mps": "미측정",
+    "body_contact": "약 4.8~5.3 s 3행",
+    "stuck_s": 66.6,
+    "note": "약 5 s부터 71.6 s까지 완전 정지(속도 0.0001~0.002, 직선 7.3055→7.3037 m). pitch -28.9, roll 13.9도 사면. 발 하나가 타일 가장자리 밖 0.002~0.008 m. 60 s 표본에서 계획은 feasible, 경유점 방향 -2.36 rad, yaw -2.88 rad로 약 30도 차이. 경로 무시보다 사면 위 정지(freeze)"
+   },
+   "stop": null,
+   "scripted_docking": null
+  }
+ ],
+ "training": {
+  "window": "runtime/145-correct-s8-u5222 episodes-5222-5600 (지휘자 집계를 사용, 파일 크기와 Bash 불능으로 직접 재계산하지 않음) + 검증 validation-5600",
+  "success": {
+   "level7_train_supported_stop": 0.05,
+   "validation_supported_stop": 0.127
+  },
+  "safety": {
+   "level7_train": 0.11,
+   "validation": 0.171
+  },
+  "safety_by_kind": {
+   "validation_fall_tilt45": 0.163,
+   "validation_cargo_lost": 0.008,
+   "validation_left_work_area": 0.0004,
+   "train_level7_fall": 0.106,
+   "train_level7_cargo_lost": 0.0039,
+   "train_log_base_contact_term_end": 0.194
+  },
+  "safety_by_mass": {
+   "5-11kg": 0.132,
+   "11-18kg": 0.153,
+   "18-26kg": 0.221
+  },
+  "log_stage8_segment": {
+   "updates": "5496~5590(95), 지도 전환 뒤 0 통계 5484~5495 제외",
+   "end_quarter_stuck": 0.69,
+   "end_quarter_approach_done": 0.089,
+   "route_error_rad": "1.24~1.30",
+   "conductor_value_stuck": 0.673,
+   "correction": "끝 1/4(5567~5590) 실측 0.682~0.698, 평균 0.690"
+  },
+  "map_schedule": "지도 전환 5302/5392/5482/5590. 띠 3구간(5223~5482, 약 260~270 업데이트) 뒤 8단계 1구간. 실현 띠 비율 약 0.71(업데이트), 0.65(에피소드). 명목 0.25",
+  "trend": "검증 지지 정지 0.117(4400)→0.086(4800)→0.064(5200)→0.127(5600). 안전 실패 0.106→0.143→0.169→0.171. 18~26 kg 0.124→0.167→0.213→0.221. 도달은 4400 수준으로 회복했지만 안전은 4400 이후 계속 악화. 4800→5600 안전 +0.028(약 3.7 표준오차), 무거운 화물 +0.054(약 5 표준오차)"
+ },
+ "stage_gate_numeric_view": {
+  "passed": false,
+  "problems": [
+   "큰 표본: 검증 지지 정지 0.127<0.60, 안전 0.171>0.10 (학습 level7 0.050 / 0.110)",
+   "정식: 넘어짐 6건(화물 손실 5). 8단계 0/2. 전체 6/16=0.375<0.75",
+   "무결성: READY·freeze SHA는 evaluation에 있음(checkpoint 46929ddd…, freeze dfc00497…). 두 순회 16 미션 확인"
+  ]
+ },
+ "falsification": {
+  "cond1_HF_stage8_map": "수치상 충족(고착 0.690>0.65, 도착 0.089≥0.08). 그러나 구간 1개뿐이고 띠 3연속 뒤라 시험이 오염됨. trainlog 146이 기록한 4236~4474 현상의 재현이므로 H-F 기각 근거로 쓰지 않는다",
+  "cond2_validation": "미발동(지지 정지 0.127≥0.086. 단 안전 0.171>0.143)",
+  "cond3_formal_band_falls": "발동. 4800 3~5단계 안전 실패는 1건(미션 11, manager-decision 63행). 5600은 3건(3, 11, 12)으로 +2. 지휘자의 기준값 2건은 오류",
+  "cond4_train_safety": "미발동(cargo_lost 종료 약 0.005, base_contact 종료 최대 약 0.22<0.70)",
+  "watch": "VRAM 최대 3334 MiB<7900. 롤백 SHA와 stuck_ramp 항 없음은 지휘자 확인값을 인용(독립 확인 안 함)"
+ },
+ "hypotheses": {
+  "H-F": "지지. 띠 연속 노출 뒤 8단계 지도가 고착 0.69로 무너지는 현상이 두 번째로 재현됨. 의도한 0.25 노출은 실현되지 않아 처방 효과는 미검증",
+  "H-R": "부분 지지. 미션 13은 feasible 계획 대비 약 75도 어긋난 채 61 s 제자리 걸음. 미션 15는 30도 차이로 완전 정지(경로보다 정지 문제). 미션 7은 경로 방향 미확인. 학습 경로 오차 1.28 rad 지속",
+  "H-B": "반증. 실제 띠 노출은 줄지 않고 늘었는데(약 0.65) 3~5단계 넘어짐이 늘었음. 띠 연습 감소가 원인일 수 없음",
+  "H-H": "지지. 검증 18~26 kg 0.221로 계속 악화. 정식 18 kg 이상 8개 중 넘어짐 4(50 %), 18 kg 미만 8개 중 2(1건은 경계)",
+  "H-N": "단독 설명 불충분. 검증 넘어짐 0.17을 16개에 적용하면 6건 이상일 확률 약 4 %(1~3단계가 더 쉬우므로 실제로 더 낮음). 4800 대비 단계별 성공 7→6은 변동 범위, 안전 2→6은 변동만으로 보기 어려움",
+  "H-V(신규, 과속)": "4단계 넘어짐 두 건이 1.0~1.56 m/s(23.6 kg 내리막), 1.5~1.98 m/s(12.6 kg 오르막)에서 남. 통과 6건 중 4건이 0.5 m 진입 0.97~1.05 m/s로 화물 제동 곡선 0.88 m/s 초과. 4건에서 화물이 멈춤 한계에 도달",
+  "H-S(신규, 사면 정지)": "6~8단계 실패 5건(5, 6, 7, 13, 15)이 출발 코너 또는 사면(pitch -17~-29)에서 15~66 s 정지·제자리. 학습 고착 0.69와 같은 현상"
+ },
+ "q5_validation_vs_formal": "모순 아님. 검증은 8단계만 재고, 정식 넘어짐 6건 중 3건은 4~5단계(검증 범위 밖)에서 났음. 단계별 4800 대비: s4 1→2 넘어짐, s5 0→1, s7 1(화물)→2, s8 0→1. 검증 지지 정지 상승과 넘어짐 상승이 함께 온 것은 시도가 더 공격적이 된 것과 맞음(추정)",
+ "q6_efficiency": "수치만으로는 돌을 피했는지 디뎠는지 판별 불가(영상 게이트 몫). 정식 path_length_over_straight는 통과 1.13~1.45, 미션 2 2.14, 미션 6 2.82",
+ "q7_pass_vs_dock": "배 유지 2건(4, 10)은 정지 자세 편차 0.209/0.077, 하강 뒤 접힘 충족. 실패 4건(0, 1, 8, 9)은 모두 dock_timeout. 원인은 HFE 0.664~0.823<0.85(0은 KFE 1.686<1.7 포함). 이 중 0, 1, 8은 간격 0.089~0.098로 사용자 범위 안",
+ "issues": [
+  "지휘자 오류 1: 반증 조건 3의 4800 기준값은 1건. 조건 3이 발동함",
+  "지휘자 오류 2: 8단계 지도 끝 1/4 고착은 0.690(0.673 아님)",
+  "띠 재생 실현 비율 약 0.71 대 명목 0.25. 첫 3개 지도가 띠일 확률 약 1.2 %. delivery_workflow.py 292~294행의 random.Random(seed) 시드 계열과 지도 구간 길이(약 90 업데이트, 400 업데이트에 약 4회 추첨)를 확인할 것",
+  "docking.HFE_MIN 0.85 / KFE_MIN 1.7 접힘 조항에 기록된 근거가 없음(trainlog 261107 32행 '근거 재확인 대상'). 이번 배 유지 실패 3건(0, 1, 8)을 이 조항만 막음. 배 트랙 2/16은 최대 5/16일 수 있음(추정, 다른 조항 미확인)",
+  "평가와 conductor-stats의 body_contact 필드는 넘어짐 판정 순간 잠기는 unsafe_body_contact를 포함함. 미션 14에는 물리 접촉이 없음. 넘어짐 미션의 '몸 접촉'을 결함 근거로 쓰지 말 것",
+  "미션 14는 45.44도를 표본 2개 이하로 넘고 회복함. 사용자 정의(45도 초과)상 넘어짐이므로 규칙은 유지. 7~8단계 사면이 28~41도라 여유가 4~17도뿐임을 보고",
+  "미션 6의 타일 밖 0.96 m는 넘어짐 4.4 s 뒤 굴러떨어진 것(월드 밖 낙하 사례). 정책 주행 중 이탈이나 바깥 띠 사용은 아님. 넘어진 뒤 내리막 굴러떨어짐을 막는 장치는 없음(벽 제안 아님)",
+  "미션 9 통과는 원 경계 0.25 m에 5.4 s 서 있다가 확정됨(H-Z 지속)",
+  "5591~5600은 새 지도 시작 직후라 통계가 0. 그 지도의 단계 미확인",
+  "본 평가는 Python 미실행으로 numeric_success를 코드로 계산하지 못했다. 감속도와 미끄럼은 0.1 s 표본 근사값"
+ ],
+ "recommendation": "correct",
+ "recommendation_detail": "수정 하나: 띠 재생을 지도별 무작위 추첨에서 고정 교대로 바꾼다(8단계 3 : 띠 1, 띠 지도 연속 금지). trainlog 146 교정의 의도(노출 0.25)를 실제로 적용한다. 가중치는 실험 원점 model_4800에서 다시 시작하기를 권한다. 근거: 검증 안전 0.143 대 0.171, 18~26 kg 0.167 대 0.221, 정식 안전 실패 2 대 6. 보상·명령은 바꾸지 않는다.",
+ "reason": "반증 조건 3이 발동했고 안전 악화가 이어진다(예외 처리 대상). H-F 시험은 실현 노출 0.71로 오염되어 기각도 지지도 확정하지 못했다. 다만 띠 연속 뒤 8단계 붕괴가 두 번 재현됐다. 따라서 새 보상을 겹치지 말고 의도한 교정을 정확히 적용하는 것이 가장 작은 조치다. 1000 업데이트 규칙의 시작점은 실제 적용 시점으로 다시 잡는다. 반증 제안: (1) 교대 적용 뒤 처음 두 8단계 지도 끝 1/4 평균이 고착>0.60이고 도착<0.10이면 H-F 기각, H-R과 H-S(사면 정지)로 전환. (2) 6000 검증 안전>0.143이면 과속(H-V)과 무거운 화물(H-H)을 조사. (3) 6000 정식 3~5단계 안전 실패가 2건 이상이면 띠 지도 자체의 안전(학습 level3 안전 실패 0.174)을 조사."
+}

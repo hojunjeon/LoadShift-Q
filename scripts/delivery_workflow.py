@@ -262,6 +262,8 @@ def setup(task='delivery'):
         urlretrieve(PRETRAINED_URL,pretrained)
     return pretrained
 
+_TRAIN_MAPS=[0]  # training maps built by this process: goal_reach.replay_level puts a band map on every STEP_REPLAY_EVERY-th one
+
 def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     from loadshift_q.isaac.delivery import DeliveryCfg
     from isaaclab_visualizers.newton import NewtonGLVisualizerCfg
@@ -291,7 +293,9 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None) and not getattr(args,"validation_batch",False):
         replay_rng=random.Random(seed)
         if replay_rng.random()<replay_share:cfg.level=replay_rng.randrange(args.level)
-        elif goal_task(args) and getattr(goal_reach,'STEP_REPLAY_ACTIVE',False):cfg.level=goal_reach.replay_level(args.level,replay_rng)  # v14-v16 stepping replay
+        elif goal_task(args) and getattr(goal_reach,'STEP_REPLAY_ACTIVE',False):
+            cfg.level=goal_reach.replay_level(args.level,replay_rng,_TRAIN_MAPS[0])  # v14-v16 stepping replay, fixed rotation (trainlog 147)
+            print(json.dumps({"training_map":_TRAIN_MAPS[0],"level":cfg.level}),flush=True);_TRAIN_MAPS[0]+=1
     cfg.evaluation=record_dir is not None or preview
     if cfg.evaluation and getattr(getattr(cfg,'terminations',None),'approach_done',None) is not None:
         cfg.terminations.approach_done=None  # 6400: the approach-mode stop+1 s end was set before evaluation was known and cut every formal docking
