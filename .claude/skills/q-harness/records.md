@@ -1,29 +1,12 @@
-# QH 기록·검증 절차
+# Q-Harness 기록
 
-## 모델 라우팅 검증
+## 실제 실행 모델
 
-서브에이전트가 끝나면, 그 transcript에서 실제 모델을 확인한다.
+평가 하위 실행의 transcript 또는 제공자 응답 메타데이터에서 실제 모델을 확인한다. Claude Code에서는 세션 `subagents/agent-<id>.jsonl`의 assistant `model` 값이 근거다. 평가자의 자기 보고와 설정값은 실제 모델과 구분한다. 요청 모델과 실측 모델, 근거 위치를 `manager-decision.json`의 `qh.routing`에 적는다.
 
-```bash
-grep -o '"model":"[^"]*"' ~/.claude/projects/C--Users-SSAFY-Desktop-Self-PJT-13-LoadShift-Q/<세션ID>/subagents/agent-<id>.jsonl | sort | uniq -c
-```
+## 결정과 게시
 
-- `qh-numeric`, `qh-video`는 `claude-opus-5-5`여야 한다. 에이전트의 자기 보고나 정의 파일은 증거가 아니다.
-- 결과(지시 모델과 실측 모델)를 `manager-decision.json`의 `qh.routing`에 남긴다.
-
-## 결정 기록
-
-모든 경로는 `runs/delivery/<run>/stage_<S>/model_<N>/` 기준이다.
-
-1. `operator-review/manager-decision.json`과 `final-receipt.json`을 쓴다. 같은 내용을 이벤트의 `result_path`에도 쓴다.
-   - 필수 필드: `event_id`, `ready_sha256`, `decision`(`maintain`/`correct`/`promote`), `reason`, `qh`(두 평가 파일 경로·요약·권고·라우팅), `stage_gate`, `disagreements`, `watch`, `falsification`.
-2. 이벤트 파일을 `status: processed`로 바꾸고 `result_sha256`을 넣는다.
-3. 게시한다: `scripts/training_tree.py publish <model_N 경로> --window <해당 학습 창들>`. 결과는 `training/<run>/stage<S>/u<NNNN>-v<trainlog>/`이다.
-4. 커밋한다(AGENTS.md "기록·Git"). 신원은 `hojunjeon <hoj0902@naver.com>`, 헤더는 한글, `git -c pack.useSparse=false push`. 커밋 뒤 로컬과 원격 SHA를 대조하고 `gh api`로 귀속을 확인한다.
-
-## 학습 정지·재개 (수정·승급 공통)
-
-- repair 정지: 실행 중 runtime의 `control.json`에 `{"action":"repair"}`를 쓴다. `state.json`이 `awaiting_correction`이 되고 learner PID가 끝날 때까지 기다린 뒤 코드를 고친다.
-- 재개: `scripts/gui_learning.ps1 -Mode Detach`로 `delivery_workflow.py continue --run runs/delivery/<run> --power-mode quiet`를 실행한다. 로그는 `logs/learning/<run>/launches/<시각>-<라벨>/`에 남긴다.
-- 확인: 새 runtime의 `manifest.json` `source_checkpoint_sha256`이 저장 정책과 같다. 첫 완료 업데이트가 났고, stderr에 Traceback이 없다.
-- repair 정지로 생긴 `recovery-*` 이벤트는 `intentional-repair-stop` 결과로 닫는다.
+1. 모델 폴더의 `operator-review/manager-decision.json`과 `final-receipt.json`에 `event_id`, `ready_sha256`, `decision`(`maintain`, `correct`, `promote`), 이유, 두 평가와 라우팅, gate, 불일치, 감시 항목, 반증 조건을 쓴다.
+2. 해당 이벤트의 `result_path`에 영수증을 기록하고 해시를 확인한 뒤 이벤트에 처리 상태와 `result_sha256`을 남긴다. 같은 READY·계약의 기존 완료 결과를 사용한다.
+3. `scripts/training_tree.py publish <model_N>`과 `docs/ARTIFACT_PATHS.md`에 따라 게시한다. 수정 적용 여부와 정식 행동 검증 결과를 나눠 기록하고 `AGENTS.md`의 Git 절차를 따른다.
+4. 수정 때문에 발생한 복구 이벤트는 원래 repair와 연결하고, 재개가 성공했는지 확인한 뒤 닫는다. 현재 지정된 운영 세션과 이벤트 전송 상태를 확인한다. 전송이 꺼져 있으면 대기열에 기록된 상태를 보고한다.

@@ -6,7 +6,7 @@
 |---|---|
 | 대목적·세부 동작·코드 위치 | [프로젝트 README](../README.md) |
 | 최신 사용자 결정·운영 권한 | [AGENTS.md](../AGENTS.md) |
-| 200 업데이트 단위 심사 절차 | [Q-Harness](../.claude/skills/q-harness/SKILL.md) |
+| 완료 경계 수치·영상 심사 절차 | [Q-Harness](../.claude/skills/q-harness/SKILL.md) |
 | 실행·산출물 경로 | [ARTIFACT_PATHS.md](ARTIFACT_PATHS.md) |
 | 수치·영상의 불일치 처리 | [GATE_ADJUDICATION.md](GATE_ADJUDICATION.md) |
 | 영상 검토 범위와 기록 | [VIDEO_REVIEW_WORKFLOW.md](VIDEO_REVIEW_WORKFLOW.md) |
