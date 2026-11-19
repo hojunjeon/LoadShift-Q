@@ -53,9 +53,16 @@ def goal_task(args):return getattr(args,'task','delivery')==goal_reach.TASK
 def schema_for(args):return goal_reach.SCHEMA if goal_task(args) else SCHEMA
 def layout_for(args):return goal_reach.LAYOUT if goal_task(args) else OBSERVATION_LAYOUT
 def contract_for(args):return goal_reach.CONTRACT if goal_task(args) else DOCKING_CONTRACT
+def near_recovery_training(args):
+    return goal_task(args) and goal_reach.APPROACH_SKILL and getattr(args,"level",0)>=7
+
 def strategy_for(args):
-    from loadshift_q.learning_strategy import strategy_metadata
-    return dict(version=goal_reach.TASK,goal0m_fraction=0.,transition_fraction=0.,transition_distances=[],full_mission_fraction=1.) if goal_task(args) else strategy_metadata(getattr(args,'learning_strategy',None)=='phase-bridge-v1')
+    from loadshift_q.learning_strategy import TRANSITION_FRACTION, strategy_metadata
+    if not goal_task(args):return strategy_metadata(getattr(args,"learning_strategy",None)=="phase-bridge-v1")
+    practice=near_recovery_training(args)
+    share=TRANSITION_FRACTION if practice else 0.
+    return dict(version=goal_reach.TASK,goal0m_fraction=0.,transition_fraction=share,
+                transition_distances=list(goal_reach.NEAR_RECOVERY_DISTANCES) if practice else [],full_mission_fraction=1.-share)
 def task_fields(args,completed=0,evaluation=False):
     """New-task metadata only; delivery records retain their existing keys (2026-10-11)."""
     if not goal_task(args):return {}
@@ -76,7 +83,7 @@ def task_profile(args):
 
 GOAL_CODE_FILES=('src/loadshift_q/goal_reach.py','src/loadshift_q/geodesic.py','src/loadshift_q/goal_terrain.py','src/loadshift_q/isaac/goal_reach.py',
                  'src/loadshift_q/promotion_rule.py','src/loadshift_q/gate_calibration.py','src/loadshift_q/criteria.json','scripts/gate_calibration.py',
-                 'src/loadshift_q/route_field.py','src/loadshift_q/foothold_plan.py')  # 2026-10-28: planned stepping
+                 'src/loadshift_q/route_field.py','src/loadshift_q/foothold_plan.py','src/loadshift_q/learning_strategy.py')  # 2026-10-28: planned stepping
 _GOAL_FIXED=None
 
 def select_task(args,infos=None):
@@ -287,7 +294,13 @@ def make_cfg(args,seed,episode,record_dir=None,baseline=False):
     preview=bool(getattr(args,"preview",False))
     cfg.seed=seed;cfg.level=args.level;cfg.gui_training=bool(args.gui or getattr(args,"viewer",False))
     cfg.bridge_practice=getattr(args,"learning_strategy",None)=="phase-bridge-v1" and record_dir is None and not preview
-    if goal_task(args):cfg.bridge_practice=False
+    if goal_task(args):
+        cfg.bridge_practice=(near_recovery_training(args) and record_dir is None and not preview
+                             and not getattr(args,"validation_batch",False) and not getattr(args,"validation_family",None))
+        if cfg.bridge_practice:
+            cfg.full_missions_only=False
+            cfg.zero_fraction=0.
+            cfg.transition_distances=goal_reach.NEAR_RECOVERY_DISTANCES
     if goal_task(args) and not baseline:cfg.learner_level=args.level  # the command scaffold follows the learner, not a replay batch
     replay_share=goal_reach.REPLAY_SHARE if goal_task(args) else .2
     if args.level>0 and record_dir is None and not preview and not getattr(args,"validation_family",None) and not getattr(args,"validation_batch",False):
@@ -797,10 +810,21 @@ class EpisodeEnv:
 
     def count_settle(self,terminal):
         """goal-reach-v6 curriculum input: a training episode that ended its settle phase counts once, as settled or as timed out (a fall during the phase is neither)."""
+        if goal_task(getattr(self,"args",None)) and terminal.get("training_sample_kind")=="transition-practice":return
         if terminal.get("settle_over"):self.settle_counts[0 if terminal.get("settled") else 1]+=1
         # trainlog 132 curriculum input: every training mission, a success as in Delivery/mission_success
         counts=self.__dict__.setdefault("mission_counts",[0,0])  # an env built without __init__ (CPU fakes) starts its counts here
         counts[1]+=1;counts[0]+=bool(terminal.get("arrived") and speed_ok(terminal) and not terminal.get("cargo_lost"))
+
+    def log_mission_outcomes(self,log):
+        missions=self.env.last_episodes
+        if goal_task(getattr(self,"args",None)):
+            practice=[t for t in missions if t.get("training_sample_kind")=="transition-practice"]
+            if practice:
+                log["Delivery/near_recovery_success"]=sum(t["arrived"] and not t["cargo_lost"] for t in practice)/len(practice)
+            missions=[t for t in missions if t.get("training_sample_kind")!="transition-practice"]
+        if missions:
+            log["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in missions)/len(missions)
 
     def drain_mission_counts(self):
         """(successes, ended, map blend) of the training missions since the last call. The trainer reads them once per completed update."""
@@ -850,8 +874,7 @@ class EpisodeEnv:
                 terminal.update(self.scenario,policy_completed_updates=self.policy_updates)
                 self.history.append(terminal);self.count_settle(terminal)
             self.episode+=int(result[2].sum())
-            if self.env.last_episodes:
-                result[3]["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
+            self.log_mission_outcomes(result[3]["log"])
         self.pacer.pause(started)
         return result
 
@@ -909,7 +932,7 @@ class EpisodeEnv:
             for terminal in self.env.last_episodes:
                 terminal.update(self.scenario,policy_completed_updates=self.policy_updates);self.history.append(terminal);self.count_settle(terminal)
             if self.env.last_episodes:
-                extras["log"]["Delivery/mission_success"]=sum(t["arrived"] and speed_ok(t) and not t["cargo_lost"] for t in self.env.last_episodes)/len(self.env.last_episodes)
+                self.log_mission_outcomes(extras["log"])
             self.env.last_episodes=[]
             self.episode+=int(fresh.sum())
             for key in obs.keys():self.held[key][fresh]=obs[key][fresh]
@@ -1607,8 +1630,10 @@ class Trainer:
             import torch
             e=self.env.env
             public=torch.where(e.episode_sample_kind==1,0,torch.where(e.episode_sample_kind==0,1,e.episode_transition_index+2))
-            sampling=dict(public_episode_kind_counts=torch.bincount(public,minlength=5).cpu().tolist(),
-                kind_order=['full-mission','goal0m','near0.15m','near0.30m','near0.50m'])
+            from loadshift_q.learning_strategy import TRANSITION_DISTANCES
+            distances=getattr(self.env.cfg,'transition_distances',None) or TRANSITION_DISTANCES
+            kind_order=['full-mission','goal0m',*(f'near{d:.2f}m' for d in distances)]
+            sampling=dict(public_episode_kind_counts=torch.bincount(public,minlength=len(kind_order)).cpu().tolist(),kind_order=kind_order)
         write_json(self.folder/"manifest.json",{**task_fields(args,args.start_completed or 0),"schema":schema_for(args),"pipeline":PIPELINE,"controller":"PPO initialized from reviewed ANYmal C gait",
             "physics":"Newton/MJWarp","physics_dt":.005,"control_dt":.02,"num_envs":self.env.num_envs,"level":args.level,"stage":args.level+1,
             "operation":args.mode,"counter_scope":"stage","start_completed":args.start_completed,"docking_contract":contract_for(args),"power_mode":getattr(args,"power_mode_record",None),"frozen_profile":fixed["profile"],"profile_sha256":fixed["profile_sha256"],

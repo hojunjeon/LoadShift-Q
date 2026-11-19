@@ -327,6 +327,7 @@ class DeliveryCfg(AnymalCFlatEnvCfg):
     cargo_enabled: bool = True
     evaluation: bool = False
     bridge_practice: bool = False  # training-only strategy; historical checkpoints default to their original sampler
+    transition_distances: tuple[float, ...] | None = None
     docking_required: bool = True
     # Rough batches hold finished worlds in place until every world has finished, then rebuild all maps at once (the workflow
     # sets rough_waiting). False: every reset is native, as on flat ground and in exams.
@@ -446,8 +447,9 @@ class DeliveryEnv(ManagerBasedRLEnv):
         self.episode_distance=torch.zeros(self.num_envs,device=self.device)
         self.episode_sample_kind=torch.ones(self.num_envs,dtype=torch.long,device=self.device)
         self.episode_transition_index=torch.full_like(self.episode_sample_kind,-1)
-        from loadshift_q.learning_strategy import transition_offsets
-        self.transition_goal_offsets=transition_offsets(self.num_envs,self.cfg.seed,self.device) if self.cfg.bridge_practice else None
+        from loadshift_q.learning_strategy import TRANSITION_DISTANCES, transition_offsets
+        self.transition_distances=self.cfg.transition_distances or TRANSITION_DISTANCES
+        self.transition_goal_offsets=transition_offsets(self.num_envs,self.cfg.seed,self.device,self.transition_distances) if self.cfg.bridge_practice else None
         self.distance=torch.zeros(self.num_envs,device=self.device)
         self.previous_distance=self.distance.clone()
         self.arrival_steps=torch.zeros(self.num_envs,device=self.device,dtype=torch.long)
@@ -657,7 +659,7 @@ class DeliveryEnv(ManagerBasedRLEnv):
         shown=self.gui_env_index if self.cfg.mission_distance>=5. and self.sim.visualizers else None
         full=self.route_distance[env_ids] if self.route_distance is not None else self.cfg.mission_distance
         distance,kind,near_index=sample_distances(env_ids,full,evaluation=self.cfg.evaluation or getattr(self.cfg,'full_missions_only',False),zero_fraction=getattr(self.cfg,'zero_fraction',None),
-            gui_env=shown,enabled=getattr(self.cfg,'bridge_practice',False))
+            gui_env=shown,enabled=getattr(self.cfg,'bridge_practice',False),transition_distances=self.transition_distances)
         self.episode_distance[env_ids]=distance
         self.episode_sample_kind[env_ids]=kind
         self.episode_transition_index[env_ids]=near_index

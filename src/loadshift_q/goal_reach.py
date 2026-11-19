@@ -616,6 +616,8 @@ def stuck_ramp(stalled_s):
 NEAR_STALL_S=3.
 NEAR_STALL_ZONE_M=.5
 NEAR_STALL_SPEED=.05
+# Re-approach practice starts beyond the 0.25 m stop circle, including the 0.27-0.36 m diagnostic stalls.
+NEAR_RECOVERY_DISTANCES=(.30,.40,.50)
 GOAL_POSE_RATE=20.
 GOAL_POSE_OFFSET_SCALE=.25
 GOAL_POSE_SIGMA=.25

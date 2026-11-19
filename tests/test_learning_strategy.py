@@ -49,3 +49,19 @@ def test_transition_directions_cover_every_quadrant_and_repeat_for_the_same_seed
     quadrant=(value[...,0]>=0).long()+2*(value[...,1]>=0).long()
     for row in quadrant:
         assert torch.bincount(row,minlength=4).min()>2400
+
+
+def test_goal_recovery_starts_outside_the_stop_circle_and_keeps_full_missions():
+    from loadshift_q.goal_reach import NEAR_RECOVERY_DISTANCES, STOP_RADIUS
+
+    torch.manual_seed(17)
+    ids = torch.arange(4608)
+    distances, kinds, indices = sample_distances(
+        ids, 6.5, enabled=True, zero_fraction=0., transition_distances=NEAR_RECOVERY_DISTANCES,
+    )
+    practice = kinds == 2
+    assert .10 < practice.float().mean() < .15
+    assert not (kinds == 0).any() and distances[~practice].eq(6.5).all()
+    assert distances[practice].gt(STOP_RADIUS).all()
+    offsets = transition_offsets(len(ids), 17, "cpu", NEAR_RECOVERY_DISTANCES)
+    assert torch.allclose(offsets[indices[practice], ids[practice]].norm(dim=1), distances[practice])

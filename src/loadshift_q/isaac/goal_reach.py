@@ -683,7 +683,9 @@ class GoalReachEnv(DeliveryEnv):
         self.reach_limit=task.time_limit(self.cfg.level,self.episode_distance)
         tiles=torch.arange(self.num_envs,device=self.device)%len(self.geodesic_grid.distances) if self.geodesic_grid is not None else None
         self.geo_distance=sample_distances(self.geodesic_grid,data.root_link_pos_w.torch[:,:2],tiles) if tiles is not None else self.distance.clone()
-        if hasattr(self,'episode_sample_kind'):self.geo_distance=torch.where(self.episode_sample_kind==0,self.distance,self.geo_distance)  # v12d: a 0 m practice goal is the spawn point, not the tile's route goal
+        if hasattr(self,'episode_sample_kind'):
+            # Practice targets are local; the geodesic grid points to the full mission goal.
+            self.geo_distance=torch.where(self.episode_sample_kind==1,self.geo_distance,self.distance)
         now=self.episode_length_buf*self.step_dt
         entered=(self.distance<=task.RADIUS)&torch.isnan(self.circle_time)&(self.episode_length_buf>0)
         self.circle_time[entered]=now[entered]

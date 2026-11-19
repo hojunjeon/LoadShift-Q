@@ -1888,3 +1888,30 @@ def test_terrain_curriculum_raises_the_blend_on_its_own_maps_and_travels_with_th
     teacher={'terrain_curriculum':{'stage':8,'blend':.75,'window':[],'counted':102}}
     assert task.TerrainCurriculum.from_infos(teacher,8).blend==task.TERRAIN_BLEND_START and saved['terrain_curriculum']['driver']=='student'
     with pytest.raises(ValueError):task.TerrainCurriculum(8,0.)
+
+def test_late_goal_recovery_is_training_only_and_separately_counted(monkeypatch, tmp_path):
+    monkeypatch.syspath_prepend(str(ROOT / "scripts"))
+    import delivery_workflow as wf
+
+    monkeypatch.setattr(task, "APPROACH_SKILL", True)
+    monkeypatch.setattr(wf, "prefetch_batch_tiles", lambda *args, **kwargs: None)
+    args = NS(task=task.TASK, level=7, distance=6.5, cargo_mass=8., gui=False,
+              perception=True, num_envs=4)
+    cfg = wf.make_cfg(args, 17, 0)
+    assert cfg.bridge_practice and not cfg.full_missions_only and cfg.zero_fraction == 0.
+    assert cfg.transition_distances == task.NEAR_RECOVERY_DISTANCES
+    assert wf.strategy_for(args)["transition_fraction"] == .125
+    assert not wf.make_cfg(args, 17, 0, record_dir=tmp_path).bridge_practice
+    assert not wf.make_cfg(NS(**vars(args), validation_batch=True), 17, 0).bridge_practice
+
+    full = dict(training_sample_kind="full-mission", arrived=False, cargo_lost=False)
+    practice = dict(training_sample_kind="transition-practice", arrived=True, cargo_lost=False)
+    env = wf.EpisodeEnv.__new__(wf.EpisodeEnv)
+    env.args = args
+    env.env = NS(last_episodes=[full, practice])
+    log = {}
+    env.log_mission_outcomes(log)
+    for outcome in env.env.last_episodes:
+        env.count_settle(outcome)
+    assert log == {"Delivery/mission_success": 0., "Delivery/near_recovery_success": 1.}
+    assert env.drain_mission_counts()[:2] == (0, 1)
