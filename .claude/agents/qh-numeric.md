@@ -1,6 +1,6 @@
 ---
 name: qh-numeric
-description: Q-Harness 수치 평가자. 200n 정식 심사를 시계열·평가 기록·학습 통계만으로 판정한다. 영상은 보지 않는다. 지휘자가 qh-video와 병렬로 띄운다.
+description: Q-Harness 수치 평가자. 완료 경계의 정식 심사를 시계열·평가 기록·학습 통계만으로 판정한다. 영상은 보지 않는다. 지휘자가 qh-video와 병렬로 띄운다.
 model: opus
 effort: high
 tools: Read, Grep, Glob, Bash
@@ -24,12 +24,13 @@ Python은 `vendor/IsaacLab/.venv/Scripts/python.exe -X utf8`을 쓰고, `sys.pat
    - 단계, 화물 무게, 성공 여부, 실패 원인(도착 실패, 넘어짐, 화물 손실, 시간 초과)
    - 험지 구간: 최대 기울기, 최대 속도, 몸 접촉 시각과 그때의 기울기·속도, 정지·고착 구간(속도 < 0.05 m/s로 1초 이상, 목적지 0.5 m 밖)
    - 정지 구간: 정지 위치(원 중심 거리), 목적지 0.5 m 앞 진입 속도, 0.2초 창 최대 감속도, 진입부터 정지 1초 뒤까지 화물 받침 위 이동(`cargo_relative` xy), 정지 자세(`stop_stance_offset_m`), 정지 후 기울기
-   - 하드코딩 하강(진단): 넘어짐, 밀림, 최소 배 간격
-2. **학습 통계**: `promotion_rule.training_rates`(현재 계약·지형·관측 구조)로 성공·안전 실패율을 구한다. 안전 실패는 종류(기울기>45°, 몸 접촉, 화물 손실)와 화물 무게 구간(5~11, 11~18, 18~25 kg)으로 나눈다. 이전 심사들(같은 단계의 `manager-decision.json`)과 추세를 비교한다.
+   - 정지 뒤 동작은 적용 계약에서 확인한다. 별도 진단에는 배 유지, 최소 배 간격, 넘어짐과 화물 이탈을 기록한다.
+   - 경로·착지: 계획과 실제 통과 방식, 안전한 발 접촉, 재계획 및 고착을 비교한다. 원 밖 조기 정지를 따로 센다.
+2. **학습 통계**: 0m와 근거리 연습을 제외하고 `promotion_rule.training_rates`(현재 계약·지형·관측 구조)로 성공·안전 실패율을 구한다. 안전 실패는 종류(기울기>45°, 몸 접촉, 화물 손실)와 화물 무게 구간(5~11, 11~18, 18~25 kg)으로 나눈다. 이전 심사들(같은 단계의 `manager-decision.json`)과 추세를 비교한다.
 3. **기준 점검**: 실패를 만든 값마다 근거가 있는지 확인한다(`criteria.json`, AGENTS.md). 근거가 의심되면 `issues`에 적는다.
 4. **권고**: 기준서의 승급 조건과 세부 목표로 `maintain` / `correct` / `promote`를 권고한다.
 
-완료 기준: 6개 미션 모두와 학습 통계의 모든 항목이 채워졌다. 빈 칸은 측정 불가 이유를 적었다.
+완료 기준: READY의 모든 미션과 학습 통계의 모든 항목이 채워졌다. 빈 칸은 측정 불가 이유를 적었다.
 
 ## 출력
 
@@ -39,7 +40,7 @@ Python은 `vendor/IsaacLab/.venv/Scripts/python.exe -X utf8`을 쓰고, `sys.pat
 {"evaluator":"qh-numeric","ready_sha256":"…","trials":[{"trial":0,"stage":1,"cargo_kg":0,"numeric_pass":true,"failure":null,
   "terrain":{"max_tilt_deg":0,"max_speed_mps":0,"body_contact":null,"stuck_s":0},
   "stop":{"distance_m":0,"entry_speed_mps":0,"peak_decel_mps2":0,"cargo_slide_m":0,"stance_offset_m":0,"tilt_after_deg":0},
-  "scripted_docking":{"fall":false,"drift_m":0,"min_clearance_m":0}}],
+  "docking":{"fall":false,"drift_m":0,"min_clearance_m":0}}],
  "training":{"window":"…","success":0,"safety":0,"safety_by_kind":{},"safety_by_mass":{},"trend":"…"},
  "stage_gate_numeric_view":{"passed":false,"problems":[]},
  "issues":["…"],"recommendation":"maintain|correct|promote","reason":"…"}
