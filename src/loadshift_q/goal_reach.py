@@ -287,7 +287,8 @@ def expand_plan(saved):
     return expanded
 NUM_ENVS = NUM_ENVS_ONBOARD if ONBOARD_PERCEPTION else NUM_ENVS_706
 # planned stepping on terrain v13: 5120 worlds held 7.44 GB (the 1114 baseline 7.06 GB, the guard 7.4 GB); 512 fewer worlds free about 0.37 GB
-NUM_ENVS_PLANNED = 4608
+# The November 19 device-wide 7 GB budget uses a smaller GPU batch.
+NUM_ENVS_PLANNED = 2048
 if PLANNED_STEPPING:NUM_ENVS = NUM_ENVS_PLANNED
 INPUTS_704 = 704
 WIDENABLE = (INPUTS_701, INPUTS_704)

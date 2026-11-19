@@ -16,14 +16,14 @@ def _rules(registry,mtime,size):
     record=_read(registry)
     rows=record.get("redirects",record) if isinstance(record,dict) else record
     if isinstance(rows,dict):rows=[{"from":a,"to":b} for a,b in rows.items()]
-    rules=[]
+    rules={}
     for row in rows or []:
         if not isinstance(row,dict):continue
         source=row.get("from",row.get("old"));target=row.get("to",row.get("new"))
         if not source or not target:continue
         old=Path(source).resolve();target=Path(target).resolve()
         logical=target.parent.name=="runtime" and target.parent.parent==old
-        rules.append((old,target,logical or (old/"run.json").is_file()))
+        rules.setdefault(old,[]).append((target,logical or (old/"run.json").is_file()))
     return rules
 
 
@@ -35,17 +35,19 @@ def resolve_path(path, redirects=None):
     rules=_rules(registry,stat.st_mtime_ns,stat.st_size)
     seen=set()
     while path not in seen:
-        seen.add(path);matches=[]
-        for old,target,logical in rules:
-            try:relative=path.relative_to(old)
-            except ValueError:continue
-            # The original session directory is also the new logical root. Only its
-            # legacy files redirect; canonical child trees and the root pointer stay put.
+        seen.add(path)
+        redirect=None
+        for old in (path,*path.parents):
+            targets=rules.get(old)
+            if targets is None:continue
+            relative=path.relative_to(old)
+            # Keep the logical root and its canonical children in place.
             first=relative.parts[0] if relative.parts else ""
-            if logical and (not first or first in ("runtime","diagnostics","run.json","migration-journal.json") or first.startswith("stage_")):continue
-            matches.append((len(old.parts),target/relative))
-        if not matches:break
-        path=max(matches,key=lambda item:item[0])[1]
+            canonical=(not first or first in ("runtime","diagnostics","run.json","migration-journal.json") or first.startswith("stage_"))
+            redirect=next((target/relative for target,logical in targets if not (logical and canonical)),None)
+            if redirect is not None:break
+        if redirect is None:break
+        path=redirect
     return path
 
 

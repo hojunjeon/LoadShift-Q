@@ -95,3 +95,18 @@ def test_trainer_freezes_checkpoint_inside_shared_boundary(tmp_path,monkeypatch)
     assert run_paths.checkpoint_file(freeze,record)==path
     assert pending_evidence([owner],0)[0][2]==path
     assert not (owner/"model_400.pt").exists()
+
+
+def test_redirect_keeps_longest_prefix_first_and_follows_the_chain(tmp_path):
+    registry=tmp_path/"redirects.json"
+    old=tmp_path/"legacy"
+    middle=tmp_path/"middle"
+    final=tmp_path/"final"
+    write_json(registry,{"redirects":[
+        {"from":str(old),"to":str(tmp_path/"generic")},
+        {"from":str(old/"exam"),"to":str(middle)},
+        {"from":str(old/"exam"),"to":str(tmp_path/"ignored")},
+        {"from":str(middle),"to":str(final)},
+    ]})
+    assert run_paths.resolve_path(old/"exam"/"READY.json",registry)==final/"READY.json"
+    assert run_paths.resolve_path(old/"state.json",registry)==tmp_path/"generic"/"state.json"
