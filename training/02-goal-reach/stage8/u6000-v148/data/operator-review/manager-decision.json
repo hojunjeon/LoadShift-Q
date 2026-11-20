@@ -1,0 +1,102 @@
+{
+  "event_id": "s8-u6000-8641f91d963076f5",
+  "ready_sha256": "8641f91d963076f51b7ab1746b27bcb8d46d62fd6ad72b3290b2af804c70decb",
+  "checkpoint_sha256": "ca5c8f4dc0083150a3e33da7f2f0ba040c0d962b05fe41da41fa395891da1140",
+  "decision": "maintain",
+  "decided_by": "Codex",
+  "decided_at": "2026-11-20T12:51:13+09:00",
+  "required_action": "train",
+  "reason": "승급 기준 미달. 정식 운송 지지 정지 7/16, 8단계 1/2, 확인된 낙상·화물 손실 2건. 8단계 검증 지지 정지 240/2048(11.72%), 안전 실패 423/2048(20.65%). 5,600의 안전 실패 788/4608(17.10%)보다 높고 19% 재검토 조건을 넘었다. 18kg 미만 241/1331, 18kg 이상 182/717에서 모두 실패가 늘어 화물 질량만으로 악화를 설명할 수 없다. 4단계의 한 낙상은 돌 턱을 빠르게 넘는 중에 생겼고, 7단계 낙상은 다른 지형에서 생겼다. 두 검증의 지도 시드 및 병렬 환경 수가 달라 교정의 원인을 특정하지 못했다. 같은 2,048개 환경의 6,400 검증이 이미 실행 중이므로 이 검증을 이어가고 임의 롤백·기준 변경은 보류한다.",
+  "stage_gate": {
+    "rule": "stage-gate-deadline-v1",
+    "passed": false,
+    "problems": [
+      "training success 0.117 < 0.6",
+      "training safety failures 0.207 > 0.1",
+      "formal safety failures in trials [6, 11]",
+      "formal 7/16 < 12"
+    ],
+    "training": {
+      "8": {
+        "episodes": 2048,
+        "success": 240,
+        "safety": 423,
+        "docked": 61,
+        "contact": 308,
+        "success_rate": 0.1171875,
+        "safety_rate": 0.20654296875,
+        "docked_rate": 0.02978515625,
+        "contact_rate": 0.150390625
+      },
+      "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\149-continue-s8-u5681\\validation-windows\\validation-6000.json"
+    },
+    "layouts": [
+      "goal-reach-1136-plan-v1"
+    ],
+    "docking_safety_events": [],
+    "settle_safety_events": [],
+    "formal": {
+      "passed": 7,
+      "total": 16,
+      "needed": 12,
+      "current_stage_passed": 1
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.6,
+      "train_safety_max": 0.1,
+      "earlier_stage_success_min": 0.6,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "qh": {
+    "numeric": {
+      "file": "operator-review/qh-numeric.json",
+      "recommendation": "correct"
+    },
+    "video": {
+      "file": "operator-review/qh-video.json",
+      "recommendation": "maintain",
+      "framesheets_verified": 32
+    },
+    "routing": {
+      "requested": "claude-opus-5-5/high",
+      "numeric": {
+        "models": {
+          "claude-opus-5-5": 2
+        },
+        "effort": "high",
+        "turns": 2,
+        "evidence": "logs/operator/qh-s8-u6000-8641f91d963076f5/qh-numeric-verified-stream.jsonl"
+      },
+      "video": {
+        "models": {
+          "claude-opus-5-5": 44
+        },
+        "effort": "high",
+        "turns": 34,
+        "evidence": "logs/operator/qh-s8-u6000-8641f91d963076f5/qh-video-stream.jsonl"
+      }
+    }
+  },
+  "disagreements": [
+    "운송 단계 판정은 수치와 영상에서 16/16 일치했다. 배 유지까지 포함한 원본 성공은 1/16로 별도 기록을 유지한다.",
+    "수치 평가는 안전 악화 기준 초과로 수정 권고, 영상 평가는 현재 유지 권고다. 6,400 같은 프로필 검증을 기준으로 원인을 판별한다."
+  ],
+  "watch": [
+    "6,400 검증에서 2,048개 환경의 안전 실패를 6,000과 비교한다. 기울기·화물 손실·몸체 접촉을 각각 집계한다.",
+    "4단계 돌 턱 진입 속도와 7단계 능선 낙상의 직전 경로를 대조한다. 무거운 화물 구간의 비율도 유지한다.",
+    "6,400 정식 심사의 목표 원 밖 정지·재접근, 8단계 통과와 하위 단계 고착을 별도로 평가한다."
+  ],
+  "falsification": [
+    "6,400 안전 실패가 19%를 다시 넘고 같은 지형·진입 속도에서 반복되면 장애물 직전 속도 교정을 우선 검증한다.",
+    "속도와 무관하게 양 하중 구간에서 낙상이 지속되면 진입 계획과 중심 이동을 별도로 검사한다."
+  ],
+  "action": {
+    "training": "6,400 경계 검증 진행 중. 기존 학습 계보 유지",
+    "promotion": "denied",
+    "automatic_dispatch_enabled": false
+  }
+}
