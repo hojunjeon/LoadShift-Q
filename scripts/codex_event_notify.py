@@ -14,8 +14,16 @@ from loadshift_q.training_gate import SWEEP_INTERVAL, read_json, write_json, dig
 from loadshift_q.run_paths import resolve_path
 
 
+def notification_pipe(configured):
+    if Path(configured).exists():return configured
+    namespace = '\\\\.\\pipe\\'
+    candidates = [namespace + name for name in os.listdir(namespace) if name.startswith('codex-app-tools-')]
+    if len(candidates) != 1:raise RuntimeError('Current Codex app connection is missing or ambiguous')
+    return candidates[0]
+
+
 def send(transport, thread, prompt):
-    env = dict(os.environ, CODEX_APP_TOOLS_PIPE_PATH=transport['pipe'])
+    env = dict(os.environ, CODEX_APP_TOOLS_PIPE_PATH=notification_pipe(transport['pipe']))
     child = subprocess.Popen([transport['node'], transport['server']], stdin=subprocess.PIPE,
                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                              text=True, encoding='utf-8', env=env)
@@ -98,25 +106,25 @@ def notify(event_path, probe=False, phase='result'):
         progress = {}
         if controller.get('event_path') and resolve_path(controller['event_path']) == event_path:
             progress = {k: controller.get(k) for k in ('status', 'started_at', 'codex_pid')}
-        prompt = (f"[LoadShift-Q 500n READY] {event.get('stage')}단계 {event['completed_updates']} READY가 "
+        prompt = (f"[LoadShift-Q 심사 자료 완료] {event.get('stage')}단계 {event['completed_updates']} READY가 "
                   '완성됐고 동결 정책·전체 증거 SHA를 확인했습니다. 이 도착 사실과 아래 운영 상태를 '
                   '사용자에게 즉시 한국어로 보고하세요. 최종 판정은 아직 별도입니다. '
                   '심사·교정·재개를 중복 실행하거나 새 컨트롤러/GPU 작업을 만들지 마세요. '
                   '진행 중인 별도 작업은 유지하세요. 운영 상태: ' + json.dumps(progress, ensure_ascii=False))
         if phase == 'session':
             prompt = (f"[LoadShift-Q 이 세션 심사 요청] {event.get('stage')}단계 {event['completed_updates']} READY가 완성됐습니다. "
-                      '사용자의 직접 지시: 학습 재개 시키고 500n 승급심사는 백그라운드에서 하지말고 이 세션에서 해. '
-                      '백그라운드 모델 심사는 실행하지 않습니다. 이 세션의 Codex가 즉시 심사 시작을 보고하고 '
-                      'AGENTS.md 및 최신 이 세션 운영 지침에 따라 직접 영상·수치·훈련 안전·계보·SHA를 확인해 '
-                      '유지·교정·승급을 결정하고 필요한 조치·검증·게시·결과 보고를 완료하세요. '
+                      '사용자는 매 완료 경계의 자동 알림과 이 채팅에서의 직접 심사를 승인했습니다. '
+                      '이 세션의 Codex가 .claude/skills/q-harness/SKILL.md에 따라 즉시 수치·영상을 독립 평가하고 '
+                      '직전 완료 심사와 안전·지지 정지·화물 결과를 비교하세요. 6,400은 6,000과 비교합니다. '
+                      'AGENTS.md 및 최신 사용자 지시에 따라 유지·교정·승급을 판단하고 검증·게시·보고하세요. '
                       '작성 중 자료나 완료된 같은 READY/계약 심사를 반복하지 마세요. 기존 완료 영수증이 있으면 '
-                      '그 결과를 전달하고 종료하세요. 새 GPU 시험·추가 모델·다른 채팅을 만들지 마세요. '
+                      '그 결과를 전달하고 종료하세요. 지정된 Q-Harness 평가 역할을 사용하고 기존 학습과 심사를 중복하지 마세요. '
                       '활성 심사 잠금을 빼앗지 말고 새 인간 중단을 존중하세요. 정확한 이벤트: ' + str(event_path) +
                       '\nREADY SHA: ' + identity + '\n동결 증거: ' + str(base))
     elif probe:
         if event.get('kind') != 'transport-probe': raise ValueError('Not a transport probe')
         identity = event['nonce']
-        prompt = ('[LoadShift-Q 500n 알림 전달 시험] 완료 이벤트의 데스크톱 채팅 전달 경로를 시험했습니다. '
+        prompt = ('[LoadShift-Q 자동 심사 알림 연결 시험] 완료 이벤트의 데스크톱 채팅 전달 경로를 시험했습니다. '
                   '이 메시지는 연결 확인만을 위한 알림입니다. 학습·설정·심사·GPU 작업을 변경하거나 '
                   '컨트롤러를 추가하지 마세요. 현재 인계 작업을 계속하세요. nonce=' + identity)
     else:
@@ -136,7 +144,7 @@ def notify(event_path, probe=False, phase='result'):
             if digest(resolve_path(event['evidence']) / 'READY.json') != event[key]:
                 raise ValueError('READY changed')
         identity = digest(receipt_path)
-        prompt = ('[LoadShift-Q 500n 운영 결과] 사용자가 승인한 완료 이벤트 알림입니다. '
+        prompt = ('[LoadShift-Q 경계 심사 결과] 사용자가 승인한 완료 이벤트 알림입니다. '
                   '아래의 기존 운영 결과를 확인하여 사용자에게 한국어로 보고하세요. '
                   '이 알림 자체로 재심사·학습 재시작·새 컨트롤러·GPU 작업을 만들지 마세요. '
                   '별도의 진행 중 작업이 있으면 그 작업을 유지하세요. 결과: ' +

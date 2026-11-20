@@ -100,14 +100,19 @@ def process(path):
     with FileLock(str(DELIVERY/'review-dispatch.lock'),timeout=-1):
         while True:
             config=read_json(CONFIG) or {}
-            pending=[p for p in sorted(OUTBOX.glob('*.json')) if (read_json(p) or {}).get('status')=='queued'
-                     and (config.get('enabled') or (read_json(p) or {}).get('kind')=='transport-probe')]
+            pending=[]
+            for p in sorted(OUTBOX.glob('*.json')):
+                event=read_json(p) or {}
+                if (event.get('status')=='queued' and event.get('thread_id')==config.get('thread_id') and
+                        (config.get('enabled') or event.get('kind')=='transport-probe')):
+                    pending.append(p)
             if not pending:return
             for event_path in pending:
                 # The operator may pause dispatch during an authorized repair/benchmark after this batch was selected.
                 config=read_json(CONFIG) or {}
                 if not config.get('enabled') and (read_json(event_path) or {}).get('kind')!='transport-probe':return
-                event=read_json(event_path)
+                event=read_json(event_path) or {}
+                if event.get('status')!='queued' or event.get('thread_id')!=config.get('thread_id'):continue
                 uuid.UUID(event['thread_id'])
                 if event['kind'] not in ('transport-probe','ready-review','recovery-handoff'):raise ValueError('Unknown event kind')
                 if event['kind']!='transport-probe':resolve_path(event['result_path']).relative_to(OUTBOX)

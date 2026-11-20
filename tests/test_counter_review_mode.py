@@ -73,11 +73,13 @@ def test_stream_requires_terminal_result_and_never_uses_partial_output(tmp_path)
 
 def test_ready_effort_snapshot_survives_later_config_changes(tmp_path,monkeypatch):
     from loadshift_q import review_events as events
-    delivery=tmp_path/'runs/delivery';base=delivery/'session/stage_2/model_5500/full-sweep';base.mkdir(parents=True)
+    from loadshift_q.training_gate import SWEEP_INTERVAL
+    boundary=14*SWEEP_INTERVAL
+    delivery=tmp_path/'runs/delivery';base=delivery/f'session/stage_2/model_{boundary}/full-sweep';base.mkdir(parents=True)
     config=delivery/'review-dispatch.json';outbox=delivery/'review-events'
     monkeypatch.setattr(events,'DELIVERY',delivery);monkeypatch.setattr(events,'CONFIG',config);monkeypatch.setattr(events,'OUTBOX',outbox)
     monkeypatch.setattr(events,'verify_frozen_evidence',lambda *_:(True,''))
-    write_json(base/'READY.json',{'complete':True});write_json(base/'evaluation.json',dict(evidence_scope='full-sweep',completed_updates=5500,level=1))
+    write_json(base/'READY.json',{'complete':True});write_json(base/'evaluation.json',dict(evidence_scope='full-sweep',completed_updates=boundary,level=1))
     cfg=dict(enabled=False,thread_id='01a0fef5-fe7b-7ad0-a2d3-59f4b66ae07c',counter_authorization={'effort':'max'})
     write_json(config,cfg);event_path=events.enqueue(base)
     assert read_json(event_path)['required_counter_effort']=='max'
@@ -93,7 +95,7 @@ def test_dispatch_hold_is_respected_between_already_selected_events(tmp_path,mon
     monkeypatch.setattr(events,'ROOT',tmp_path);monkeypatch.setattr(events,'DELIVERY',delivery)
     monkeypatch.setattr(events,'CONFIG',config);monkeypatch.setattr(events,'OUTBOX',outbox)
     monkeypatch.setattr(events,'verify_frozen_evidence',lambda *_:(True,''))
-    write_json(config,{'enabled':True});paths=[]
+    write_json(config,{'enabled':True,'thread_id':thread});paths=[]
     for n in (500,1000):
         base=delivery/f'session/stage_1/model_{n}/full-sweep';base.mkdir(parents=True)
         write_json(base/'READY.json',{'n':n});write_json(base/'evaluation.json',{})
