@@ -1,0 +1,192 @@
+{
+  "event_id": "s8-u6400-3bfe9ff47c39a6c6",
+  "ready_sha256": "3bfe9ff47c39a6c62cb23ef6bb38b240a51f3197f39a2efc2f999497e2a534ed",
+  "checkpoint_sha256": "3cd7b8ad0cd7334ae21687bbc99309e0cf7527d9363a568ddd27471cca111db5",
+  "decision": "correct",
+  "decided_by": "Codex",
+  "decided_at": "2026-11-20T17:28:32+09:00",
+  "required_action": "train",
+  "reason": "수정 필요. 6,000→6,400 정식 운송 통과 7/16→2/16, 8단계 1/2→0/2, 낙상 2→6, 화물 손실 2→4. 결정적 2,048개 검증의 지지 정지는 240→355건(11.72→17.33%) 늘었다. 안전 실패도 423→485건(20.65→23.68%) 늘었고 5~11kg, 11~18kg, 18kg 이상 세 구간에서 모두 악화했다. 지도 시드는 달라 변경별 인과는 미확인이다. 19% 재검토 조건을 두 경계 연속 초과했고 정식 결과도 악화하여 유지보다 수정을 판정한다. 3~5단계의 돌 턱에서 3건, 7~8단계 사면에서 3건의 낙상을 확인했다. 목표 중심 0.42~0.50m에서 멈춘 5건에서 정책이 본 마지막 5초의 목표 거리는 0.31~0.52m로 원 밖이었다. 진입·하강 안전을 우선하고 원 밖 재접근의 장거리 운송 전이를 다음으로 확인한다.",
+  "stage_gate": {
+    "rule": "stage-gate-deadline-v1",
+    "passed": false,
+    "problems": [
+      "training success 0.173 < 0.6",
+      "training safety failures 0.237 > 0.1",
+      "formal safety failures in trials [4, 6, 7, 10, 11, 14]",
+      "formal current stage 0 < 1 of 2",
+      "formal 2/16 < 12"
+    ],
+    "training": {
+      "8": {
+        "episodes": 2048,
+        "success": 355,
+        "safety": 485,
+        "docked": 60,
+        "contact": 286,
+        "success_rate": 0.17333984375,
+        "safety_rate": 0.23681640625,
+        "docked_rate": 0.029296875,
+        "contact_rate": 0.1396484375
+      },
+      "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\149-continue-s8-u5681\\validation-windows\\validation-6400.json"
+    },
+    "layouts": [
+      "goal-reach-1136-plan-v1"
+    ],
+    "docking_safety_events": [],
+    "settle_safety_events": [],
+    "formal": {
+      "passed": 2,
+      "total": 16,
+      "needed": 12,
+      "current_stage_passed": 0
+    },
+    "thresholds": {
+      "train_tail_updates": 250,
+      "train_min_episodes": 1000,
+      "train_success_min": 0.6,
+      "train_safety_max": 0.1,
+      "earlier_stage_success_min": 0.6,
+      "formal_pooled_min": 0.75,
+      "current_stage_formal_min": 1
+    }
+  },
+  "comparison": {
+    "baseline_update": 6000,
+    "current_update": 6400,
+    "formal_pass": [
+      7,
+      2
+    ],
+    "formal_total": [
+      16,
+      16
+    ],
+    "stage_8_pass": [
+      1,
+      0
+    ],
+    "stage_8_total": [
+      2,
+      2
+    ],
+    "formal_falls": [
+      2,
+      6
+    ],
+    "formal_cargo_losses": [
+      2,
+      4
+    ],
+    "validation_episodes": [
+      2048,
+      2048
+    ],
+    "validation_supported_stop": [
+      240,
+      355
+    ],
+    "validation_safety_failures": [
+      423,
+      485
+    ],
+    "validation_map_seeds": [
+      472056924,
+      1311257489
+    ],
+    "validation_mass_bands": {
+      "baseline_6000": {
+        "<11kg": {
+          "n": 638,
+          "safety": 107,
+          "fall": 104,
+          "lost": 3
+        },
+        "<18kg": {
+          "n": 693,
+          "safety": 134,
+          "fall": 127,
+          "lost": 7
+        },
+        ">=18kg": {
+          "n": 717,
+          "safety": 182,
+          "fall": 182,
+          "lost": 0
+        }
+      },
+      "current_6400": {
+        ">=18kg": {
+          "n": 695,
+          "safety": 202,
+          "fall": 200,
+          "lost": 2
+        },
+        "<11kg": {
+          "n": 649,
+          "safety": 127,
+          "fall": 119,
+          "lost": 8
+        },
+        "<18kg": {
+          "n": 704,
+          "safety": 156,
+          "fall": 150,
+          "lost": 7
+        }
+      }
+    }
+  },
+  "qh": {
+    "numeric": {
+      "file": "operator-review/qh-numeric.json",
+      "recommendation": "correct"
+    },
+    "video": {
+      "file": "operator-review/qh-video.json",
+      "recommendation": "correct"
+    },
+    "routing": {
+      "requested": "claude-opus-5-5/high",
+      "numeric": {
+        "models": {
+          "claude-opus-5-5": 3
+        },
+        "effort": "high",
+        "turns": 2,
+        "evidence": "logs/operator/qh-s8-u6400-3bfe9ff47c39a6c6/qh-numeric.jsonl"
+      },
+      "video": {
+        "models": {
+          "claude-opus-5-5": 44
+        },
+        "effort": "high",
+        "turns": 34,
+        "evidence": "logs/operator/qh-s8-u6400-3bfe9ff47c39a6c6/qh-video.jsonl"
+      }
+    }
+  },
+  "disagreements": [
+    "수치와 영상의 정식 운송 판정은 16/16 일치했다. 화물 이탈 수는 수치 기록을 사용한다.",
+    "영상은 미션마다 전체 구간 16장 및 마지막 5.4초 16장 표본이다. 일부 가려진 구간과 화물 이탈 시점은 프레임 제약 때문에 확인되지 않았다."
+  ],
+  "watch": [
+    "같은 지형·시드·화물의 돌 턱과 사면에서 진입 속도만 낮춰 안전을 비교한다. 늦게 몸이 기울 때 지지 발을 옮길 수 있는지도 확인한다.",
+    "낙상 전 초기 위험 시점은 목표 중심에서 2.95~5.32m였다. 목표 근처 2m 제동만으로 해결되는 범위는 아니다.",
+    "현재 원 밖 정체 5건의 마지막 5초 정책 입력과 행동을 대조했다. 센서상 목표도 원 밖이므로 정지 행동에서 다시 걷는 회복을 점검한다."
+  ],
+  "falsification": [
+    "같은 지형과 화물에서 감속 뒤에도 돌 턱·사면 낙상이 이어지면 지지·발판 선택과 경로 전환을 별도로 검증한다.",
+    "장거리 5~8m 미션에서 원 밖 정체가 반복되면 근거리 시작 연습의 성공을 운송 개선 근거로 쓰지 않는다."
+  ],
+  "action": {
+    "judgment": "안전 우선 교정 판정",
+    "training_change_applied": false,
+    "scope": "사용자가 요청한 비교와 유지·수정 판단",
+    "training_state_at_review": "training",
+    "learner_count_at_review": 6400,
+    "next_boundary": 6800,
+    "automatic_ready_first_live_delivery": "2026-11-20T17:20:40+09:00"
+  }
+}

@@ -114,6 +114,7 @@
 | stage8 | [u5200-v145](stage8/u5200-v145/summary.md) | 0/16 | correct |
 | stage8 | [u5600-v146](stage8/u5600-v146/summary.md) | 2/16 | correct |
 | stage8 | [u6000-v148](stage8/u6000-v148/summary.md) | 1/16 | maintain |
+| stage8 | [u6400-v148](stage8/u6400-v148/summary.md) | 1/16 | correct |
 
 ## 학습 버전 (docs/trainlog 번호)
 
