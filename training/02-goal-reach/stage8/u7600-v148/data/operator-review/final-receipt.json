@@ -1,0 +1,194 @@
+{
+ "event_id": "s8-u7600-d31ca8649efcde8e",
+ "ready_sha256": "d31ca8649efcde8eb51306b48521ba3b541b8c0ac67d8a75331a08484053a9cd",
+ "checkpoint_sha256": "883794d55bfe122f02510398c61f7449e0253ba27b2d92665b02767633c9ad58",
+ "decision": "correct",
+ "decided_by": "Claude 지휘자 (세션 dfb2da79, 사용자 지시 2026-11-22 '네가 맡아서 7600 심사 진행해')",
+ "decided_at": "2026-11-22T21:37:00+09:00",
+ "required_action": "train",
+ "reason": "승급 불가: 정식 승급 기준 성공 3/16, 8단계 0/2(6000의 1/2 뒤 4회 연속 0/2), 넘어짐·화물 손실 2건(미션 3, 14), 검증 지지 정지 0.083, 안전 0.157. 두 평가 모두 수정 권고. 주된 실패는 넘어짐이 아니라 움직이지 않음이다: 출발 고착 5건(미션 5, 7, 8, 10, 11, 목표가 뒤쪽 90도 넘게). 잡음 진단(같은 model_8000, 같은 배치 종류 2048개)에서 결정적 정책은 출발 고착 0.090(목표 방위 135도 넘게 0.598), 학습과 같은 잡음 0.2는 고착 0.001이고 안전 실패 0.282(결정적 0.113), 몸 접촉 0.154(0.051)다. 학습은 배포 정책의 고착을 경험하지 못하고 잡음이 만든 넘어짐에서 주로 배운다(H-D). 교정 하나: APPROACH_STD_MAX 0.2 -> 0.1.",
+ "stage_gate": {
+  "rule": "stage-gate-deadline-v1",
+  "passed": false,
+  "problems": [
+   "training success 0.083 < 0.6",
+   "training safety failures 0.157 > 0.1",
+   "formal safety failures in trials [3, 14]",
+   "formal current stage 0 < 1 of 2",
+   "formal 3/16 < 12"
+  ],
+  "training": {
+   "8": {
+    "episodes": 2048,
+    "success": 170,
+    "safety": 322,
+    "docked": 23,
+    "contact": 142,
+    "success_rate": 0.0830078125,
+    "safety_rate": 0.1572265625,
+    "docked_rate": 0.01123046875,
+    "contact_rate": 0.0693359375
+   },
+   "source": "C:\\Users\\SSAFY\\Desktop\\Self-PJT\\13_LoadShift-Q\\runs\\delivery\\goal-reach-20261011\\runtime\\150-continue-s8-u6800\\validation-windows\\validation-7600.json"
+  },
+  "layouts": [
+   "goal-reach-1136-plan-v1"
+  ],
+  "docking_safety_events": [],
+  "settle_safety_events": [],
+  "formal": {
+   "passed": 3,
+   "total": 16,
+   "needed": 12,
+   "current_stage_passed": 0
+  },
+  "thresholds": {
+   "train_tail_updates": 250,
+   "train_min_episodes": 1000,
+   "train_success_min": 0.6,
+   "train_safety_max": 0.1,
+   "earlier_stage_success_min": 0.6,
+   "formal_pooled_min": 0.75,
+   "current_stage_formal_min": 1
+  }
+ },
+ "comparison": {
+  "formal_stop_success": {
+   "6000": "7/16",
+   "6400": "2/16",
+   "6800": "5/16",
+   "7200": "0/16",
+   "7600": "3/16",
+   "8000": "5/16 (8단계 0/2, 안전 실패 미션 4, QH 미실시)"
+  },
+  "validation_start_freeze": {
+   "4400": 0.039,
+   "4800": 0.046,
+   "5200": 0.02,
+   "5600": 0.015,
+   "6000": 0.029,
+   "6400": 0.064,
+   "6800": 0.08,
+   "7200": 0.147,
+   "7600": 0.111,
+   "8000": 0.09
+  },
+  "noise_diagnostic_8000": {
+   "deterministic": {
+    "stop": 0.073,
+    "safety": 0.113,
+    "contact": 0.051,
+    "freeze": 0.09,
+    "far_timeout": 0.747,
+    "freeze_by_bearing_0_45_90_135": [
+     0.016,
+     0.02,
+     0.111,
+     0.598
+    ]
+   },
+   "std_0.2": {
+    "stop": 0.068,
+    "safety": 0.282,
+    "contact": 0.154,
+    "freeze": 0.001,
+    "far_timeout": 0.469,
+    "freeze_by_bearing_0_45_90_135": [
+     0.0,
+     0.001,
+     0.005,
+     0.0
+    ]
+   },
+   "std_0.1": "미측정: 두 번째 배치가 GPU 3 W, 작업자 CPU 0 상태로 64분 멈춰 지휘자가 진단 프로세스를 종료했다(학습 시작 전, 저장할 상태 없음).",
+   "files": [
+    "runs/delivery/goal-reach-20261011/runtime/150-continue-s8-u6800/validation-windows/validation-8000.json",
+    "runs/delivery/goal-reach-20261011/runtime/151-correct-s8-u8001/validation-windows/validation-8000-noise0.2.json"
+   ]
+  }
+ },
+ "qh": {
+  "brief": "operator-review/qh-brief.md",
+  "numeric": {
+   "file": "operator-review/qh-numeric.json",
+   "recommendation": "correct",
+   "proposal": "APPROACH_STD_MAX 0.2 -> 0.1"
+  },
+  "video": {
+   "file": "operator-review/qh-video.json",
+   "recommendation": "correct",
+   "proposal": "먼 곳·원 경계 정지에 대한 교정 하나(설계는 지휘자)"
+  },
+  "routing": {
+   "requested": "claude-opus-5-5/high",
+   "numeric": {
+    "models": {
+     "claude-opus-5-5": 141
+    },
+    "agent": "aca63a1f5c1b8c46d",
+    "evidence": "logs/operator/qh-s8-u7600-d31ca8649efcde8e/qh-numeric.jsonl"
+   },
+   "video": {
+    "models": {
+     "claude-opus-5-5": 162
+    },
+    "agent": "afd73a2d1a3f0537c",
+    "evidence": "logs/operator/qh-s8-u7600-d31ca8649efcde8e/qh-video.jsonl"
+   }
+  }
+ },
+ "disagreements": {
+  "trials": "없음: calibrate에서 미션 16개 판정이 모두 일치(통과 4, 9, 12).",
+  "cause": "영상 평가는 H-T(보상상 정지가 유리)를 추정했고 수치 평가는 H-D(잡음 차이)를 측정 근거로 들었다. 잡음 진단이 학습 조건에서 고착이 사라짐을 보여 H-D를 채택했다. H-T는 학습 롤아웃에서 정책이 서 있지 않으므로 '보상상 서기를 고른다'는 설명이 맞지 않는다."
+ },
+ "hypotheses": {
+  "H-D 잡음 차이": "채택: 잡음 0.2에서 고착 0.001, 결정적 0.090.",
+  "H-P 재접근 연습(trainlog 148)": "부분 기각: 고착은 148 뒤에 늘었지만 학습 조건에서 나타나지 않으므로 학습 보상으로 직접 교정되지 않는다. 대체 교정 후보로 남긴다.",
+  "H-W 월드 2048": "기각: 잡음 의존성을 설명하지 못한다.",
+  "H-T 보상 균형": "기각(위 해소 참조).",
+  "H-G 목표 표류": "고착과 무관(출발 지점). 원 근처 실패 2건(미션 0, 13)의 원인 후보로 감시 항목에 둔다.",
+  "H-S/H-R 사면·경로": "trainlog 147 반증 1이 발동했다(8단계 지도 고착 0.48~0.70). 이번 교정 뒤 다시 잰다."
+ },
+ "change": {
+  "what": "src/loadshift_q/goal_reach.py APPROACH_STD_MAX 0.2 -> 0.1 (도킹 정책 DOCK_SKILL_STD_MAX 0.1과 같은 값). 매 반복 롤아웃 전과 업데이트 뒤 clamp_dock_std가 적용한다.",
+  "start_checkpoint": "stage_8/model_8000/model_8000.pt (7600과 같은 규칙으로 400 업데이트 더 학습, 검증 안전 0.113으로 7600의 0.157보다 낫다)",
+  "unchanged": "보상, 관측, 지형 v16, 재접근 연습 12.5 %, 월드 2048, LR 2.5e-5, 경계 400n",
+  "expected": "학습 롤아웃이 결정적 행동에 가까워져 출발 고착과 정지가 학습에서 고착 종료·시간 비용을 받는다. 잡음이 만든 넘어짐이 줄어 넘어짐 신호가 실제 정책의 넘어짐에 가까워진다.",
+  "risk": "탐색 감소로 새 지형 학습이 느려질 수 있다."
+ },
+ "watch": [
+  "학습 Episode_Termination/stuck와 Delivery/mission_success: 첫 30~50 업데이트에서 붕괴(성공 0 정체) 여부",
+  "검증 출발 고착(목표 방위 135도 넘게)과 전체 고착: 8400, 8800, 9200 경계",
+  "검증 안전 실패와 정식 넘어짐(내려딛기 속도, 미션 3 유형)",
+  "원 근처 정지(0.25~0.31 m)와 목표 표류 GOAL_DRIFT_M_PER_SQRT_S 0.02(근거 기록 없음)",
+  "정식 미션의 타일 밖 보행(미션 9, 13, 14, 15)과 off_area 종료 뒤 녹화 2.1초(5초 규칙 미충족)",
+  "배 유지 접힘 조항(HFE 0.85, KFE 1.7)의 근거 부재, 녹화 가림(미션 6, 7, 15)"
+ ],
+ "falsification": [
+  "9000(교정 뒤 1000 업데이트)까지 검증 출발 고착이 0.06 아래로 내려가지 않으면 H-D를 기각하고 H-P(재접근 연습 제거)를 다음 교정으로 한다.",
+  "검증 안전 실패가 0.19를 넘거나 정식 넘어짐 4건 이상이면 즉시 검토한다(안전 악화 예외).",
+  "학습 mission_success가 50 업데이트 동안 0에 머물거나 화물 손실 종료가 0.03을 넘으면 repair 정지하고 0.2로 되돌리거나 model_6000 롤백을 검토한다."
+ ],
+ "related_events": {
+  "s8-u8000-5143a49de020fa3c": "이 결정에 합침: 같은 계보, 승급 기준 5/16·8단계 0/2·안전 실패 1건으로 게이트 미통과, 교정은 model_8000에서 시작",
+  "s8-u6800-4196a943555198ee": "대체됨(재부팅으로 끊긴 증거, 7600 결정으로 대체)",
+  "s8-u7200-bfaeab358d0550ed": "대체됨(7600 결정으로 대체)",
+  "recovery-150-continue-s8-u6800-e5a68ec6563783f1": "지휘자 repair(8001)로 생긴 복구 이벤트, 재개 확인 뒤 닫는다"
+ },
+ "action": {
+  "training_change_applied": true,
+  "trainlog": 149,
+  "repair_at": 8001
+ },
+ "resume": {
+  "execution": "runtime/152-correct-s8-u8001",
+  "launch_log": "logs/learning/goal-reach-20261011/launches/20261122-correct-s8-u8000-std01/",
+  "checkpoint": "stage_8/model_8000/model_8000.pt",
+  "checkpoint_sha256": "517e055fdfa400337c3dedb2aa3040d43ce321cde8ddb7e8bca623ea6647897b",
+  "exact_tensor_and_optimizer_checks": true,
+  "start_completed_updates": 8001,
+  "note": "repair 정지가 8001에서 일어나 업데이트 8001의 가중치는 버리고 model_8000 가중치로 8001부터 센다(1 업데이트 롤백).",
+  "first_updates": "8002, 8003 완료, Mean action std 0.10, GPU 5,513 MiB",
+  "commit": "24b95a89 (hojunjeon, 원격 일치)"
+ }
+}
