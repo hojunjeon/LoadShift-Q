@@ -1409,14 +1409,14 @@ def test_startup_validation_counts_only_the_same_stage(tmp_path):
 
 def test_approach_skill_clamps_the_action_std():
     """Stage-4 1000 review: the deterministic approach policy stalls where the noisy training policy escapes; its std is clamped
-    (0.3, stage-7 5000 review: 0.2)."""
+    (0.3, stage-7 5000 review: 0.2, stage-8 7600 review: 0.1)."""
     import importlib.util
     spec=importlib.util.spec_from_file_location("wf_astd",ROOT/"scripts"/"delivery_workflow.py");wf=importlib.util.module_from_spec(spec);spec.loader.exec_module(wf)
-    param=torch.nn.Parameter(torch.tensor([.6,.45,.15]))
+    param=torch.nn.Parameter(torch.tensor([.6,.45,.05]))
     runner=NS(alg=NS(actor=NS(distribution=NS(std_param=param))))
-    assert task.APPROACH_SKILL and not task.DOCK_SKILL and task.APPROACH_STD_MAX==.2
+    assert task.APPROACH_SKILL and not task.DOCK_SKILL and task.APPROACH_STD_MAX==.1
     wf.clamp_dock_std(runner)
-    assert param.tolist()==pytest.approx([task.APPROACH_STD_MAX,task.APPROACH_STD_MAX,.15])
+    assert param.tolist()==pytest.approx([task.APPROACH_STD_MAX,task.APPROACH_STD_MAX,.05])
 
 
 def test_noise_diagnostic_validation_writes_a_separate_file(tmp_path,monkeypatch):

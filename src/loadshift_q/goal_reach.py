@@ -457,7 +457,10 @@ DOCK_SKILL_STD_MAX=.1
 # Stage-7 5000 review (2026-11-02, trainlog 127): 0.3 -> 0.2. The std sat at the 0.3 cap from 3600 on; twice in a row (3800 -> 4800, and
 # 3800 -> 5000 after the rollback) the noisy training batch stayed flat while the deterministic validation drifted (falls 0.076 -> 0.099,
 # swing apex 0.138 -> 0.161 m in 200 updates).
-APPROACH_STD_MAX=.2
+# Stage-8 7600 review (2026-11-22, trainlog 149): 0.2 -> 0.1, the docking value. On the same 8000 batch the deterministic policy stands at
+# the start when the goal is behind (start freeze 0.090, 0.598 for goal bearings over 135 deg) while std-0.2 actions never freeze (0.001)
+# but fail on safety 2.5x as often (0.282 vs 0.113): PPO never meets the freeze and learns mostly from noise-made falls.
+APPROACH_STD_MAX=.1
 # Stage-7 5200 review (2026-11-03, trainlog 128): the goal-reach learning rate 1e-4 -> 2.5e-5 (the legacy delivery profile keeps 1e-4).
 # The 3800 policy falls 0.068-0.076 in three validation draws, and every run continued from it drifts toward 0.10 (4800 after 1000
 # updates, 5000 and 5200 after 200) while the noisy training batch stays flat. A quarter step slows the drift (a mitigation, not the cause)
